@@ -182,61 +182,20 @@
   box-shadow: var(--ring-line), var(--shadow-xs);
 }
 
-/* Back button + breadcrumb: the only way back (see BackNav). Ancestors are muted links
-   separated by «/»; the current title, when on the same line, keeps its own style. */
+/* Back button on the same line as the screen title (see BackNav). */
 .gw-backnav {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   min-width: 0;
 }
 
-.gw-crumbs {
-  display: flex;
-  align-items: center;
+.gw-backnav > :is(h1, h2, strong) {
   min-width: 0;
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.gw-crumbs > li {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.gw-crumbs > li + li::before {
-  content: '/';
-  margin: 0 var(--space-1-5);
-  color: var(--color-text-muted);
-}
-
-/* When space runs out the ancestors shrink first; the current title keeps the most. */
-.gw-crumbs > li:not([aria-current]) {
-  flex: 0 1 auto;
-  min-width: 4em;
-}
-
-/* Never shrinks before the ancestors do: at most what is left after a minimal ancestor. */
-.gw-crumbs > li[aria-current] {
-  flex: none;
-  max-width: calc(100% - 5em);
-}
-
-.gw-crumbs a {
   overflow: hidden;
-  color: var(--color-text-muted);
-  text-decoration: none;
   text-overflow: ellipsis;
-  transition: color var(--dur) var(--ease-out);
-}
-
-.gw-crumbs a:hover {
-  color: var(--color-text);
+  white-space: nowrap;
 }
 
 .gw-spinner {

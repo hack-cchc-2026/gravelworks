@@ -71,8 +71,9 @@ export function ProjectDetailScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }} trail={[{ to: paths.projects(), label: 'Proyectos' }]} />
-          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
+          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
+            <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
+          </BackNav>
           {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}
         </div>
         <div className="gw-detail__actions">
