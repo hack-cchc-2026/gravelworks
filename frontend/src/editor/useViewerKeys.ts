@@ -10,9 +10,9 @@ function isField(target: EventTarget | null): boolean {
   return matches(target, 'input, textarea, select, [contenteditable=""], [contenteditable="true"]');
 }
 
-/** Controls that the space bar activates by itself. */
+/** Controls that the space bar activates by itself, custom widgets (anything in the tab order) included. */
 function usesSpace(target: EventTarget | null): boolean {
-  return matches(target, 'button, a[href], summary, [role="button"]');
+  return matches(target, 'button, a[href], summary, [role="button"], [tabindex]:not([tabindex="-1"])');
 }
 
 /**

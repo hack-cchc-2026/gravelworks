@@ -59,6 +59,13 @@ describe('useViewerKeys', () => {
     expect(result.current.spaceHeld).toBe(false);
   });
 
+  it('leaves the space bar to a custom control in the tab order', () => {
+    const { result } = renderHook(() => useViewerKeys());
+    render(<div role="checkbox" aria-checked="false" aria-label="Visible" tabIndex={0} />);
+    expect(fireEvent.keyDown(screen.getByRole('checkbox'), { key: ' ', code: 'Space' })).toBe(true);
+    expect(result.current.spaceHeld).toBe(false);
+  });
+
   it('ignores the space bar combined with Ctrl, Cmd or Alt', () => {
     const { result } = renderHook(() => useViewerKeys());
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space', ctrlKey: true });

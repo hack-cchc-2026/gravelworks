@@ -40,6 +40,17 @@ type Props = {
 const EMPTY: Size = { width: 0, height: 0 };
 const sameSize = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
 
+/**
+ * Size of the stage: the visible area in whole pixels, never more than the container.
+ * A stage rounded up would overflow the container and bring scrollbars at zoom 1.
+ */
+function stageSize(el: HTMLElement, outer: Size): Size {
+  return {
+    width: Math.floor(Math.min(el.clientWidth, outer.width)),
+    height: Math.floor(Math.min(el.clientHeight, outer.height)),
+  };
+}
+
 /** Viewport coordinates to coordinates of the visible area of the scroll container. */
 function toContainer(el: HTMLElement, clientX: number, clientY: number): ScreenPoint {
   const rect = el.getBoundingClientRect();
@@ -124,6 +135,9 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       tracker.write(el, next.scroll);
       syncStage();
       setZoom(next.zoom);
+      // Scrollbars may have appeared or gone: the stage follows without waiting for the observer.
+      const inner = stageSize(el, size);
+      setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
     },
     [syncStage, tracker],
   );
@@ -143,14 +157,10 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     if (!el) return undefined;
     const measure = () => {
       // The outer size keeps its fraction of a pixel (display scaling leaves them): a box
-      // rounded up would overflow the container and show scrollbars at zoom 1. The stage
-      // takes whole pixels and never more than the container, for the same reason.
+      // rounded up would overflow the container and show scrollbars at zoom 1.
       const rect = el.getBoundingClientRect();
       const outer = { width: rect.width, height: rect.height };
-      const inner = {
-        width: Math.floor(Math.min(el.clientWidth, outer.width)),
-        height: Math.floor(Math.min(el.clientHeight, outer.height)),
-      };
+      const inner = stageSize(el, outer);
       setContainer((previous) => (sameSize(previous, outer) ? previous : outer));
       setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
     };
