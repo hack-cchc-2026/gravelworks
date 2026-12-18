@@ -33,7 +33,7 @@ export function ProjectsScreen() {
         <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando proyectos">
           {[0, 1, 2].map((i) => (
             <div key={i} className="gw-list__row">
-              <span className="gw-skeleton" style={{ width: `${40 - i * 8}%`, height: 14 }} />
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: `${40 - i * 8}%` }} />
             </div>
           ))}
         </div>

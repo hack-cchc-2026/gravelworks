@@ -478,3 +478,21 @@ describe('project detail: sheets', () => {
     expect(await screen.findByRole('link', { name: /Planta nueva/ })).toBeInTheDocument();
   });
 });
+
+describe('back buttons', () => {
+  it('are icon-only links with a name, and take you one level up', async () => {
+    const user = userEvent.setup();
+    const { router, project } = await openSeededProject();
+
+    const toProjects = screen.getByRole('link', { name: 'Volver a proyectos' });
+    expect(toProjects).toHaveAttribute('href', '/projects');
+    expect(toProjects).toHaveTextContent('');
+
+    await user.click(within(screen.getByRole('list', { name: 'Hojas' })).getAllByRole('link')[0]);
+    const toSheets = await screen.findByRole('link', { name: 'Volver a las hojas' });
+    expect(toSheets).toHaveTextContent('');
+
+    await user.click(toSheets);
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/projects/${project.id}`));
+  });
+});

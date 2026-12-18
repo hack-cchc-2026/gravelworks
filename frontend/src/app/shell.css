@@ -132,6 +132,11 @@
   transition: color var(--dur) var(--ease-out);
 }
 
+/* Round back button above the title (icon-only): same air the text crumb had. */
+.gw-page__head .gw-icon-btn {
+  margin-bottom: var(--space-2);
+}
+
 .gw-page__crumb:hover {
   color: var(--color-text);
 }
