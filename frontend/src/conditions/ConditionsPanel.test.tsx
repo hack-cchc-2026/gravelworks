@@ -439,3 +439,143 @@ describe('conditions panel: edit and delete', () => {
     expect(rowButton('Radier')).toBeInTheDocument();
   });
 });
+
+describe('conditions panel: focus', () => {
+  async function deleteRow(user: ReturnType<typeof userEvent.setup>, name: string) {
+    await user.click(screen.getByRole('button', { name: `Borrar ${name}` }));
+    await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
+    await waitFor(() => expect(screen.queryByText(new RegExp(name))).not.toBeInTheDocument());
+  }
+
+  it('moves to the next row after deleting, to the previous one if it was the last, and to «Nueva partida» if none is left', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await deleteRow(user, 'Muro perimetral');
+    expect(rowButton('Radier')).toHaveFocus();
+
+    await deleteRow(user, 'Luminarias');
+    expect(rowButton('Radier')).toHaveFocus();
+
+    await deleteRow(user, 'Radier');
+    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveFocus();
+  });
+
+  it('does not take the focus away from where the person moved it while deleting', async () => {
+    const { client, list, user } = await openSheet();
+    const { gate, open } = deferred();
+    const deleteCondition = client.deleteCondition;
+    vi.spyOn(client, 'deleteCondition').mockImplementation(async (conditionId) => {
+      await gate;
+      return deleteCondition(conditionId);
+    });
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Borrar Radier' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
+    await screen.findByRole('status');
+    screen.getByRole('button', { name: 'Editar Muro perimetral' }).focus();
+    open();
+    await waitFor(() => expect(screen.queryByText(/Radier/)).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Editar Muro perimetral' })).toHaveFocus();
+  });
+
+  it('returns to the «Editar» button of the row after saving or cancelling an edit', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Editar Radier' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await user.type(screen.getByLabelText('Nombre'), ' sur');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Editar Radier sur' })).toHaveFocus();
+  });
+
+  it('goes to the new row after creating, and to «Nueva partida» after cancelling', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
+    await user.type(screen.getByLabelText('Nombre'), 'Solera');
+    await user.click(screen.getByRole('button', { name: 'Crear partida' }));
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+    expect(rowButton('Solera')).toHaveFocus();
+  });
+});
+
+describe('conditions panel: discarding changes', () => {
+  it('closes at once when nothing was changed', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('asks before discarding a new condition that was already filled in', async () => {
+    const { client, list, user } = await openSheet();
+    const createCondition = vi.spyOn(client, 'createCondition');
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
+    await user.type(screen.getByLabelText('Nombre'), 'Solera');
+
+    // Escape asks; «Seguir editando» goes back to the field, with what was typed.
+    await user.keyboard('{Escape}');
+    const question = screen.getByRole('alertdialog', { name: 'Descartar cambios' });
+    expect(question).toHaveTextContent('¿Descartar los cambios?');
+    expect(within(question).getByRole('button', { name: 'Seguir editando' })).toHaveFocus();
+    await user.click(within(question).getByRole('button', { name: 'Seguir editando' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Solera');
+    expect(screen.getByLabelText('Nombre')).toHaveFocus();
+
+    // «Cancelar» asks too; Escape on the question keeps editing.
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('alertdialog', { name: 'Descartar cambios' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Nueva partida' })).toBeInTheDocument();
+
+    // «Cerrar» asks too; «Descartar» closes without saving.
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(createCondition).not.toHaveBeenCalled();
+    expect(within(await list()).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveFocus();
+  });
+
+  it('asks before discarding the changes of an edit', async () => {
+    const { client, list, user } = await openSheet();
+    const updateCondition = vi.spyOn(client, 'updateCondition');
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await user.type(screen.getByLabelText('Espesor'), '5');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('alertdialog', { name: 'Descartar cambios' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Descartar' }));
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(updateCondition).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Editar Radier' })).toHaveFocus();
+  });
+});

@@ -3,6 +3,7 @@ import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
+import { ShapesLayer } from './tools/ShapesLayer';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
 import './editor.css';
@@ -48,6 +49,7 @@ function PlanViewerFrame({ page, children }: Props) {
           wheelArea={frameRef}
           overlay={toolbar}
         >
+          <ShapesLayer page={page} />
           {children}
         </PlanCanvas>
       )}

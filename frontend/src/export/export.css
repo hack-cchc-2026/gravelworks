@@ -1,0 +1,56 @@
+.gw-export {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.gw-export__menu {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: var(--z-menu);
+  display: grid;
+  min-width: 292px;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.gw-export__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gw-export__item:hover,
+.gw-export__item:focus-visible {
+  background: var(--color-surface-sunken);
+}
+
+.gw-export__item svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* In the editor the button floats on the canvas, left of the assistant button (the side bar is too narrow). */
+.gw-editor__bar > .gw-export {
+  position: fixed;
+  top: calc(var(--header-height) + var(--editor-gap));
+  right: calc(3 * var(--editor-gap) + var(--editor-toggle-width));
+  z-index: var(--z-float);
+}
+
+.gw-editor__bar > .gw-export > .gw-btn {
+  box-shadow: var(--shadow-float);
+}

@@ -44,44 +44,46 @@
 }
 
 /*
- * Floating controls: toolbar top centre, zoom bottom left. The right corners stay free.
- * Kept thin and scoped to the viewer so shared toolbar classes can replace them later.
+ * Floating controls: toolbar top centre, zoom bottom left. They look like the shared gw-toolbar
+ * (see styles/components.css); the right column is left free for docked panels.
  */
 .gw-viewer__toolbar,
 .gw-viewer__zoom {
   position: absolute;
-  z-index: 1;
+  z-index: var(--z-float);
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1);
+  gap: var(--space-0-5);
+  padding: var(--space-1-5);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-float);
 }
 
 .gw-viewer__toolbar {
-  top: var(--space-2);
+  top: var(--editor-gap);
   left: 50%;
   transform: translateX(-50%);
 }
 
 .gw-viewer__zoom {
-  bottom: var(--space-4);
-  left: var(--space-4);
+  bottom: var(--editor-gap);
+  left: var(--editor-gap);
 }
 
 .gw-viewer__sep {
-  align-self: stretch;
-  width: 1px;
-  margin: var(--space-2) var(--space-1);
+  align-self: center;
+  width: var(--hairline);
+  height: var(--size-sep);
+  margin: 0 var(--space-2);
   background: var(--color-border);
 }
 
 .gw-viewer__zoom-value {
-  min-width: 6ch;
-  color: var(--color-text-muted);
+  min-width: var(--size-value);
+  color: var(--color-text);
   font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   text-align: center;
 }
 
@@ -90,40 +92,51 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  height: var(--control-height);
+  gap: var(--space-1-5);
+  height: var(--size-icon-btn);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
+  color: var(--color-text-soft);
   font-size: var(--text-sm);
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
 }
 
 .gw-viewer__tool--icon {
-  width: var(--control-height);
+  width: var(--size-icon-btn);
   padding: 0;
 }
 
 .gw-viewer__tool:hover:not([aria-disabled='true'], [aria-pressed='true']) {
   background: var(--color-surface-sunken);
+  color: var(--color-text);
 }
 
+/* The active tool is amber: selection is what amber is for */
 .gw-viewer__tool[aria-pressed='true'] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .gw-viewer__tool[aria-disabled='true'] {
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
   cursor: not-allowed;
 }
 
 .gw-viewer__tool svg {
-  width: var(--space-4);
-  height: var(--space-4);
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
   flex: none;
+}
+
+@container (max-width: 880px) {
+  .gw-viewer__tool:not(.gw-viewer__tool--icon) {
+    padding: 0 var(--space-2);
+  }
 }

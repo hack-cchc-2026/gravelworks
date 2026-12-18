@@ -14,5 +14,7 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
     css: false,
+    // Form tests with user-event pass in about 2 s alone but went over the 5 s default on a loaded machine.
+    testTimeout: 15000,
   },
 })

@@ -97,9 +97,11 @@ describe('http client', () => {
     ).rejects.toMatchObject({ status: 403 });
   });
 
-  it('builds same-origin URLs for the image and the CSV export', () => {
+  it('builds same-origin URLs for the image and the exports', () => {
     const api = createHttpClient({ fetchFn: vi.fn() });
     expect(api.exportCsvUrl('p1')).toBe('/api/projects/p1/export.csv');
+    expect(api.exportXlsxUrl('p1')).toBe('/api/projects/p1/export.xlsx');
+    expect(api.exportPdfUrl('g1')).toBe('/api/pages/g1/export.pdf');
     expect(
       api.pageImageUrl({
         id: 'g1', project_id: 'p1', page_number: 1, name: 'A-101', status: 'ready',

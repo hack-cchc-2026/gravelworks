@@ -41,9 +41,23 @@ type Props = {
   active: boolean;
   onActivate: () => void;
   onEdit: () => void;
+  /** The person confirmed the delete; the panel decides where focus goes once the row is gone. */
+  onDeleteStart: () => void;
+  onDeleteFailed: () => void;
 };
 
-export function ConditionRow({ projectId, pageId, condition, measurements, measurementsStatus, active, onActivate, onEdit }: Props) {
+export function ConditionRow({
+  projectId,
+  pageId,
+  condition,
+  measurements,
+  measurementsStatus,
+  active,
+  onActivate,
+  onEdit,
+  onDeleteStart,
+  onDeleteFailed,
+}: Props) {
   const remove = useDeleteCondition(projectId, pageId);
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -63,7 +77,7 @@ export function ConditionRow({ projectId, pageId, condition, measurements, measu
 
   if (remove.isPending) {
     return (
-      <li className="gw-cond-row gw-cond-row--busy">
+      <li className="gw-cond-row gw-cond-row--busy" data-condition-id={condition.id}>
         <div role="status" aria-busy="true">
           Borrando «{condition.name}»…
         </div>
@@ -73,7 +87,7 @@ export function ConditionRow({ projectId, pageId, condition, measurements, measu
 
   if (confirming) {
     return (
-      <li className="gw-cond-row gw-cond-row--confirm">
+      <li className="gw-cond-row gw-cond-row--confirm" data-condition-id={condition.id}>
         <div
           role="alertdialog"
           aria-label="Borrar partida"
@@ -95,7 +109,8 @@ export function ConditionRow({ projectId, pageId, condition, measurements, measu
               className="gw-btn gw-cond-btn-danger"
               onClick={() => {
                 setConfirming(false);
-                remove.mutate(condition.id);
+                onDeleteStart();
+                remove.mutate(condition.id, { onError: onDeleteFailed });
               }}
             >
               Borrar partida
@@ -113,10 +128,11 @@ export function ConditionRow({ projectId, pageId, condition, measurements, measu
   const accessibleName = [`${KIND_LABEL[condition.kind]}: ${condition.name}`, ...chips.map((chip) => chip.title)].join('. ');
 
   return (
-    <li className={active ? 'gw-cond-row gw-cond-row--active' : 'gw-cond-row'}>
+    <li className={active ? 'gw-cond-row gw-cond-row--active' : 'gw-cond-row'} data-condition-id={condition.id}>
       <button
         type="button"
         className="gw-cond-row__main"
+        data-row-main
         aria-label={accessibleName}
         aria-pressed={active}
         onClick={onActivate}
@@ -146,6 +162,7 @@ export function ConditionRow({ projectId, pageId, condition, measurements, measu
           className="gw-btn gw-btn--ghost gw-cond-iconbtn"
           aria-label={`Editar ${condition.name}`}
           title="Editar"
+          data-row-edit
           onClick={onEdit}
         >
           <Pencil aria-hidden="true" />
