@@ -9,6 +9,11 @@
   gap: var(--space-3);
 }
 
+/* The card is an item of the page grid: without this it would grow to the width of the table instead of scrolling it. */
+.gw-itemizado {
+  min-width: 0;
+}
+
 /* The table scrolls sideways inside its card when the window is narrow. */
 .gw-itemizado__scroll {
   overflow-x: auto;
@@ -25,7 +30,7 @@
 
 .gw-itemizado__table th,
 .gw-itemizado__table td {
-  padding: var(--space-3) var(--space-3);
+  padding: var(--space-3) var(--space-2);
   vertical-align: top;
 }
 
@@ -101,16 +106,23 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  max-width: 168px; /* a long sheet name wraps instead of widening the column */
 }
 
 .gw-itemizado__sheets .gw-btn {
+  height: auto;
+  min-height: var(--control-height-sm);
+  padding-block: var(--space-1);
+  line-height: var(--leading-snug);
+  text-align: left;
   text-decoration: none;
+  white-space: normal;
 }
 
 .gw-itemizado__price {
   display: grid;
   gap: var(--space-1);
-  min-width: 128px;
+  min-width: 120px;
 }
 
 .gw-itemizado__price-input {
