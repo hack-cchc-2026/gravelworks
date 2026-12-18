@@ -27,9 +27,9 @@ Viven como issues de GitHub, con sus criterios de aceptación.
 | F-06 Asistente de cubicación con IA | [HU-15: Saber qué tan preciso es el asistente en planos reales](https://github.com/hack-cchc-2026/gravelworks/issues/15) | Should | — |
 | F-06 Asistente de cubicación con IA | [HU-16: Que el asistente cubique una hoja civil con las partidas típicas](https://github.com/hack-cchc-2026/gravelworks/issues/16) | Could | — |
 | F-07 Plataforma, calidad y demo | [HU-17: Integración continua, una metodología común y un entorno reproducible](https://github.com/hack-cchc-2026/gravelworks/issues/17) | Must | FE-00, FE-13 |
-| F-07 Plataforma, calidad y demo | [HU-18: Una demo pulida corriendo en una dirección accesible](https://github.com/hack-cchc-2026/gravelworks/issues/18) | Must | FE-02, FE-12, FE-13 |
+| F-07 Plataforma, calidad y demo | [HU-18: Una demo pulida corriendo en una dirección accesible](https://github.com/hack-cchc-2026/gravelworks/issues/18) | Must | FE-13 |
 
-Recorrido de la demo: ingresar → crear un proyecto → subir un plano → fijar la escala → medir líneas, conteos y áreas → pedirle al asistente que mida → exportar.
+Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala → medir líneas, conteos y áreas → pedirle al asistente que mida → exportar.
 
 ## Frontend
 
@@ -37,7 +37,7 @@ Recorrido de la demo: ingresar → crear un proyecto → subir un plano → fija
 |---|---|---|---|---|---|---|
 | [FE-00](iniciativas/FE-00.md) | Arranque del repo | [HU-17](https://github.com/hack-cchc-2026/gravelworks/issues/17) | — | 0,5 | Por revisar | `379118b` |
 | [FE-01](iniciativas/FE-01.md) | Base del frontend | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-00 | 1,5 | En curso — Matías T./Claude | `feat/fe-01-base` |
-| [FE-02](iniciativas/FE-02.md) | Sesión con Firebase Authentication | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-01 | 1,5 | Lista | |
+| [FE-02](iniciativas/FE-02.md) | Sesión con Firebase Authentication | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-01 | 1,5 | Cortada | arquitectura de la referencia: acceso por IAP |
 | [FE-03](iniciativas/FE-03.md) | Proyectos, hojas y subida en tres pasos | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-01 | 2 | Lista | |
 | [FE-04](iniciativas/FE-04.md) | Visor del plano en Konva | [HU-03](https://github.com/hack-cchc-2026/gravelworks/issues/3) | FE-01 | 2 | Lista | |
 | [FE-05](iniciativas/FE-05.md) | Escala: escalas conocidas y calibración | [HU-04](https://github.com/hack-cchc-2026/gravelworks/issues/4) | FE-04 | 2 | Lista | |
@@ -47,15 +47,15 @@ Recorrido de la demo: ingresar → crear un proyecto → subir un plano → fija
 | [FE-09](iniciativas/FE-09.md) | Exportar | [HU-12](https://github.com/hack-cchc-2026/gravelworks/issues/12) | FE-06 | 1 | Lista | |
 | [FE-10](iniciativas/FE-10.md) | Chat del asistente | [HU-13](https://github.com/hack-cchc-2026/gravelworks/issues/13), [HU-14](https://github.com/hack-cchc-2026/gravelworks/issues/14) | FE-01 | 4 | Lista | |
 | [FE-11](iniciativas/FE-11.md) | Edición avanzada en el lienzo | [HU-09](https://github.com/hack-cchc-2026/gravelworks/issues/9) | FE-08 | 4 | Lista | |
-| [FE-12](iniciativas/FE-12.md) | Publicación en Firebase Hosting | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-02 | 1 | Lista | |
+| [FE-12](iniciativas/FE-12.md) | Publicación en Firebase Hosting | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-02 | 1 | Cortada | el backend sirve `frontend/dist` |
 | [FE-13](iniciativas/FE-13.md) | Prueba de punta a punta y pulido de la demo | [HU-17](https://github.com/hack-cchc-2026/gravelworks/issues/17), [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-08, FE-10 | 3 | Lista | |
 
 ### Orden
 
 1. FE-00 y FE-01, en serie: son la base de todo lo demás.
-2. En paralelo: FE-02, FE-03 y FE-04.
-3. En paralelo: FE-05, FE-06 y FE-10 (contra la simulación).
-4. FE-07 y después FE-08; en paralelo FE-09 y FE-12.
+2. En paralelo: FE-03, FE-04 y FE-06.
+3. En paralelo: FE-05, FE-10 (contra la simulación) y FE-09.
+4. FE-07 y después FE-08.
 5. FE-13. FE-11 entra solo si sobra tiempo: es lo primero que se corta.
 
 ## Bloqueadas
@@ -64,5 +64,5 @@ Recorrido de la demo: ingresar → crear un proyecto → subir un plano → fija
 
 ## Espera a otra pista o a una persona
 
-- Proyecto de Firebase con Authentication (Google) y una app web: lo necesitan el ingreso real (FE-02) y la publicación (FE-12).
-- Backend: validar el token de Firebase, lista de correos permitidos, y CORS en la API y en el bucket para el dominio de Hosting y para localhost.
+- Backend en este repo: hasta que llegue, el frontend se prueba contra la simulación.
+- CORS del bucket de Cloud Storage para el dominio de la demo: lo necesita la subida con URL firmada.

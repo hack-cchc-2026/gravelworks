@@ -7,14 +7,17 @@ Tablero: `backlog/TABLERO.md`. Historias de usuario: issues de GitHub.
 ## Arquitectura
 
 ```
-Navegador ── Firebase Hosting (React) ── API ──> Cloud Run (FastAPI) ──> Cloud SQL (PostgreSQL)
-    │                                                 │   └─> Cloud Run job (procesa PDF) ──> Cloud Storage
-    ├── Firebase Authentication                       └─> Claude API (opcional)
-    └── subida del PDF directo a Cloud Storage (URL firmada)
+Navegador (cuenta de Google del equipo, por IAP)
+    │
+    ├──> Cloud Run: un contenedor con FastAPI y el build del frontend (mismo origen, sin CORS)
+    │        ├─> Cloud SQL (PostgreSQL)
+    │        ├─> Cloud Storage (PDF y páginas)
+    │        └─> Claude API (asistente)
+    └──> subida del PDF directo a Cloud Storage (URL firmada)
 ```
 
-- `frontend/`: Vite, React, TypeScript, react-konva, TanStack Query, Zustand, react-router y Firebase Authentication.
-- `backend/`: FastAPI (otra pista).
+- `frontend/`: Vite, React, TypeScript, react-konva, TanStack Query, Zustand y react-router. Llama a la API con rutas relativas `/api/...`. No tiene ingreso propio: el acceso lo controla IAP.
+- `backend/`: FastAPI (otra pista). En producción sirve también `frontend/dist`.
 
 ## Cómo trabajamos
 

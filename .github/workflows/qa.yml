@@ -32,5 +32,4 @@ jobs:
       - name: QA
         env:
           VITE_API_MOCK: "1"
-          VITE_AUTH_MOCK: "1"
         run: bash scripts/qa.sh completo

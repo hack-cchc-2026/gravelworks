@@ -8,10 +8,8 @@ coverage/
 .env
 .env.*
 !.env.example
+!.env.mock
 
-# firebase
-.firebase/
-firebase-debug.log
 *-debug.log
 
 # tests
