@@ -93,6 +93,14 @@
   display: none;
 }
 
+/* Below 1100 px the plan toolbar leaves the centre for the left edge (src/editor/editor.css):
+   the floating bar moves under the toolbar row so they never meet. */
+@media (max-width: 1100px) {
+  .gw-editor--side-hidden .gw-editor__bar {
+    margin-top: var(--editor-float-offset);
+  }
+}
+
 .gw-editor__side {
   grid-area: side;
   min-height: 0;

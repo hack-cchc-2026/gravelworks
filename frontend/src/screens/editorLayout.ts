@@ -43,12 +43,13 @@ function isField(target: EventTarget | null): boolean {
 
 /**
  * `[` shows or hides the conditions panel, except while typing in a field.
- * Modifiers are not checked: on Spanish layouts `[` comes with AltGr (Ctrl + Alt on Windows).
+ * Ctrl and Alt are not checked: on Spanish layouts `[` comes with AltGr (Ctrl + Alt on Windows).
+ * Meta is: Cmd + [ is the browser's Back on macOS.
  */
 export function useSidePanelShortcut(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== '[' || event.defaultPrevented || event.repeat || isField(event.target)) return;
+      if (event.key !== '[' || event.metaKey || event.defaultPrevented || event.repeat || isField(event.target)) return;
       event.preventDefault();
       useEditorLayoutStore.getState().toggleSide();
     };
