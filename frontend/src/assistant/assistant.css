@@ -19,6 +19,7 @@
 }
 
 .gw-assistant__toggle {
+  width: var(--editor-toggle-width);
   z-index: var(--z-float);
   box-shadow: var(--shadow-float);
 }
