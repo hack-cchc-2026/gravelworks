@@ -69,6 +69,10 @@ export interface ApiClient {
   listQuantities(projectId: string): Promise<QuantityTotal[]>;
   /** Same-origin URL of the CSV export of the project. */
   exportCsvUrl(projectId: string): string;
+  /** Same-origin URL of the Excel workbook of the project (sheets "Totals" and "Detail"). */
+  exportXlsxUrl(projectId: string): string;
+  /** Same-origin URL of the PDF of one sheet, with its shapes and legend. */
+  exportPdfUrl(pageId: string): string;
 
   /** Chat of the assistant (reference spec 006). */
   assistant: AssistantApi;

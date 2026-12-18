@@ -8,6 +8,7 @@ import { createMockAssistant } from './assistantMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import { MOCK_PLAN, syntheticPlanDataUrl } from './mockPlan';
+import { quantitiesCsv, textDataUrl } from './mockExports';
 import { simulateMeasurements } from './mockQuantities';
 import {
   ACCEPTED_UPLOAD_MIMES,
@@ -241,6 +242,42 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     }
   }
 
+  /** Totals of the project on the spot: shared by `listQuantities` and the simulated exports. */
+  function computeTotals(projectId: string): QuantityTotal[] {
+    const readyPages = projectPages(projectId).filter((p) => p.status === 'ready');
+    const totals: QuantityTotal[] = [];
+    for (const condition of projectConditions(projectId)) {
+      for (const spec of condition.quantities) {
+        const key = qkey(spec);
+        const total: QuantityTotal = {
+          condition_id: condition.id,
+          name: condition.name,
+          kind: condition.kind,
+          qkey: key,
+          total: null,
+          measured_pages: 0,
+          unmeasured_pages: 0,
+          warnings: [],
+        };
+        for (const page of readyPages) {
+          const pageShapes = shapes.filter((s) => s.page_id === page.id && s.condition_id === condition.id);
+          if (pageShapes.length === 0) continue;
+          const measurement = simulateMeasurements(page, condition, pageShapes).find((m) => m.qkey === key);
+          if (!measurement || measurement.value === null) {
+            total.unmeasured_pages += 1;
+          } else {
+            total.total = (total.total ?? 0) + measurement.value;
+            total.measured_pages += 1;
+            total.warnings.push(...measurement.warnings);
+          }
+        }
+        if (total.total === null && total.unmeasured_pages === 0) total.total = 0;
+        totals.push(total);
+      }
+    }
+    return totals;
+  }
+
   const client: Omit<ApiClient, 'assistant'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
@@ -458,40 +495,13 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     listQuantities: (projectId) =>
       wait(() => {
         findProject(projectId);
-        const readyPages = projectPages(projectId).filter((p) => p.status === 'ready');
-        const totals: QuantityTotal[] = [];
-        for (const condition of projectConditions(projectId)) {
-          for (const spec of condition.quantities) {
-            const key = qkey(spec);
-            const total: QuantityTotal = {
-              condition_id: condition.id,
-              name: condition.name,
-              kind: condition.kind,
-              qkey: key,
-              total: null,
-              measured_pages: 0,
-              unmeasured_pages: 0,
-              warnings: [],
-            };
-            for (const page of readyPages) {
-              const pageShapes = shapes.filter((s) => s.page_id === page.id && s.condition_id === condition.id);
-              if (pageShapes.length === 0) continue;
-              const measurement = simulateMeasurements(page, condition, pageShapes).find((m) => m.qkey === key);
-              if (!measurement || measurement.value === null) {
-                total.unmeasured_pages += 1;
-              } else {
-                total.total = (total.total ?? 0) + measurement.value;
-                total.measured_pages += 1;
-                total.warnings.push(...measurement.warnings);
-              }
-            }
-            if (total.total === null && total.unmeasured_pages === 0) total.total = 0;
-            totals.push(total);
-          }
-        }
-        return totals;
+        return computeTotals(projectId);
       }),
-    exportCsvUrl: (projectId) => `/api/projects/${encodeURIComponent(projectId)}/export.csv`,
+    exportCsvUrl: (projectId) => textDataUrl('text/csv', quantitiesCsv(computeTotals(projectId))),
+    exportXlsxUrl: (projectId) =>
+      textDataUrl('text/plain', `Simulated Excel export of project ${projectId} (not a real workbook).\n\n${quantitiesCsv(computeTotals(projectId))}`),
+    exportPdfUrl: (pageId) =>
+      textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
   return { ...client, assistant: createMockAssistant(client, { stepMs: options.assistantStepMs, uuid, now }) };
 }
