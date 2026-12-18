@@ -138,10 +138,11 @@
 /*
  * The top row of the canvas also holds Exportar and Asistente at the right. To never meet them,
  * the toolbar sheds its labels, then moves to the left, as the viewport narrows (canvas = viewport
- * minus the side panel). Tool names stay in the accessible name and in the title.
+ * minus the side panel). Tool names stay in the accessible name and in the title. Text-only buttons
+ * (the scale chip) keep their text.
  */
 @media (max-width: 1368px) {
-  .gw-viewer__toolbar .gw-viewer__tool:not(.gw-viewer__tool--icon) {
+  .gw-viewer__toolbar .gw-viewer__tool:not(.gw-viewer__tool--icon):has(> svg) {
     gap: 0;
     width: var(--size-icon-btn);
     padding: 0;

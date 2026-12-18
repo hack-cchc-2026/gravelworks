@@ -65,7 +65,7 @@
 /* Narrow canvas: the export button keeps only its icon so it never meets the centred toolbar.
    The label stays for screen readers. Breakpoints are viewport widths: canvas = viewport minus the side panel. */
 @media (max-width: 1468px) {
-  .gw-export__label {
+  .gw-editor__bar .gw-export__label {
     position: absolute;
     width: 1px;
     height: 1px;
