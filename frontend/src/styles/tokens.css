@@ -121,6 +121,12 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
+  --space-0: 0px;
+  --space-0-5: 2px;
+  --space-1-5: 6px;
+  --space-2-5: 10px;
+  --hairline: 1px;
+  --stroke: 2px;
 
   /* Radii */
   --radius-xs: 6px;
@@ -140,13 +146,51 @@
   --ring-focus: 0 0 0 3px var(--color-focus-soft);
   --ring-selected: inset 0 0 0 1px var(--gw-amber-200);
   --ring-inset: inset 0 0 0 1px rgb(23 25 29 / 10%);
+  --ring-danger: 0 0 0 3px var(--color-danger-soft);
+  --ring-danger-line: inset 0 0 0 1px var(--color-danger-line);
+  --ring-focus-inset: inset 0 0 0 2px var(--color-focus);
+  --ring-key: var(--ring-line), 0 1px 0 var(--color-border-strong);
+  --ring-top: 0 -1px 0 var(--color-divider);
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --underline-offset: 3px;
+  --opacity-disabled: 0.45;
+  --opacity-busy: 0.8;
+  --press-scale: 0.98;
+  --press-scale-icon: 0.94;
+  --lift: -2px;
+  --nudge: 2px;
 
   /* Sizes */
   --header-height: 64px;
   --control-height: 40px;
   --control-height-sm: 32px;
   --icon-size: 16px;
+  --icon-size-sm: 14px;
   --icon-size-lg: 20px;
+  --size-icon-btn: 36px;
+  --size-icon-btn-compact: 34px;
+  --size-chip: 24px;
+  --size-badge: 22px;
+  --size-kbd: 20px;
+  --size-swatch: 12px;
+  --size-swatch-lg: 20px;
+  --size-dot: 6px;
+  --size-tile: 48px;
+  --size-logo: 28px;
+  --size-sep: 20px;
+  --size-toast: 44px;
+  --size-row: 56px;
+  --size-row-dense: 44px;
+  --size-textarea-min: 88px;
+  --size-value: 48px;
+  --chevron-size: 5px;
+  --width-dialog: 480px;
+  --width-dialog-wide: 640px;
+  --width-menu: 220px;
+  --width-page: 1080px;
+  --width-page-narrow: 560px;
+  --offset-page-narrow: 8vh;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
