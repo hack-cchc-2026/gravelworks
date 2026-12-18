@@ -1,0 +1,480 @@
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, networkError } from '../api/errors';
+import { createMockClient, type MockOptions } from '../api/mock';
+import { renderApp } from '../test/utils';
+
+const pdf = (name = 'estructura.pdf') => new File([new Uint8Array(2048)], name, { type: 'application/pdf' });
+
+/** The seeded project has two ready sheets: «A-101 Planta general» and a second one without scale. */
+async function openSeededProject(mock: MockOptions = {}) {
+  const client = createMockClient({ seed: true, pdfPages: 2, ...mock });
+  const [project] = await client.listProjects();
+  const view = renderApp(`/projects/${project.id}`, { client });
+  await screen.findByRole('list', { name: 'Hojas' });
+  return { ...view, client, project };
+}
+
+async function openEmptyProject() {
+  const client = createMockClient({ pdfPages: 2 });
+  const project = await client.createProject('Liceo Maipú');
+  const view = renderApp(`/projects/${project.id}`, { client });
+  await screen.findByRole('heading', { name: 'Este proyecto no tiene planos' });
+  return { ...view, client, project };
+}
+
+/** Fake clock for the 1 s poll; real time still moves it, so `findBy` keeps working. */
+function userWithFakeClock(options: Parameters<typeof userEvent.setup>[0] = {}) {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  return userEvent.setup({ advanceTimers: vi.advanceTimersByTime, ...options });
+}
+
+const oneSecond = () => act(() => vi.advanceTimersByTimeAsync(1000));
+
+const fileInput = () => screen.getByTestId('upload-input') as HTMLInputElement;
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('project detail: upload', () => {
+  it('uploads a PDF from the dialog and its sheets go from pending to ready without reloading', async () => {
+    const user = userWithFakeClock();
+    const { client } = await openSeededProject();
+    const listPages = vi.spyOn(client, 'listPages');
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    expect(within(dialog).getByRole('button', { name: 'Subir' })).toBeDisabled();
+
+    await user.upload(fileInput(), pdf());
+    expect(within(dialog).getByText('1 archivo elegido')).toBeInTheDocument();
+    expect(within(dialog).getByText('estructura.pdf')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Subir' }));
+
+    // The dialog closes and the progress shows above the sheets.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const panel = screen.getByRole('region', { name: 'Subida de planos' });
+    expect(within(panel).getByText('estructura.pdf')).toBeInTheDocument();
+    expect(await within(panel).findByText('Subiendo y procesando los planos')).toBeInTheDocument();
+
+    const sheets = screen.getByRole('list', { name: 'Hojas' });
+    await waitFor(() => expect(within(sheets).getAllByText('Procesando')).toHaveLength(2));
+    expect(within(sheets).getAllByRole('link')).toHaveLength(2);
+    expect(within(panel).queryByRole('button', { name: 'Cerrar' })).not.toBeInTheDocument();
+
+    await oneSecond();
+    expect(await within(panel).findByText('Procesando · 1 lista · 0 con error · 2 en total')).toBeInTheDocument();
+    expect(await within(sheets).findByRole('link', { name: /estructura · 1/ })).toBeInTheDocument();
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(1);
+
+    await oneSecond();
+    expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
+    expect(within(panel).getByText('2 listas · 0 con error · 2 en total')).toBeInTheDocument();
+    await waitFor(() => expect(within(sheets).getAllByRole('link')).toHaveLength(4));
+    expect(screen.getByText('4 hojas')).toBeInTheDocument();
+    expect(listPages.mock.calls.length).toBeGreaterThanOrEqual(3);
+
+    await user.click(within(panel).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('region', { name: 'Subida de planos' })).not.toBeInTheDocument();
+  });
+
+  it('lists the files that cannot be uploaded with their reason and uploads only the valid ones', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const { client, project } = await openEmptyProject();
+    const createUpload = vi.spyOn(client, 'createUpload');
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+
+    const huge = pdf('enorme.pdf');
+    Object.defineProperty(huge, 'size', { value: 200 * 1024 * 1024 + 1 });
+    await user.upload(fileInput(), [
+      new File(['hola'], 'notas.txt', { type: 'text/plain' }),
+      new File([], 'vacio.pdf', { type: 'application/pdf' }),
+      huge,
+    ]);
+
+    const chosen = within(dialog).getByRole('list', { name: 'Archivos elegidos' });
+    const rows = within(chosen).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('notas.txt');
+    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG o PNG.');
+    expect(rows[1]).toHaveTextContent('vacio.pdf');
+    expect(rows[1]).toHaveTextContent('El archivo está vacío.');
+    expect(rows[2]).toHaveTextContent('enorme.pdf');
+    expect(rows[2]).toHaveTextContent('El archivo supera los 200 MB.');
+    // Nothing valid yet: there is nothing to upload.
+    expect(within(dialog).getByRole('button', { name: 'Subir' })).toBeDisabled();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar notas.txt' }));
+    expect(within(chosen).queryByText('notas.txt')).not.toBeInTheDocument();
+
+    await user.upload(fileInput(), new File([new Uint8Array(512)], 'corte.png', { type: 'image/png' }));
+    expect(within(dialog).getByText('3 archivos elegidos · 2 no se subirán')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Subir' }));
+
+    const panel = await screen.findByRole('region', { name: 'Subida de planos' });
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(panel).getByText('corte.png')).toBeInTheDocument();
+    expect(createUpload).toHaveBeenCalledTimes(1);
+    expect(createUpload).toHaveBeenCalledWith(project.id, { name: 'corte.png', mime: 'image/png', size: 512 });
+  });
+
+  it('accepts files dropped on the zone', async () => {
+    const user = userEvent.setup();
+    await openEmptyProject();
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    const zone = within(dialog).getByText('Arrastra tus planos hasta aquí').parentElement as HTMLElement;
+
+    fireEvent.drop(zone, { dataTransfer: { files: [pdf('uno.pdf'), pdf('dos.pdf')] } });
+
+    expect(within(dialog).getByText('2 archivos elegidos')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Subir' })).toBeEnabled();
+  });
+
+  it('closes the dialog with Escape or «Cancelar» without uploading, and returns the focus', async () => {
+    const user = userEvent.setup();
+    const { client } = await openEmptyProject();
+    const createUpload = vi.spyOn(client, 'createUpload');
+    const trigger = screen.getByRole('button', { name: 'Subir planos' });
+
+    await user.click(trigger);
+    expect(screen.getByRole('button', { name: 'Elegir archivos' })).toHaveFocus();
+    await user.upload(fileInput(), pdf());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+
+    await user.click(trigger);
+    // A dialog opened again starts empty.
+    expect(screen.queryByRole('list', { name: 'Archivos elegidos' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(createUpload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Subida de planos' })).not.toBeInTheDocument();
+  });
+
+  it('ignores a click on the backdrop while there are files chosen, and closes with it when there are none', async () => {
+    const user = userEvent.setup();
+    await openEmptyProject();
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    let dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+
+    await user.upload(fileInput(), pdf());
+    await user.click(dialog.parentElement as HTMLElement);
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText('estructura.pdf')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar estructura.pdf' }));
+    await user.click(dialog.parentElement as HTMLElement);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // A click inside the dialog never closes it.
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(within(dialog).getByText('PDF, JPG o PNG, de hasta 200 MB cada uno.'));
+    expect(dialog).toBeInTheDocument();
+  });
+
+  it('keeps the focus inside the dialog when tabbing', async () => {
+    const user = userEvent.setup();
+    await openEmptyProject();
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+
+    for (let i = 0; i < 6; i += 1) {
+      await user.tab();
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    }
+    await user.tab({ shift: true });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it('keeps Escape and the focus working after removing a file or losing the focus', async () => {
+    const user = userEvent.setup();
+    await openEmptyProject();
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+
+    await user.upload(fileInput(), [pdf('uno.pdf'), pdf('dos.pdf')]);
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar uno.pdf' }));
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).not.toBe(dialog);
+
+    // Even with the focus on nothing, Tab comes back in and Escape closes.
+    (document.activeElement as HTMLElement).blur();
+    expect(document.body).toHaveFocus();
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows a server failure in plain words with «Reintentar», and the retry finishes the upload', async () => {
+    const user = userWithFakeClock();
+    const { client } = await openEmptyProject();
+    vi.spyOn(client, 'createUpload').mockRejectedValueOnce(new ApiError(500, 'internal', 'Traceback (most recent call last)'));
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), pdf());
+    await user.click(screen.getByRole('button', { name: 'Subir' }));
+
+    const panel = await screen.findByRole('region', { name: 'Subida de planos' });
+    expect(await within(panel).findByText('La subida terminó con errores')).toBeInTheDocument();
+    expect(within(panel).getByRole('alert')).toHaveTextContent('El servidor tuvo un problema. Inténtalo de nuevo en un momento.');
+    expect(panel).not.toHaveTextContent('Traceback');
+
+    await user.click(within(panel).getByRole('button', { name: 'Reintentar estructura.pdf' }));
+    expect(await within(panel).findByText('Subiendo y procesando los planos')).toBeInTheDocument();
+    await oneSecond();
+    await oneSecond();
+    expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('says that the progress is temporarily unavailable when a poll fails, and goes on', async () => {
+    const user = userWithFakeClock();
+    const { client } = await openEmptyProject();
+    vi.spyOn(client, 'getUpload').mockRejectedValueOnce(networkError());
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), pdf());
+    await user.click(screen.getByRole('button', { name: 'Subir' }));
+    const panel = await screen.findByRole('region', { name: 'Subida de planos' });
+    await within(panel).findByText('Procesando el archivo');
+
+    await oneSecond();
+    expect(await within(panel).findByText(/No pudimos consultar el avance por un momento/)).toBeInTheDocument();
+    expect(within(panel).getByText('Subiendo y procesando los planos')).toBeInTheDocument();
+
+    await oneSecond();
+    await waitFor(() => expect(within(panel).queryByText(/No pudimos consultar el avance/)).not.toBeInTheDocument());
+    await oneSecond();
+    expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
+  });
+
+  it('ends with errors in plain words when the server cannot process the file, without showing its text', async () => {
+    const user = userWithFakeClock();
+    const { client } = await openEmptyProject();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(client, 'getUpload').mockResolvedValue({ status: 'failed', page_count: null, pages_ready: 0, error: 'encrypted pdf' });
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), pdf());
+    await user.click(screen.getByRole('button', { name: 'Subir' }));
+    const panel = await screen.findByRole('region', { name: 'Subida de planos' });
+    await within(panel).findByText('Procesando el archivo');
+
+    await oneSecond();
+    expect(await within(panel).findByText('La subida terminó con errores')).toBeInTheDocument();
+    expect(within(panel).getByRole('alert')).toHaveTextContent('No se pudo procesar el archivo.');
+    expect(document.body).not.toHaveTextContent('encrypted pdf');
+    expect(document.body).not.toHaveTextContent('Detalle del servidor');
+    expect(warn).toHaveBeenCalledWith(expect.any(String), 'encrypted pdf');
+    expect(within(panel).queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Cerrar' })).toBeInTheDocument();
+  });
+});
+
+describe('project detail: sheets', () => {
+  it('opens the ready sheet with the lowest number from «Abrir plano», in the same tab', async () => {
+    const user = userEvent.setup();
+    const { client, project, router } = await openSeededProject();
+    const [first] = await client.listPages(project.id);
+
+    const open = screen.getByRole('link', { name: 'Abrir plano' });
+    expect(open).not.toHaveAttribute('target');
+    await user.click(open);
+    expect(router.state.location.pathname).toBe(`/projects/${project.id}/pages/${first.id}`);
+  });
+
+  it('opens the editor of a ready sheet when its row is clicked', async () => {
+    const user = userEvent.setup();
+    const { client, project, router } = await openSeededProject();
+    const pages = await client.listPages(project.id);
+
+    const sheets = screen.getByRole('list', { name: 'Hojas' });
+    await user.click(within(sheets).getAllByRole('link')[1]);
+    expect(router.state.location.pathname).toBe(`/projects/${project.id}/pages/${pages[1].id}`);
+  });
+
+  it('disables «Abrir plano» while the project has no ready sheet', async () => {
+    await openEmptyProject();
+    expect(screen.getByRole('button', { name: 'Abrir plano' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'Abrir plano' })).not.toBeInTheDocument();
+  });
+
+  it('shows the status of a sheet that is not ready and does not link it', async () => {
+    const client = createMockClient({ pdfPages: 2 });
+    const project = await client.createProject('Obra');
+    const ticket = await client.createUpload(project.id, { name: 'planos.pdf', mime: 'application/pdf', size: 10 });
+    await client.putFile(ticket, new Blob([new Uint8Array(10)]));
+    await client.completeUpload(ticket.source_file_id);
+    await client.getUpload(ticket.source_file_id);
+    renderApp(`/projects/${project.id}`, { client });
+
+    const sheets = await screen.findByRole('list', { name: 'Hojas' });
+    const rows = within(sheets).getAllByRole('listitem');
+    expect(within(rows[0]).getByRole('link', { name: /planos · 1/ })).toHaveTextContent('Sin escala');
+    expect(rows[1]).toHaveTextContent('planos · 2');
+    expect(rows[1]).toHaveTextContent('Procesando');
+    expect(within(rows[1]).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('refreshes the sheets every 2 s while one is pending, with no upload running, and stops when none is', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const twoSeconds = () => act(() => vi.advanceTimersByTimeAsync(2000));
+    const client = createMockClient({ pdfPages: 2 });
+    const project = await client.createProject('Obra');
+    // An upload of an earlier visit: its file is complete and the server is still processing it.
+    const ticket = await client.createUpload(project.id, { name: 'planos.pdf', mime: 'application/pdf', size: 10 });
+    await client.putFile(ticket, new Blob([new Uint8Array(10)]));
+    await client.completeUpload(ticket.source_file_id);
+    const listPages = vi.spyOn(client, 'listPages');
+    renderApp(`/projects/${project.id}`, { client });
+
+    const sheets = await screen.findByRole('list', { name: 'Hojas' });
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Abrir plano' })).toBeDisabled();
+    const before = listPages.mock.calls.length;
+
+    await twoSeconds();
+    await waitFor(() => expect(listPages.mock.calls.length).toBe(before + 1));
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(2);
+
+    // The server finishes the first sheet; the screen learns it on its next refresh.
+    await client.getUpload(ticket.source_file_id);
+    await twoSeconds();
+    expect(await within(sheets).findByRole('link', { name: /planos · 1/ })).toBeInTheDocument();
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Abrir plano' })).toBeInTheDocument();
+
+    await client.getUpload(ticket.source_file_id);
+    await twoSeconds();
+    await waitFor(() => expect(within(sheets).getAllByRole('link')).toHaveLength(2));
+    expect(within(sheets).queryByText('Procesando')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Subida de planos' })).not.toBeInTheDocument();
+
+    // Nothing pending: no more requests.
+    const settled = listPages.mock.calls.length;
+    await twoSeconds();
+    await twoSeconds();
+    await twoSeconds();
+    expect(listPages).toHaveBeenCalledTimes(settled);
+  });
+
+  it('does not refresh the sheets on a timer when none is pending', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { client } = await openSeededProject();
+    const listPages = vi.spyOn(client, 'listPages');
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(listPages).not.toHaveBeenCalled();
+  });
+
+  it('renames a sheet in place: Enter saves the trimmed name and the list shows it', async () => {
+    const user = userEvent.setup();
+    const { client, project } = await openSeededProject();
+    const renamePage = vi.spyOn(client, 'renamePage');
+    const [first] = await client.listPages(project.id);
+
+    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('A-101 Planta general');
+
+    await user.clear(input);
+    await user.type(input, '  A-101 Planta piso 1  {Enter}');
+
+    const sheets = screen.getByRole('list', { name: 'Hojas' });
+    expect(await within(sheets).findByRole('link', { name: /A-101 Planta piso 1/ })).toBeInTheDocument();
+    expect(renamePage).toHaveBeenCalledWith(first.id, 'A-101 Planta piso 1');
+    expect(screen.queryByRole('textbox', { name: 'Nombre de la hoja' })).not.toBeInTheDocument();
+    expect(screen.queryByText('A-101 Planta general')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Renombrar A-101 Planta piso 1' })).toHaveFocus());
+    expect((await client.getPage(first.id)).name).toBe('A-101 Planta piso 1');
+  });
+
+  it('does not save an empty name, and Escape cancels the rename', async () => {
+    const user = userEvent.setup();
+    const { client } = await openSeededProject();
+    const renamePage = vi.spyOn(client, 'renamePage');
+
+    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, '   {Enter}');
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    expect(input).toBeInTheDocument();
+    expect(renamePage).not.toHaveBeenCalled();
+
+    await user.type(input, 'Otro nombre{Escape}');
+    expect(screen.queryByRole('textbox', { name: 'Nombre de la hoja' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /A-101 Planta general/ })).toBeInTheDocument();
+    expect(renamePage).not.toHaveBeenCalled();
+  });
+
+  it('cancels the rename when the focus leaves the field, without saving', async () => {
+    const user = userEvent.setup();
+    const { client } = await openSeededProject();
+    const renamePage = vi.spyOn(client, 'renamePage');
+
+    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Otro nombre');
+    await user.click(screen.getByRole('heading', { level: 1 }));
+
+    expect(screen.queryByRole('textbox', { name: 'Nombre de la hoja' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /A-101 Planta general/ })).toBeInTheDocument();
+    expect(renamePage).not.toHaveBeenCalled();
+    // The focus went where the person clicked; it is not pulled back to the row.
+    expect(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' })).not.toHaveFocus();
+  });
+
+  it('keeps the rename open when the focus moves to «Guardar», with the keyboard or the mouse', async () => {
+    const user = userEvent.setup();
+    const { client } = await openSeededProject();
+    const renamePage = vi.spyOn(client, 'renamePage');
+    const [first, second] = await client.listPages((await client.listProjects())[0].id);
+
+    await user.click(screen.getByRole('button', { name: `Renombrar ${first.name}` }));
+    let input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Con teclado');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toHaveFocus();
+    expect(input).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('link', { name: /Con teclado/ })).toBeInTheDocument();
+    expect(renamePage).toHaveBeenLastCalledWith(first.id, 'Con teclado');
+
+    await user.click(screen.getByRole('button', { name: `Renombrar ${second.name}` }));
+    input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Con mouse');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('link', { name: /Con mouse/ })).toBeInTheDocument();
+    expect(renamePage).toHaveBeenLastCalledWith(second.id, 'Con mouse');
+  });
+
+  it('keeps the rename open and explains when the server rejects it', async () => {
+    const user = userEvent.setup();
+    const { client } = await openSeededProject();
+    vi.spyOn(client, 'renamePage').mockRejectedValueOnce(new ApiError(0, 'network_error', 'offline'));
+
+    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Planta nueva{Enter}');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo conectar con el servidor');
+    expect(input).toHaveValue('Planta nueva');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('link', { name: /Planta nueva/ })).toBeInTheDocument();
+  });
+});
