@@ -38,16 +38,16 @@ const PROJECT: HelpSection[] = [
   { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
 ];
 
-const CALIBRATE = 'o calibra: haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
+const CALIBRATE = 'Para calibrar, haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
 
 function scaleSection(hasScale: boolean | null): HelpSection {
-  if (hasScale === false) {
-    return { title: 'Escala', text: `Sin escala no hay medidas. Fíjala con el chip de la barra: elige una ${CALIBRATE}` };
-  }
-  if (hasScale === true) {
-    return { title: 'Escala', text: `La escala de la hoja está en el chip de la barra. Para cambiarla, elige otra ${CALIBRATE}` };
-  }
-  return { title: 'Escala', text: `Se fija con el chip de la barra: elige una ${CALIBRATE}` };
+  const lead =
+    hasScale === false
+      ? 'Sin escala no hay medidas. Fíjala con el chip de la barra.'
+      : hasScale === true
+        ? 'La escala de la hoja está en el chip de la barra.'
+        : 'La escala se fija con el chip de la barra.';
+  return { title: 'Escala', text: `${lead} ${CALIBRATE}` };
 }
 
 const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
