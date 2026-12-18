@@ -102,7 +102,8 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
     <div
       className="gw-upload-dialog__backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        // A stray click outside must not throw away the files already chosen.
+        if (event.target === event.currentTarget && selected.length === 0) onClose();
       }}
       // A file dropped next to the zone must not make the browser open it.
       onDragOver={(event) => event.preventDefault()}
