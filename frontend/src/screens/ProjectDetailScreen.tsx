@@ -7,6 +7,7 @@ import { useApi } from '../api/context';
 import { queryKeys, useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { ExportMenu } from '../export/ExportMenu';
+import { ItemizadoLink } from '../itemizado/ItemizadoLink';
 import { plural } from '../lib/format';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
@@ -82,6 +83,7 @@ export function ProjectDetailScreen() {
           {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}
         </div>
         <div className="gw-detail__actions">
+          <ItemizadoLink projectId={projectId} />
           <ExportMenu projectId={projectId} />
           <button type="button" className={firstReady ? 'gw-btn' : 'gw-btn gw-btn--primary'} onClick={() => setChoosingFiles(true)}>
             <Upload aria-hidden="true" />
