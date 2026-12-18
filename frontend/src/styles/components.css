@@ -198,6 +198,18 @@
   white-space: nowrap;
 }
 
+/* Round primary action with an icon only, such as send */
+.gw-icon-btn--primary {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-on-primary);
+}
+
+.gw-icon-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
 .gw-spinner {
   width: var(--icon-size);
   height: var(--icon-size);
@@ -336,6 +348,19 @@
 
 .gw-input-icon > .gw-input {
   padding-left: calc(var(--space-3) + var(--icon-size) + var(--space-2));
+}
+
+/* Something short at the end of the field, such as a key hint (gw-kbd) */
+.gw-input-icon--end > .gw-input {
+  padding-right: calc(var(--space-2) + var(--size-kbd) + var(--space-2));
+}
+
+.gw-input-icon__end {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  pointer-events: none;
+  transform: translateY(-50%);
 }
 
 .gw-field-error {
@@ -606,7 +631,8 @@ button.gw-chip:hover {
     color var(--dur) var(--ease-out);
 }
 
-.gw-tabs > :is(button, a):hover {
+/* Hover only on the tabs that are not current: the current one keeps its light text. */
+.gw-tabs > :is(button, a):not([aria-selected='true'], [aria-current='page'], .is-active):hover {
   color: var(--color-text);
 }
 
@@ -820,6 +846,31 @@ button.gw-chip:hover {
 .gw-menu--end {
   right: 0;
   left: auto;
+}
+
+/* A menu that holds text instead of options (a popover): fixed width, a head with title and close */
+.gw-menu--wide {
+  width: var(--width-popover);
+  max-width: calc(100vw - var(--space-5));
+}
+
+.gw-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 0 0 var(--space-2-5);
+}
+
+.gw-menu__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.gw-menu:focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-lg), var(--ring-focus);
 }
 
 .gw-menu--up {
@@ -1157,6 +1208,11 @@ dialog.gw-dialog::backdrop {
 @container (max-width: 880px) {
   .gw-toolbar__label {
     display: none;
+  }
+
+  /* The scale is information, not the name of a tool: the chip always shows it */
+  .gw-scale__chip .gw-toolbar__label {
+    display: inline;
   }
 
   .gw-toolbar__sep {

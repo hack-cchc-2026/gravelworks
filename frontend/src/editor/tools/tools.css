@@ -1,0 +1,4 @@
+/* Measuring tools. The plan's own cursors (pan, panning) come from the viewer and win while panning. */
+.gw-viewer__stage[data-mode='select'] .gw-takeoff--drawing {
+  cursor: crosshair;
+}

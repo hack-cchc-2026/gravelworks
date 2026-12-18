@@ -1,0 +1,99 @@
+import type { ConditionKind } from '../api/types';
+import type { CurrentView } from '../app/currentView';
+
+/** One short block of the help popover: a bold title and one or two sentences. */
+export type HelpSection = { title: string; text: string };
+
+/** What the editor shows right now. `hasScale` is `null` while the sheet is loading. */
+export type EditorHelpState = {
+  hasScale: boolean | null;
+  /** Kind of the active condition, or `null` when none is active. */
+  activeKind: ConditionKind | null;
+};
+
+const SEARCH: HelpSection = {
+  title: 'Buscar',
+  text: 'Pulsa / para buscar proyectos y, dentro de uno, sus hojas y partidas.',
+};
+
+const PROJECTS: HelpSection[] = [
+  {
+    title: 'Proyectos',
+    text: 'Cada proyecto reúne sus planos, sus partidas y sus cantidades. Ábrelo para ver sus hojas.',
+  },
+  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG o PNG.' },
+  SEARCH,
+];
+
+const PROJECT: HelpSection[] = [
+  {
+    title: 'Hojas',
+    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
+  },
+  { title: 'Subir planos', text: 'PDF, JPG o PNG. Cada hoja pasa por «Procesando» y queda lista sola.' },
+  {
+    title: 'Escala',
+    text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
+  },
+  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
+];
+
+const ITEMIZADO: HelpSection[] = [
+  { title: 'Itemizado', text: 'Cantidad por precio unitario de cada partida. La suma es el costo directo.' },
+  { title: 'Precios', text: 'Escribe el precio unitario de cada fila. Una fila sin precio no suma al costo directo.' },
+  { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
+];
+
+const CALIBRATE = 'Para calibrar, haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
+
+function scaleSection(hasScale: boolean | null): HelpSection {
+  const lead =
+    hasScale === false
+      ? 'Sin escala no hay medidas. Fíjala con el chip de la barra.'
+      : hasScale === true
+        ? 'La escala de la hoja está en el chip de la barra.'
+        : 'La escala se fija con el chip de la barra.';
+  return { title: 'Escala', text: `${lead} ${CALIBRATE}` };
+}
+
+/**
+ * Active is not armed: a partida chosen in the search or kept after Esc is active but draws
+ * nothing until it is chosen again in the panel or with «Medir» in the toolbar.
+ */
+const ARM = 'Elige la partida en el panel, o con el botón «Medir» de la barra, y después';
+
+const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
+  none: `${ARM} haz clic en el plano. Por ahora se miden líneas y conteos.`,
+  linear: `${ARM} haz clic en cada punto del tramo. Doble clic o Esc termina.`,
+  count: `${ARM} haz clic en cada elemento: cada clic suma uno. Esc termina.`,
+  area: 'Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.',
+};
+
+function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
+  const conditions: HelpSection = {
+    title: 'Partidas',
+    text: activeKind
+      ? 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado. La resaltada es la activa.'
+      : 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.',
+  };
+  const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
+  const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
+  const scale = scaleSection(hasScale);
+  // Without a scale nothing is measured: that comes first.
+  return hasScale === false ? [scale, conditions, measure, undo] : [conditions, measure, scale, undo];
+}
+
+/** Help of the screen that is open; in the editor it also follows the sheet and the active condition. */
+export function helpFor(view: CurrentView['name'], state?: EditorHelpState): HelpSection[] {
+  switch (view) {
+    case 'project':
+      return PROJECT;
+    case 'itemizado':
+      return ITEMIZADO;
+    case 'editor':
+      return editorSections(state ?? { hasScale: null, activeKind: null });
+    case 'projects':
+    case 'other':
+      return PROJECTS;
+  }
+}

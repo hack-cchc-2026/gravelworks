@@ -71,4 +71,25 @@ describe('useViewerKeys', () => {
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space', ctrlKey: true });
     expect(result.current.spaceHeld).toBe(false);
   });
+
+  it('leaves Esc and the space bar to a confirmation dialog or a floating panel', () => {
+    useToolStore.setState({ tool: 'line' });
+    const { result } = renderHook(() => useViewerKeys());
+    render(
+      <>
+        <div role="alertdialog">
+          <button type="button">Cancelar</button>
+        </div>
+        <section className="gw-panel">
+          <p tabIndex={-1}>Asistente</p>
+        </section>
+      </>,
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Cancelar' }), { key: 'Escape', code: 'Escape' });
+    expect(useToolStore.getState().tool).toBe('line');
+    fireEvent.keyDown(screen.getByText('Asistente'), { key: 'Escape', code: 'Escape' });
+    expect(useToolStore.getState().tool).toBe('line');
+    fireEvent.keyDown(screen.getByText('Asistente'), { key: ' ', code: 'Space' });
+    expect(result.current.spaceHeld).toBe(false);
+  });
 });

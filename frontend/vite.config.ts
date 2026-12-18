@@ -13,7 +13,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
-    css: false,
+    // Stylesheets stay off, except `?raw` imports: a test may read a rule as text.
+    css: { include: [/\.css\?raw$/] },
     // Form tests with user-event pass in about 2 s alone but went over the 5 s default on a loaded machine.
     testTimeout: 15000,
   },

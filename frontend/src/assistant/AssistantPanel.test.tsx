@@ -1,14 +1,19 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { AssistantApi, AssistantEvent, AssistantHistory } from '../api/assistant';
 import type { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import { createMockClient } from '../api/mock';
 import { queryKeys } from '../api/queries';
+import { resetConditionsStore, useConditionsStore } from '../conditions/store';
+import { FakeRecognition, installFakeSpeech } from '../test/fakeSpeech';
+import { AskButton } from './AskButton';
+import assistantCss from './assistant.css?raw';
 import { AssistantPanel, type AssistantPanelProps } from './AssistantPanel';
+import { resetAssistantStore } from './store';
 
 async function setup(wrap?: (assistant: AssistantApi) => AssistantApi, props: Partial<AssistantPanelProps> = {}) {
   const base = createMockClient({ seed: true });
@@ -21,6 +26,7 @@ async function setup(wrap?: (assistant: AssistantApi) => AssistantApi, props: Pa
   render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider client={client}>
+        <AskButton />
         <AssistantPanel projectId={project.id} pageId={page.id} {...props} />
       </ApiProvider>
     </QueryClientProvider>,
@@ -41,20 +47,101 @@ async function propose(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByTestId('assistant_confirmation_confirm_button');
 }
 
+const PANEL = 'Pregúntale a GravelWorks';
+
+beforeEach(() => {
+  resetAssistantStore();
+  resetConditionsStore();
+});
+
 describe('assistant panel', () => {
-  it('is closed until the button opens it, and Escape closes it', async () => {
+  it('is closed until «Preguntar» opens it, and Escape closes it', async () => {
     const { user } = await setup();
     const toggle = screen.getByTestId('assistant_toggle');
+    expect(toggle).toHaveTextContent('Preguntar');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('region', { name: 'Asistente' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
 
     await openPanel(user);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Nada se escribe en el proyecto sin tu confirmación, y puedes deshacer lo último que hizo.')).toBeInTheDocument();
-    expect(screen.getByText('US$ 0,00 de US$ 10,00 usados')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+    expect(screen.getByText('Respuestas de IA: revísalas antes de usarlas.')).toBeInTheDocument();
+    // Spending is not shown far from the cap.
+    expect(screen.queryByText(/usados/)).not.toBeInTheDocument();
+    expect(input()).toHaveFocus();
 
     await user.type(input(), 'x{Escape}');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+  });
+
+  it('closes with × and gives the focus back to «Preguntar»; the header button toggles it', async () => {
+    const { user } = await setup();
+    const toggle = screen.getByTestId('assistant_toggle');
+    await openPanel(user);
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+  });
+
+  it('keeps the conversation and the draft while closed', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.type(input(), 'a medio escribir');
+    await user.click(screen.getByTestId('assistant_toggle'));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    expect(input().value).toBe('a medio escribir');
+  });
+
+  it('has a one-line message box that does not grow', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    expect(input()).toHaveAttribute('rows', '1');
+    expect(input()).toHaveClass('gw-assistant__field');
+
+    const rule = assistantCss.match(/\.gw-assistant__input \.gw-assistant__field \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/resize:\s*none/);
+    expect(rule).toMatch(/max-height:\s*var\(--control-height\)/);
+  });
+
+  it('suggests prompts for the sheet; a click fills the box without sending', async () => {
+    const send = vi.fn();
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      sendMessage: async (...args) => {
+        send();
+        return assistant.sendMessage(...args);
+      },
+    }));
+    await openPanel(user);
+
+    const examples = within(screen.getByRole('list', { name: 'Ejemplos' }));
+    const buttons = examples.getAllByRole('button');
+    expect(buttons).toHaveLength(3);
+    const first = buttons[0].textContent ?? '';
+    await user.click(buttons[0]);
+
+    expect(input().value).toBe(first);
+    expect(input()).toHaveFocus();
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByText('¿En qué te ayudo?')).toBeInTheDocument();
+  });
+
+  it('suggests prompts about the active condition', async () => {
+    const { client, user, projectId } = await setup();
+    const [condition] = await client.listConditions(projectId);
+    useConditionsStore.getState().setActiveCondition(condition.id);
+    await openPanel(user);
+
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Ejemplos' })).toHaveTextContent(`«${condition.name}»`));
   });
 
   it('answers a question with streamed Markdown text', async () => {
@@ -227,6 +314,8 @@ describe('assistant panel', () => {
     expect(await screen.findByText('Esta conversación llegó a su tope de gasto. Inicia una nueva.')).toBeInTheDocument();
     expect(input()).toBeDisabled();
     expect(screen.getByText('US$ 10,00 de US$ 10,00 usados')).toHaveClass('gw-assistant__usage--high');
+    // No examples to fill a box that cannot send.
+    expect(screen.queryByRole('list', { name: 'Ejemplos' })).not.toBeInTheDocument();
   });
 
   it('reconnects with the last sequence when the stream ends early, then loads the history', async () => {
@@ -310,10 +399,72 @@ describe('assistant panel', () => {
     await screen.findByText('Proponer', { exact: false });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeEnabled());
 
-    await user.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+    const newConversation = screen.getByRole('button', { name: 'Nueva conversación' });
+
+    // With messages it asks first; Cancelar keeps everything and gives the focus back.
+    await user.click(newConversation);
+    let question = screen.getByRole('alertdialog', { name: 'Nueva conversación' });
+    expect(question).toHaveTextContent('¿Empezar una conversación nueva? La actual se borra.');
+    expect(within(question).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    await user.click(within(question).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.gw-assistant__user')).not.toBeNull();
+    expect(newConversation).toHaveFocus();
+
+    // Escape cancels too, without closing the panel.
+    await user.click(newConversation);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+    expect(newConversation).toHaveFocus();
+    expect(document.querySelector('.gw-assistant__user')).not.toBeNull();
+
+    await user.click(newConversation);
+    question = screen.getByRole('alertdialog', { name: 'Nueva conversación' });
+    await user.click(within(question).getByRole('button', { name: 'Borrar y empezar' }));
 
     expect(await screen.findByText('¿En qué te ayudo?')).toBeInTheDocument();
-    expect(screen.getByText('US$ 0,00 de US$ 10,00 usados')).toBeInTheDocument();
+    expect(document.querySelector('.gw-assistant__user')).toBeNull();
+  });
+
+  it('drops the reset question when the panel closes', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.type(input(), '¿Hola?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+    await screen.findByText('Proponer', { exact: false });
+    const newConversation = screen.getByRole('button', { name: 'Nueva conversación' });
+    await waitFor(() => expect(newConversation).toBeEnabled());
+
+    // Closed with ×
+    await user.click(newConversation);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    // Closed with «Preguntar» in the header
+    await user.click(newConversation);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await user.click(screen.getByTestId('assistant_toggle'));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.gw-assistant__user')).not.toBeNull();
+  });
+
+  it('starts a new conversation without asking when there is nothing to lose', async () => {
+    const reset = vi.fn();
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      reset: async (...args: Parameters<AssistantApi['reset']>) => {
+        reset();
+        return assistant.reset(...args);
+      },
+    }));
+    await openPanel(user);
+    await user.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
   });
 
   it('explains when undo is not available in this environment', async () => {
@@ -330,5 +481,112 @@ describe('assistant panel', () => {
     await user.click(undo);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Deshacer todavía no está disponible en este ambiente.');
+  });
+});
+
+describe('dictation in the assistant', () => {
+  let uninstall: () => void = () => {};
+  beforeEach(() => {
+    resetAssistantStore();
+    resetConditionsStore();
+    uninstall = installFakeSpeech();
+  });
+  afterEach(() => uninstall());
+
+  const mic = () => screen.getByRole('button', { name: 'Dictar' });
+
+  it('adds what was heard to the draft and never sends it', async () => {
+    const send = vi.fn();
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      sendMessage: async (...args) => {
+        send();
+        return assistant.sendMessage(...args);
+      },
+    }));
+    await openPanel(user);
+    await user.type(input(), 'Hola,');
+
+    await user.click(mic());
+    expect(mic()).toHaveAttribute('aria-pressed', 'true');
+    expect(mic()).toHaveAttribute('title', 'Detener dictado');
+    const recognition = FakeRecognition.latest();
+
+    act(() => recognition.hear('mide los', false));
+    expect(input().value).toBe('Hola, mide los');
+    act(() => recognition.hear('mide los muros', true));
+    act(() => recognition.onend?.());
+
+    expect(input().value).toBe('Hola, mide los muros');
+    expect(mic()).toHaveAttribute('aria-pressed', 'false');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('stops with a second click and with Escape, which does not close the panel', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+
+    await user.click(mic());
+    await user.click(mic());
+    expect(FakeRecognition.latest().stopped).toBe(true);
+    expect(mic()).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(mic());
+    await user.keyboard('{Escape}');
+    expect(FakeRecognition.latest().stopped).toBe(true);
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+  });
+
+  it('sending sends what is on screen and turns the microphone off', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.click(mic());
+    const recognition = FakeRecognition.latest();
+    act(() => recognition.hear('cuánto mide el radier', false));
+
+    await user.click(screen.getByTestId('assistant_send_button'));
+    expect(recognition.aborted).toBe(true);
+    expect(await screen.findByText('cuánto mide el radier')).toBeInTheDocument();
+    expect(input().value).toBe('');
+  });
+
+  it('closing the panel turns the microphone off', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.click(mic());
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(FakeRecognition.latest().aborted).toBe(true);
+  });
+
+  it('explains an error with a short notice chosen by its code', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.click(mic());
+    act(() => FakeRecognition.latest().fail('no-speech'));
+    expect(screen.getByText('No se escuchó nada. Intenta de nuevo.')).toBeInTheDocument();
+  });
+
+  it('is disabled at the spending cap', async () => {
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      getHistory: async (projectId) => {
+        const history = await assistant.getHistory(projectId);
+        return { ...history, conversation: { ...history.conversation, spent_usd: 10, cap_usd: 10 } };
+      },
+    }));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    await screen.findByText('Esta conversación llegó a su tope de gasto. Inicia una nueva.');
+    expect(mic()).toBeDisabled();
+  });
+
+  it('has no button where the browser cannot dictate', async () => {
+    uninstall();
+    const { user } = await setup();
+    await openPanel(user);
+    expect(screen.queryByRole('button', { name: 'Dictar' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('assistant_send_button')).toBeInTheDocument();
   });
 });
