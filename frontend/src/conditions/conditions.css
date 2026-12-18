@@ -96,7 +96,7 @@
 }
 
 .gw-cond-row__main:hover {
-  background: var(--color-surface-sunken);
+  background: var(--color-surface-hover);
 }
 
 .gw-cond-row__main:focus-visible {
