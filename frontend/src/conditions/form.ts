@@ -213,6 +213,22 @@ function sameQuantities(a: QuantitySpec[], b: QuantitySpec[]): boolean {
 }
 
 /**
+ * True while the form is as it was opened: closing it loses nothing. A text
+ * that is not a number (`NaN`) counts as a change.
+ */
+export function sameForm(a: ConditionForm, b: ConditionForm): boolean {
+  return (
+    a.name === b.name &&
+    a.kind === b.kind &&
+    a.color === b.color &&
+    a.slopeText === b.slopeText &&
+    a.notes === b.notes &&
+    sameQuantities(a.quantities, b.quantities) &&
+    DIMENSION_COLUMNS.every((column) => Object.is(a.dimensions[column], b.dimensions[column]))
+  );
+}
+
+/**
  * Body of the PATCH: only what the person changed. A dimension that was not
  * touched keeps its stored value (the form shows it rounded), and `kind` is
  * never part of it.

@@ -14,6 +14,8 @@
   --gw-cond-head: calc(var(--control-height) + var(--space-3) * 2);
 
   display: grid;
+  /* One column that never grows past the panel, whatever its content. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   min-height: 100%;
 }
@@ -198,12 +200,28 @@
   margin-top: 0;
 }
 
+/*
+ * Inline question (delete a row, discard the form). Same horizontal padding as
+ * a row, and a column that cannot grow past the panel, so the text keeps its
+ * right margin even with a long name.
+ */
 .gw-cond-confirm {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-2);
   background: var(--color-danger-soft);
   font-size: var(--text-sm);
+}
+
+.gw-cond-confirm p {
+  overflow-wrap: anywhere;
+}
+
+/* The same question inside the footer of the editor, which has its own padding. */
+.gw-cond-confirm--boxed {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
 }
 
 .gw-cond-confirm__actions {

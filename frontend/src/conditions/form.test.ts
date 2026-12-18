@@ -10,6 +10,7 @@ import {
   newForm,
   nextQuantity,
   quantityTypeOptions,
+  sameForm,
   toCreateInput,
   toPatch,
   validateForm,
@@ -226,5 +227,30 @@ describe('editing', () => {
     const form = formFromCondition(stored);
     form.dimensions.height_in = null;
     expect(toPatch(form, stored)).toEqual({ height_in: null });
+  });
+});
+
+describe('unsaved changes', () => {
+  it('sees no change in a form that was only opened', () => {
+    expect(sameForm(newForm('linear', 2), newForm('linear', 2))).toBe(true);
+    expect(sameForm(formFromCondition(stored), formFromCondition(stored))).toBe(true);
+  });
+
+  it('sees every kind of change', () => {
+    const base = formFromCondition(stored);
+    expect(sameForm({ ...base, name: 'Muro norte' }, base)).toBe(false);
+    expect(sameForm({ ...base, color: '#41B74F' }, base)).toBe(false);
+    expect(sameForm({ ...base, slopeText: '2' }, base)).toBe(false);
+    expect(sameForm({ ...base, notes: 'x' }, base)).toBe(false);
+    expect(sameForm({ ...base, dimensions: { ...base.dimensions, width_in: 6 } }, base)).toBe(false);
+    expect(sameForm({ ...base, quantities: base.quantities.slice(0, 1) }, base)).toBe(false);
+    expect(sameForm({ ...base, quantities: [base.quantities[0], { type: 'volume', uom: 'M3' }] }, base)).toBe(false);
+    expect(sameForm(withKind(newForm('linear', 0), 'area'), newForm('linear', 0))).toBe(false);
+  });
+
+  it('counts a text that is not a number as a change, and the same value typed again as none', () => {
+    const base = formFromCondition(stored);
+    expect(sameForm({ ...base, dimensions: { ...base.dimensions, depth_in: Number.NaN } }, base)).toBe(false);
+    expect(sameForm({ ...base, dimensions: { ...base.dimensions, height_in: 94.488 } }, base)).toBe(true);
   });
 });

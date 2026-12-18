@@ -10,6 +10,22 @@ import { useActiveConditionId, useSetActiveCondition } from './store';
 
 type EditorTarget = { mode: 'create' } | { mode: 'edit'; condition: Condition };
 
+/** Where focus should land: a part of a row, or the button that creates a condition. */
+type FocusTarget = { conditionId: string; part: 'main' | 'edit' } | 'new';
+
+/** Focuses the target inside the panel; a row that is not there falls back to «Nueva partida». */
+function focusIn(root: HTMLElement | null, target: FocusTarget) {
+  if (!root) return;
+  let element: HTMLElement | null = null;
+  if (target !== 'new') {
+    const row = [...root.querySelectorAll<HTMLElement>('[data-condition-id]')].find(
+      (candidate) => candidate.dataset.conditionId === target.conditionId,
+    );
+    element = row?.querySelector<HTMLElement>(target.part === 'edit' ? '[data-row-edit]' : '[data-row-main]') ?? null;
+  }
+  (element ?? root.querySelector<HTMLElement>('[data-new-condition]'))?.focus();
+}
+
 /** Measurements of the sheet grouped by condition and then by qkey. */
 function groupByCondition(measurements: Measurement[] | undefined): Map<string, Map<string, Measurement>> {
   const groups = new Map<string, Map<string, Measurement>>();
@@ -37,6 +53,9 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
   const [editor, setEditor] = useState<EditorTarget | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const editorWasOpen = useRef(false);
+  const focusAfterEditor = useRef<FocusTarget>('new');
+  /** Rows being deleted, with the position they had in the list. */
+  const deleting = useRef(new Map<string, number>());
 
   const byCondition = useMemo(() => groupByCondition(measurements.data), [measurements.data]);
   const measurementsStatus: MeasurementsStatus = measurements.isSuccess ? 'ready' : measurements.isError ? 'error' : 'loading';
@@ -47,13 +66,27 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
     if (list && activeId && !list.some((condition) => condition.id === activeId)) setActive(null);
   }, [list, activeId, setActive]);
 
-  // When the form closes, focus goes back to the button that creates a condition.
+  // When the form closes, focus goes back to where the person was: the «Editar» button of
+  // the edited row, the new row after creating, or the button that creates a condition.
   useEffect(() => {
-    if (!editor && editorWasOpen.current) {
-      rootRef.current?.querySelector<HTMLButtonElement>('[data-new-condition]')?.focus();
-    }
+    if (!editor && editorWasOpen.current) focusIn(rootRef.current, focusAfterEditor.current);
     editorWasOpen.current = editor !== null;
   }, [editor]);
+
+  // A deleted row takes the focus with it: move it to the row that took its place (the next
+  // one), else to the previous one, else to «Nueva partida». Never away from where the
+  // person moved it in the meantime.
+  useEffect(() => {
+    if (!list) return;
+    for (const [conditionId, index] of deleting.current) {
+      if (list.some((condition) => condition.id === conditionId)) continue;
+      deleting.current.delete(conditionId);
+      const focused = document.activeElement;
+      if (focused && focused !== document.body) continue;
+      const neighbour = list[index] ?? list[index - 1];
+      focusIn(rootRef.current, neighbour ? { conditionId: neighbour.id, part: 'main' } : 'new');
+    }
+  }, [list]);
 
   if (editor) {
     return (
@@ -65,7 +98,12 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
           condition={editor.mode === 'edit' ? editor.condition : undefined}
           existingCount={list?.length ?? 0}
           onClose={(created) => {
-            if (created) setActive(created.id);
+            if (created) {
+              setActive(created.id);
+              focusAfterEditor.current = { conditionId: created.id, part: 'main' };
+            } else {
+              focusAfterEditor.current = editor.mode === 'edit' ? { conditionId: editor.condition.id, part: 'edit' } : 'new';
+            }
             setEditor(null);
           }}
         />
@@ -126,7 +164,7 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
 
       {list && list.length > 0 && (
         <ul className="gw-cond-list" aria-label="Partidas del proyecto">
-          {list.map((condition) => (
+          {list.map((condition, index) => (
             <ConditionRow
               key={condition.id}
               projectId={projectId}
@@ -139,6 +177,8 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
                 if (condition.id !== activeId) setActive(condition.id);
               }}
               onEdit={() => setEditor({ mode: 'edit', condition })}
+              onDeleteStart={() => deleting.current.set(condition.id, index)}
+              onDeleteFailed={() => deleting.current.delete(condition.id)}
             />
           ))}
         </ul>

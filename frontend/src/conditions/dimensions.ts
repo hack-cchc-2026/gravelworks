@@ -1,7 +1,6 @@
 /**
  * Dimensions of a condition are typed in metres or in feet and inches, and
- * always stored in inches. Pure conversions and text parsing; no rounding of
- * what is sent, only of what is shown.
+ * always stored in inches. Pure conversions and text parsing.
  */
 export type LengthUnit = 'm' | 'ft';
 
@@ -9,9 +8,15 @@ export const METERS_PER_INCH = 0.0254;
 const INCHES_PER_FOOT = 12;
 /** Decimals shown when a stored value is written back in the form. */
 const DISPLAY_DECIMALS = 3;
+/** Decimals of the inches computed from a value typed in metres. */
+const SENT_DECIMALS = 6;
 
+/**
+ * Rounded to a millionth of an inch, far below anything a plan can measure:
+ * 0.3048 m is exactly 12 in, not 12.000000000000002.
+ */
 export function metersToInches(meters: number): number {
-  return meters / METERS_PER_INCH;
+  return roundTo(meters / METERS_PER_INCH, SENT_DECIMALS);
 }
 
 export function inchesToMeters(inches: number): number {
