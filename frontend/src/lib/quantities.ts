@@ -31,7 +31,9 @@ function formatter(decimals: number): Intl.NumberFormat {
 export function formatQuantity(value: number | null, uom: string): string {
   if (value === null || !Number.isFinite(value)) return NOT_MEASURED;
   const decimals = DECIMALS_BY_UOM[uom] ?? 0;
-  return `${formatter(decimals).format(value)} ${UOM_LABEL[uom] ?? uom}`;
+  // A tiny negative rounds to zero and would be written "-0,00": show plain zero.
+  const shown = Number(value.toFixed(decimals)) === 0 ? 0 : value;
+  return `${formatter(decimals).format(shown)} ${UOM_LABEL[uom] ?? uom}`;
 }
 
 const REASON_TEXT: Record<string, string> = {
