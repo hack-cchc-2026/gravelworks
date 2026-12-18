@@ -168,7 +168,7 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 ```
 
 - **Panel izquierdo** (partidas y hojas): dentro de `gw-editor__side`, con `gw-group-title` y `gw-list` (ahí ya se vuelve densa). Una fila por partida: `gw-swatch`, `gw-list__title`, `gw-chip` con la cantidad. La partida activa lleva `is-selected`, y su chip, `gw-chip--ink`.
-- **Piezas flotantes**: hijas directas de `.gw-editor__canvas`, con la clase `gw-float` más **una** posición. Nunca `position: absolute` propio ni márgenes a ojo: el margen al borde es siempre `--editor-gap` (16 px).
+- **Piezas flotantes**: dentro de `.gw-editor__canvas`, con la clase `gw-float` más **una** posición, y sin contenedores intermedios con `position` (el tamaño y la posición salen de las clases). Nunca `position: absolute` propio ni márgenes a ojo: el margen al borde es siempre `--editor-gap` (16 px).
 
   | Pieza | Clases |
   | --- | --- |
@@ -178,7 +178,7 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
   | Propiedades de la partida (320 px) | `gw-float gw-float--right gw-float--properties` + `gw-panel` |
   | Aviso dentro del lienzo | `gw-float gw-float--bottom` |
 
-  Un solo panel a la derecha a la vez (asistente **o** propiedades). Cuando hay uno, la barra de herramientas se centra en el espacio libre y las esquinas de la derecha se corren solas: no hay que hacer nada más. Con el lienzo angosto la barra de herramientas pierde las etiquetas (`gw-toolbar__label`) y queda con iconos; ponle `aria-label` a cada botón.
+  Un solo panel a la derecha a la vez (asistente **o** propiedades). Cuando hay uno, la barra de herramientas se centra en el espacio libre y las esquinas de la derecha se corren solas: no hay que hacer nada más. El panel del asistente (`src/assistant`) ya sigue esta regla: va fijo en la esquina de la derecha, con `gw-panel`, y su botón «Asistente» queda arriba a la derecha del lienzo mientras está cerrado. Con un panel a la derecha y el lienzo no tan ancho, o con el lienzo angosto, la barra de herramientas pierde las etiquetas (`gw-toolbar__label`) y queda con iconos; ponle `aria-label` a cada botón.
 - **Lo que se dibuja encima del plano** (selección, manijas, medidas) va en `z-index: var(--z-canvas-ui)`.
 - **Capas**, siempre como variable: `--z-canvas-ui` 10, `--z-float` 20, `--z-panel` 30, `--z-menu` 50, `--z-dialog` 70, `--z-toast` 90. Un menú que sale de un panel usa `--z-menu`; no se sube el número del panel.
 - **Medidas** del editor: `--editor-gap`, `--editor-side-width`, `--editor-bar-height`, `--editor-assistant-width`, `--editor-props-width`. Se usan, no se copian.
