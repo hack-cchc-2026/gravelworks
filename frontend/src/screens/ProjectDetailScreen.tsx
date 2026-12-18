@@ -70,9 +70,13 @@ export function ProjectDetailScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <Link to={paths.projects()} className="gw-page__crumb">
+          <Link
+            to={paths.projects()}
+            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
+            aria-label="Volver a proyectos"
+            title="Volver a proyectos"
+          >
             <ChevronLeft aria-hidden="true" />
-            Proyectos
           </Link>
           <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
           {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}

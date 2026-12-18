@@ -25,9 +25,13 @@ export function PageEditorScreen() {
   return (
     <div className="gw-editor">
       <div className="gw-editor__bar">
-        <Link to={paths.project(projectId)} className="gw-btn gw-btn--ghost">
+        <Link
+          to={paths.project(projectId)}
+          className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
+          aria-label="Volver a las hojas"
+          title="Volver a las hojas"
+        >
           <ChevronLeft aria-hidden="true" />
-          Hojas
         </Link>
         <strong>{page.data?.name}</strong>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
