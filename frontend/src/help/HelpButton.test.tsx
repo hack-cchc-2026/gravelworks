@@ -5,6 +5,8 @@ import { createMockClient, MOCK_SEED } from '../api/mock';
 import { ApiProvider } from '../api/ApiProvider';
 import { paths } from '../app/paths';
 import { resetConditionsStore, useConditionsStore } from '../conditions/store';
+import { useToolStore } from '../editor/toolStore';
+import { useViewerKeys } from '../editor/useViewerKeys';
 import { renderApp } from '../test/utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,7 +15,10 @@ import { HelpButton } from './HelpButton';
 // The plan is another feature (Konva); these tests are about the top bar.
 vi.mock('../editor/PlanViewer', () => ({ PlanViewer: () => null }));
 
-beforeEach(() => resetConditionsStore());
+beforeEach(() => {
+  resetConditionsStore();
+  useToolStore.getState().setTool('select');
+});
 
 const [SHEET_WITH_SCALE, SHEET_WITHOUT_SCALE] = MOCK_SEED.pageIds;
 
@@ -78,12 +83,53 @@ describe('help of the top bar', () => {
     await screen.findByRole('list', { name: 'Partidas del proyecto' });
 
     const user = await openHelp();
-    expect(within(popover()).getByText('Elige una partida y haz clic en el plano. Doble clic o Esc termina.')).toBeInTheDocument();
+    expect(within(popover()).getByText(/^Elige la partida en el panel, o con el botón «Medir» de la barra/)).toBeInTheDocument();
     expect(sectionTitles()).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
 
     act(() => useConditionsStore.getState().setActiveCondition(radier?.id ?? null));
-    expect(await within(popover()).findByText(/La partida activa es de área/)).toBeInTheDocument();
+    expect(await within(popover()).findByText('Las áreas llegan pronto. Por ahora se miden líneas y conteos.')).toBeInTheDocument();
     await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Cómo leer esta vista' })).not.toBeInTheDocument();
+    expect(helpButton()).toHaveFocus();
+  });
+
+  it('Escape is the editor\'s while the help is closed, and only the help\'s while it is open', async () => {
+    // The plan never loads in jsdom, so the editor keys are mounted on their own next to the button.
+    function EditorKeys() {
+      useViewerKeys();
+      return null;
+    }
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ApiProvider client={createMockClient({ seed: true })}>
+          <MemoryRouter initialEntries={[paths.page(MOCK_SEED.projectId, SHEET_WITH_SCALE)]}>
+            <HelpButton />
+            <EditorKeys />
+          </MemoryRouter>
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+
+    // Closed: Escape reaches the editor, which goes back to Seleccionar.
+    act(() => useToolStore.getState().setTool('pan'));
+    await user.keyboard('{Escape}');
+    expect(useToolStore.getState().tool).toBe('select');
+
+    // Open, with the focus in the popover: Escape only closes the help.
+    act(() => useToolStore.getState().setTool('pan'));
+    await user.click(helpButton());
+    expect(popover()).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Cómo leer esta vista' })).not.toBeInTheDocument();
+    expect(useToolStore.getState().tool).toBe('pan');
+
+    // Open, with the focus back on its button: the same.
+    await user.click(helpButton());
+    act(() => helpButton().focus());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Cómo leer esta vista' })).not.toBeInTheDocument();
+    expect(useToolStore.getState().tool).toBe('pan');
   });
 });
 
