@@ -7,9 +7,10 @@ import { ApiProvider } from '../../api/ApiProvider';
 import { createMockClient, MOCK_SEED } from '../../api/mock';
 import { queryKeys } from '../../api/queries';
 import type { Condition, Page } from '../../api/types';
-import { resetConditionsStore, useConditionsStore } from '../../conditions/store';
+import { ConditionsPanel } from '../../conditions/ConditionsPanel';
+import { resetConditionsStore, useConditionsStore, useSetActiveCondition } from '../../conditions/store';
 import { useToolStore } from '../toolStore';
-import { AREAS_SOON, useToolArming } from './arming';
+import { AREAS_SOON, armToolFor, useToolDisarming } from './arming';
 import { shapeCallsSettled } from './commands';
 import { HistoryButtons } from './HistoryButtons';
 import { NOTICE_MS, TakeoffNotice } from './TakeoffNotice';
@@ -41,38 +42,78 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('useToolArming', () => {
-  it('arms the tool of the active partida and lets go of the partida when the tool is left', async () => {
+describe('arming the tool', () => {
+  const rowButton = (condition: Condition) =>
+    screen.getByRole('button', { name: new RegExp(`^(Lineal|Área|Conteo): ${condition.name}`) });
+
+  it('arms Línea or Conteo when the partida is chosen in the panel, again after Esc', async () => {
+    const user = userEvent.setup();
     const { page, wrapper, kind } = await setup();
-    renderHook(() => useToolArming(page.project_id), { wrapper });
-    const activate = (id: string | null) => act(() => useConditionsStore.getState().setActiveCondition(id));
+    render(
+      <>
+        <ConditionsPanel projectId={page.project_id} pageId={page.id} />
+        <Disarming />
+      </>,
+      { wrapper },
+    );
 
-    activate(kind('linear').id);
-    await waitFor(() => expect(useToolStore.getState().tool).toBe('line'));
-    activate(kind('count').id);
-    await waitFor(() => expect(useToolStore.getState().tool).toBe('count'));
-    expect(useConditionsStore.getState().activeConditionId).toBe(kind('count').id);
+    await user.click(await screen.findByRole('button', { name: new RegExp(`^Lineal: ${kind('linear').name}`) }));
+    expect(useToolStore.getState().tool).toBe('line');
+    expect(useConditionsStore.getState().activeConditionId).toBe(kind('linear').id);
 
-    // Esc or Seleccionar: back to select, and the partida is no longer active.
+    await user.click(rowButton(kind('count')));
+    expect(useToolStore.getState().tool).toBe('count');
+
+    // Esc goes back to Seleccionar; the partida stays active and choosing it again re-arms.
     act(() => useToolStore.getState().setTool('select'));
-    expect(useConditionsStore.getState().activeConditionId).toBeNull();
+    expect(useConditionsStore.getState().activeConditionId).toBe(kind('count').id);
+    await user.click(rowButton(kind('count')));
+    expect(useToolStore.getState().tool).toBe('count');
 
-    // Clicking it again arms the tool again.
-    activate(kind('count').id);
-    await waitFor(() => expect(useToolStore.getState().tool).toBe('count'));
-  });
-
-  it('leaves Seleccionar for an area partida and says areas come later', async () => {
-    const { page, wrapper, kind } = await setup();
-    renderHook(() => useToolArming(page.project_id), { wrapper });
-    act(() => useConditionsStore.getState().setActiveCondition(kind('linear').id));
-    await waitFor(() => expect(useToolStore.getState().tool).toBe('line'));
-    act(() => useConditionsStore.getState().setActiveCondition(kind('area').id));
-    await waitFor(() => expect(useToolStore.getState().tool).toBe('select'));
-    expect(useConditionsStore.getState().activeConditionId).toBe(kind('area').id);
+    // An area partida leaves Seleccionar and says areas come later.
+    await user.click(rowButton(kind('area')));
+    expect(useToolStore.getState().tool).toBe('select');
     expect(useTakeoffStore.getState().notice?.text).toBe(AREAS_SOON);
   });
+
+  it('does not arm anything when the active partida is set straight in the store', async () => {
+    const { wrapper, kind } = await setup();
+    const { result } = renderHook(
+      () => {
+        useToolDisarming();
+        return useSetActiveCondition();
+      },
+      { wrapper },
+    );
+    act(() => result.current(kind('linear').id));
+    expect(useToolStore.getState().tool).toBe('select');
+    act(() => result.current(kind('count').id));
+    expect(useToolStore.getState().tool).toBe('select');
+  });
+
+  it('goes back to Seleccionar when the active partida changes by another way', async () => {
+    const { wrapper, kind } = await setup();
+    const { result } = renderHook(
+      () => {
+        useToolDisarming();
+        return useSetActiveCondition();
+      },
+      { wrapper },
+    );
+    act(() => {
+      result.current(kind('linear').id);
+      armToolFor(kind('linear'));
+    });
+    expect(useToolStore.getState().tool).toBe('line');
+    act(() => result.current(kind('count').id)); // e.g. the assistant
+    await waitFor(() => expect(useToolStore.getState().tool).toBe('select'));
+  });
 });
+
+function Disarming() {
+  useToolDisarming();
+  return null;
+}
 
 describe('HistoryButtons', () => {
   it('are disabled with nothing to undo or redo, and undo one step with one call', async () => {

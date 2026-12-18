@@ -22,6 +22,8 @@ export type Notice = { id: number; text: string; tone: NoticeTone };
 
 type TakeoffState = {
   pageId: string | null;
+  /** The partida the drawing tool was armed for in the panel (see arming.ts). */
+  armedConditionId: string | null;
   chain: LineChain | null;
   selection: string[];
   history: History;
@@ -32,6 +34,7 @@ type TakeoffState = {
 
 const INITIAL: TakeoffState = {
   pageId: null,
+  armedConditionId: null,
   chain: null,
   selection: [],
   history: EMPTY_HISTORY,
@@ -53,6 +56,10 @@ export function resetTakeoffStore(): void {
 export function openSheet(pageId: string): void {
   if (get().pageId === pageId) return;
   set({ pageId, chain: null, selection: [], history: EMPTY_HISTORY });
+}
+
+export function setArmedCondition(conditionId: string | null): void {
+  set({ armedConditionId: conditionId });
 }
 
 export function setChain(chain: LineChain | null): void {

@@ -2,6 +2,7 @@ import { Layers, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { errorMessage } from '../api';
 import type { Condition, Measurement } from '../api/types';
+import { armToolFor } from '../editor/tools/arming';
 import { ConditionEditor } from './ConditionEditor';
 import { ConditionRow, type MeasurementsStatus } from './ConditionRow';
 import './conditions.css';
@@ -175,6 +176,8 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
               active={condition.id === activeId}
               onActivate={() => {
                 if (condition.id !== activeId) setActive(condition.id);
+                // The person chose it here: this, and only this, arms Línea or Conteo (FE-07).
+                armToolFor(condition);
               }}
               onEdit={() => setEditor({ mode: 'edit', condition })}
               onDeleteStart={() => deleting.current.set(condition.id, index)}

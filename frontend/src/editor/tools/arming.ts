@@ -1,11 +1,10 @@
-import { useEffect, useRef } from 'react';
-import type { ConditionKind } from '../../api/types';
-import { useActiveCondition } from '../../conditions/queries';
-import { useConditionsStore } from '../../conditions/store';
+import { useEffect } from 'react';
+import type { Condition, ConditionKind } from '../../api/types';
+import { useActiveConditionId } from '../../conditions/store';
 import { useToolStore, type Tool } from '../toolStore';
-import { notify } from './takeoffStore';
+import { notify, setArmedCondition, useTakeoffStore } from './takeoffStore';
 
-export const AREAS_SOON = 'Las áreas llegan pronto. Por ahora se miden líneas y conteos.';
+export const AREAS_SOON = 'Las áreas llegan pronto. Por ahora se miden líneas y conteos';
 
 /** The drawing tool a partida arms: there are no line or count buttons. Areas come with FE-08. */
 export function toolForKind(kind: ConditionKind | null | undefined): Tool | null {
@@ -19,42 +18,31 @@ export function isDrawingTool(tool: Tool): boolean {
 }
 
 /**
- * The active partida and the drawing tool go together:
- * - choosing a linear or count partida arms its tool; an area partida shows that areas
- *   come later and leaves Seleccionar;
- * - leaving the drawing tool (Esc, Seleccionar, Mover) lets go of the partida, so clicking
- *   it again arms the tool again (the panel ignores a click on the partida already active).
+ * The person chose `condition` in the conditions panel: a linear partida arms Línea, a count
+ * partida arms Conteo, an area partida leaves Seleccionar and says areas come later. This is
+ * the only way a drawing tool is armed: a partida made active any other way (the assistant,
+ * a link) does not arm anything. Choosing the active partida again arms it again (after Esc).
  */
-export function useToolArming(projectId: string): void {
-  const active = useActiveCondition(projectId);
-  const kind = active?.kind ?? null;
-  const id = active?.id ?? null;
-  /** Set while this hook changes the tool itself, so that change does not release the partida. */
-  const arming = useRef(false);
+export function armToolFor(condition: Condition): void {
+  const tool = toolForKind(condition.kind);
+  setArmedCondition(tool ? condition.id : null);
+  useToolStore.getState().setTool(tool ?? 'select');
+  if (condition.kind === 'area') notify(AREAS_SOON);
+}
+
+/**
+ * A drawing tool only draws for the partida it was armed with: if the active partida changes
+ * by another way (the assistant, a link, the partida was deleted), the tool goes back to
+ * Seleccionar. Esc and the toolbar leave the active partida as it is.
+ */
+export function useToolDisarming(): void {
+  const activeId = useActiveConditionId();
+  const tool = useToolStore((state) => state.tool);
+  const armedId = useTakeoffStore((state) => state.armedConditionId);
 
   useEffect(() => {
-    const { tool, setTool } = useToolStore.getState();
-    const target = toolForKind(kind);
-    if (target && tool !== target) {
-      arming.current = true;
-      setTool(target);
-    } else if (!target && isDrawingTool(tool)) {
-      arming.current = true;
-      setTool('select');
+    if (isDrawingTool(tool) && (activeId === null || activeId !== armedId)) {
+      useToolStore.getState().setTool('select');
     }
-    if (kind === 'area') notify(AREAS_SOON);
-  }, [id, kind]);
-
-  useEffect(
-    () =>
-      useToolStore.subscribe((state, previous) => {
-        const byArming = arming.current;
-        arming.current = false;
-        if (byArming || state.tool === previous.tool) return;
-        if (isDrawingTool(previous.tool) && !isDrawingTool(state.tool)) {
-          useConditionsStore.getState().setActiveCondition(null);
-        }
-      }),
-    [],
-  );
+  }, [tool, activeId, armedId]);
 }

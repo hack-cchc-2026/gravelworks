@@ -7,7 +7,7 @@ import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
 import { useToolStore } from '../toolStore';
 import { usePlanPointer, usePlanView } from '../viewContext';
-import { isDrawingTool, useToolArming } from './arming';
+import { isDrawingTool, useToolDisarming } from './arming';
 import { useShapeCommands } from './commands';
 import {
   bezierPoints,
@@ -43,13 +43,13 @@ function tokenColor(name: string, fallback: string): string {
 }
 
 /**
- * The measuring tools over the plan (child of the viewer's canvas): arms the tool from the
- * active partida, turns clicks and keys into gestures (see interaction.ts) and draws the
+ * The measuring tools over the plan (child of the viewer's canvas): the tool is armed from
+ * the conditions panel (arming.ts), this turns clicks and keys into gestures (see interaction.ts) and draws the
  * line being drawn and the selection. The shapes themselves are drawn by ShapesLayer.
  */
 export function TakeoffTools({ page }: { page: Page }) {
   const { fit, zoom } = usePlanView();
-  useToolArming(page.project_id);
+  useToolDisarming();
   const tool = useToolStore((state) => state.tool);
   const condition = useActiveCondition(page.project_id);
   const shapes = usePageShapes(page.id).data ?? NO_SHAPES;
