@@ -1,9 +1,7 @@
-// @ts-expect-error -- Node types are not part of the app tsconfig; Vitest runs on Node, so the module is there.
-import { readFileSync } from 'node:fs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { AssistantApi, AssistantEvent, AssistantHistory } from '../api/assistant';
 import type { ApiClient } from '../api/client';
@@ -11,7 +9,9 @@ import { ApiError } from '../api/errors';
 import { createMockClient } from '../api/mock';
 import { queryKeys } from '../api/queries';
 import { resetConditionsStore, useConditionsStore } from '../conditions/store';
+import { FakeRecognition, installFakeSpeech } from '../test/fakeSpeech';
 import { AskButton } from './AskButton';
+import assistantCss from './assistant.css?raw';
 import { AssistantPanel, type AssistantPanelProps } from './AssistantPanel';
 import { resetAssistantStore } from './store';
 
@@ -65,7 +65,7 @@ describe('assistant panel', () => {
     await openPanel(user);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
-    expect(screen.getByText('Responde con los datos de este proyecto')).toBeInTheDocument();
+    expect(screen.getByText('Respuestas de IA con los datos del proyecto; revísalas antes de usarlas.')).toBeInTheDocument();
     // Spending is not shown far from the cap.
     expect(screen.queryByText(/usados/)).not.toBeInTheDocument();
     expect(input()).toHaveFocus();
@@ -107,9 +107,7 @@ describe('assistant panel', () => {
     expect(input()).toHaveAttribute('rows', '1');
     expect(input()).toHaveClass('gw-assistant__field');
 
-    // Tests run with CSS off, so the stylesheet is read as text (Vitest runs from frontend/).
-    const css: string = readFileSync('src/assistant/assistant.css', 'utf8');
-    const rule = css.match(/\.gw-assistant__input \.gw-assistant__field \{([^}]*)\}/)?.[1] ?? '';
+    const rule = assistantCss.match(/\.gw-assistant__input \.gw-assistant__field \{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/resize:\s*none/);
     expect(rule).toMatch(/max-height:\s*var\(--control-height\)/);
   });
@@ -429,6 +427,31 @@ describe('assistant panel', () => {
     expect(document.querySelector('.gw-assistant__user')).toBeNull();
   });
 
+  it('drops the reset question when the panel closes', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.type(input(), '¿Hola?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+    await screen.findByText('Proponer', { exact: false });
+    const newConversation = screen.getByRole('button', { name: 'Nueva conversación' });
+    await waitFor(() => expect(newConversation).toBeEnabled());
+
+    // Closed with ×
+    await user.click(newConversation);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+
+    // Closed with «Preguntar» in the header
+    await user.click(newConversation);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    await user.click(screen.getByTestId('assistant_toggle'));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.gw-assistant__user')).not.toBeNull();
+  });
+
   it('starts a new conversation without asking when there is nothing to lose', async () => {
     const reset = vi.fn();
     const { user } = await setup((assistant) => ({
@@ -458,5 +481,109 @@ describe('assistant panel', () => {
     await user.click(undo);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Deshacer todavía no está disponible en este ambiente.');
+  });
+});
+
+describe('dictation in the assistant', () => {
+  let uninstall: () => void = () => {};
+  beforeEach(() => {
+    resetAssistantStore();
+    resetConditionsStore();
+    uninstall = installFakeSpeech();
+  });
+  afterEach(() => uninstall());
+
+  const mic = () => screen.getByRole('button', { name: 'Dictar' });
+
+  it('adds what was heard to the draft and never sends it', async () => {
+    const send = vi.fn();
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      sendMessage: async (...args) => {
+        send();
+        return assistant.sendMessage(...args);
+      },
+    }));
+    await openPanel(user);
+    await user.type(input(), 'Hola,');
+
+    await user.click(mic());
+    expect(mic()).toHaveAttribute('aria-pressed', 'true');
+    expect(mic()).toHaveAttribute('title', 'Detener dictado');
+    const recognition = FakeRecognition.latest();
+
+    act(() => recognition.hear('mide los', false));
+    expect(input().value).toBe('Hola, mide los');
+    act(() => recognition.hear('mide los muros', true));
+    act(() => recognition.onend?.());
+
+    expect(input().value).toBe('Hola, mide los muros');
+    expect(mic()).toHaveAttribute('aria-pressed', 'false');
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('stops with a second click and with Escape, which does not close the panel', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+
+    await user.click(mic());
+    await user.click(mic());
+    expect(FakeRecognition.latest().stopped).toBe(true);
+    expect(mic()).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(mic());
+    await user.keyboard('{Escape}');
+    expect(FakeRecognition.latest().stopped).toBe(true);
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+  });
+
+  it('sending sends what is on screen and turns the microphone off', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.click(mic());
+    const recognition = FakeRecognition.latest();
+    act(() => recognition.hear('cuánto mide el radier', false));
+
+    await user.click(screen.getByTestId('assistant_send_button'));
+    expect(recognition.aborted).toBe(true);
+    expect(await screen.findByText('cuánto mide el radier')).toBeInTheDocument();
+    expect(input().value).toBe('');
+  });
+
+  it('closing the panel turns the microphone off', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.click(mic());
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(FakeRecognition.latest().aborted).toBe(true);
+  });
+
+  it('explains an error with a short notice chosen by its code', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.click(mic());
+    act(() => FakeRecognition.latest().fail('no-speech'));
+    expect(screen.getByText('No se escuchó nada. Intenta de nuevo.')).toBeInTheDocument();
+  });
+
+  it('is disabled at the spending cap', async () => {
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      getHistory: async (projectId) => {
+        const history = await assistant.getHistory(projectId);
+        return { ...history, conversation: { ...history.conversation, spent_usd: 10, cap_usd: 10 } };
+      },
+    }));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    await screen.findByText('Esta conversación llegó a su tope de gasto. Inicia una nueva.');
+    expect(mic()).toBeDisabled();
+  });
+
+  it('has no button where the browser cannot dictate', async () => {
+    uninstall();
+    const { user } = await setup();
+    await openPanel(user);
+    expect(screen.queryByRole('button', { name: 'Dictar' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('assistant_send_button')).toBeInTheDocument();
   });
 });

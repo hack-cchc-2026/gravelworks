@@ -298,21 +298,37 @@
   height: var(--control-height);
   min-height: var(--control-height);
   max-height: var(--control-height);
-  padding: var(--space-2) calc(var(--control-height-sm) + var(--space-2)) var(--space-2) var(--space-4);
+  padding: var(--space-2) calc(2 * var(--control-height-sm) + var(--space-1) + var(--space-2)) var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   overflow-y: auto;
   resize: none;
 }
 
-.gw-assistant__send {
+/* Without dictation (Firefox) only the send button sits inside */
+.gw-assistant__input:not(:has(.gw-assistant__mic)) .gw-assistant__field {
+  padding-right: calc(var(--control-height-sm) + var(--space-2));
+}
+
+.gw-assistant__actions {
   position: absolute;
   top: 50%;
   right: var(--space-1);
+  display: flex;
+  gap: var(--space-1);
   transform: translateY(-50%);
 }
 
-.gw-assistant__send:active:not(:disabled) {
-  transform: translateY(-50%) scale(var(--press-scale-icon));
+/* Listening: the microphone turns red (danger tone) so it is clear it is on */
+.gw-assistant__mic[aria-pressed='true'],
+.gw-assistant__mic[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.gw-assistant__dictation-error {
+  padding: 0 var(--space-2);
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
 }
 
 .gw-assistant__note,

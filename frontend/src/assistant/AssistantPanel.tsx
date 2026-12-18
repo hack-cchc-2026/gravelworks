@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUp, CircleCheck, CircleX, MessageSquarePlus, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
+import { ArrowUp, CircleCheck, CircleX, MessageSquarePlus, Mic, MicOff, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AssistantMessage } from '../api/assistant';
 import { useApi } from '../api/context';
@@ -19,6 +19,7 @@ import {
   usageText,
 } from './texts';
 import { useAssistant, type LiveActivity, type UseAssistantOptions } from './useAssistant';
+import { appendDictated, useDictation } from './useDictation';
 
 const STICK_DISTANCE_PX = 80;
 const WRITING_MS = 3000;
@@ -56,6 +57,13 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
   const spent = usage?.spent_usd ?? 0;
   const cap = usage?.cap_usd ?? 0;
   const capReached = cap > 0 && spent >= cap;
+  const dictation = useDictation((text) => setDraft((current) => appendDictated(current, text)));
+  const { cancel: cancelDictation } = dictation;
+  // What is being heard shows in the box after the typed text until it is final.
+  const shown = dictation.interim ? appendDictated(draft, dictation.interim) : draft;
+
+  // A closed panel leaves no question open.
+  if (!isOpen && confirmingReset) setConfirmingReset(false);
 
   // A failed send gives the text back, unless the person already typed something new.
   const returned = state.returnedDraft;
@@ -65,12 +73,13 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
     setDraft((current) => (current === '' ? returned.text : current));
   }
 
-  // Opening puts the cursor in the message box.
+  // Opening puts the cursor in the message box; closing turns the microphone off.
   const wasOpen = useRef(isOpen);
   useEffect(() => {
     if (isOpen && !wasOpen.current) inputRef.current?.focus();
+    if (!isOpen) cancelDictation();
     wasOpen.current = isOpen;
-  }, [isOpen]);
+  }, [isOpen, cancelDictation]);
 
   // Asking before deleting: the safe choice gets the focus.
   useEffect(() => {
@@ -95,13 +104,18 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
   }
 
   function close() {
+    setConfirmingReset(false);
+    cancelDictation();
     closePanel();
     document.getElementById(ASSISTANT_BUTTON_ID)?.focus();
   }
 
   function submit() {
-    const text = draft.trim();
+    // What is on screen is what is sent, the words still being heard included.
+    const text = shown.trim();
     if (!text || state.phase !== 'idle' || capReached) return;
+    cancelDictation();
+    dictation.clearError();
     setDraft('');
     send(text);
   }
@@ -139,7 +153,10 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
       aria-label={TEXTS.title}
       hidden={!isOpen}
       onKeyDown={(event) => {
-        if (event.key === 'Escape') close();
+        if (event.key !== 'Escape') return;
+        // Escape first ends the dictation; a second one closes the panel.
+        if (dictation.listening) dictation.stop();
+        else close();
       }}
     >
       <header className="gw-panel__head gw-assistant__head">
@@ -266,37 +283,59 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
             rows={1}
             maxLength={MAX_LENGTH}
             placeholder={TEXTS.placeholder}
-            value={draft}
+            value={shown}
             disabled={inputDisabled}
+            readOnly={dictation.listening}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
           />
-          {running ? (
-            <button
-              type="button"
-              className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled gw-assistant__send"
-              aria-label={TEXTS.stop}
-              title={TEXTS.stop}
-              data-testid="assistant_stop_button"
-              disabled={state.phase === 'stopping'}
-              onClick={() => void stop()}
-            >
-              <Square aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--primary gw-assistant__send"
-              aria-label={TEXTS.send}
-              title={TEXTS.send}
-              data-testid="assistant_send_button"
-              disabled={draft.trim() === '' || state.phase !== 'idle' || capReached}
-              onClick={submit}
-            >
-              <ArrowUp aria-hidden="true" />
-            </button>
-          )}
+          <div className="gw-assistant__actions">
+            {dictation.supported && (
+              <button
+                type="button"
+                className="gw-icon-btn gw-icon-btn--sm gw-assistant__mic"
+                aria-label={TEXTS.dictate}
+                aria-pressed={dictation.listening}
+                title={dictation.listening ? TEXTS.stopDictation : TEXTS.dictate}
+                data-testid="assistant_dictate_button"
+                disabled={inputDisabled || running}
+                onClick={dictation.toggle}
+              >
+                {dictation.listening ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
+              </button>
+            )}
+            {running ? (
+              <button
+                type="button"
+                className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled gw-assistant__send"
+                aria-label={TEXTS.stop}
+                title={TEXTS.stop}
+                data-testid="assistant_stop_button"
+                disabled={state.phase === 'stopping'}
+                onClick={() => void stop()}
+              >
+                <Square aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--primary gw-assistant__send"
+                aria-label={TEXTS.send}
+                title={TEXTS.send}
+                data-testid="assistant_send_button"
+                disabled={shown.trim() === '' || state.phase !== 'idle' || capReached}
+                onClick={submit}
+              >
+                <ArrowUp aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
+        {dictation.error && (
+          <p className="gw-assistant__dictation-error" role="status">
+            {dictation.error}
+          </p>
+        )}
         <p className="gw-assistant__note">
           {TEXTS.note}
           {usage && cap > 0 && spent >= cap * USAGE_SHOWN_FROM && (
