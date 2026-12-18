@@ -14,6 +14,6 @@ export const IS_MOCK = import.meta.env.VITE_API_MOCK === '1';
  * and the simulation is dropped from a production bundle.
  */
 export function createApiClient(): ApiClient {
-  if (import.meta.env.VITE_API_MOCK === '1') return createMockClient({ seed: true, delayMs: 180 });
+  if (import.meta.env.VITE_API_MOCK === '1') return createMockClient({ seed: true, delayMs: 180, assistantStepMs: 250 });
   return createHttpClient();
 }
