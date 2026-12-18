@@ -2,7 +2,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import type { ApiClient } from '../../api/client';
 import { useApi } from '../../api/context';
-import { errorMessage } from '../../api/errors';
+import { ApiError, errorMessage } from '../../api/errors';
 import { queryKeys } from '../../api/queries';
 import type { TakeoffResponse } from '../../api/types';
 import { invertChange, isEmptyChange, toBatchRequest, type Change } from './change';
@@ -14,11 +14,19 @@ import {
   finishUndoStep,
   notify,
   recordGesture,
+  returnRedoStep,
+  returnUndoStep,
   takeRedoStep,
   takeUndoStep,
   undoChainPoint,
   useTakeoffStore,
 } from './takeoffStore';
+
+/** The server was not reached or failed by itself (`network_error`, 5xx): worth trying again. */
+export function isTransient(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true;
+  return error.code === 'network_error' || error.status === 0 || error.status >= 500;
+}
 
 type Deps = { api: ApiClient; queryClient: QueryClient; pageId: string; projectId: string };
 
@@ -49,7 +57,7 @@ export function createShapeCommands({ api, queryClient, pageId, projectId }: Dep
   const update = (fn: (takeoff: TakeoffResponse) => TakeoffResponse) =>
     queryClient.setQueryData<TakeoffResponse>(key, (takeoff) => (takeoff ? fn(takeoff) : takeoff));
 
-  function send(change: Change, onSaved: () => void): Promise<void> {
+  function send(change: Change, onSaved: () => void, onFailed: (error: unknown) => void = () => {}): Promise<void> {
     update((takeoff) => applyOptimistic(takeoff, change));
     beginBatch();
     const run = async () => {
@@ -60,7 +68,10 @@ export function createShapeCommands({ api, queryClient, pageId, projectId }: Dep
         void queryClient.invalidateQueries({ queryKey: queryKeys.quantities(projectId) });
       } catch (error) {
         update((takeoff) => applyOptimistic(takeoff, invertChange(change)));
+        // The inverse may not be the whole truth (another writer, a partial state): ask again.
+        void queryClient.invalidateQueries({ queryKey: key });
         notify(errorMessage(error), 'error');
+        onFailed(error);
       } finally {
         endBatch();
       }
@@ -79,15 +90,27 @@ export function createShapeCommands({ api, queryClient, pageId, projectId }: Dep
       if (useTakeoffStore.getState().pending > 0) return Promise.resolve();
       const step = takeUndoStep(pageId);
       if (!step) return Promise.resolve();
-      // A step that fails (say, its partida was deleted) is dropped instead of failing forever.
-      return send(invertChange(step), () => finishUndoStep(pageId, step));
+      return send(
+        invertChange(step),
+        () => finishUndoStep(pageId, step),
+        (error) => {
+          // Not reached: try again later. Refused (say, its partida was deleted): dropped.
+          if (isTransient(error)) returnUndoStep(pageId, step);
+        },
+      );
     },
     redo: () => {
       const { pending, chain } = useTakeoffStore.getState();
       if (pending > 0 || chain) return Promise.resolve();
       const step = takeRedoStep(pageId);
       if (!step) return Promise.resolve();
-      return send(step, () => finishRedoStep(pageId, step));
+      return send(
+        step,
+        () => finishRedoStep(pageId, step),
+        (error) => {
+          if (isTransient(error)) returnRedoStep(pageId, step);
+        },
+      );
     },
   };
 }

@@ -9,7 +9,7 @@ import type { Tool } from '../toolStore';
 import { createShapeCommands, shapeCallsSettled } from './commands';
 import { drawableShapes } from './geometry';
 import { CHOOSE_PARTIDA, clickOnPlan, finishChain, keyOnPlan, OUTSIDE_SHEET, type ToolContext } from './interaction';
-import { openSheet, resetTakeoffStore, useTakeoffStore } from './takeoffStore';
+import { closeSheet, dismissNotice, openSheet, resetTakeoffStore, useTakeoffStore } from './takeoffStore';
 
 const fit: FitRect = { offset: { x: 0, y: 0 }, width: 1000, height: 500 };
 const pageId = MOCK_SEED.pageIds[0];
@@ -170,7 +170,7 @@ describe('select tool', () => {
     expect(takeoff().measurements.filter((m) => m.condition_id === kind('count').id).length).toBeGreaterThan(0);
   });
 
-  it('clears the selection on empty space and asks for a partida, once while it shows', async () => {
+  it('clears the selection on empty space and asks for a partida once per visit to the sheet', async () => {
     const { takeoff, click } = await setup();
     const mark = takeoff().shapes.find((s) => s.type === 'countItem')!;
     click('select', null, mark.points[0]);
@@ -178,8 +178,25 @@ describe('select tool', () => {
     expect(useTakeoffStore.getState().selection).toEqual([]);
     const notice = useTakeoffStore.getState().notice;
     expect(notice?.text).toBe(CHOOSE_PARTIDA);
+
+    // Gone, and clicked again on empty space: not shown again on this visit.
+    dismissNotice(notice!.id);
     click('select', null, { x: 0.02, y: 0.99 });
-    expect(useTakeoffStore.getState().notice?.id).toBe(notice?.id);
+    expect(useTakeoffStore.getState().notice).toBeNull();
+
+    // Another visit to the sheet asks again.
+    closeSheet(pageId);
+    openSheet(pageId);
+    click('select', null, { x: 0.02, y: 0.99 });
+    expect(useTakeoffStore.getState().notice?.text).toBe(CHOOSE_PARTIDA);
+  });
+
+  it('does not carry a notice to another sheet', async () => {
+    const { click } = await setup();
+    click('select', null, { x: 0.01, y: 0.99 });
+    expect(useTakeoffStore.getState().notice).not.toBeNull();
+    openSheet(MOCK_SEED.pageIds[1]);
+    expect(useTakeoffStore.getState().notice).toBeNull();
   });
 
   it('does not ask for a partida when one is active', async () => {
@@ -237,6 +254,102 @@ describe('undo and redo', () => {
     expect(takeoff().shapes).toHaveLength(before);
     expect(useTakeoffStore.getState().history.undo).toHaveLength(0);
     expect(useTakeoffStore.getState().notice).toMatchObject({ text: 'Esa forma no es válida.', tone: 'error' });
+  });
+
+  it('gives an undo that did not reach the server back to the undo stack', async () => {
+    const { batch, click, kind, commands, takeoff } = await setup();
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    await shapeCallsSettled();
+    const created = useTakeoffStore.getState().history.undo[0];
+
+    batch.mockRejectedValueOnce(new ApiError(0, 'network_error', 'offline'));
+    await commands.undo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history.undo).toEqual([created]);
+    expect(useTakeoffStore.getState().history.redo).toEqual([]);
+    expect(takeoff().shapes.some((s) => s.id === created.after[0].id)).toBe(true);
+
+    batch.mockRejectedValueOnce(new ApiError(503, 'unavailable', 'down'));
+    await commands.undo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history.undo).toEqual([created]);
+
+    // It can be undone once the server answers.
+    await commands.undo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history).toEqual({ undo: [], redo: [created] });
+  });
+
+  it('drops an undo or redo step the server refuses', async () => {
+    const { batch, click, kind, commands } = await setup();
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    click('count', kind('count'), { x: 0.6, y: 0.5 });
+    await shapeCallsSettled();
+
+    batch.mockRejectedValueOnce(new ApiError(422, 'invalid_shape', 'no'));
+    await commands.undo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history.undo).toHaveLength(1);
+    expect(useTakeoffStore.getState().history.redo).toHaveLength(0);
+
+    await commands.undo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history.redo).toHaveLength(1);
+    batch.mockRejectedValueOnce(new ApiError(404, 'not_found', 'gone'));
+    await commands.redo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history).toEqual({ undo: [], redo: [] });
+  });
+
+  it('gives a redo that did not reach the server back to the redo stack', async () => {
+    const { batch, click, kind, commands } = await setup();
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    await shapeCallsSettled();
+    await commands.undo();
+    await shapeCallsSettled();
+    const step = useTakeoffStore.getState().history.redo[0];
+    batch.mockRejectedValueOnce(new ApiError(0, 'network_error', 'offline'));
+    await commands.redo();
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history).toEqual({ undo: [], redo: [step] });
+  });
+
+  it('asks for the takeoff again after a failed call', async () => {
+    const { batch, click, kind, invalidate } = await setup();
+    batch.mockRejectedValueOnce(new ApiError(0, 'network_error', 'offline'));
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    await shapeCallsSettled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.takeoff(pageId) });
+  });
+
+  it('sends the calls one after the other, in the order of the gestures', async () => {
+    const { batch, click, kind } = await setup();
+    let releaseFirst: () => void = () => {};
+    const arrived: string[] = [];
+    batch.mockImplementationOnce(async (_id, request) => {
+      await new Promise<void>((resolve) => {
+        releaseFirst = resolve;
+      });
+      arrived.push(request.upserts[0].id);
+      return { shapes: request.upserts, measurements: [] };
+    });
+    batch.mockImplementationOnce(async (_id, request) => {
+      arrived.push(request.upserts[0].id);
+      return { shapes: request.upserts, measurements: [] };
+    });
+
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    click('count', kind('count'), { x: 0.6, y: 0.5 });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(batch).toHaveBeenCalledTimes(1); // the second waits for the first
+    releaseFirst();
+    await shapeCallsSettled();
+    expect(batch).toHaveBeenCalledTimes(2);
+    const [first, second] = batch.mock.calls.map(([, request]) => request.upserts[0]);
+    expect(first.points[0].x).toBe(0.5);
+    expect(second.points[0].x).toBe(0.6);
+    expect(arrived).toEqual([first.id, second.id]);
   });
 
   it('keeps no history from another sheet', async () => {

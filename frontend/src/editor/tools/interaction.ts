@@ -7,7 +7,7 @@ import type { DrawableShape } from './geometry';
 import { hitTest, sameScreenSpot } from './hitTest';
 import type { Shortcut } from './keys';
 import { chainShapes, countShape, extendChain, nextZIndex } from './lineChain';
-import { notify, selectShape, setChain, setSelection, undoChainPoint, useTakeoffStore } from './takeoffStore';
+import { notify, notifyOncePerSheet, selectShape, setChain, setSelection, undoChainPoint, useTakeoffStore } from './takeoffStore';
 
 /*
  * What a click or a key does on the plan, as plain functions over the tools store and the
@@ -53,7 +53,8 @@ function selectClick(ctx: ToolContext, point: Point, click: ClickInfo): void {
   const id = hitTest(point, ctx.drawables, ctx.fit, ctx.zoom);
   if (id) return selectShape(id, click.shift);
   if (!click.shift) setSelection([]);
-  if (!ctx.condition) notify(CHOOSE_PARTIDA);
+  // Once per visit to the sheet: a hint, not a nag on every click.
+  if (!ctx.condition) notifyOncePerSheet(CHOOSE_PARTIDA);
 }
 
 function lineClick(ctx: ToolContext, point: Point, click: ClickInfo): void {

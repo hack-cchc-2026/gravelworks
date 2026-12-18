@@ -30,6 +30,8 @@ type TakeoffState = {
   /** `shapes:batch` calls not answered yet: undo and redo wait for them. */
   pending: number;
   notice: Notice | null;
+  /** «Elige una partida para medir» was already shown during this visit to the sheet. */
+  choosePromptShown: boolean;
 };
 
 const INITIAL: TakeoffState = {
@@ -40,6 +42,7 @@ const INITIAL: TakeoffState = {
   history: EMPTY_HISTORY,
   pending: 0,
   notice: null,
+  choosePromptShown: false,
 };
 
 export const useTakeoffStore = create<TakeoffState>()(() => INITIAL);
@@ -52,10 +55,33 @@ export function resetTakeoffStore(): void {
   useTakeoffStore.setState(INITIAL, true);
 }
 
-/** The sheet shown now. Another sheet: no chain, no selection, empty history. */
+/** A visit to a sheet starts clean: no line, selection, history or message of another sheet. */
+const CLEAN_SHEET = {
+  chain: null,
+  selection: [],
+  history: EMPTY_HISTORY,
+  notice: null,
+  choosePromptShown: false,
+} satisfies Partial<TakeoffState>;
+
+/** The sheet shown now. Another sheet starts clean; the same one keeps its state. */
 export function openSheet(pageId: string): void {
   if (get().pageId === pageId) return;
-  set({ pageId, chain: null, selection: [], history: EMPTY_HISTORY });
+  set({ pageId, ...CLEAN_SHEET });
+}
+
+/** The sheet is no longer shown: its open line is dropped (not saved) and its history ends. */
+export function closeSheet(pageId: string): void {
+  if (get().pageId !== pageId) return;
+  set({ pageId: null, ...CLEAN_SHEET });
+}
+
+/** Once per visit to the sheet. Returns whether it is shown now. */
+export function notifyOncePerSheet(text: string): boolean {
+  if (get().choosePromptShown) return false;
+  set({ choosePromptShown: true });
+  notify(text);
+  return true;
 }
 
 export function setArmedCondition(conditionId: string | null): void {
@@ -132,6 +158,16 @@ export function finishUndoStep(pageId: string, change: Change): void {
 export function finishRedoStep(pageId: string, change: Change): void {
   if (get().pageId !== pageId) return;
   set({ history: pushUndo(get().history, change) });
+}
+
+/** An undo that could not reach the server: the step goes back on top of the undo stack. */
+export function returnUndoStep(pageId: string, change: Change): void {
+  finishRedoStep(pageId, change);
+}
+
+/** A redo that could not reach the server: the step goes back on top of the redo stack. */
+export function returnRedoStep(pageId: string, change: Change): void {
+  finishUndoStep(pageId, change);
 }
 
 /** Backspace or undo while a line is open: its last point goes, nothing is sent. */
