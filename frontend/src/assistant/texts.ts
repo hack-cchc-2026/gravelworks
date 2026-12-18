@@ -20,7 +20,7 @@ export const TEXTS = {
   send: 'Enviar',
   stop: 'Detener',
   stopBusy: 'Detener lo que está en curso',
-  note: 'Respuestas de IA con los datos del proyecto; revísalas antes de usarlas.',
+  note: 'Respuestas de IA: revísalas antes de usarlas.',
   dictate: 'Dictar',
   stopDictation: 'Detener dictado',
   capReached: 'Esta conversación llegó a su tope de gasto. Inicia una nueva.',

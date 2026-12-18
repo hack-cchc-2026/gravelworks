@@ -65,7 +65,7 @@ describe('assistant panel', () => {
     await openPanel(user);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
-    expect(screen.getByText('Respuestas de IA con los datos del proyecto; revísalas antes de usarlas.')).toBeInTheDocument();
+    expect(screen.getByText('Respuestas de IA: revísalas antes de usarlas.')).toBeInTheDocument();
     // Spending is not shown far from the cap.
     expect(screen.queryByText(/usados/)).not.toBeInTheDocument();
     expect(input()).toHaveFocus();
