@@ -9,6 +9,7 @@ import { AssistantPanel } from '../assistant/AssistantPanel';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
 import { ExportMenu } from '../export/ExportMenu';
 import { PlanViewer } from '../editor/PlanViewer';
+import { useEvidenceCondition } from '../itemizado/useEvidenceCondition';
 import './screens.css';
 
 /**
@@ -21,6 +22,7 @@ export function PageEditorScreen() {
   const { projectId = '', pageId = '' } = useParams();
   const api = useApi();
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId) });
+  useEvidenceCondition(projectId);
 
   return (
     <div className="gw-editor">
