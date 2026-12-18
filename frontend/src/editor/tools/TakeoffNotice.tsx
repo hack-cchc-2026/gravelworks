@@ -6,7 +6,7 @@ import { dismissNotice, useTakeoffStore } from './takeoffStore';
 export const NOTICE_MS = 3000;
 export const ERROR_NOTICE_MS = 6000;
 
-/** The brief, non-blocking message of the measuring tools, bottom centre of the plan. */
+/** The brief, non-blocking message of the measuring tools; the design places the region over the plan. */
 export function TakeoffNotice() {
   const notice = useTakeoffStore((state) => state.notice);
 
@@ -19,7 +19,7 @@ export function TakeoffNotice() {
   if (!notice) return null;
   const error = notice.tone === 'error';
   return (
-    <div className="gw-float gw-float--bottom">
+    <div className="gw-toast-region">
       <div className={error ? 'gw-toast gw-toast--danger' : 'gw-toast'} role={error ? 'alert' : 'status'}>
         {error ? <CircleAlert aria-hidden="true" /> : <Info aria-hidden="true" />}
         {notice.text}

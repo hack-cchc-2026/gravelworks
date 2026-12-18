@@ -92,7 +92,11 @@ export function TakeoffTools({ page }: { page: Page }) {
   }, [shapes]);
 
   usePlanPointer({
-    onClick: (point, event) => clickOnPlan(latest.current, point, { shift: event.shiftKey, clicks: event.detail }),
+    onClick: (point, event) => {
+      clickOnPlan(latest.current, point, { shift: event.shiftKey, clicks: event.detail });
+      // The rubber band of a new line starts at the click, not where the last line ended.
+      setPointer(point);
+    },
     onMove: (point) => {
       if (useTakeoffStore.getState().chain) setPointer(point);
     },
