@@ -1,0 +1,43 @@
+import { Hand, MousePointer2, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { keepFocus } from './keepFocus';
+import { useToolStore, type Tool } from './toolStore';
+
+const TOOLS: { tool: Tool; label: string; hint: string; Icon: LucideIcon }[] = [
+  { tool: 'select', label: 'Seleccionar', hint: 'Seleccionar (Esc)', Icon: MousePointer2 },
+  { tool: 'pan', label: 'Mover', hint: 'Mover la vista (también con la barra espaciadora apretada)', Icon: Hand },
+];
+
+/**
+ * Floating toolbar of the plan, top centre. `children` go after the tools, behind a
+ * separator: that is where FE-05 puts the scale button.
+ */
+export function Toolbar({ children }: { children?: ReactNode }) {
+  const active = useToolStore((state) => state.tool);
+  const setTool = useToolStore((state) => state.setTool);
+
+  return (
+    <div className="gw-viewer__toolbar" role="toolbar" aria-label="Herramientas del plano">
+      {TOOLS.map(({ tool, label, hint, Icon }) => (
+        <button
+          key={tool}
+          type="button"
+          className="gw-viewer__tool"
+          aria-pressed={active === tool}
+          title={hint}
+          onMouseDown={keepFocus}
+          onClick={() => setTool(tool)}
+        >
+          <Icon aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+      {children != null && children !== false && (
+        <>
+          <span className="gw-viewer__sep" aria-hidden="true" />
+          {children}
+        </>
+      )}
+    </div>
+  );
+}
