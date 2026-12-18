@@ -20,7 +20,7 @@ import { useToolStore } from './toolStore';
 import { useViewerKeys } from './useViewerKeys';
 import { PlanViewContext, type PlanPointerHandlers, type PlanView } from './viewContext';
 import { clampZoom, wheelDeltaPx, wheelZoomFactor, ZOOM_BUTTON_STEP, ZOOM_MIN, zoomAt } from './zoom';
-import { ZoomControl } from './ZoomControl';
+import { PlanZoomContext, type PlanZoom } from './zoomContext';
 
 type Props = {
   image: HTMLImageElement;
@@ -31,7 +31,7 @@ type Props = {
   label: string;
   /** Ctrl/Cmd + wheel zooms the plan anywhere over this element (the viewer with its floating controls). */
   wheelArea: RefObject<HTMLElement | null>;
-  /** DOM rendered over the canvas, inside the view context: the toolbar and what it opens. */
+  /** DOM rendered over the canvas, inside the view and zoom contexts: the toolbar (with ToolbarZoom) and what it opens. */
   overlay?: ReactNode;
   /** Konva nodes drawn over the image, in pixels of the fitted plan (see viewContext.ts). */
   children?: ReactNode;
@@ -286,6 +286,17 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [fit, zoom, clientToPlan, planToClient, subscribePointer],
   );
 
+  // The zoom buttons live in the toolbar (the overlay): see ToolbarZoom.
+  const zoomControls = useMemo<PlanZoom>(
+    () => ({
+      zoom,
+      zoomIn: () => zoomTo(live.current.zoom * ZOOM_BUTTON_STEP),
+      zoomOut: () => zoomTo(live.current.zoom / ZOOM_BUTTON_STEP),
+      fit: () => zoomTo(ZOOM_MIN),
+    }),
+    [zoom, zoomTo],
+  );
+
   // No stage without a size: Konva needs a real canvas, and a test environment has neither.
   const ready = visible.width > 0 && visible.height > 0 && fit.width > 0;
 
@@ -330,13 +341,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
           </div>
         </div>
       </div>
-      {overlay}
-      <ZoomControl
-        zoom={zoom}
-        onZoomIn={() => zoomTo(live.current.zoom * ZOOM_BUTTON_STEP)}
-        onZoomOut={() => zoomTo(live.current.zoom / ZOOM_BUTTON_STEP)}
-        onFit={() => zoomTo(ZOOM_MIN)}
-      />
+      <PlanZoomContext.Provider value={zoomControls}>{overlay}</PlanZoomContext.Provider>
     </PlanViewContext.Provider>
   );
 }

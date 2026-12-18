@@ -214,6 +214,8 @@
   --editor-bar-height: 56px;
   --editor-assistant-width: 400px;
   --editor-props-width: 320px;
+  /* Top-right corner of the canvas: Exportar (icon only on a narrow canvas) and Pantalla completa */
+  --editor-corner-width: calc(2 * var(--control-height) + var(--space-2));
 
   /* Where toasts centre in the editor: the canvas runs between these insets of the viewport.
      These are the defaults (side panel shown, assistant closed); styles/editor.css switches them
@@ -224,11 +226,12 @@
   /*
    * Breakpoints. Custom properties do not work inside @media or @container, so the queries
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
-   *   1368px  viewport: plan toolbar tools keep only their icons (editor/editor.css)
    *   1100px  viewport: smaller frame measures (below), plan toolbar to the left edge,
    *           floating editor bar under the toolbar row
-   *   1100px  canvas (@container): Exportar keeps only its icon
-   *    880px  canvas (@container): toolbar tools keep only their icons (the scale chip keeps its text)
+   *   1100px  canvas (@container): Exportar and the plan toolbar tools keep only their icons
+   *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
+   *    640px  canvas (@container): plan toolbar to the left edge, zoom percentage hidden from sight
+   *    520px  canvas (@container): plan toolbar without separators
    */
 }
 

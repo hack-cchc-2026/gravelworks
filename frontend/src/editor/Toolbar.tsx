@@ -11,7 +11,7 @@ const TOOLS: { tool: Tool; label: string; hint: string; Icon: LucideIcon }[] = [
 /**
  * Floating toolbar of the plan, top centre. `tools` go right after Seleccionar and Mover
  * (FE-07's measure button); `children` go after them, behind a separator: undo and redo,
- * then the scale button of FE-05.
+ * the scale button of FE-05 and, behind another separator, the zoom.
  */
 export function Toolbar({ tools, children }: { tools?: ReactNode; children?: ReactNode }) {
   const active = useToolStore((state) => state.tool);

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { Page } from '../api/types';
@@ -60,9 +60,12 @@ describe('PlanViewer', () => {
     act(() => last().onload?.());
     // Without a layout there is no size, so the Konva stage itself is not mounted here.
     expect(screen.getByRole('img', { name: `Plano ${page.name}` })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zoom del plano' })).toHaveTextContent('100 %');
-    expect(screen.getByRole('button', { name: 'Ajustar' })).toBeEnabled();
-    expect(screen.getByRole('toolbar', { name: 'Herramientas del plano' })).toBeInTheDocument();
+    // The zoom is the end of the plan toolbar, not a control of its own.
+    const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
+    const zoom = within(toolbar).getByRole('group', { name: 'Zoom del plano' });
+    expect(zoom).toHaveTextContent('100 %');
+    expect(within(zoom).getByRole('button', { name: 'Ajustar' })).toHaveAttribute('title', 'Ajustar el plano a la ventana');
+    expect(document.querySelectorAll('.gw-viewer__zoom')).toHaveLength(1);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
