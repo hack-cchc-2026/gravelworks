@@ -7,6 +7,7 @@ import { queryKeys } from '../api/queries';
 import { paths } from '../app/paths';
 import { AssistantPanel } from '../assistant/AssistantPanel';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
+import { ExportMenu } from '../export/ExportMenu';
 import { PlanViewer } from '../editor/PlanViewer';
 import './screens.css';
 
@@ -30,6 +31,7 @@ export function PageEditorScreen() {
         </Link>
         <strong>{page.data?.name}</strong>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
+        <ExportMenu projectId={projectId} pageId={pageId} />
         <AssistantPanel projectId={projectId} pageId={pageId} />
       </div>
       <aside className="gw-editor__side" aria-label="Partidas">

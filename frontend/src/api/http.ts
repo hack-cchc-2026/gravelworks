@@ -119,6 +119,8 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
 
     listQuantities: (projectId) => request('GET', `/projects/${id(projectId)}/quantities`),
     exportCsvUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.csv`,
+    exportXlsxUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.xlsx`,
+    exportPdfUrl: (pageId) => `${baseUrl}/pages/${id(pageId)}/export.pdf`,
 
     assistant: createHttpAssistant({ baseUrl, fetchFn }),
   };
