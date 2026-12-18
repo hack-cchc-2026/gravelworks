@@ -56,11 +56,17 @@ function scaleSection(hasScale: boolean | null): HelpSection {
   return { title: 'Escala', text: `${lead} ${CALIBRATE}` };
 }
 
+/**
+ * Active is not armed: a partida chosen in the search or kept after Esc is active but draws
+ * nothing until it is chosen again in the panel or with «Medir» in the toolbar.
+ */
+const ARM = 'Elige la partida en el panel, o con el botón «Medir» de la barra, y después';
+
 const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
-  none: 'Elige una partida y haz clic en el plano. Doble clic o Esc termina.',
-  linear: 'La partida activa es lineal: haz clic en cada punto del tramo. Doble clic o Esc termina.',
-  area: 'La partida activa es de área: marca el contorno con clics. Doble clic o Esc cierra la figura.',
-  count: 'La partida activa es de conteo: cada clic en el plano suma uno. Esc termina.',
+  none: `${ARM} haz clic en el plano. Por ahora se miden líneas y conteos.`,
+  linear: `${ARM} haz clic en cada punto del tramo. Doble clic o Esc termina.`,
+  count: `${ARM} haz clic en cada elemento: cada clic suma uno. Esc termina.`,
+  area: 'Las áreas llegan pronto. Por ahora se miden líneas y conteos.',
 };
 
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {

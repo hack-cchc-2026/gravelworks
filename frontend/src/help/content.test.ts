@@ -29,13 +29,18 @@ describe('helpFor', () => {
     expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Escala')).toMatch(/^La escala de la hoja/);
   });
 
-  it('in the editor, «Medir» follows the active condition and its kind', () => {
+  it('in the editor, «Medir» follows the kind of the active condition and says how to arm it', () => {
     const measure = (activeKind: 'linear' | 'area' | 'count' | null) =>
-      textOf(helpFor('editor', { hasScale: true, activeKind }), 'Medir');
-    expect(measure(null)).toBe('Elige una partida y haz clic en el plano. Doble clic o Esc termina.');
-    expect(measure('linear')).toMatch(/lineal/);
-    expect(measure('area')).toMatch(/de área/);
-    expect(measure('count')).toMatch(/de conteo/);
+      textOf(helpFor('editor', { hasScale: true, activeKind }), 'Medir') ?? '';
+    // Active is not armed: every measurable case says where to arm it.
+    for (const kind of [null, 'linear', 'count'] as const) {
+      expect(measure(kind)).toMatch(/^Elige la partida en el panel, o con el botón «Medir» de la barra/);
+    }
+    expect(measure('linear')).toContain('cada punto del tramo');
+    expect(measure('count')).toContain('cada clic suma uno');
+    // Areas cannot be measured yet: the help does not promise it.
+    expect(measure('area')).toBe('Las áreas llegan pronto. Por ahora se miden líneas y conteos.');
+    expect(measure('area')).not.toMatch(/contorno|clic/);
   });
 });
 
