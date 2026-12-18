@@ -88,6 +88,8 @@ describe('assistant panel', () => {
 
     expect(await screen.findByText('2 partidas creadas · 5 mediciones dibujadas')).toBeInTheDocument();
     expect(screen.getByText('Confirmado')).toBeInTheDocument();
+    // The card already shows the decision: no 'Aplicar' bubble from the user after it.
+    expect(Array.from(document.querySelectorAll('.gw-assistant__user'), (n) => n.textContent)).not.toContain('Aplicar');
     expect((await client.getTakeoff(pageId)).shapes).toHaveLength(shapesBefore + 5);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.takeoff(pageId) });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.quantities(projectId) });
@@ -114,6 +116,7 @@ describe('assistant panel', () => {
     await user.click(screen.getByTestId('assistant_confirmation_cancel_button'));
 
     expect(await screen.findByText('Cancelado · no cambió nada')).toBeInTheDocument();
+    expect(Array.from(document.querySelectorAll('.gw-assistant__user'), (n) => n.textContent)).not.toContain('Cancelar');
     expect(screen.queryByTestId('assistant_confirmation_confirm_button')).not.toBeInTheDocument();
     expect((await client.getTakeoff(pageId)).shapes).toHaveLength(shapesBefore);
   });

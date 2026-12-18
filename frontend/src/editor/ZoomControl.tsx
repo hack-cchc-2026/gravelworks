@@ -10,8 +10,16 @@ type Props = {
   onFit: () => void;
 };
 
-/** Floating zoom control of the plan, bottom left. 100 % is the whole sheet fitted to the window. */
+/**
+ * Floating zoom control of the plan, bottom left. 100 % is the whole sheet fitted to the window.
+ *
+ * At a limit the button is marked `aria-disabled` and ignores the click, instead of
+ * `disabled`: a disabled button drops the focus to the page, and from there the space
+ * bar would start panning.
+ */
 export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
+  const atMin = zoom <= ZOOM_MIN;
+  const atMax = zoom >= ZOOM_MAX;
   return (
     <div className="gw-viewer__zoom" role="group" aria-label="Zoom del plano">
       <button
@@ -19,9 +27,9 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
         className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Alejar"
         title="Alejar"
-        disabled={zoom <= ZOOM_MIN}
+        aria-disabled={atMin}
         onMouseDown={keepFocus}
-        onClick={onZoomOut}
+        onClick={atMin ? undefined : onZoomOut}
       >
         <Minus aria-hidden="true" />
       </button>
@@ -31,9 +39,9 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
         className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Acercar"
         title="Acercar"
-        disabled={zoom >= ZOOM_MAX}
+        aria-disabled={atMax}
         onMouseDown={keepFocus}
-        onClick={onZoomIn}
+        onClick={atMax ? undefined : onZoomIn}
       >
         <Plus aria-hidden="true" />
       </button>

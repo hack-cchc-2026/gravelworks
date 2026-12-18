@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
+import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
 import { ShapesLayer } from './tools/ShapesLayer';
@@ -33,6 +34,9 @@ function PlanViewerFrame({ page, children }: Props) {
   const api = useApi();
   const { state, retry } = useImage(api.pageImageUrl(page));
   const frameRef = useRef<HTMLDivElement>(null);
+  // An image that loads but has no size cannot be fitted: that is an error too, not a blank canvas.
+  const size = state.status === 'ready' ? planSize(page, state.image) : null;
+  const status = state.status === 'ready' && !size ? 'empty' : state.status;
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
   const toolbar = (
     <Toolbar>
@@ -42,11 +46,11 @@ function PlanViewerFrame({ page, children }: Props) {
 
   return (
     <div className="gw-viewer" ref={frameRef}>
-      {state.status === 'ready' && (
+      {state.status === 'ready' && size && (
         <PlanCanvas
           image={state.image}
-          imageWidth={page.width_px ?? state.image.naturalWidth}
-          imageHeight={page.height_px ?? state.image.naturalHeight}
+          imageWidth={size.width}
+          imageHeight={size.height}
           label={`Plano ${page.name}`}
           wheelArea={frameRef}
           overlay={toolbar}
@@ -56,24 +60,26 @@ function PlanViewerFrame({ page, children }: Props) {
           <CalibrationLayer />
         </PlanCanvas>
       )}
-      {state.status === 'loading' && (
+      {status === 'loading' && (
         <div className="gw-viewer__message">
           <p className="gw-muted" role="status">
-            Cargando el plano…
+            Cargando el plano
           </p>
         </div>
       )}
-      {state.status === 'error' && (
+      {(status === 'error' || status === 'empty') && (
         <div className="gw-viewer__message">
           <div className="gw-alert" role="alert">
-            No se pudo cargar la imagen del plano.
+            {status === 'empty'
+              ? 'La imagen del plano llegó sin tamaño y no se puede mostrar.'
+              : 'No se pudo cargar la imagen del plano.'}
             <button type="button" className="gw-btn" onClick={retry}>
               Reintentar
             </button>
           </div>
         </div>
       )}
-      {state.status !== 'ready' && toolbar}
+      {status !== 'ready' && toolbar}
     </div>
   );
 }
