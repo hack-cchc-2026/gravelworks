@@ -28,6 +28,18 @@ describe('ProjectTabs', () => {
     expect(within(tabs()).getByRole('link', { name: 'Hojas' })).not.toHaveAttribute('aria-current');
   });
 
+  it('lists Pendientes after Itemizado and opens it', async () => {
+    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table');
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Pendientes']);
+
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
+    await screen.findByRole('list', { name: 'Pendientes' });
+    expect(router.state.location.pathname).toBe(paths.pendientes(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+  });
+
   it('keeps the project name as the title of the itemizado and goes back to the projects', async () => {
     const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     expect(await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
