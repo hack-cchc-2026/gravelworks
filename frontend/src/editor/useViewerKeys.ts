@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
+import { keysBelongElsewhere } from './tools/keys';
 
 function matches(target: EventTarget | null, selector: string): boolean {
   return target instanceof Element && target.closest(selector) !== null;
@@ -27,7 +28,7 @@ export function useViewerKeys(): { spaceHeld: boolean } {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isField(event.target)) return;
+      if (isField(event.target) || keysBelongElsewhere(event.target)) return;
       if (event.key === 'Escape') {
         useToolStore.getState().setTool(DEFAULT_TOOL);
         return;

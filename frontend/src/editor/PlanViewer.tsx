@@ -5,7 +5,11 @@ import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
+import { HistoryButtons } from './tools/HistoryButtons';
+import { MeasureButton } from './tools/MeasureButton';
 import { ShapesLayer } from './tools/ShapesLayer';
+import { TakeoffNotice } from './tools/TakeoffNotice';
+import { TakeoffTools } from './tools/TakeoffTools';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
 import './editor.css';
@@ -39,7 +43,9 @@ function PlanViewerFrame({ page, children }: Props) {
   const status = state.status === 'ready' && !size ? 'empty' : state.status;
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
   const toolbar = (
-    <Toolbar>
+    <Toolbar tools={<MeasureButton page={page} />}>
+      <HistoryButtons page={page} />
+      <span className="gw-toolbar__sep" aria-hidden="true" />
       <ScaleControl page={page} />
     </Toolbar>
   );
@@ -56,6 +62,7 @@ function PlanViewerFrame({ page, children }: Props) {
           overlay={toolbar}
         >
           <ShapesLayer page={page} />
+          <TakeoffTools page={page} />
           {children}
           <CalibrationLayer />
         </PlanCanvas>
@@ -80,6 +87,7 @@ function PlanViewerFrame({ page, children }: Props) {
         </div>
       )}
       {status !== 'ready' && toolbar}
+      <TakeoffNotice />
     </div>
   );
 }
