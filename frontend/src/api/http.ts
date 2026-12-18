@@ -1,4 +1,5 @@
 import type { ApiClient, UploadProgress } from './client';
+import { createHttpAssistant } from './assistantHttp';
 import { ApiError, isApiErrorBody, networkError } from './errors';
 import type { CreateUploadResponse } from './types';
 
@@ -41,7 +42,7 @@ export const xhrPutTransport: PutTransport = ({ url, method, headers, body, onPr
     xhr.send(body);
   });
 
-function toApiError(status: number, text: string): ApiError {
+export function toApiError(status: number, text: string): ApiError {
   let parsed: unknown;
   try {
     parsed = text ? JSON.parse(text) : undefined;
@@ -118,5 +119,7 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
 
     listQuantities: (projectId) => request('GET', `/projects/${id(projectId)}/quantities`),
     exportCsvUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.csv`,
+
+    assistant: createHttpAssistant({ baseUrl, fetchFn }),
   };
 }

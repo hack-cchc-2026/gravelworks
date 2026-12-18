@@ -36,6 +36,22 @@ describe('projects screen', () => {
     expect(screen.getByRole('heading', { name: 'Este proyecto no tiene planos' })).toBeInTheDocument();
   });
 
+  it('lists the project just created, first, when going back to the projects', async () => {
+    const user = userEvent.setup();
+    const { router } = renderApp('/projects');
+    await screen.findByRole('link', { name: /Sede vecinal Pudahuel/ });
+
+    await user.click(screen.getByRole('button', { name: 'Nuevo proyecto' }));
+    await user.type(screen.getByLabelText('Nombre del proyecto'), 'Liceo Maipú{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Liceo Maipú' })).toBeInTheDocument();
+
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Proyectos' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projects'));
+    const projects = await screen.findByRole('list', { name: 'Proyectos' });
+    await waitFor(() => expect(within(projects).getAllByRole('link')).toHaveLength(2));
+    expect(within(projects).getAllByRole('link')[0]).toHaveTextContent('Liceo Maipú');
+  });
+
   it('shows a readable error and retries', async () => {
     const user = userEvent.setup();
     const client = createMockClient({ seed: true });
