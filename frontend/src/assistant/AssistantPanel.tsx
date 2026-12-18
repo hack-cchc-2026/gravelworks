@@ -1,4 +1,4 @@
-import { ArrowUp, MessageSquarePlus, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
+import { ArrowUp, CircleCheck, CircleX, MessageSquarePlus, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AssistantMessage } from '../api/assistant';
 import './assistant.css';
@@ -74,7 +74,7 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
       <button
         ref={toggleRef}
         type="button"
-        className="gw-btn"
+        className="gw-btn gw-assistant__toggle"
         aria-expanded={open}
         aria-controls={panelId}
         data-testid="assistant_toggle"
@@ -86,20 +86,20 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
 
       <section
         id={panelId}
-        className="gw-assistant__panel"
+        className="gw-panel gw-assistant__panel"
         aria-label={TEXTS.title}
         hidden={!open}
         onKeyDown={(event) => {
           if (event.key === 'Escape') close();
         }}
       >
-        <header className="gw-assistant__head">
-          <h2>{TEXTS.title}</h2>
+        <header className="gw-panel__head gw-assistant__head">
+          <h2 className="gw-panel__title">{TEXTS.title}</h2>
           <span className="gw-badge">{TEXTS.beta}</span>
           <span className="gw-assistant__spacer" />
           <button
             type="button"
-            className="gw-btn gw-btn--ghost gw-assistant__icon"
+            className="gw-icon-btn"
             aria-label={TEXTS.newConversation}
             title={TEXTS.newConversation}
             disabled={state.phase !== 'idle'}
@@ -107,7 +107,7 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
           >
             <MessageSquarePlus aria-hidden="true" />
           </button>
-          <button type="button" className="gw-btn gw-btn--ghost gw-assistant__icon" aria-label={TEXTS.close} title={TEXTS.close} onClick={close}>
+          <button type="button" className="gw-icon-btn" aria-label={TEXTS.close} title={TEXTS.close} onClick={close}>
             <X aria-hidden="true" />
           </button>
         </header>
@@ -170,7 +170,7 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
               </button>
             )}
             {!state.error.reload && !state.error.busy && (
-              <button type="button" className="gw-btn gw-btn--ghost gw-assistant__icon" aria-label={TEXTS.close} onClick={dismissError}>
+              <button type="button" className="gw-icon-btn" aria-label={TEXTS.close} onClick={dismissError}>
                 <X aria-hidden="true" />
               </button>
             )}
@@ -181,6 +181,7 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
           {capReached && <p className="gw-assistant__cap">{TEXTS.capReached}</p>}
           <div className="gw-assistant__input">
             <textarea
+              className="gw-textarea"
               aria-label={TEXTS.messageLabel}
               data-testid="assistant_message_input"
               rows={2}
@@ -329,8 +330,8 @@ function ConfirmationCard({
 
   if (status !== 'pending') {
     return (
-      <div className="gw-assistant__resolved">
-        <TriangleAlert aria-hidden="true" />
+      <div className={status === 'confirmed' ? 'gw-assistant__resolved gw-assistant__resolved--confirmed' : 'gw-assistant__resolved'}>
+        {status === 'confirmed' ? <CircleCheck aria-hidden="true" /> : <CircleX aria-hidden="true" />}
         <div>
           {status === 'confirmed' && payload.result ? <Markdown text={payload.result} /> : <p>{resolutionText(status)}</p>}
           {payload.detail && <p className="gw-muted">{payload.detail}</p>}
@@ -378,7 +379,7 @@ function ReceiptCard({
   const canUndo = latest && receipt.undoable && !undone;
 
   return (
-    <div className="gw-assistant__receipt">
+    <div className={undone ? 'gw-assistant__receipt gw-assistant__receipt--undone' : 'gw-assistant__receipt'}>
       <p>{receiptText(receipt)}</p>
       {undone ? (
         <p className="gw-muted">{TEXTS.undone}</p>
