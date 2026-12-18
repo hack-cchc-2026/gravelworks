@@ -10,6 +10,8 @@
   position: absolute;
   inset: 0;
   overflow: auto;
+  /* The viewer sets the scroll itself when the content resizes. */
+  overflow-anchor: none;
 }
 
 /* Sized from script to container × zoom. */

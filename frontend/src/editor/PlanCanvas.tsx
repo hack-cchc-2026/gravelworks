@@ -142,8 +142,15 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const el = scrollRef.current;
     if (!el) return undefined;
     const measure = () => {
-      const outer = { width: el.offsetWidth, height: el.offsetHeight };
-      const inner = { width: el.clientWidth, height: el.clientHeight };
+      // The outer size keeps its fraction of a pixel (display scaling leaves them): a box
+      // rounded up would overflow the container and show scrollbars at zoom 1. The stage
+      // takes whole pixels and never more than the container, for the same reason.
+      const rect = el.getBoundingClientRect();
+      const outer = { width: rect.width, height: rect.height };
+      const inner = {
+        width: Math.floor(Math.min(el.clientWidth, outer.width)),
+        height: Math.floor(Math.min(el.clientHeight, outer.height)),
+      };
       setContainer((previous) => (sameSize(previous, outer) ? previous : outer));
       setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
     };
