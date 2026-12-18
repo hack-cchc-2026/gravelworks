@@ -50,22 +50,17 @@
   color: var(--color-text-muted);
 }
 
-/* In the editor the button floats on the canvas, left of the assistant button (the side bar is too narrow). */
-.gw-editor__bar > .gw-export {
-  position: fixed;
-  top: calc(var(--header-height) + var(--editor-gap));
-  right: calc(3 * var(--editor-gap) + var(--editor-toggle-width));
-  z-index: var(--z-float);
-}
-
-.gw-editor__bar > .gw-export > .gw-btn {
+/* In the editor the button floats at the top-right corner of the canvas (gw-float--top-right),
+   so it follows the canvas when the side panel hides or the assistant opens. */
+.gw-editor__canvas .gw-export > .gw-btn {
   box-shadow: var(--shadow-float);
 }
 
 /* Narrow canvas: the export button keeps only its icon so it never meets the centred toolbar.
-   The label stays for screen readers. Breakpoints are viewport widths: canvas = viewport minus the side panel. */
-@media (max-width: 1468px) {
-  .gw-editor__bar .gw-export__label {
+   The label stays for screen readers. The canvas is a container, so this follows its real width.
+   1100px is a breakpoint listed in tokens.css (custom properties do not work in queries). */
+@container (max-width: 1100px) {
+  .gw-editor__canvas .gw-export__label {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -74,12 +69,8 @@
     white-space: nowrap;
   }
 
-  .gw-editor__bar > .gw-export > .gw-btn {
+  .gw-editor__canvas .gw-export > .gw-btn {
     width: var(--control-height);
     padding: 0;
-  }
-
-  .gw-editor__bar > .gw-export {
-    right: calc(3 * var(--editor-gap) + var(--editor-toggle-width) - var(--space-1));
   }
 }

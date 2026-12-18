@@ -182,6 +182,18 @@
   box-shadow: var(--ring-line), var(--shadow-xs);
 }
 
+/* Round primary action with an icon only, such as send */
+.gw-icon-btn--primary {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-on-primary);
+}
+
+.gw-icon-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
 .gw-spinner {
   width: var(--icon-size);
   height: var(--icon-size);
@@ -1180,6 +1192,11 @@ dialog.gw-dialog::backdrop {
 @container (max-width: 880px) {
   .gw-toolbar__label {
     display: none;
+  }
+
+  /* The scale is information, not the name of a tool: the chip always shows it */
+  .gw-scale__chip .gw-toolbar__label {
+    display: inline;
   }
 
   .gw-toolbar__sep {
