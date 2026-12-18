@@ -43,7 +43,9 @@ export function ScaleControl({ page }: { page: Page }) {
     }
   }
 
-  const tone = label ? 'gw-chip--accent' : 'gw-scale__chip--missing';
+  // Same height as the other toolbar buttons; neutral with a scale (amber is the active tool),
+  // warning tone without one.
+  const tone = label ? '' : ' gw-scale__chip--missing';
   const Icon = label ? Ruler : DraftingCompass;
 
   return (
@@ -51,7 +53,7 @@ export function ScaleControl({ page }: { page: Page }) {
       <button
         ref={chipRef}
         type="button"
-        className={`gw-chip ${tone} gw-scale__chip`}
+        className={`gw-toolbar__btn gw-scale__chip${tone}`}
         aria-label={label ? `Escala: ${label}` : 'Fija la escala'}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -61,7 +63,7 @@ export function ScaleControl({ page }: { page: Page }) {
         onClick={toggle}
       >
         <Icon aria-hidden="true" />
-        <span className="gw-chip__value">{label ?? 'Fija la escala'}</span>
+        <span className="gw-toolbar__label">{label ?? 'Fija la escala'}</span>
       </button>
       {open && <ScalePopover id={popoverId} page={page} onReturnFocus={() => chipRef.current?.focus()} />}
       {/* The toolbar is transformed, so a fixed toast inside it would move with it: it goes to the body. */}

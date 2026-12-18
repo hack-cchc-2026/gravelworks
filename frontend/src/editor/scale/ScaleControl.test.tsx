@@ -118,7 +118,14 @@ describe('scale chip and known scales', () => {
     await user.click(within(dialog()).getByRole('radio', { name: '1:50' }));
     await user.click(within(dialog()).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    // The focus was in the popover: it goes back to the chip instead of being lost.
+    // Closed with the mouse: the focus does not jump to the chip (no focus ring after a click).
+    expect(chip).not.toHaveFocus();
+
+    await user.click(chip);
+    within(dialog()).getByRole('button', { name: 'Cancelar' }).focus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // Closed from the keyboard with the focus inside: it goes back to the chip instead of being lost.
     expect(chip).toHaveFocus();
 
     await user.click(chip);
@@ -252,7 +259,8 @@ describe('calibration', () => {
     await user.type(within(dialog()).getByRole('textbox', { name: 'Pulgadas' }), '0');
 
     expect(result()).toHaveTextContent(/^Escala resultante: ≈ 1:48 \(1\/4" = 1'-0"\)$/);
-    await user.click(apply());
+    apply().focus();
+    await user.keyboard('{Enter}');
     expect(save).toHaveBeenCalledWith(SHEET_WITHOUT_SCALE, { value: 0.25, custom_value: null, source: 'calibrated' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(useToolStore.getState().tool).toBe('select');

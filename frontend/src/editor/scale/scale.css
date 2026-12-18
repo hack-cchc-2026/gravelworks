@@ -4,32 +4,26 @@
  * only lays them out. Only tokens from styles/tokens.css.
  */
 
-/* Chip: warning tone without a scale (with one it is gw-chip--accent). */
-.gw-scale__chip svg {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
-  flex: none;
+/* Chip: a gw-toolbar__btn, so it has the height of the tools beside it. Neutral with a
+   scale (amber stays for the active tool); warning tone without one. */
+.gw-scale__chip .gw-toolbar__label {
+  font-variant-numeric: tabular-nums;
 }
 
-.gw-scale__chip {
-  gap: var(--space-1-5);
-}
-
-.gw-scale__chip--missing {
+.gw-scale__chip--missing,
+.gw-scale__chip--missing:hover:not(:disabled) {
   background: var(--color-warning-soft);
   color: var(--color-on-warning-soft);
 }
 
-.gw-scale__chip--missing .gw-chip__value {
-  color: var(--color-on-warning-soft);
-}
-
-button.gw-scale__chip:is(.gw-scale__chip--missing, .gw-chip--accent):hover {
+.gw-scale__chip--missing:hover:not(:disabled) {
   box-shadow: inset 0 0 0 var(--hairline) currentcolor;
 }
 
-.gw-scale__chip[aria-expanded='true'] {
-  box-shadow: var(--ring-focus-inset);
+/* Open: looks pressed like a hovered tool, not like a focus ring. */
+.gw-scale__chip[aria-expanded='true']:not(.gw-scale__chip--missing) {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
 }
 
 /* Popover: a gw-menu that opens below the chip, aligned to its right edge. */

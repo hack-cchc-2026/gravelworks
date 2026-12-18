@@ -70,7 +70,18 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
   // Until the line has its two points, the popover shrinks to one line so the plan stays visible.
   const strip = tab === 'calibrate' && calibrationAvailable && points.length < 2;
 
-  const focusInside = () => ref.current?.contains(document.activeElement) ?? false;
+  // Focus goes back to the chip only after a keyboard close: after a click it would light the
+  // focus ring on a control the person did not reach with the keyboard.
+  const byPointer = useRef(false);
+  const trackInput = {
+    onPointerDownCapture: () => {
+      byPointer.current = true;
+    },
+    onKeyDownCapture: () => {
+      byPointer.current = false;
+    },
+  };
+  const focusInside = () => !byPointer.current && (ref.current?.contains(document.activeElement) ?? false);
   const latestReturnFocus = useRef(onReturnFocus);
   useEffect(() => {
     latestReturnFocus.current = onReturnFocus;
@@ -123,6 +134,7 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
     return (
       <div
         ref={ref}
+        {...trackInput}
         id={id}
         className="gw-menu gw-menu--end gw-scale__popover gw-scale__popover--strip"
         role="dialog"
@@ -145,6 +157,7 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
   return (
     <div
       ref={ref}
+      {...trackInput}
       id={id}
       className="gw-menu gw-menu--end gw-scale__popover"
       role="dialog"
