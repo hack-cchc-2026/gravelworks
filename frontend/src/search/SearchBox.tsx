@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { errorMessage } from '../api';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import { useCurrentView } from '../app/currentView';
 import { paths } from '../app/paths';
 import { useSetActiveCondition } from '../conditions/store';
+import { setArmedCondition } from '../editor/tools/takeoffStore';
+import { useToolStore } from '../editor/toolStore';
 import { search, type SearchItem } from './search';
 import './search.css';
 
@@ -61,9 +64,33 @@ export function SearchBox() {
     [query, projects.data, pages.data, conditions.data, projectId],
   );
   const items = groups.flatMap((group) => group.items);
+  // Position of the first option of each group in `items`, for the ids of the options.
+  const starts = groups.map((_, i) => groups.slice(0, i).reduce((sum, group) => sum + group.items.length, 0));
   const trimmed = query.trim();
   const open = focused && trimmed !== '';
   const active = items.length > 0 ? Math.min(activeIndex, items.length - 1) : -1;
+  const expanded = open && items.length > 0;
+
+  const sources = projectId ? [projects, pages, conditions] : [projects];
+  const failed = sources.find((source) => source.isError)?.error;
+  // With no option to show, say why: still asking, a failed request, or nothing matches.
+  const message = !open || items.length > 0
+    ? null
+    : sources.some((source) => source.isPending)
+      ? 'Buscando'
+      : failed
+        ? errorMessage(failed)
+        : `Sin resultados para «${trimmed}»`;
+  const announcement = !open ? '' : (message ?? (items.length === 1 ? '1 resultado' : `${items.length} resultados`));
+
+  useEffect(() => {
+    if (failed) console.error(failed);
+  }, [failed]);
+
+  useEffect(() => {
+    if (!expanded || active < 0) return;
+    document.getElementById(`${optionId}-${active}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [expanded, active, optionId]);
 
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -92,6 +119,9 @@ export function SearchBox() {
         navigate(item.ready ? paths.page(item.projectId, item.id) : paths.project(item.projectId));
         break;
       case 'condition': {
+        // Made active from the search, the partida is not armed: the tool stays on Seleccionar.
+        setArmedCondition(null);
+        useToolStore.getState().setTool('select');
         setActiveCondition(item.id);
         // Already measuring in this project: stay on this sheet. Else the first ready one.
         if (view.name === 'editor' && view.projectId === item.projectId) break;
@@ -127,7 +157,6 @@ export function SearchBox() {
     }
   }
 
-  let index = -1;
   return (
     <div className="gw-menu-anchor gw-search">
       <div className="gw-input-icon gw-input-icon--end">
@@ -138,10 +167,10 @@ export function SearchBox() {
           type="text"
           role="combobox"
           aria-label="Buscar proyectos, hojas y partidas"
-          aria-expanded={open}
-          aria-controls={listboxId}
+          aria-expanded={expanded}
+          aria-controls={expanded ? listboxId : undefined}
           aria-autocomplete="list"
-          aria-activedescendant={open && active >= 0 ? `${optionId}-${active}` : undefined}
+          aria-activedescendant={expanded && active >= 0 ? `${optionId}-${active}` : undefined}
           placeholder="Buscar"
           autoComplete="off"
           spellCheck={false}
@@ -160,43 +189,46 @@ export function SearchBox() {
           </span>
         )}
       </div>
+      {/* Always in the page, so screen readers hear each change of its text. */}
+      <p className="gw-sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
       {open && (
-        <div className="gw-menu gw-search__menu">
-          {/* The listbox stays in the page while open, so `aria-controls` always points at it. */}
-          <div id={listboxId} role="listbox" aria-label="Resultados">
-            {groups.map((group) => (
-              <div key={group.type} role="group" aria-labelledby={`${listboxId}-${group.type}`}>
-                <div id={`${listboxId}-${group.type}`} className="gw-menu__label">
-                  {group.label}
+        // A press anywhere in the menu keeps the focus in the field: the menu closes when the field loses it.
+        <div className="gw-menu gw-search__menu" onMouseDown={(event) => event.preventDefault()}>
+          {expanded ? (
+            <div id={listboxId} role="listbox" aria-label="Resultados">
+              {groups.map((group, groupIndex) => (
+                <div key={group.type} role="group" aria-labelledby={`${listboxId}-${group.type}`}>
+                  <div id={`${listboxId}-${group.type}`} className="gw-menu__label">
+                    {group.label}
+                  </div>
+                  {group.items.map((item, itemIndex) => {
+                    const position = starts[groupIndex] + itemIndex;
+                    return (
+                      <div
+                        key={item.id}
+                        id={`${optionId}-${position}`}
+                        role="option"
+                        aria-selected={position === active}
+                        className="gw-menu__item"
+                        onMouseMove={() => setActiveIndex(position)}
+                        onClick={() => choose(item)}
+                      >
+                        {item.type === 'condition' && (
+                          <span className="gw-swatch" style={{ '--swatch': item.color } as CSSProperties} aria-hidden="true" />
+                        )}
+                        <span className="gw-truncate">{item.label}</span>
+                      </div>
+                    );
+                  })}
                 </div>
-                {group.items.map((item) => {
-                  index += 1;
-                  const position = index;
-                  return (
-                    <div
-                      key={item.id}
-                      id={`${optionId}-${position}`}
-                      role="option"
-                      aria-selected={position === active}
-                      className="gw-menu__item"
-                      // Keep the focus in the field: the list closes when the field loses it.
-                      onMouseDown={(event) => event.preventDefault()}
-                      onMouseMove={() => setActiveIndex(position)}
-                      onClick={() => choose(item)}
-                    >
-                      {item.type === 'condition' && (
-                        <span className="gw-swatch" style={{ '--swatch': item.color } as CSSProperties} aria-hidden="true" />
-                      )}
-                      <span className="gw-truncate">{item.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-          {items.length === 0 && (
-            <p className="gw-search__empty" role="status">
-              Sin resultados para «{trimmed}»
+              ))}
+            </div>
+          ) : (
+            // Read by the live region above; here only for the eyes.
+            <p className="gw-search__empty" aria-hidden="true">
+              {message}
             </p>
           )}
         </div>
