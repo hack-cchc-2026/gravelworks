@@ -8,7 +8,7 @@
 .gw-upload-dialog__backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-dialog);
   display: grid;
   place-items: center;
   padding: var(--space-5);
@@ -39,12 +39,12 @@
 .gw-upload-dialog__head {
   justify-content: space-between;
   padding-left: var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--hairline) solid var(--color-divider);
 }
 
 .gw-upload-dialog__foot {
   justify-content: flex-end;
-  border-top: 1px solid var(--color-border);
+  border-top: var(--hairline) solid var(--color-divider);
 }
 
 .gw-upload-dialog__body {
@@ -67,11 +67,11 @@
   justify-items: center;
   gap: var(--space-2);
   padding: var(--space-6) var(--space-5);
-  border: 2px dashed var(--color-border-strong);
+  border: var(--stroke) dashed var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-bg);
   text-align: center;
-  transition: background-color 120ms, border-color 120ms;
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
 }
 
 .gw-upload-zone--over {
@@ -86,7 +86,7 @@
 }
 
 .gw-upload-zone__title {
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .gw-upload-zone .gw-btn {
@@ -103,7 +103,7 @@
   display: grid;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-border);
+  border: var(--hairline) solid var(--color-divider);
   border-radius: var(--radius-md);
   list-style: none;
 }
@@ -116,7 +116,7 @@
 }
 
 .gw-upload-file + .gw-upload-file {
-  border-top: 1px solid var(--color-border);
+  border-top: var(--hairline) solid var(--color-divider);
 }
 
 .gw-upload-file > svg {
@@ -136,7 +136,7 @@
 .gw-upload-file__name {
   overflow: hidden;
   font-size: var(--text-md);
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -157,7 +157,7 @@
 
 .gw-upload-panel__title {
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
 }
 
 .gw-upload-panel__files {
@@ -171,7 +171,7 @@
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0;
-  border-top: 1px solid var(--color-border);
+  border-top: var(--hairline) solid var(--color-divider);
 }
 
 .gw-upload-row:last-child {
@@ -203,7 +203,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-weight: 560;
+  font-weight: var(--weight-semibold);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -228,7 +228,7 @@
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  background: var(--gw-red-100);
+  background: var(--color-danger-soft);
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
@@ -249,7 +249,7 @@
   height: 100%;
   border-radius: inherit;
   background: var(--color-primary);
-  transition: width 200ms;
+  transition: width var(--dur-panel) var(--ease-out);
 }
 
 .gw-upload-spin {
