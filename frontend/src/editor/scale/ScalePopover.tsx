@@ -1,0 +1,307 @@
+import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { errorMessage } from '../../api/errors';
+import type { Page, ScaleRequest } from '../../api/types';
+import { useLengthUnit } from '../../conditions/store';
+import { useToolStore } from '../toolStore';
+import { PlanViewContext } from '../viewContext';
+import {
+  calibratedRequest,
+  calibrateScale,
+  canCalibrate,
+  type CalibrationUnit,
+  inchesTooLarge,
+  type KnownDistance,
+  knownFeet,
+} from './calibration';
+import { findPreset, PRESET_GROUP_LABEL, PRESET_GROUPS, PRESETS, ratioLabel } from './presets';
+import { useSaveScale } from './queries';
+import { type ScaleTab, useScaleStore } from './store';
+
+type Props = {
+  id: string;
+  page: Page;
+  /** After a successful save, with the note to show. */
+  onSaved: (note: string) => void;
+};
+
+const TABS: { tab: ScaleTab; label: string }[] = [
+  { tab: 'known', label: 'Conocida' },
+  { tab: 'calibrate', label: 'Calibrar' },
+];
+
+/** Escape belongs to a field outside the popover (another form of the editor). */
+function isOutsideField(target: EventTarget | null, popover: HTMLElement | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (popover?.contains(target)) return false;
+  return target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]') !== null;
+}
+
+/**
+ * Popover of the scale: a known scale from the list, or a calibration with two
+ * clicks on the plan and a known distance. Clicks on the plan do not close it.
+ */
+export function ScalePopover({ id, page, onSaved }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const baseId = useId();
+  const tab = useScaleStore((state) => state.tab);
+  const setTab = useScaleStore((state) => state.setTab);
+  const close = useScaleStore((state) => state.close);
+  const save = useSaveScale(page.id);
+
+  const [presetId, setPresetId] = useState<string | null>(() =>
+    page.scale ? (findPreset(page.scale.value)?.id ?? null) : null,
+  );
+  const defaultUnit = useLengthUnit();
+  const [unit, setUnit] = useState<CalibrationUnit>(defaultUnit);
+  const [meters, setMeters] = useState('');
+  const [feet, setFeet] = useState('');
+  const [inches, setInches] = useState('');
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+
+  const points = useScaleStore((state) => state.points);
+  const outside = useScaleStore((state) => state.outside);
+  const calibrating = useToolStore((state) => state.tool === 'calibrate');
+  const viewReady = useContext(PlanViewContext) !== null;
+  const calibrationAvailable = viewReady && canCalibrate(page);
+
+  const distance: KnownDistance = unit === 'm' ? { unit, meters } : { unit, feet, inches };
+  const calibrated = calibrationAvailable ? calibrateScale(points, page, knownFeet(distance)) : null;
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || isOutsideField(event.target, ref.current)) return;
+      useScaleStore.getState().close();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  function submit(request: ScaleRequest | null, note: string) {
+    save.mutate(request, {
+      onSuccess: () => {
+        close();
+        onSaved(note);
+      },
+    });
+  }
+
+  function apply() {
+    if (tab === 'known') {
+      const preset = PRESETS.find((p) => p.id === presetId);
+      if (preset) submit({ value: preset.value, custom_value: null, source: 'preset' }, 'Escala aplicada');
+    } else if (calibrated !== null) {
+      submit(calibratedRequest(calibrated), 'Escala aplicada');
+    }
+  }
+
+  const canApply = !save.isPending && (tab === 'known' ? presetId !== null : calibrated !== null);
+
+  return (
+    <div
+      ref={ref}
+      id={id}
+      className="gw-scale__popover"
+      role="dialog"
+      aria-label="Escala de la hoja"
+      data-calibrating={tab === 'calibrate' && calibrating ? 'true' : undefined}
+    >
+      <div className="gw-scale__tabs" role="tablist" aria-label="Cómo fijar la escala">
+        {TABS.map((item) => (
+          <button
+            key={item.tab}
+            type="button"
+            role="tab"
+            id={`${baseId}-tab-${item.tab}`}
+            aria-selected={tab === item.tab}
+            aria-controls={`${baseId}-panel`}
+            className="gw-scale__tab"
+            onClick={() => tab !== item.tab && setTab(item.tab)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab}`} className="gw-scale__panel">
+        {tab === 'known' ? (
+          <div className="gw-scale__presets">
+            {PRESET_GROUPS.map((group) => (
+              <fieldset key={group} className="gw-scale__group">
+                <legend className="gw-scale__legend">{PRESET_GROUP_LABEL[group]}</legend>
+                {PRESETS.filter((preset) => preset.group === group).map((preset) => (
+                  <label key={preset.id} className="gw-scale__preset" data-selected={preset.id === presetId || undefined}>
+                    <input
+                      type="radio"
+                      className="gw-sr-only"
+                      name={`${baseId}-preset`}
+                      value={preset.id}
+                      checked={preset.id === presetId}
+                      onChange={() => setPresetId(preset.id)}
+                    />
+                    <span className="gw-scale__preset-label gw-num">{preset.label}</span>
+                    {group !== 'metric' && <span className="gw-scale__preset-ratio gw-num">{ratioLabel(preset.value)}</span>}
+                  </label>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+        ) : (
+          <div className="gw-scale__calibrate">
+            <p className="gw-scale__text">
+              Haz clic en los dos extremos de una cota conocida del plano y escribe abajo cuánto mide.
+            </p>
+            {!calibrationAvailable ? (
+              <p className="gw-scale__hint">El plano todavía no está listo para calibrar.</p>
+            ) : (
+              <CalibrationStatus
+                count={points.length}
+                outside={outside}
+                paused={!calibrating}
+                onResume={() => useToolStore.getState().setTool('calibrate')}
+              />
+            )}
+
+            <fieldset className="gw-scale__measure">
+              <legend className="gw-label">Medida conocida</legend>
+              <div className="gw-scale__units" role="group" aria-label="Unidad de la medida">
+                <button type="button" className="gw-scale__unit" aria-pressed={unit === 'm'} onClick={() => setUnit('m')}>
+                  Metros
+                </button>
+                <button type="button" className="gw-scale__unit" aria-pressed={unit === 'ft'} onClick={() => setUnit('ft')}>
+                  Pies y pulgadas
+                </button>
+              </div>
+              {unit === 'm' ? (
+                <div className="gw-scale__inputs">
+                  <label className="gw-scale__unitbox">
+                    <input
+                      className="gw-input gw-num"
+                      inputMode="decimal"
+                      aria-label="Metros"
+                      value={meters}
+                      onChange={(event) => setMeters(event.target.value)}
+                    />
+                    <span aria-hidden="true">m</span>
+                  </label>
+                </div>
+              ) : (
+                <div className="gw-scale__inputs">
+                  <label className="gw-scale__unitbox">
+                    <input
+                      className="gw-input gw-num"
+                      inputMode="decimal"
+                      aria-label="Pies"
+                      value={feet}
+                      onChange={(event) => setFeet(event.target.value)}
+                    />
+                    <span aria-hidden="true">pies</span>
+                  </label>
+                  <label className="gw-scale__unitbox">
+                    <input
+                      className="gw-input gw-num"
+                      inputMode="decimal"
+                      aria-label="Pulgadas"
+                      value={inches}
+                      onChange={(event) => setInches(event.target.value)}
+                    />
+                    <span aria-hidden="true">pulg.</span>
+                  </label>
+                </div>
+              )}
+              {inchesTooLarge(distance) && <p className="gw-field-error">Las pulgadas tienen que ser menos de 12.</p>}
+            </fieldset>
+
+            <p className="gw-scale__result" aria-live="polite">
+              {calibrated !== null && (
+                <>
+                  Escala resultante: <strong className="gw-num">≈ {ratioLabel(calibrated)}</strong>
+                  {findPreset(calibrated) && ` (${findPreset(calibrated)?.label})`}
+                </>
+              )}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {save.isError && (
+        <p className="gw-alert gw-scale__error" role="alert">
+          {errorMessage(save.error)}
+        </p>
+      )}
+
+      <div className="gw-scale__footer">
+        {confirmingRemoval ? (
+          <>
+            <span className="gw-scale__confirm">¿Quitar la escala? Longitudes y áreas quedarán sin medir.</span>
+            <button type="button" className="gw-btn gw-btn--ghost" onClick={() => setConfirmingRemoval(false)}>
+              No
+            </button>
+            <button
+              type="button"
+              className="gw-btn gw-scale__danger"
+              disabled={save.isPending}
+              onClick={() => submit(null, 'Escala quitada')}
+            >
+              Sí, quitar
+            </button>
+          </>
+        ) : (
+          <>
+            {page.scale && (
+              <button
+                type="button"
+                className="gw-btn gw-btn--ghost gw-scale__remove"
+                disabled={save.isPending}
+                onClick={() => setConfirmingRemoval(true)}
+              >
+                Quitar escala
+              </button>
+            )}
+            <span className="gw-scale__spacer" />
+            <button type="button" className="gw-btn gw-btn--ghost" onClick={close}>
+              Cancelar
+            </button>
+            <button type="button" className="gw-btn gw-btn--primary" disabled={!canApply} onClick={apply}>
+              {save.isPending ? 'Aplicando…' : 'Aplicar escala'}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CalibrationStatus({
+  count,
+  outside,
+  paused,
+  onResume,
+}: {
+  count: number;
+  outside: boolean;
+  paused: boolean;
+  onResume: () => void;
+}) {
+  if (paused) {
+    return (
+      <p className="gw-scale__hint">
+        La calibración está en pausa.{' '}
+        <button type="button" className="gw-scale__link" onClick={onResume}>
+          Seguir calibrando
+        </button>
+      </p>
+    );
+  }
+  const text = outside
+    ? 'Ese clic quedó fuera de la hoja y no se cuenta.'
+    : count === 0
+      ? 'Marca el primer punto en el plano.'
+      : count === 1
+        ? 'Marca el segundo punto.'
+        : 'Línea de calibración lista. Otro clic empieza una nueva.';
+  return (
+    <p className="gw-scale__hint" data-tone={outside ? 'warning' : count === 2 ? 'success' : undefined} aria-live="polite">
+      {text}
+    </p>
+  );
+}

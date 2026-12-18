@@ -2,6 +2,8 @@ import { useRef, type ReactNode } from 'react';
 import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
+import { CalibrationLayer } from './scale/CalibrationLayer';
+import { ScaleControl } from './scale/ScaleControl';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
 import './editor.css';
@@ -31,7 +33,11 @@ function PlanViewerFrame({ page, children }: Props) {
   const { state, retry } = useImage(api.pageImageUrl(page));
   const frameRef = useRef<HTMLDivElement>(null);
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
-  const toolbar = <Toolbar />;
+  const toolbar = (
+    <Toolbar>
+      <ScaleControl page={page} />
+    </Toolbar>
+  );
 
   return (
     <div className="gw-viewer" ref={frameRef}>
@@ -44,6 +50,7 @@ function PlanViewerFrame({ page, children }: Props) {
           wheelArea={frameRef}
           overlay={toolbar}
         >
+          <CalibrationLayer />
           {children}
         </PlanCanvas>
       )}
