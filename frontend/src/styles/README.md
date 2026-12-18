@@ -36,6 +36,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 <button class="gw-btn gw-btn--danger-solid">Sí, eliminar</button>         <!-- peligro confirmado, solo en diálogos -->
 <button class="gw-btn gw-btn--sm">Chico</button>                          <!-- 32 px; también gw-btn--block -->
 <button class="gw-icon-btn" aria-label="Cerrar"><X /></button>            <!-- solo icono; siempre con aria-label -->
+<button class="gw-icon-btn gw-icon-btn--sm gw-icon-btn--primary" aria-label="Enviar"><ArrowUp /></button>  <!-- acción principal redonda, solo icono -->
 <button class="gw-btn" aria-busy="true"><span class="gw-spinner"></span> Guardando</button>
 ```
 
@@ -159,13 +160,16 @@ Un diálogo solo para lo que exige detener al usuario (confirmar algo irreversib
 El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan piezas dentro de él.
 
 ```
-┌ barra superior (shell, 56 px) ──────────────────────────────┐
-│ barra del editor │                                          │
-├──────────────────┤   lienzo  .gw-editor__canvas             │
-│ panel izquierdo  │   (el plano + piezas flotantes)          │
-│ .gw-editor__side │                                          │
-└──────────────────┴──────────────────────────────────────────┘
+┌ barra superior (shell, 56 px; ahí va «Preguntar») ─────────────────────────┐
+│ barra del editor │                                         │ asistente     │
+├──────────────────┤   lienzo  .gw-editor__canvas            │ (si está      │
+│ panel izquierdo  │   (el plano + piezas flotantes)         │  abierto)     │
+│ .gw-editor__side │                                         │               │
+└──────────────────┴─────────────────────────────────────────┴───────────────┘
 ```
+
+- El panel izquierdo se oculta (`gw-editor--side-hidden`, botón en la barra del editor o la tecla `[`): el lienzo toma su ancho y la barra del editor flota arriba a la izquierda del lienzo, solo con volver y mostrar.
+- El asistente es una columna del marco (`gw-editor--assistant-open`, `.gw-editor__assistant`, ancho `--editor-assistant-width`), de alto completo, que empuja al lienzo. Lo abre «Preguntar» en la barra superior.
 
 - **Panel izquierdo** (partidas y hojas): dentro de `gw-editor__side`, con `gw-group-title` y `gw-list` (ahí ya se vuelve densa). Una fila por partida: `gw-swatch`, `gw-list__title`, `gw-chip` con la cantidad. La partida activa lleva `is-selected`, y su chip, `gw-chip--ink`.
 - **Piezas flotantes**: dentro de `.gw-editor__canvas`, con la clase `gw-float` más **una** posición, y sin contenedores intermedios con `position` (el tamaño y la posición salen de las clases). Nunca `position: absolute` propio ni márgenes a ojo: el margen al borde es siempre `--editor-gap` (16 px).
@@ -174,11 +178,11 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
   | --- | --- |
   | Barra de herramientas (con el chip de escala) | `gw-float gw-float--top` + `gw-toolbar` |
   | Zoom | `gw-float gw-float--bottom-left` + `gw-toolbar` |
-  | Asistente (400 px) | `gw-float gw-float--right` + `gw-panel` con `height: 100%` (el alto lo da el espacio que queda) |
   | Propiedades de la partida (320 px) | `gw-float gw-float--right gw-float--properties` + `gw-panel` |
   | Aviso dentro del lienzo | `gw-float gw-float--bottom` |
+  | Exportar | `gw-float gw-float--top-right` |
 
-  Un solo panel a la derecha a la vez (asistente **o** propiedades). Los paneles de la derecha **empiezan debajo de la barra de herramientas** (`--editor-float-offset`, 72 px desde el borde superior del lienzo) y llegan hasta el margen de abajo, así que nunca tapan la barra de herramientas; las esquinas de la derecha (`--top-right`, `--bottom-right`) se corren solas para no quedar debajo del panel. El panel del asistente (`src/assistant`) ya sigue esta regla: va fijo a la derecha, con `gw-panel`, y su botón «Asistente» queda arriba a la derecha del lienzo mientras está cerrado. Con el lienzo angosto (menos de 880 px) la barra de herramientas pierde las etiquetas y queda con iconos; ponle `aria-label` a cada botón.
+  Los paneles flotantes de la derecha (propiedades) **empiezan debajo de la barra de herramientas** (`--editor-float-offset`, 72 px desde el borde superior del lienzo) y llegan hasta el margen de abajo, así que nunca tapan la barra de herramientas; las esquinas de la derecha (`--top-right`, `--bottom-right`) se corren solas para no quedar debajo del panel. El asistente no flota: es una columna del marco y el lienzo se achica. Con el lienzo angosto (menos de 880 px) la barra de herramientas pierde las etiquetas y queda con iconos; ponle `aria-label` a cada botón.
 - **Lo que se dibuja encima del plano** (selección, manijas, medidas) va en `z-index: var(--z-canvas-ui)`.
 - **Capas**, siempre como variable: `--z-canvas-ui` 10, `--z-float` 20, `--z-panel` 30, `--z-menu` 50, `--z-dialog` 70, `--z-toast` 90. Un menú que sale de un panel usa `--z-menu`; no se sube el número del panel.
 - **Medidas** del editor: `--editor-gap`, `--editor-side-width`, `--editor-bar-height`, `--editor-assistant-width`, `--editor-props-width`. Se usan, no se copian.
