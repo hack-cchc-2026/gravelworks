@@ -32,14 +32,15 @@ p {
 
 h1 {
   font-size: var(--text-2xl);
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
+  font-weight: 520;
+  letter-spacing: -0.022em;
+  line-height: 1.15;
 }
 
 h2 {
   font-size: var(--text-lg);
-  font-weight: 620;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 a {
@@ -83,15 +84,15 @@ textarea {
   justify-content: center;
   gap: var(--space-2);
   height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
   background: var(--color-surface);
   font-size: var(--text-md);
   font-weight: 560;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 120ms, border-color 120ms;
+  transition: background-color 120ms, border-color 120ms, box-shadow 120ms;
 }
 
 .gw-btn:hover:not(:disabled) {
@@ -104,9 +105,10 @@ textarea {
 }
 
 .gw-btn--primary {
-  border-color: var(--color-primary-hover);
+  border-color: transparent;
   background: var(--color-primary);
   color: var(--color-on-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .gw-btn--primary:hover:not(:disabled) {
@@ -114,6 +116,7 @@ textarea {
 }
 
 .gw-btn--ghost {
+  padding: 0 var(--space-3);
   border-color: transparent;
   background: transparent;
 }
@@ -156,10 +159,11 @@ textarea {
 
 /* Surfaces */
 .gw-card {
-  border: 1px solid var(--color-border);
+  overflow: hidden;
+  border: 0;
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
 }
 
 .gw-empty {
@@ -190,9 +194,9 @@ textarea {
 .gw-badge {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 var(--space-2);
-  border-radius: 999px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
   color: var(--gw-stone-600);
   font-size: var(--text-xs);
