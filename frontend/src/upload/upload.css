@@ -1,0 +1,268 @@
+/* Upload dialog and progress panel. Only tokens of styles/tokens.css. */
+
+/* Dialog */
+.gw-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: color-mix(in srgb, var(--gw-stone-900) 45%, transparent);
+}
+
+.gw-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  box-shadow: var(--shadow-lg);
+}
+
+.gw-dialog:focus {
+  outline: none;
+}
+
+.gw-dialog__head,
+.gw-dialog__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.gw-dialog__head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.gw-dialog__foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--color-border);
+}
+
+.gw-dialog__body {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.gw-icon-btn {
+  width: var(--control-height);
+  padding: 0;
+}
+
+/* Drop zone */
+.gw-dropzone {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: 176px;
+  padding: var(--space-5);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  text-align: center;
+  transition: background-color 120ms, border-color 120ms;
+}
+
+.gw-dropzone--over {
+  border-color: var(--color-focus);
+  background: var(--gw-blue-100);
+}
+
+.gw-dropzone > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--gw-stone-400);
+}
+
+.gw-dropzone__title {
+  font-weight: 620;
+}
+
+.gw-dropzone .gw-btn {
+  margin-top: var(--space-2);
+}
+
+/* Files chosen in the dialog */
+.gw-upload-selection {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-upload-files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.gw-upload-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+.gw-upload-file + .gw-upload-file {
+  border-top: 1px solid var(--color-border);
+}
+
+.gw-upload-file > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--gw-stone-400);
+}
+
+.gw-upload-file__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-upload-file__name {
+  overflow: hidden;
+  font-size: var(--text-md);
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Progress panel */
+.gw-upload-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.gw-upload-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.gw-upload-panel__title {
+  font-size: var(--text-lg);
+  font-weight: 620;
+}
+
+.gw-upload-panel__files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-upload-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.gw-upload-row:last-child {
+  padding-bottom: 0;
+}
+
+.gw-upload-row__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-upload-row__line > svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--gw-stone-400);
+}
+
+.gw-upload-row__line > svg.gw-upload-row__ok {
+  color: var(--gw-green-700);
+}
+
+.gw-upload-row__line > svg.gw-upload-row__bad {
+  color: var(--color-danger);
+}
+
+.gw-upload-row__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-upload-row__state {
+  flex: none;
+  font-size: var(--text-sm);
+}
+
+.gw-upload-row__note {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--gw-amber-100);
+  color: var(--gw-amber-700);
+  font-size: var(--text-sm);
+}
+
+.gw-upload-row__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--gw-red-100);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.gw-upload-row__error .gw-btn {
+  color: var(--color-text);
+}
+
+.gw-upload-row__detail {
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.gw-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-sunken);
+}
+
+.gw-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 200ms;
+}
+
+.gw-spin {
+  animation: gw-spin 900ms linear infinite;
+}
+
+@keyframes gw-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-spin {
+    animation: none;
+  }
+}
