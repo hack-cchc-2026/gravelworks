@@ -100,12 +100,12 @@ export function ScalePopover({ id, page, onSaved }: Props) {
     <div
       ref={ref}
       id={id}
-      className="gw-scale__popover"
+      className="gw-menu gw-menu--end gw-scale__popover"
       role="dialog"
       aria-label="Escala de la hoja"
       data-calibrating={tab === 'calibrate' && calibrating ? 'true' : undefined}
     >
-      <div className="gw-scale__tabs" role="tablist" aria-label="Cómo fijar la escala">
+      <div className="gw-segmented gw-scale__tabs" role="tablist" aria-label="Cómo fijar la escala">
         {TABS.map((item) => (
           <button
             key={item.tab}
@@ -114,7 +114,6 @@ export function ScalePopover({ id, page, onSaved }: Props) {
             id={`${baseId}-tab-${item.tab}`}
             aria-selected={tab === item.tab}
             aria-controls={`${baseId}-panel`}
-            className="gw-scale__tab"
             onClick={() => tab !== item.tab && setTab(item.tab)}
           >
             {item.label}
@@ -127,9 +126,9 @@ export function ScalePopover({ id, page, onSaved }: Props) {
           <div className="gw-scale__presets">
             {PRESET_GROUPS.map((group) => (
               <fieldset key={group} className="gw-scale__group">
-                <legend className="gw-scale__legend">{PRESET_GROUP_LABEL[group]}</legend>
+                <legend className="gw-menu__label">{PRESET_GROUP_LABEL[group]}</legend>
                 {PRESETS.filter((preset) => preset.group === group).map((preset) => (
-                  <label key={preset.id} className="gw-scale__preset" data-selected={preset.id === presetId || undefined}>
+                  <label key={preset.id} className="gw-menu__item gw-scale__preset" data-selected={preset.id === presetId || undefined}>
                     <input
                       type="radio"
                       className="gw-sr-only"
@@ -138,8 +137,8 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                       checked={preset.id === presetId}
                       onChange={() => setPresetId(preset.id)}
                     />
-                    <span className="gw-scale__preset-label gw-num">{preset.label}</span>
-                    {group !== 'metric' && <span className="gw-scale__preset-ratio gw-num">{ratioLabel(preset.value)}</span>}
+                    <span className="gw-scale__preset-label">{preset.label}</span>
+                    {group !== 'metric' && <span className="gw-scale__preset-ratio">{ratioLabel(preset.value)}</span>}
                   </label>
                 ))}
               </fieldset>
@@ -151,7 +150,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
               Haz clic en los dos extremos de una cota conocida del plano y escribe abajo cuánto mide.
             </p>
             {!calibrationAvailable ? (
-              <p className="gw-scale__hint">El plano todavía no está listo para calibrar.</p>
+              <p className="gw-hint">El plano todavía no está listo para calibrar.</p>
             ) : (
               <CalibrationStatus
                 count={points.length}
@@ -163,11 +162,11 @@ export function ScalePopover({ id, page, onSaved }: Props) {
 
             <fieldset className="gw-scale__measure">
               <legend className="gw-label">Medida conocida</legend>
-              <div className="gw-scale__units" role="group" aria-label="Unidad de la medida">
-                <button type="button" className="gw-scale__unit" aria-pressed={unit === 'm'} onClick={() => setUnit('m')}>
+              <div className="gw-segmented gw-scale__units" role="group" aria-label="Unidad de la medida">
+                <button type="button" aria-pressed={unit === 'm'} onClick={() => setUnit('m')}>
                   Metros
                 </button>
-                <button type="button" className="gw-scale__unit" aria-pressed={unit === 'ft'} onClick={() => setUnit('ft')}>
+                <button type="button" aria-pressed={unit === 'ft'} onClick={() => setUnit('ft')}>
                   Pies y pulgadas
                 </button>
               </div>
@@ -175,7 +174,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                 <div className="gw-scale__inputs">
                   <label className="gw-scale__unitbox">
                     <input
-                      className="gw-input gw-num"
+                      className="gw-input gw-input--sm gw-input--num"
                       inputMode="decimal"
                       aria-label="Metros"
                       value={meters}
@@ -188,7 +187,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                 <div className="gw-scale__inputs">
                   <label className="gw-scale__unitbox">
                     <input
-                      className="gw-input gw-num"
+                      className="gw-input gw-input--sm gw-input--num"
                       inputMode="decimal"
                       aria-label="Pies"
                       value={feet}
@@ -198,7 +197,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                   </label>
                   <label className="gw-scale__unitbox">
                     <input
-                      className="gw-input gw-num"
+                      className="gw-input gw-input--sm gw-input--num"
                       inputMode="decimal"
                       aria-label="Pulgadas"
                       value={inches}
@@ -233,12 +232,12 @@ export function ScalePopover({ id, page, onSaved }: Props) {
         {confirmingRemoval ? (
           <>
             <span className="gw-scale__confirm">¿Quitar la escala? Longitudes y áreas quedarán sin medir.</span>
-            <button type="button" className="gw-btn gw-btn--ghost" onClick={() => setConfirmingRemoval(false)}>
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setConfirmingRemoval(false)}>
               No
             </button>
             <button
               type="button"
-              className="gw-btn gw-scale__danger"
+              className="gw-btn gw-btn--danger-solid gw-btn--sm"
               disabled={save.isPending}
               onClick={() => submit(null, 'Escala quitada')}
             >
@@ -250,7 +249,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
             {page.scale && (
               <button
                 type="button"
-                className="gw-btn gw-btn--ghost gw-scale__remove"
+                className="gw-btn gw-btn--danger gw-btn--sm"
                 disabled={save.isPending}
                 onClick={() => setConfirmingRemoval(true)}
               >
@@ -258,11 +257,18 @@ export function ScalePopover({ id, page, onSaved }: Props) {
               </button>
             )}
             <span className="gw-scale__spacer" />
-            <button type="button" className="gw-btn gw-btn--ghost" onClick={close}>
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={close}>
               Cancelar
             </button>
-            <button type="button" className="gw-btn gw-btn--primary" disabled={!canApply} onClick={apply}>
-              {save.isPending ? 'Aplicando…' : 'Aplicar escala'}
+            <button
+              type="button"
+              className="gw-btn gw-btn--primary gw-btn--sm"
+              disabled={!canApply}
+              aria-busy={save.isPending || undefined}
+              onClick={apply}
+            >
+              {save.isPending && <span className="gw-spinner" aria-hidden="true" />}
+              Aplicar escala
             </button>
           </>
         )}
@@ -284,7 +290,7 @@ function CalibrationStatus({
 }) {
   if (paused) {
     return (
-      <p className="gw-scale__hint">
+      <p className="gw-hint">
         La calibración está en pausa.{' '}
         <button type="button" className="gw-scale__link" onClick={onResume}>
           Seguir calibrando
@@ -300,7 +306,7 @@ function CalibrationStatus({
         ? 'Marca el segundo punto.'
         : 'Línea de calibración lista. Otro clic empieza una nueva.';
   return (
-    <p className="gw-scale__hint" data-tone={outside ? 'warning' : count === 2 ? 'success' : undefined} aria-live="polite">
+    <p className="gw-hint gw-scale__status" data-tone={outside ? 'warning' : count === 2 ? 'success' : undefined} aria-live="polite">
       {text}
     </p>
   );

@@ -1,5 +1,6 @@
-import { DraftingCompass, Ruler } from 'lucide-react';
+import { Check, DraftingCompass, Ruler } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Page } from '../../api/types';
 import { keepFocus } from '../keepFocus';
 import { scaleLabel } from './presets';
@@ -12,7 +13,7 @@ const NOTE_MS = 2500;
 /**
  * Scale of the sheet in the plan toolbar: a warning chip «Fija la escala» when
  * the sheet has none, the scale label when it has one. It opens the popover
- * below the toolbar.
+ * below itself.
  *
  * The chip itself uses neither the plan view nor the query client: the toolbar
  * is also rendered while the image loads, outside the view context.
@@ -41,12 +42,14 @@ export function ScaleControl({ page }: { page: Page }) {
     }
   }
 
+  const tone = label ? 'gw-chip--accent' : 'gw-scale__chip--missing';
+  const Icon = label ? Ruler : DraftingCompass;
+
   return (
-    <>
+    <div className="gw-menu-anchor">
       <button
         type="button"
-        className="gw-viewer__tool gw-scale__chip"
-        data-state={open ? 'open' : label ? 'set' : 'missing'}
+        className={`gw-chip ${tone} gw-scale__chip`}
         aria-label={label ? `Escala: ${label}` : 'Fija la escala'}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -55,15 +58,21 @@ export function ScaleControl({ page }: { page: Page }) {
         onMouseDown={keepFocus}
         onClick={toggle}
       >
-        {label ? <Ruler aria-hidden="true" /> : <DraftingCompass aria-hidden="true" />}
-        <span className="gw-num">{label ?? 'Fija la escala'}</span>
+        <Icon aria-hidden="true" />
+        <span className="gw-chip__value">{label ?? 'Fija la escala'}</span>
       </button>
       {open && <ScalePopover id={popoverId} page={page} onSaved={setNote} />}
-      {note && (
-        <p className="gw-scale__note" role="status">
-          {note}
-        </p>
-      )}
-    </>
+      {/* The toolbar is transformed, so a fixed toast inside it would move with it: it goes to the body. */}
+      {note &&
+        createPortal(
+          <div className="gw-toast-region">
+            <div className="gw-toast" role="status">
+              <Check aria-hidden="true" />
+              {note}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </div>
   );
 }
