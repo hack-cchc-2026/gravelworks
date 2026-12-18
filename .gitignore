@@ -1,0 +1,30 @@
+# dependencies and builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+
+# firebase
+.firebase/
+firebase-debug.log
+*-debug.log
+
+# tests
+playwright-report/
+test-results/
+
+# python (backend track)
+__pycache__/
+.venv/
+.pytest_cache/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
