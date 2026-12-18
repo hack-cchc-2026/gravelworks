@@ -1,0 +1,85 @@
+import type { ConditionKind } from '../api/types';
+import type { CurrentView } from '../app/currentView';
+
+/** One short block of the help popover: a bold title and one or two sentences. */
+export type HelpSection = { title: string; text: string };
+
+/** What the editor shows right now. `hasScale` is `null` while the sheet is loading. */
+export type EditorHelpState = {
+  hasScale: boolean | null;
+  /** Kind of the active condition, or `null` when none is active. */
+  activeKind: ConditionKind | null;
+};
+
+const SEARCH: HelpSection = {
+  title: 'Buscar',
+  text: 'Pulsa / para buscar proyectos y, dentro de uno, sus hojas y partidas.',
+};
+
+const PROJECTS: HelpSection[] = [
+  {
+    title: 'Proyectos',
+    text: 'Cada proyecto reúne sus planos, sus partidas y sus cantidades. Ábrelo para ver sus hojas.',
+  },
+  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG o PNG.' },
+  SEARCH,
+];
+
+const PROJECT: HelpSection[] = [
+  {
+    title: 'Hojas',
+    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
+  },
+  { title: 'Subir planos', text: 'PDF, JPG o PNG. Cada hoja pasa por «Procesando» y queda lista sola.' },
+  {
+    title: 'Escala',
+    text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
+  },
+  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
+];
+
+const CALIBRATE = 'o calibra: haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
+
+function scaleSection(hasScale: boolean | null): HelpSection {
+  if (hasScale === false) {
+    return { title: 'Escala', text: `Sin escala no hay medidas. Fíjala con el chip de la barra: elige una ${CALIBRATE}` };
+  }
+  if (hasScale === true) {
+    return { title: 'Escala', text: `La escala de la hoja está en el chip de la barra. Para cambiarla, elige otra ${CALIBRATE}` };
+  }
+  return { title: 'Escala', text: `Se fija con el chip de la barra: elige una ${CALIBRATE}` };
+}
+
+const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
+  none: 'Elige una partida y haz clic en el plano. Doble clic o Esc termina.',
+  linear: 'La partida activa es lineal: haz clic en cada punto del tramo. Doble clic o Esc termina.',
+  area: 'La partida activa es de área: marca el contorno con clics. Doble clic o Esc cierra la figura.',
+  count: 'La partida activa es de conteo: cada clic en el plano suma uno. Esc termina.',
+};
+
+function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
+  const conditions: HelpSection = {
+    title: 'Partidas',
+    text: activeKind
+      ? 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado. La resaltada es la activa.'
+      : 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.',
+  };
+  const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
+  const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
+  const scale = scaleSection(hasScale);
+  // Without a scale nothing is measured: that comes first.
+  return hasScale === false ? [scale, conditions, measure, undo] : [conditions, measure, scale, undo];
+}
+
+/** Help of the screen that is open; in the editor it also follows the sheet and the active condition. */
+export function helpFor(view: CurrentView['name'], state?: EditorHelpState): HelpSection[] {
+  switch (view) {
+    case 'project':
+      return PROJECT;
+    case 'editor':
+      return editorSections(state ?? { hasScale: null, activeKind: null });
+    case 'projects':
+    case 'other':
+      return PROJECTS;
+  }
+}
