@@ -322,6 +322,19 @@
   padding-left: calc(var(--space-3) + var(--icon-size) + var(--space-2));
 }
 
+/* Something short at the end of the field, such as a key hint (gw-kbd) */
+.gw-input-icon--end > .gw-input {
+  padding-right: calc(var(--space-2) + var(--size-kbd) + var(--space-2));
+}
+
+.gw-input-icon__end {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
 .gw-field-error {
   color: var(--color-danger);
   font-size: var(--text-sm);
@@ -804,6 +817,31 @@ button.gw-chip:hover {
 .gw-menu--end {
   right: 0;
   left: auto;
+}
+
+/* A menu that holds text instead of options (a popover): fixed width, a head with title and close */
+.gw-menu--wide {
+  width: var(--width-popover);
+  max-width: calc(100vw - var(--space-5));
+}
+
+.gw-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 0 0 var(--space-2-5);
+}
+
+.gw-menu__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.gw-menu:focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-lg), var(--ring-focus);
 }
 
 .gw-menu--up {
