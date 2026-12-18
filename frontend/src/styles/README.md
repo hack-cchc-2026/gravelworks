@@ -174,11 +174,11 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
   | --- | --- |
   | Barra de herramientas (con el chip de escala) | `gw-float gw-float--top` + `gw-toolbar` |
   | Zoom | `gw-float gw-float--bottom-left` + `gw-toolbar` |
-  | Asistente (400 px) | `gw-float gw-float--right` + `gw-panel` con `height: 100%` |
+  | Asistente (400 px) | `gw-float gw-float--right` + `gw-panel` con `height: 100%` (el alto lo da el espacio que queda) |
   | Propiedades de la partida (320 px) | `gw-float gw-float--right gw-float--properties` + `gw-panel` |
   | Aviso dentro del lienzo | `gw-float gw-float--bottom` |
 
-  Un solo panel a la derecha a la vez (asistente **o** propiedades). Cuando hay uno, la barra de herramientas se centra en el espacio libre y las esquinas de la derecha se corren solas: no hay que hacer nada más. El panel del asistente (`src/assistant`) ya sigue esta regla: va fijo en la esquina de la derecha, con `gw-panel`, y su botón «Asistente» queda arriba a la derecha del lienzo mientras está cerrado. Con un panel a la derecha y el lienzo no tan ancho, o con el lienzo angosto, la barra de herramientas pierde las etiquetas (`gw-toolbar__label`) y queda con iconos; ponle `aria-label` a cada botón.
+  Un solo panel a la derecha a la vez (asistente **o** propiedades). Los paneles de la derecha **empiezan debajo de la barra de herramientas** (`--editor-float-offset`, 72 px desde el borde superior del lienzo) y llegan hasta el margen de abajo, así que nunca tapan la barra de herramientas; las esquinas de la derecha (`--top-right`, `--bottom-right`) se corren solas para no quedar debajo del panel. El panel del asistente (`src/assistant`) ya sigue esta regla: va fijo a la derecha, con `gw-panel`, y su botón «Asistente» queda arriba a la derecha del lienzo mientras está cerrado. Con el lienzo angosto (menos de 880 px) la barra de herramientas pierde las etiquetas y queda con iconos; ponle `aria-label` a cada botón.
 - **Lo que se dibuja encima del plano** (selección, manijas, medidas) va en `z-index: var(--z-canvas-ui)`.
 - **Capas**, siempre como variable: `--z-canvas-ui` 10, `--z-float` 20, `--z-panel` 30, `--z-menu` 50, `--z-dialog` 70, `--z-toast` 90. Un menú que sale de un panel usa `--z-menu`; no se sube el número del panel.
 - **Medidas** del editor: `--editor-gap`, `--editor-side-width`, `--editor-bar-height`, `--editor-assistant-width`, `--editor-props-width`. Se usan, no se copian.

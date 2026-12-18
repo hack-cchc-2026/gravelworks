@@ -1,7 +1,8 @@
 /*
  * Assistant panel. Built on the shared pieces: gw-panel, gw-textarea, gw-icon-btn, gw-btn, gw-badge.
  * Only the chat-specific parts live here. The panel is docked like a right-hand floating piece
- * of the editor (same margins and layer as .gw-float--right in styles/editor.css).
+ * of the editor (same margins and layer as .gw-float--right in styles/editor.css): it starts below
+ * the top toolbar and ends above the bottom margin, so it never covers the toolbar.
  */
 .gw-assistant {
   display: contents;
@@ -10,8 +11,11 @@
 .gw-assistant__toggle,
 .gw-assistant__panel {
   position: fixed;
-  top: calc(var(--header-height) + var(--editor-gap));
   right: calc(2 * var(--editor-gap));
+}
+
+.gw-assistant__toggle {
+  top: calc(var(--header-height) + var(--editor-gap));
 }
 
 .gw-assistant__toggle {
@@ -24,6 +28,7 @@
 }
 
 .gw-assistant__panel {
+  top: calc(var(--header-height) + var(--editor-float-offset));
   z-index: var(--z-panel);
   bottom: calc(2 * var(--editor-gap));
   width: var(--editor-assistant-width);

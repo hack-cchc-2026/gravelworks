@@ -208,6 +208,7 @@
   --z-toast: 90;
 
   /* Editor frame */
+  --editor-float-offset: 72px; /* side panels start below the top toolbar: gap + toolbar + gap */
   --editor-gap: 16px; /* margin of every floating piece to the canvas edge */
   --editor-side-width: 320px;
   --editor-bar-height: 56px;

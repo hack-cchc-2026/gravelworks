@@ -42,7 +42,7 @@
 .gw-editor__side {
   grid-area: side;
   min-height: 0;
-  padding: var(--space-3);
+  padding: 0;
   overflow: auto;
   border-radius: var(--radius-xl);
   background: var(--color-surface);
@@ -77,20 +77,13 @@
   isolation: isolate;
 }
 
-/* A docked piece on the right frees that space for the top toolbar and the right-hand corners */
+/* A docked panel on the right frees that column for the bottom-right and top-right corners; it starts below the top toolbar */
 .gw-editor:has(.gw-float--right, .gw-assistant__panel:not([hidden])) .gw-editor__canvas {
   --editor-inset-right: calc(var(--editor-assistant-width) + var(--editor-gap));
 }
 
 .gw-editor:has(.gw-float--properties) .gw-editor__canvas {
   --editor-inset-right: calc(var(--editor-props-width) + var(--editor-gap));
-}
-
-/* With a docked panel and a not-so-wide canvas, tools keep only their icons */
-@container (max-width: 1100px) {
-  .gw-editor:has(.gw-float--right, .gw-assistant__panel:not([hidden])) .gw-toolbar__label {
-    display: none;
-  }
 }
 
 /* Floating pieces: direct children of .gw-editor__canvas */
@@ -101,8 +94,8 @@
 
 .gw-float--top {
   top: var(--editor-gap);
-  left: calc((100% - var(--editor-inset-right)) / 2);
-  max-width: calc(100% - var(--editor-inset-right) - 2 * var(--editor-gap));
+  left: 50%;
+  max-width: calc(100% - 2 * var(--editor-gap));
   transform: translateX(-50%);
 }
 
@@ -118,7 +111,7 @@
 
 .gw-float--bottom {
   bottom: var(--editor-gap);
-  left: calc((100% - var(--editor-inset-right)) / 2);
+  left: 50%;
   transform: translateX(-50%);
 }
 
@@ -136,7 +129,7 @@
 .gw-float--right {
   --float-width: var(--editor-assistant-width);
 
-  top: var(--editor-gap);
+  top: var(--editor-float-offset);
   right: var(--editor-gap);
   bottom: var(--editor-gap);
   z-index: var(--z-panel);
