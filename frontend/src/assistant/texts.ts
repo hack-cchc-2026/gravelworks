@@ -5,6 +5,8 @@ export const TEXTS = {
   toggle: 'Preguntar',
   title: 'Pregúntale a GravelWorks',
   newConversation: 'Nueva conversación',
+  resetQuestion: '¿Empezar una conversación nueva? La actual se borra.',
+  resetConfirm: 'Borrar y empezar',
   close: 'Cerrar',
   loading: 'Cargando la conversación',
   retry: 'Reintentar',

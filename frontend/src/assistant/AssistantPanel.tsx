@@ -43,7 +43,10 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
   const isOpen = useAssistantStore((s) => s.isOpen);
   const closePanel = useAssistantStore((s) => s.close);
   const [draft, setDraft] = useState('');
+  const [confirmingReset, setConfirmingReset] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const newConversationRef = useRef<HTMLButtonElement>(null);
+  const keepConversationRef = useRef<HTMLButtonElement>(null);
   const { state, messages, send, decide, stop, stopBusy, reset, undo, reload, dismissError } = useAssistant(projectId, pageId, { sleep });
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId), enabled: pageId !== '' });
   const condition = useActiveCondition(projectId);
@@ -68,6 +71,28 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
     if (isOpen && !wasOpen.current) inputRef.current?.focus();
     wasOpen.current = isOpen;
   }, [isOpen]);
+
+  // Asking before deleting: the safe choice gets the focus.
+  useEffect(() => {
+    if (confirmingReset) keepConversationRef.current?.focus();
+  }, [confirmingReset]);
+
+  /** A new conversation deletes the current one: ask first, unless there is nothing to lose. */
+  function requestReset() {
+    if (messages.length === 0) void reset();
+    else setConfirmingReset(true);
+  }
+
+  function keepConversation() {
+    setConfirmingReset(false);
+    newConversationRef.current?.focus();
+  }
+
+  function confirmReset() {
+    setConfirmingReset(false);
+    void reset();
+    inputRef.current?.focus();
+  }
 
   function close() {
     closePanel();
@@ -121,12 +146,14 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
         <Sparkles className="gw-assistant__mark" aria-hidden="true" />
         <h2 className="gw-panel__title">{TEXTS.title}</h2>
         <button
+          ref={newConversationRef}
           type="button"
           className="gw-icon-btn gw-icon-btn--sm"
           aria-label={TEXTS.newConversation}
           title={TEXTS.newConversation}
+          aria-expanded={confirmingReset}
           disabled={state.phase !== 'idle'}
-          onClick={() => void reset()}
+          onClick={requestReset}
         >
           <MessageSquarePlus aria-hidden="true" />
         </button>
@@ -134,6 +161,31 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
           <X aria-hidden="true" />
         </button>
       </header>
+
+      {confirmingReset && (
+        <div
+          role="alertdialog"
+          aria-label={TEXTS.newConversation}
+          aria-describedby={`${ASSISTANT_PANEL_ID}-reset`}
+          className="gw-assistant__confirm"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            // Escape answers the question; it does not close the panel.
+            event.stopPropagation();
+            keepConversation();
+          }}
+        >
+          <p id={`${ASSISTANT_PANEL_ID}-reset`}>{TEXTS.resetQuestion}</p>
+          <div className="gw-assistant__confirm-actions">
+            <button ref={keepConversationRef} type="button" className="gw-btn gw-btn--sm" onClick={keepConversation}>
+              {TEXTS.cancel}
+            </button>
+            <button type="button" className="gw-btn gw-btn--sm gw-btn--danger-solid" onClick={confirmReset}>
+              {TEXTS.resetConfirm}
+            </button>
+          </div>
+        </div>
+      )}
 
       <Transcript
         loading={state.phase === 'loading'}

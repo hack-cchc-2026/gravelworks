@@ -401,10 +401,47 @@ describe('assistant panel', () => {
     await screen.findByText('Proponer', { exact: false });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeEnabled());
 
-    await user.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+    const newConversation = screen.getByRole('button', { name: 'Nueva conversación' });
+
+    // With messages it asks first; Cancelar keeps everything and gives the focus back.
+    await user.click(newConversation);
+    let question = screen.getByRole('alertdialog', { name: 'Nueva conversación' });
+    expect(question).toHaveTextContent('¿Empezar una conversación nueva? La actual se borra.');
+    expect(within(question).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
+    await user.click(within(question).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.gw-assistant__user')).not.toBeNull();
+    expect(newConversation).toHaveFocus();
+
+    // Escape cancels too, without closing the panel.
+    await user.click(newConversation);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+    expect(newConversation).toHaveFocus();
+    expect(document.querySelector('.gw-assistant__user')).not.toBeNull();
+
+    await user.click(newConversation);
+    question = screen.getByRole('alertdialog', { name: 'Nueva conversación' });
+    await user.click(within(question).getByRole('button', { name: 'Borrar y empezar' }));
 
     expect(await screen.findByText('¿En qué te ayudo?')).toBeInTheDocument();
     expect(document.querySelector('.gw-assistant__user')).toBeNull();
+  });
+
+  it('starts a new conversation without asking when there is nothing to lose', async () => {
+    const reset = vi.fn();
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      reset: async (...args: Parameters<AssistantApi['reset']>) => {
+        reset();
+        return assistant.reset(...args);
+      },
+    }));
+    await openPanel(user);
+    await user.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
   });
 
   it('explains when undo is not available in this environment', async () => {
