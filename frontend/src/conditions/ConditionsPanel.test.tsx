@@ -439,3 +439,75 @@ describe('conditions panel: edit and delete', () => {
     expect(rowButton('Radier')).toBeInTheDocument();
   });
 });
+
+describe('conditions panel: focus', () => {
+  async function deleteRow(user: ReturnType<typeof userEvent.setup>, name: string) {
+    await user.click(screen.getByRole('button', { name: `Borrar ${name}` }));
+    await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
+    await waitFor(() => expect(screen.queryByText(new RegExp(name))).not.toBeInTheDocument());
+  }
+
+  it('moves to the next row after deleting, to the previous one if it was the last, and to «Nueva partida» if none is left', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await deleteRow(user, 'Muro perimetral');
+    expect(rowButton('Radier')).toHaveFocus();
+
+    await deleteRow(user, 'Luminarias');
+    expect(rowButton('Radier')).toHaveFocus();
+
+    await deleteRow(user, 'Radier');
+    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveFocus();
+  });
+
+  it('does not take the focus away from where the person moved it while deleting', async () => {
+    const { client, list, user } = await openSheet();
+    const { gate, open } = deferred();
+    const deleteCondition = client.deleteCondition;
+    vi.spyOn(client, 'deleteCondition').mockImplementation(async (conditionId) => {
+      await gate;
+      return deleteCondition(conditionId);
+    });
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Borrar Radier' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
+    await screen.findByRole('status');
+    screen.getByRole('button', { name: 'Editar Muro perimetral' }).focus();
+    open();
+    await waitFor(() => expect(screen.queryByText(/Radier/)).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Editar Muro perimetral' })).toHaveFocus();
+  });
+
+  it('returns to the «Editar» button of the row after saving or cancelling an edit', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Editar Radier' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await user.type(screen.getByLabelText('Nombre'), ' sur');
+    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Editar Radier sur' })).toHaveFocus();
+  });
+
+  it('goes to the new row after creating, and to «Nueva partida» after cancelling', async () => {
+    const { list, user } = await openSheet();
+    await list();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
+    await user.type(screen.getByLabelText('Nombre'), 'Solera');
+    await user.click(screen.getByRole('button', { name: 'Crear partida' }));
+    await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
+    expect(rowButton('Solera')).toHaveFocus();
+  });
+});
