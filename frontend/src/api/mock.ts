@@ -1,0 +1,487 @@
+/**
+ * In-memory implementation of `ApiClient`, for working without a backend
+ * (`npm run dev:mock`) and for tests. It follows the reference contract 01:
+ * same shapes, same error codes. Quantities are simulated (see mockQuantities).
+ */
+import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
+import type { ApiClient } from './client';
+import { ApiError } from './errors';
+import { MOCK_PLAN, syntheticPlanDataUrl } from './mockPlan';
+import { simulateMeasurements } from './mockQuantities';
+import {
+  ACCEPTED_UPLOAD_MIMES,
+  MAX_UPLOAD_BYTES,
+  type Condition,
+  type ConditionKind,
+  type Measurement,
+  type Page,
+  type Project,
+  type QuantityTotal,
+  type Shape,
+  type ShapeType,
+  type UploadStatus,
+} from './types';
+
+export type MockOptions = {
+  /** Start with a sample project, pages, conditions and shapes. */
+  seed?: boolean;
+  /** Artificial latency per call, in ms. 0 in tests. */
+  delayMs?: number;
+  /** Pages created for an uploaded PDF. */
+  pdfPages?: number;
+  now?: () => Date;
+  uuid?: () => string;
+};
+
+type Upload = {
+  id: string;
+  projectId: string;
+  name: string;
+  mime: string;
+  size: number;
+  received: number | null;
+  status: UploadStatus['status'];
+  pageIds: string[];
+  pagesReady: number;
+  error: string | null;
+};
+
+const SHAPE_KIND: Record<ShapeType, ConditionKind> = {
+  line: 'linear',
+  lineBezier: 'linear',
+  polygon: 'area',
+  countItem: 'count',
+};
+
+export function createMockClient(options: MockOptions = {}): ApiClient {
+  const delayMs = options.delayMs ?? 0;
+  const pdfPages = options.pdfPages ?? 3;
+  const now = options.now ?? (() => new Date());
+  const uuid = options.uuid ?? (() => crypto.randomUUID());
+
+  const projects: Project[] = [];
+  const pages: Page[] = [];
+  const pageTitles = new Map<string, string>();
+  const conditions: Condition[] = [];
+  const shapes: Shape[] = [];
+  const uploads = new Map<string, Upload>();
+
+  const wait = <T>(value: () => T): Promise<T> =>
+    new Promise((resolve, reject) => {
+      const run = () => {
+        try {
+          resolve(structuredClone(value()));
+        } catch (error) {
+          reject(error);
+        }
+      };
+      if (delayMs > 0) setTimeout(run, delayMs);
+      else queueMicrotask(run);
+    });
+
+  const notFound = (what: string) => new ApiError(404, 'not_found', `${what} not found`);
+  const invalid = (code: string, message: string, details: Record<string, unknown> = {}) =>
+    new ApiError(422, code, message, details);
+
+  const findProject = (id: string) => {
+    const project = projects.find((p) => p.id === id);
+    if (!project) throw notFound('project');
+    return project;
+  };
+  const findPage = (id: string) => {
+    const page = pages.find((p) => p.id === id);
+    if (!page) throw notFound('page');
+    return page;
+  };
+  const findCondition = (id: string) => {
+    const condition = conditions.find((c) => c.id === id);
+    if (!condition) throw notFound('condition');
+    return condition;
+  };
+
+  const projectPages = (projectId: string) =>
+    pages.filter((p) => p.project_id === projectId).sort((a, b) => a.page_number - b.page_number);
+  const projectConditions = (projectId: string) =>
+    conditions.filter((c) => c.project_id === projectId).sort((a, b) => a.sort_index - b.sort_index);
+
+  function measure(page: Page, conditionIds?: Set<string>): Measurement[] {
+    return projectConditions(page.project_id)
+      .filter((c) => !conditionIds || conditionIds.has(c.id))
+      .flatMap((c) =>
+        simulateMeasurements(
+          page,
+          c,
+          shapes.filter((s) => s.page_id === page.id && s.condition_id === c.id),
+        ),
+      );
+  }
+
+  function addPage(projectId: string, name: string, status: Page['status']): Page {
+    const page: Page = {
+      id: uuid(),
+      project_id: projectId,
+      page_number: projectPages(projectId).length + 1,
+      name,
+      status,
+      width_px: status === 'ready' ? MOCK_PLAN.width : null,
+      height_px: status === 'ready' ? MOCK_PLAN.height : null,
+      dpi: status === 'ready' ? MOCK_PLAN.dpi : null,
+      scale: null,
+      image_url: '',
+    };
+    page.image_url = `/api/pages/${page.id}/image`;
+    pages.push(page);
+    return page;
+  }
+
+  function markReady(page: Page) {
+    page.status = 'ready';
+    page.width_px = MOCK_PLAN.width;
+    page.height_px = MOCK_PLAN.height;
+    page.dpi = MOCK_PLAN.dpi;
+  }
+
+  function addCondition(projectId: string, input: Partial<Condition> & Pick<Condition, 'name' | 'kind'>): Condition {
+    const condition: Condition = {
+      id: uuid(),
+      project_id: projectId,
+      name: input.name,
+      kind: input.kind,
+      color: input.color ?? '#1F77B4',
+      height_in: input.height_in ?? null,
+      width_in: input.width_in ?? null,
+      depth_in: input.depth_in ?? null,
+      diameter_in: input.diameter_in ?? null,
+      slope_pct: input.slope_pct ?? 0,
+      drop_run_in: input.drop_run_in ?? null,
+      quantities: input.quantities ?? [BACKEND_DEFAULT_QUANTITY[input.kind]],
+      notes: input.notes ?? null,
+      sort_index: input.sort_index ?? projectConditions(projectId).length,
+    };
+    conditions.push(condition);
+    return condition;
+  }
+
+  function assertUnique(projectId: string, name: string, kind: ConditionKind, exceptId?: string) {
+    const clash = conditions.some(
+      (c) => c.project_id === projectId && c.id !== exceptId && c.kind === kind && c.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (clash) throw new ApiError(409, 'duplicate_condition', 'A condition with that name and kind already exists');
+  }
+
+  if (options.seed) seed();
+
+  function seed() {
+    const project: Project = { id: uuid(), name: 'Sede vecinal Pudahuel', created_at: '2026-12-18T15:00:00Z' };
+    projects.push(project);
+    const first = addPage(project.id, 'A-101 Planta general', 'ready');
+    addPage(project.id, 'A-102 Planta de techumbre', 'ready');
+    first.scale = { value: 12 / 100, custom_value: null, source: 'preset' };
+
+    const muro = addCondition(project.id, {
+      name: 'Muro perimetral',
+      kind: 'linear',
+      color: '#D9480F',
+      height_in: 94.488,
+      quantities: [
+        { type: 'lineLength', uom: 'LM' },
+        { type: 'surfaceAreaSingleSide', uom: 'SM' },
+      ],
+    });
+    const radier = addCondition(project.id, {
+      name: 'Radier',
+      kind: 'area',
+      color: '#1C7ED6',
+      height_in: 3.937,
+      quantities: [
+        { type: 'areaBackouts', uom: 'SM' },
+        { type: 'volume', uom: 'M3' },
+      ],
+    });
+    const luminaria = addCondition(project.id, {
+      name: 'Luminarias',
+      kind: 'count',
+      color: '#2F9E44',
+      quantities: [{ type: 'count', uom: 'EA' }],
+    });
+
+    const pt = (xPx: number, yPx: number) => ({ x: xPx / MOCK_PLAN.width, y: yPx / MOCK_PLAN.height });
+    const outline = [pt(1200, 1000), pt(5200, 1000), pt(5200, 2400), pt(4200, 2400), pt(4200, 3600), pt(1200, 3600)];
+    outline.forEach((point, i) => {
+      shapes.push({
+        id: uuid(),
+        page_id: first.id,
+        condition_id: muro.id,
+        type: 'line',
+        points: [point, outline[(i + 1) % outline.length]],
+        meta: {},
+        z_index: 0,
+      });
+    });
+    shapes.push({
+      id: uuid(),
+      page_id: first.id,
+      condition_id: radier.id,
+      type: 'polygon',
+      points: outline,
+      meta: { backouts: [[pt(1500, 2500), pt(2400, 2500), pt(2400, 3200), pt(1500, 3200)]] },
+      z_index: 0,
+    });
+    for (const [x, y] of [[1900, 1600], [3900, 1600], [4700, 1600], [2300, 2900], [3800, 3000]]) {
+      shapes.push({ id: uuid(), page_id: first.id, condition_id: luminaria.id, type: 'countItem', points: [pt(x, y)], meta: {}, z_index: 0 });
+    }
+  }
+
+  return {
+    listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
+    createProject: (name) =>
+      wait(() => {
+        const trimmed = name.trim();
+        if (!trimmed) throw invalid('validation_error', 'name is required');
+        const project: Project = { id: uuid(), name: trimmed, created_at: now().toISOString() };
+        projects.push(project);
+        return project;
+      }),
+    getProject: (projectId) => wait(() => findProject(projectId)),
+
+    createUpload: (projectId, request) =>
+      wait(() => {
+        findProject(projectId);
+        if (request.size > MAX_UPLOAD_BYTES) throw new ApiError(413, 'file_too_large', 'File exceeds 200 MB');
+        if (request.size === 0) throw invalid('empty_file', 'File is empty');
+        if (!(ACCEPTED_UPLOAD_MIMES as readonly string[]).includes(request.mime)) {
+          throw invalid('unsupported_file_type', 'Only PDF, JPG and PNG are accepted');
+        }
+        const id = uuid();
+        uploads.set(id, {
+          id,
+          projectId,
+          name: request.name,
+          mime: request.mime,
+          size: request.size,
+          received: null,
+          status: 'uploaded',
+          pageIds: [],
+          pagesReady: 0,
+          error: null,
+        });
+        return {
+          source_file_id: id,
+          upload_url: `/api/uploads/${id}/content`,
+          method: 'PUT' as const,
+          headers: { 'Content-Type': request.mime },
+        };
+      }),
+    async putFile(target, file, onProgress, signal) {
+      const upload = uploads.get(target.source_file_id);
+      if (!upload) throw notFound('upload');
+      if (upload.status !== 'uploaded') throw new ApiError(409, 'upload_already_completed', 'Upload already completed');
+      const steps = delayMs > 0 ? 8 : 1;
+      for (let step = 1; step <= steps; step += 1) {
+        if (signal?.aborted) throw new DOMException('Upload aborted', 'AbortError');
+        if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
+        onProgress?.({ loaded: Math.round((file.size * step) / steps), total: file.size });
+      }
+      upload.received = file.size;
+    },
+    completeUpload: (sourceFileId) =>
+      wait(() => {
+        const upload = uploads.get(sourceFileId);
+        if (!upload) throw notFound('upload');
+        if (upload.received !== upload.size) {
+          throw new ApiError(409, 'upload_incomplete', 'Upload is incomplete', {
+            expected_bytes: upload.size,
+            actual_bytes: upload.received ?? 0,
+          });
+        }
+        if (upload.status === 'uploaded') {
+          upload.status = 'processing';
+          const count = upload.mime === 'application/pdf' ? pdfPages : 1;
+          const base = upload.name.replace(/\.[^.]+$/, '');
+          for (let i = 1; i <= count; i += 1) {
+            const page = addPage(upload.projectId, count === 1 ? base : `${base} · ${i}`, 'pending');
+            pageTitles.set(page.id, base);
+            upload.pageIds.push(page.id);
+          }
+        }
+        return { source_file_id: sourceFileId };
+      }),
+    getUpload: (sourceFileId) =>
+      wait(() => {
+        const upload = uploads.get(sourceFileId);
+        if (!upload) throw notFound('upload');
+        // Each poll finishes one more page, so the progress is visible.
+        if (upload.status === 'processing') {
+          if (upload.pagesReady < upload.pageIds.length) {
+            markReady(findPage(upload.pageIds[upload.pagesReady]));
+            upload.pagesReady += 1;
+          }
+          if (upload.pagesReady >= upload.pageIds.length) upload.status = 'done';
+        }
+        return {
+          status: upload.status,
+          page_count: upload.status === 'uploaded' ? null : upload.pageIds.length,
+          pages_ready: upload.pagesReady,
+          error: upload.error,
+        };
+      }),
+
+    listPages: (projectId) =>
+      wait(() => {
+        findProject(projectId);
+        return projectPages(projectId);
+      }),
+    getPage: (pageId) => wait(() => findPage(pageId)),
+    renamePage: (pageId, name) =>
+      wait(() => {
+        const page = findPage(pageId);
+        const trimmed = name.trim();
+        if (!trimmed) throw invalid('validation_error', 'name is required');
+        page.name = trimmed;
+        return page;
+      }),
+    pageImageUrl: (page) => {
+      const project = projects.find((p) => p.id === page.project_id);
+      return syntheticPlanDataUrl(pageTitles.get(page.id) ?? project?.name ?? 'GravelWorks', page.name);
+    },
+
+    setPageScale: (pageId, request) =>
+      wait(() => {
+        const page = findPage(pageId);
+        if (!(request.value > 0) || !Number.isFinite(request.value)) throw invalid('validation_error', 'value must be > 0');
+        page.scale = { value: request.value, custom_value: request.custom_value ?? null, source: request.source };
+        return { page, measurements: measure(page) };
+      }),
+    clearPageScale: (pageId) =>
+      wait(() => {
+        const page = findPage(pageId);
+        page.scale = null;
+        return { page, measurements: measure(page) };
+      }),
+
+    listConditions: (projectId) =>
+      wait(() => {
+        findProject(projectId);
+        return projectConditions(projectId);
+      }),
+    createCondition: (projectId, input) =>
+      wait(() => {
+        findProject(projectId);
+        const name = input.name.trim();
+        if (!name) throw invalid('validation_error', 'name is required');
+        assertUnique(projectId, name, input.kind);
+        const quantities = input.quantities ?? [BACKEND_DEFAULT_QUANTITY[input.kind]];
+        if (!areValidQuantities(input.kind, quantities, input.slope_pct ?? 0)) {
+          throw invalid('invalid_quantities', 'Invalid quantity matrix');
+        }
+        return addCondition(projectId, { ...input, name, quantities });
+      }),
+    updateCondition: (conditionId, patch) =>
+      wait(() => {
+        const condition = findCondition(conditionId);
+        if ('kind' in patch) throw invalid('validation_error', 'kind cannot change');
+        const next: Condition = { ...condition, ...patch, name: (patch.name ?? condition.name).trim() };
+        if (!next.name) throw invalid('validation_error', 'name is required');
+        assertUnique(condition.project_id, next.name, condition.kind, condition.id);
+        if (!areValidQuantities(next.kind, next.quantities, next.slope_pct)) {
+          throw invalid('invalid_quantities', 'Invalid quantity matrix');
+        }
+        Object.assign(condition, next);
+        const measurements = projectPages(condition.project_id).flatMap((page) => measure(page, new Set([condition.id])));
+        return { condition, measurements };
+      }),
+    deleteCondition: (conditionId) =>
+      wait(() => {
+        const condition = findCondition(conditionId);
+        conditions.splice(conditions.indexOf(condition), 1);
+        for (let i = shapes.length - 1; i >= 0; i -= 1) {
+          if (shapes[i].condition_id === conditionId) shapes.splice(i, 1);
+        }
+        return undefined;
+      }),
+
+    getTakeoff: (pageId) =>
+      wait(() => {
+        const page = findPage(pageId);
+        return { page, shapes: shapes.filter((s) => s.page_id === pageId), measurements: measure(page) };
+      }),
+    shapesBatch: (pageId, request) =>
+      wait(() => {
+        const page = findPage(pageId);
+        if (page.status !== 'ready') throw new ApiError(409, 'page_not_ready', 'Page is not ready');
+        // Transactional: validate everything first, write nothing if one shape is invalid.
+        request.upserts.forEach((shape, index) => {
+          const fail = (message: string) => invalid('invalid_shape', message, { index });
+          const condition = conditions.find((c) => c.id === shape.condition_id && c.project_id === page.project_id);
+          if (!condition) throw fail('unknown condition');
+          if (SHAPE_KIND[shape.type] !== condition.kind) throw fail('shape type does not match the condition kind');
+          if (!shape.points.every((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)) throw fail('point out of range');
+          const min = shape.type === 'polygon' ? 3 : shape.type === 'countItem' ? 1 : 2;
+          if (shape.points.length < min) throw fail('not enough points');
+          const existing = shapes.find((s) => s.id === shape.id);
+          if (existing && existing.page_id !== pageId) throw new ApiError(409, 'id_conflict', 'Shape id belongs to another page', { index });
+        });
+
+        const affected = new Set<string>();
+        for (const id of request.deletes) {
+          const i = shapes.findIndex((s) => s.id === id && s.page_id === pageId);
+          if (i >= 0) {
+            affected.add(shapes[i].condition_id);
+            shapes.splice(i, 1);
+          }
+        }
+        const written: Shape[] = [];
+        for (const incoming of request.upserts) {
+          const shape: Shape = { ...incoming, page_id: pageId, meta: incoming.meta ?? {}, z_index: incoming.z_index ?? 0 };
+          const i = shapes.findIndex((s) => s.id === shape.id);
+          if (i >= 0) {
+            affected.add(shapes[i].condition_id);
+            shapes[i] = shape;
+          } else {
+            shapes.push(shape);
+          }
+          affected.add(shape.condition_id);
+          written.push(shape);
+        }
+        return { shapes: written, measurements: measure(page, affected) };
+      }),
+
+    listQuantities: (projectId) =>
+      wait(() => {
+        findProject(projectId);
+        const readyPages = projectPages(projectId).filter((p) => p.status === 'ready');
+        const totals: QuantityTotal[] = [];
+        for (const condition of projectConditions(projectId)) {
+          for (const spec of condition.quantities) {
+            const key = qkey(spec);
+            const total: QuantityTotal = {
+              condition_id: condition.id,
+              name: condition.name,
+              kind: condition.kind,
+              qkey: key,
+              total: null,
+              measured_pages: 0,
+              unmeasured_pages: 0,
+              warnings: [],
+            };
+            for (const page of readyPages) {
+              const pageShapes = shapes.filter((s) => s.page_id === page.id && s.condition_id === condition.id);
+              if (pageShapes.length === 0) continue;
+              const measurement = simulateMeasurements(page, condition, pageShapes).find((m) => m.qkey === key);
+              if (!measurement || measurement.value === null) {
+                total.unmeasured_pages += 1;
+              } else {
+                total.total = (total.total ?? 0) + measurement.value;
+                total.measured_pages += 1;
+                total.warnings.push(...measurement.warnings);
+              }
+            }
+            if (total.total === null && total.unmeasured_pages === 0) total.total = 0;
+            totals.push(total);
+          }
+        }
+        return totals;
+      }),
+    exportCsvUrl: (projectId) => `/api/projects/${encodeURIComponent(projectId)}/export.csv`,
+  };
+}

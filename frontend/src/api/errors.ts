@@ -1,0 +1,56 @@
+/** Error body of the API: `{ code, message, details }`. */
+export type ApiErrorBody = { code: string; message: string; details?: Record<string, unknown> };
+
+export function isApiErrorBody(value: unknown): value is ApiErrorBody {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.code === 'string' && typeof v.message === 'string';
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: Record<string, unknown>;
+
+  constructor(status: number, code: string, message: string, details: Record<string, unknown> = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+/** status 0 = the request never reached the server. */
+export function networkError(cause?: unknown): ApiError {
+  const error = new ApiError(0, 'network_error', 'No se pudo conectar con el servidor.');
+  if (cause !== undefined) (error as { cause?: unknown }).cause = cause;
+  return error;
+}
+
+const MESSAGES: Record<string, string> = {
+  network_error: 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
+  not_found: 'No encontramos lo que buscas.',
+  file_too_large: 'El archivo supera los 200 MB.',
+  empty_file: 'El archivo está vacío.',
+  unsupported_file_type: 'Ese tipo de archivo no se admite. Sube un PDF, JPG o PNG.',
+  upload_incomplete: 'La subida quedó incompleta. Vuelve a subir el archivo.',
+  upload_already_completed: 'Ese archivo ya se había subido.',
+  page_not_ready: 'La hoja todavía se está procesando.',
+  duplicate_condition: 'Ya existe una partida de ese tipo con ese nombre.',
+  invalid_quantities: 'Esa combinación de cantidad y unidad no es válida para este tipo de partida.',
+  invalid_shape: 'Esa forma no es válida.',
+  id_conflict: 'Esa forma ya existe en otra hoja.',
+  validation_error: 'Hay datos que no son válidos.',
+};
+
+/** Message to show a person, in Spanish. Falls back to a generic sentence. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    const known = MESSAGES[error.code];
+    if (known) return known;
+    if (error.status === 404) return MESSAGES.not_found;
+    if (error.status >= 500) return 'El servidor tuvo un problema. Inténtalo de nuevo en un momento.';
+  }
+  return 'Algo salió mal. Inténtalo de nuevo.';
+}

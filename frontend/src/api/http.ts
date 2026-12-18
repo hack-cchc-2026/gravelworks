@@ -1,0 +1,122 @@
+import type { ApiClient, UploadProgress } from './client';
+import { ApiError, isApiErrorBody, networkError } from './errors';
+import type { CreateUploadResponse } from './types';
+
+/** Sends the file with progress. Injected so the client can be tested without a network. */
+export type PutTransport = (args: {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: Blob;
+  onProgress?: (progress: UploadProgress) => void;
+  signal?: AbortSignal;
+}) => Promise<{ status: number; body: string }>;
+
+export type HttpClientOptions = {
+  /** Prefix of the API on the same origin. */
+  baseUrl?: string;
+  fetchFn?: typeof fetch;
+  putTransport?: PutTransport;
+};
+
+/** `fetch` has no upload progress, so the file goes through XMLHttpRequest. */
+export const xhrPutTransport: PutTransport = ({ url, method, headers, body, onProgress, signal }) =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.({ loaded: event.loaded, total: event.total });
+    };
+    xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+    xhr.onerror = () => reject(networkError());
+    xhr.onabort = () => reject(new DOMException('Upload aborted', 'AbortError'));
+    if (signal) {
+      if (signal.aborted) {
+        reject(new DOMException('Upload aborted', 'AbortError'));
+        return;
+      }
+      signal.addEventListener('abort', () => xhr.abort(), { once: true });
+    }
+    xhr.send(body);
+  });
+
+function toApiError(status: number, text: string): ApiError {
+  let parsed: unknown;
+  try {
+    parsed = text ? JSON.parse(text) : undefined;
+  } catch {
+    parsed = undefined;
+  }
+  if (isApiErrorBody(parsed)) return new ApiError(status, parsed.code, parsed.message, parsed.details ?? {});
+  return new ApiError(status, status === 404 ? 'not_found' : 'http_error', `HTTP ${status}`);
+}
+
+export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
+  const baseUrl = (options.baseUrl ?? '/api').replace(/\/$/, '');
+  const fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
+  const putTransport = options.putTransport ?? xhrPutTransport;
+
+  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let response: Response;
+    try {
+      response = await fetchFn(`${baseUrl}${path}`, {
+        method,
+        headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (cause) {
+      throw networkError(cause);
+    }
+    const text = await response.text();
+    if (!response.ok) throw toApiError(response.status, text);
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+
+  const id = encodeURIComponent;
+
+  /** `upload_url` is absolute in the cloud and relative to the origin locally. */
+  function resolveUploadUrl(target: CreateUploadResponse): string {
+    return target.upload_url;
+  }
+
+  return {
+    listProjects: () => request('GET', '/projects'),
+    createProject: (name) => request('POST', '/projects', { name }),
+    getProject: (projectId) => request('GET', `/projects/${id(projectId)}`),
+
+    createUpload: (projectId, req) => request('POST', `/projects/${id(projectId)}/uploads`, req),
+    async putFile(target, file, onProgress, signal) {
+      const result = await putTransport({
+        url: resolveUploadUrl(target),
+        method: target.method,
+        headers: target.headers,
+        body: file,
+        onProgress,
+        signal,
+      });
+      if (result.status < 200 || result.status >= 300) throw toApiError(result.status, result.body);
+    },
+    completeUpload: (sourceFileId) => request('POST', `/uploads/${id(sourceFileId)}/complete`),
+    getUpload: (sourceFileId) => request('GET', `/uploads/${id(sourceFileId)}`),
+
+    listPages: (projectId) => request('GET', `/projects/${id(projectId)}/pages`),
+    getPage: (pageId) => request('GET', `/pages/${id(pageId)}`),
+    renamePage: (pageId, name) => request('PATCH', `/pages/${id(pageId)}`, { name }),
+    pageImageUrl: (page) => page.image_url,
+
+    setPageScale: (pageId, req) => request('PUT', `/pages/${id(pageId)}/scale`, req),
+    clearPageScale: (pageId) => request('DELETE', `/pages/${id(pageId)}/scale`),
+
+    listConditions: (projectId) => request('GET', `/projects/${id(projectId)}/conditions`),
+    createCondition: (projectId, input) => request('POST', `/projects/${id(projectId)}/conditions`, input),
+    updateCondition: (conditionId, patch) => request('PATCH', `/conditions/${id(conditionId)}`, patch),
+    deleteCondition: (conditionId) => request('DELETE', `/conditions/${id(conditionId)}`),
+
+    getTakeoff: (pageId) => request('GET', `/pages/${id(pageId)}/takeoff`),
+    shapesBatch: (pageId, req) => request('POST', `/pages/${id(pageId)}/shapes:batch`, req),
+
+    listQuantities: (projectId) => request('GET', `/projects/${id(projectId)}/quantities`),
+    exportCsvUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.csv`,
+  };
+}

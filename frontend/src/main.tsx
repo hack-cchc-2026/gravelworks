@@ -1,0 +1,12 @@
+import '@fontsource-variable/inter';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createApiClient } from './api';
+import { App } from './app/App';
+import './styles/base.css';
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App client={createApiClient()} />
+  </StrictMode>,
+);
