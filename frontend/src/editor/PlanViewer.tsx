@@ -2,7 +2,10 @@ import { useRef, type ReactNode } from 'react';
 import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
+import { HistoryButtons } from './tools/HistoryButtons';
 import { ShapesLayer } from './tools/ShapesLayer';
+import { TakeoffNotice } from './tools/TakeoffNotice';
+import { TakeoffTools } from './tools/TakeoffTools';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
 import './editor.css';
@@ -32,7 +35,11 @@ function PlanViewerFrame({ page, children }: Props) {
   const { state, retry } = useImage(api.pageImageUrl(page));
   const frameRef = useRef<HTMLDivElement>(null);
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
-  const toolbar = <Toolbar />;
+  const toolbar = (
+    <Toolbar>
+      <HistoryButtons page={page} />
+    </Toolbar>
+  );
 
   return (
     <div className="gw-viewer" ref={frameRef}>
@@ -46,6 +53,7 @@ function PlanViewerFrame({ page, children }: Props) {
           overlay={toolbar}
         >
           <ShapesLayer page={page} />
+          <TakeoffTools page={page} />
           {children}
         </PlanCanvas>
       )}
@@ -67,6 +75,7 @@ function PlanViewerFrame({ page, children }: Props) {
         </div>
       )}
       {state.status !== 'ready' && toolbar}
+      <TakeoffNotice />
     </div>
   );
 }

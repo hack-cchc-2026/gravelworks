@@ -1,0 +1,29 @@
+import { CircleAlert, Info } from 'lucide-react';
+import { useEffect } from 'react';
+import { dismissNotice, useTakeoffStore } from './takeoffStore';
+
+/** How long a message stays, in ms. Errors stay longer. */
+export const NOTICE_MS = 3000;
+export const ERROR_NOTICE_MS = 6000;
+
+/** The brief, non-blocking message of the measuring tools, bottom centre of the plan. */
+export function TakeoffNotice() {
+  const notice = useTakeoffStore((state) => state.notice);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => dismissNotice(notice.id), notice.tone === 'error' ? ERROR_NOTICE_MS : NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  if (!notice) return null;
+  const error = notice.tone === 'error';
+  return (
+    <div className="gw-float gw-float--bottom">
+      <div className={error ? 'gw-toast gw-toast--danger' : 'gw-toast'} role={error ? 'alert' : 'status'}>
+        {error ? <CircleAlert aria-hidden="true" /> : <Info aria-hidden="true" />}
+        {notice.text}
+      </div>
+    </div>
+  );
+}
