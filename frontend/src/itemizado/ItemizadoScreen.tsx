@@ -1,8 +1,9 @@
-import { ChevronLeft, Download, ListChecks } from 'lucide-react';
+import { Download, ListChecks } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
+import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
@@ -50,11 +51,9 @@ export function ItemizadoScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <Link to={paths.project(projectId)} className="gw-page__crumb">
-            <ChevronLeft aria-hidden="true" />
-            {project.data?.name ?? 'Proyecto'}
-          </Link>
-          <h1>Itemizado</h1>
+          <BackNav back={{ to: paths.project(projectId), label: `Volver a ${project.data?.name ?? 'el proyecto'}` }}>
+            <h1>Itemizado</h1>
+          </BackNav>
           <p className="gw-muted">Cantidad por precio unitario de cada partida. La suma es el costo directo.</p>
         </div>
         <div className="gw-itemizado__actions">
