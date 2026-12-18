@@ -90,7 +90,7 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
       {conditions.isPending && (
         <div className="gw-cond-loading" aria-busy="true" aria-label="Cargando partidas">
           {[0, 1, 2].map((i) => (
-            <span key={i} className="gw-skeleton" style={{ width: `${70 - i * 12}%`, height: 14 }} />
+            <span key={i} className="gw-skeleton" style={{ width: `${70 - i * 12}%` }} />
           ))}
         </div>
       )}
