@@ -29,7 +29,7 @@ export function SearchBox() {
   const navigate = useNavigate();
   const setActiveCondition = useSetActiveCondition();
   const view = useCurrentView();
-  const projectId = view.name === 'project' || view.name === 'editor' ? view.projectId : '';
+  const projectId = 'projectId' in view ? view.projectId : '';
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);

@@ -8,7 +8,7 @@ const textOf = (sections: { title: string; text: string }[], title: string) =>
 
 describe('helpFor', () => {
   it('has three or four short sections on every screen', () => {
-    for (const view of ['projects', 'project', 'editor', 'other'] as const) {
+    for (const view of ['projects', 'project', 'itemizado', 'editor', 'other'] as const) {
       const sections = helpFor(view, { hasScale: true, activeKind: null });
       expect(sections.length).toBeGreaterThanOrEqual(3);
       expect(sections.length).toBeLessThanOrEqual(4);
@@ -43,6 +43,7 @@ describe('viewOf', () => {
   it('reads the screen and its ids from the path', () => {
     expect(viewOf('/projects')).toEqual({ name: 'projects' });
     expect(viewOf('/projects/p1')).toEqual({ name: 'project', projectId: 'p1' });
+    expect(viewOf('/projects/p1/itemizado')).toEqual({ name: 'itemizado', projectId: 'p1' });
     expect(viewOf('/projects/p1/pages/s1')).toEqual({ name: 'editor', projectId: 'p1', pageId: 's1' });
     expect(viewOf('/nada')).toEqual({ name: 'other' });
   });

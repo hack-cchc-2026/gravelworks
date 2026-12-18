@@ -38,6 +38,12 @@ const PROJECT: HelpSection[] = [
   { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
 ];
 
+const ITEMIZADO: HelpSection[] = [
+  { title: 'Itemizado', text: 'Cantidad por precio unitario de cada partida. La suma es el costo directo.' },
+  { title: 'Precios', text: 'Escribe el precio unitario de cada fila. Una fila sin precio no suma al costo directo.' },
+  { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
+];
+
 const CALIBRATE = 'Para calibrar, haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
 
 function scaleSection(hasScale: boolean | null): HelpSection {
@@ -76,6 +82,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
   switch (view) {
     case 'project':
       return PROJECT;
+    case 'itemizado':
+      return ITEMIZADO;
     case 'editor':
       return editorSections(state ?? { hasScale: null, activeKind: null });
     case 'projects':
