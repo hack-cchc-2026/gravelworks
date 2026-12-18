@@ -1,0 +1,77 @@
+/* Design tokens of GravelWorks. Every screen uses these variables; no raw colors or sizes elsewhere. */
+:root {
+  /* Neutrals: warm stone */
+  --gw-stone-0: #ffffff;
+  --gw-stone-50: #f7f6f3;
+  --gw-stone-100: #efede8;
+  --gw-stone-200: #e2dfd8;
+  --gw-stone-300: #cdc9c0;
+  --gw-stone-400: #a19d94;
+  --gw-stone-500: #77736b;
+  --gw-stone-600: #57544e;
+  --gw-stone-700: #3b3936;
+  --gw-stone-800: #26262a;
+  --gw-stone-900: #1b1e23;
+
+  /* Accent: signal amber, always with dark text on top */
+  --gw-amber-100: #fdf0cf;
+  --gw-amber-400: #f5a524;
+  --gw-amber-500: #e8930c;
+  --gw-amber-700: #9a5b00;
+
+  /* States */
+  --gw-red-100: #fde8e6;
+  --gw-red-600: #c4291c;
+  --gw-green-100: #e3f4e6;
+  --gw-green-700: #1f7a34;
+  --gw-blue-100: #e4eefb;
+  --gw-blue-700: #1c5fb0;
+
+  /* Roles */
+  --color-bg: var(--gw-stone-50);
+  --color-surface: var(--gw-stone-0);
+  --color-surface-sunken: var(--gw-stone-100);
+  --color-border: var(--gw-stone-200);
+  --color-border-strong: var(--gw-stone-300);
+  --color-text: var(--gw-stone-900);
+  --color-text-muted: var(--gw-stone-500);
+  --color-text-inverse: #f4f3f0;
+  --color-chrome: var(--gw-stone-900);
+  --color-chrome-border: #31353c;
+  --color-canvas: #2b2e34;
+  --color-primary: var(--gw-amber-400);
+  --color-primary-hover: var(--gw-amber-500);
+  --color-on-primary: var(--gw-stone-900);
+  --color-focus: #2f6fe0;
+  --color-danger: var(--gw-red-600);
+
+  /* Type */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+
+  /* Space, 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-sm: 0 1px 2px rgb(27 30 35 / 8%);
+  --shadow-md: 0 4px 14px rgb(27 30 35 / 12%);
+  --shadow-lg: 0 16px 40px rgb(27 30 35 / 22%);
+
+  --header-height: 52px;
+  --control-height: 34px;
+}
