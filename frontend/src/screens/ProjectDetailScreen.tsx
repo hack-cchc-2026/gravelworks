@@ -10,6 +10,7 @@ import { ExportMenu } from '../export/ExportMenu';
 import { plural } from '../lib/format';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
+import { ProjectTabs } from './ProjectTabs';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
 import './projects.css';
@@ -98,6 +99,8 @@ export function ProjectDetailScreen() {
           )}
         </div>
       </div>
+
+      <ProjectTabs projectId={projectId} />
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
 

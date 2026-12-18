@@ -1,4 +1,5 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
+import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'projects/:projectId', element: <ProjectDetailScreen /> },
+      { path: 'projects/:projectId/itemizado', element: <ItemizadoScreen /> },
       { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true, assistant: true } },
       { path: '*', element: <NotFoundScreen /> },
     ],

@@ -1,0 +1,38 @@
+import { act, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { paths } from '../app/paths';
+import { setPriceStore } from '../itemizado/prices';
+import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
+import { renderApp } from '../test/utils';
+
+beforeEach(() => {
+  localStorage.clear();
+  setPriceStore(null);
+});
+
+const tabs = () => screen.getByRole('navigation', { name: 'Secciones del proyecto' });
+
+describe('ProjectTabs', () => {
+  it('marks Hojas on the project and moves to the itemizado', async () => {
+    const { router } = renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' });
+
+    expect(within(tabs()).getByRole('link', { name: 'Hojas' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+
+    await userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Itemizado' }));
+    await screen.findByRole('table');
+    expect(router.state.location.pathname).toBe(paths.itemizado(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Hojas' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('keeps the project name as the title of the itemizado and goes back to the projects', async () => {
+    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
+
+    await act(() => userEvent.setup().click(screen.getByRole('link', { name: 'Volver a proyectos' })));
+    expect(router.state.location.pathname).toBe(paths.projects());
+  });
+});

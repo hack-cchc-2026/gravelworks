@@ -10,6 +10,7 @@ import { useAssistantStore } from '../assistant/store';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
 import { ExportMenu } from '../export/ExportMenu';
 import { PlanViewer } from '../editor/PlanViewer';
+import { useEvidenceCondition } from '../itemizado/useEvidenceCondition';
 import { useEditorLayoutStore } from './editorLayout';
 import { SIDE_PANEL_ID, SidePanelToggle } from './SidePanelToggle';
 import './screens.css';
@@ -25,6 +26,7 @@ export function PageEditorScreen() {
   const { projectId = '', pageId = '' } = useParams();
   const api = useApi();
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId) });
+  useEvidenceCondition(projectId);
   const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
   const assistantOpen = useAssistantStore((state) => state.isOpen);
 
