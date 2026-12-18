@@ -5,12 +5,15 @@ import { errorMessage } from '../api';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import { paths } from '../app/paths';
+import { ConditionsPanel } from '../conditions/ConditionsPanel';
+import { PlanViewer } from '../editor/PlanViewer';
 import './screens.css';
 
 /**
  * Editor of one sheet: conditions on the left, the plan in the middle.
- * This is the frame only; the viewer (FE-04), the scale (FE-05), the conditions
- * panel (FE-06) and the tools (FE-07, FE-08) mount inside it.
+ * This is the frame only. Each feature owns its folder and mounts here:
+ * the plan in src/editor (FE-04, FE-05, FE-07, FE-08) and the panel in
+ * src/conditions (FE-06). Features should not need to edit this file.
  */
 export function PageEditorScreen() {
   const { projectId = '', pageId = '' } = useParams();
@@ -27,16 +30,16 @@ export function PageEditorScreen() {
         <strong>{page.data?.name}</strong>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
       </div>
-      <aside className="gw-editor__side" aria-label="Partidas" />
+      <aside className="gw-editor__side" aria-label="Partidas">
+        <ConditionsPanel projectId={projectId} pageId={pageId} />
+      </aside>
       <section className="gw-editor__canvas" aria-label="Plano">
         {page.isError && (
           <div className="gw-alert" role="alert">
             {errorMessage(page.error)}
           </div>
         )}
-        {page.isSuccess && (
-          <img className="gw-editor__preview" src={api.pageImageUrl(page.data)} alt={`Plano ${page.data.name}`} />
-        )}
+        {page.isSuccess && <PlanViewer page={page.data} />}
       </section>
     </div>
   );

@@ -1,0 +1,5 @@
+.gw-conditions {
+  display: grid;
+  align-content: start;
+  min-height: 100%;
+}
