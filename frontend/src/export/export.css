@@ -4,29 +4,31 @@
   flex: none;
 }
 
+/* Same look as the shared gw-menu */
 .gw-export__menu {
   position: absolute;
-  top: calc(100% + var(--space-1));
+  top: calc(100% + var(--space-2));
   right: 0;
   z-index: var(--z-menu);
   display: grid;
-  min-width: 292px;
-  padding: var(--space-1);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  min-width: calc(var(--width-menu) + var(--space-6) * 2);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-lg);
+  animation: gw-pop var(--dur) var(--ease-out);
 }
 
 .gw-export__item {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: var(--control-height);
-  padding: 0 var(--space-3);
+  min-height: var(--size-icon-btn);
+  padding: var(--space-1-5) var(--space-2-5);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   font-size: var(--text-md);
+  font-weight: var(--weight-medium);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -34,11 +36,16 @@
 .gw-export__item:hover,
 .gw-export__item:focus-visible {
   background: var(--color-surface-sunken);
+  outline: 0;
+}
+
+.gw-export__item:focus-visible {
+  box-shadow: var(--ring-focus-inset);
 }
 
 .gw-export__item svg {
-  width: 16px;
-  height: 16px;
+  width: var(--icon-size);
+  height: var(--icon-size);
   flex: none;
   color: var(--color-text-muted);
 }
@@ -53,4 +60,26 @@
 
 .gw-editor__bar > .gw-export > .gw-btn {
   box-shadow: var(--shadow-float);
+}
+
+/* Narrow canvas: the export button keeps only its icon so it never meets the centred toolbar.
+   The label stays for screen readers. Breakpoints are viewport widths: canvas = viewport minus the side panel. */
+@media (max-width: 1468px) {
+  .gw-editor__bar .gw-export__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gw-editor__bar > .gw-export > .gw-btn {
+    width: var(--control-height);
+    padding: 0;
+  }
+
+  .gw-editor__bar > .gw-export {
+    right: calc(3 * var(--editor-gap) + var(--editor-toggle-width) - var(--space-1));
+  }
 }

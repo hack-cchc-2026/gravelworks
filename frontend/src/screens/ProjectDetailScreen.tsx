@@ -70,9 +70,13 @@ export function ProjectDetailScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <Link to={paths.projects()} className="gw-page__crumb">
+          <Link
+            to={paths.projects()}
+            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
+            aria-label="Volver a proyectos"
+            title="Volver a proyectos"
+          >
             <ChevronLeft aria-hidden="true" />
-            Proyectos
           </Link>
           <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
           {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}
@@ -236,14 +240,14 @@ function SheetRow({ projectId, page }: { projectId: string; page: Page }) {
         <Link to={paths.page(projectId, page.id)} className="gw-list__row gw-list__row--link gw-sheet__main">
           <span className="gw-muted gw-num">{page.page_number}</span>
           <span className="gw-list__title">{page.name}</span>
-          <span className="gw-badge">{page.scale ? 'Con escala' : 'Sin escala'}</span>
+          <span className={page.scale ? 'gw-badge gw-badge--success' : 'gw-badge'}>{page.scale ? 'Con escala' : 'Sin escala'}</span>
           <ChevronRight aria-hidden="true" />
         </Link>
       ) : (
         <div className="gw-list__row gw-sheet__main">
           <span className="gw-muted gw-num">{page.page_number}</span>
           <span className="gw-list__title gw-muted">{page.name}</span>
-          <span className="gw-badge">{STATUS_LABEL[page.status]}</span>
+          <span className={page.status === 'failed' ? 'gw-badge gw-badge--danger' : 'gw-badge gw-badge--warning'}>{STATUS_LABEL[page.status]}</span>
           <span className="gw-sheet__no-link" aria-hidden="true" />
         </div>
       )}

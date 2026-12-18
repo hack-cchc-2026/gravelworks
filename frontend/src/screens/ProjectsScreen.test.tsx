@@ -45,7 +45,7 @@ describe('projects screen', () => {
     await user.type(screen.getByLabelText('Nombre del proyecto'), 'Liceo Maipú{Enter}');
     expect(await screen.findByRole('heading', { name: 'Liceo Maipú' })).toBeInTheDocument();
 
-    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Proyectos' }));
+    await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Volver a proyectos' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/projects'));
     const projects = await screen.findByRole('list', { name: 'Proyectos' });
     await waitFor(() => expect(within(projects).getAllByRole('link')).toHaveLength(2));
