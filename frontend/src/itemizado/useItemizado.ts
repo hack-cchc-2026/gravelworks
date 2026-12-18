@@ -1,0 +1,69 @@
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useApi } from '../api/context';
+import { queryKeys } from '../api/queries';
+import type { Condition, TakeoffResponse } from '../api/types';
+import { buildRows, type ItemRow } from './rows';
+
+// Same keys as the editor, so what a person measures there is what this screen asks for next. These queries always
+// ask again when the screen opens (the 15 s of freshness would hide a measure taken a moment ago).
+const ALWAYS = { refetchOnMount: 'always' as const };
+
+const bySortIndex = (conditions: Condition[]) => [...conditions].sort((a, b) => a.sort_index - b.sort_index);
+
+export type Itemizado = {
+  rows: ItemRow[];
+  isLoading: boolean;
+  error: unknown;
+  refetch: () => void;
+};
+
+/** The rows of the itemizado of a project: conditions, totals and the takeoff of every ready sheet. */
+export function useItemizado(projectId: string): Itemizado {
+  const api = useApi();
+  const conditions = useQuery({
+    queryKey: queryKeys.conditions(projectId),
+    queryFn: () => api.listConditions(projectId),
+    select: bySortIndex,
+    ...ALWAYS,
+  });
+  const totals = useQuery({
+    queryKey: queryKeys.quantities(projectId),
+    queryFn: () => api.listQuantities(projectId),
+    ...ALWAYS,
+  });
+  const pages = useQuery({
+    queryKey: queryKeys.pages(projectId),
+    queryFn: () => api.listPages(projectId),
+    ...ALWAYS,
+  });
+  const readyPages = (pages.data ?? []).filter((page) => page.status === 'ready');
+  const takeoffs = useQueries({
+    queries: readyPages.map((page) => ({
+      queryKey: queryKeys.takeoff(page.id),
+      queryFn: () => api.getTakeoff(page.id),
+      ...ALWAYS,
+    })),
+  });
+
+  const everyQuery = [conditions, totals, pages, ...takeoffs];
+  const error = everyQuery.find((query) => query.isError)?.error ?? null;
+  const isLoading = !error && everyQuery.some((query) => query.isPending);
+
+  const takeoffByPage = new Map<string, TakeoffResponse>();
+  readyPages.forEach((page, index) => {
+    const data = takeoffs[index]?.data;
+    if (data) takeoffByPage.set(page.id, data);
+  });
+
+  const ready = conditions.isSuccess && totals.isSuccess && pages.isSuccess;
+  const rows = ready ? buildRows({ conditions: conditions.data, totals: totals.data, pages: readyPages, takeoffs: takeoffByPage }) : [];
+
+  return {
+    rows,
+    isLoading,
+    error,
+    refetch: () => {
+      for (const query of everyQuery) if (query.isError) void query.refetch();
+    },
+  };
+}

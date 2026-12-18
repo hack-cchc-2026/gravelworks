@@ -3,4 +3,8 @@ export const paths = {
   projects: () => '/projects',
   project: (projectId: string) => `/projects/${projectId}`,
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
+  itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
+  /** The editor of a sheet with a condition already active: the evidence of an itemizado row. */
+  pageEvidence: (projectId: string, pageId: string, conditionId: string) =>
+    `/projects/${projectId}/pages/${pageId}?partida=${encodeURIComponent(conditionId)}`,
 };
