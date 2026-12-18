@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
-import { queryKeys } from '../api/queries';
+import { queryKeys, useProject } from '../api/queries';
+import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { AssistantPanel } from '../assistant/AssistantPanel';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
@@ -21,19 +21,18 @@ export function PageEditorScreen() {
   const { projectId = '', pageId = '' } = useParams();
   const api = useApi();
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId) });
+  const project = useProject(projectId);
 
   return (
     <div className="gw-editor">
       <div className="gw-editor__bar">
-        <Link
-          to={paths.project(projectId)}
-          className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
-          aria-label="Volver a las hojas"
-          title="Volver a las hojas"
+        <BackNav
+          className="gw-editor__nav"
+          back={{ to: paths.project(projectId), label: 'Volver a las hojas' }}
+          trail={[{ to: paths.project(projectId), label: project.data?.name ?? 'Proyecto' }]}
         >
-          <ChevronLeft aria-hidden="true" />
-        </Link>
-        <strong>{page.data?.name}</strong>
+          <strong>{page.data?.name}</strong>
+        </BackNav>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
         <ExportMenu projectId={projectId} pageId={pageId} />
         <AssistantPanel projectId={projectId} pageId={pageId} />

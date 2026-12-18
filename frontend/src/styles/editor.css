@@ -28,9 +28,12 @@
   padding: 0 var(--space-2) 0 0;
 }
 
-.gw-editor__bar > strong {
+.gw-editor__nav {
   flex: 1;
-  min-width: 0;
+}
+
+.gw-editor__nav strong {
+  display: block;
   overflow: hidden;
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);

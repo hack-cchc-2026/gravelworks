@@ -487,10 +487,15 @@ describe('back buttons', () => {
     const toProjects = screen.getByRole('link', { name: 'Volver a proyectos' });
     expect(toProjects).toHaveAttribute('href', '/projects');
     expect(toProjects).toHaveTextContent('');
+    expect(within(screen.getByRole('navigation', { name: 'Ruta' })).getByRole('link', { name: 'Proyectos' })).toHaveAttribute('href', '/projects');
 
     await user.click(within(screen.getByRole('list', { name: 'Hojas' })).getAllByRole('link')[0]);
     const toSheets = await screen.findByRole('link', { name: 'Volver a las hojas' });
     expect(toSheets).toHaveTextContent('');
+    // Beside it, the breadcrumb: the project as a link, then the sheet as the current item.
+    const route = screen.getByRole('navigation', { name: 'Ruta' });
+    expect(await within(route).findByRole('link', { name: project.name })).toHaveAttribute('href', `/projects/${project.id}`);
+    expect(within(route).getByText('A-101 Planta general').closest('li')).toHaveAttribute('aria-current', 'page');
 
     await user.click(toSheets);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/projects/${project.id}`));

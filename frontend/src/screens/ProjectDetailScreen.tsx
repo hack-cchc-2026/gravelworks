@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, FileStack, Pencil, Upload } from 'lucide-react';
+import { ChevronRight, FileStack, Pencil, Upload } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, type Page } from '../api';
 import { useApi } from '../api/context';
 import { queryKeys, useProject } from '../api/queries';
+import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { ExportMenu } from '../export/ExportMenu';
 import { plural } from '../lib/format';
@@ -70,14 +71,7 @@ export function ProjectDetailScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <Link
-            to={paths.projects()}
-            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
-            aria-label="Volver a proyectos"
-            title="Volver a proyectos"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Link>
+          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }} trail={[{ to: paths.projects(), label: 'Proyectos' }]} />
           <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
           {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}
         </div>
