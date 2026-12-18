@@ -3,6 +3,8 @@ import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
+import { CalibrationLayer } from './scale/CalibrationLayer';
+import { ScaleControl } from './scale/ScaleControl';
 import { ShapesLayer } from './tools/ShapesLayer';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
@@ -36,7 +38,11 @@ function PlanViewerFrame({ page, children }: Props) {
   const size = state.status === 'ready' ? planSize(page, state.image) : null;
   const status = state.status === 'ready' && !size ? 'empty' : state.status;
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
-  const toolbar = <Toolbar />;
+  const toolbar = (
+    <Toolbar>
+      <ScaleControl page={page} />
+    </Toolbar>
+  );
 
   return (
     <div className="gw-viewer" ref={frameRef}>
@@ -51,6 +57,7 @@ function PlanViewerFrame({ page, children }: Props) {
         >
           <ShapesLayer page={page} />
           {children}
+          <CalibrationLayer />
         </PlanCanvas>
       )}
       {status === 'loading' && (
