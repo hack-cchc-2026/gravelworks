@@ -1,59 +1,10 @@
-/* Lists */
-.gw-list {
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-}
+/* Shared pieces of the screens. Lists, cards and fields live in styles/components.css. */
 
-.gw-list > li + li,
-.gw-list > .gw-list__row + .gw-list__row {
-  border-top: 1px solid var(--color-border);
-}
-
-.gw-list__row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 52px;
-  padding: var(--space-3) var(--space-4);
-}
-
-.gw-list__row--link {
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 120ms;
-}
-
-.gw-list__row--link:hover {
-  background: var(--color-surface-sunken);
-}
-
-.gw-list__row--link:focus-visible {
-  outline-offset: -2px;
-}
-
-.gw-list__title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 560;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gw-list__row svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  color: var(--gw-stone-400);
-}
-
-/* Inline form */
+/* Inline form inside a card */
 .gw-inline-form {
   display: grid;
-  gap: var(--space-4);
-  padding: var(--space-4);
+  gap: var(--space-5);
+  padding: var(--space-5);
 }
 
 .gw-inline-form__actions {
@@ -61,35 +12,3 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
-
-/* Editor frame */
-.gw-editor {
-  display: grid;
-  grid-template: 'bar bar' 56px 'side canvas' minmax(0, 1fr) / 300px minmax(0, 1fr);
-  height: 100%;
-}
-
-.gw-editor__bar {
-  grid-area: bar;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0 var(--space-3);
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.gw-editor__side {
-  grid-area: side;
-  overflow: auto;
-  border-right: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.gw-editor__canvas {
-  grid-area: canvas;
-  position: relative;
-  overflow: hidden;
-  background: var(--color-canvas);
-}
-
