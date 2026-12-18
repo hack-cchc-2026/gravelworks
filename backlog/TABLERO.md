@@ -45,7 +45,7 @@ Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala �
 | [FE-07](iniciativas/FE-07.md) | Línea en cadena y conteo, selección, borrado y deshacer | [HU-07](https://github.com/hack-cchc-2026/gravelworks/issues/7) | FE-05, FE-06 | 3 | Lista | |
 | [FE-08](iniciativas/FE-08.md) | Área con huecos | [HU-08](https://github.com/hack-cchc-2026/gravelworks/issues/8) | FE-07 | 3 | Lista | |
 | [FE-09](iniciativas/FE-09.md) | Exportar | [HU-12](https://github.com/hack-cchc-2026/gravelworks/issues/12) | FE-06 | 1 | Lista | |
-| [FE-10](iniciativas/FE-10.md) | Chat del asistente | [HU-13](https://github.com/hack-cchc-2026/gravelworks/issues/13), [HU-14](https://github.com/hack-cchc-2026/gravelworks/issues/14) | FE-01 | 4 | En curso — Matías T./Claude | `feat/fe-10-assistant` |
+| [FE-10](iniciativas/FE-10.md) | Chat del asistente | [HU-13](https://github.com/hack-cchc-2026/gravelworks/issues/13), [HU-14](https://github.com/hack-cchc-2026/gravelworks/issues/14) | FE-01 | 4 | Por revisar | `38c984d` |
 | [FE-11](iniciativas/FE-11.md) | Edición avanzada en el lienzo | [HU-09](https://github.com/hack-cchc-2026/gravelworks/issues/9) | FE-08 | 4 | Lista | |
 | [FE-12](iniciativas/FE-12.md) | Publicación en Firebase Hosting | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-02 | 1 | Cortada | el backend sirve `frontend/dist` |
 | [FE-13](iniciativas/FE-13.md) | Prueba de punta a punta y pulido de la demo | [HU-17](https://github.com/hack-cchc-2026/gravelworks/issues/17), [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-08, FE-10 | 3 | Lista | |

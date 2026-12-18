@@ -1,0 +1,331 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import { ApiProvider } from '../api/ApiProvider';
+import type { AssistantApi, AssistantEvent, AssistantHistory } from '../api/assistant';
+import type { ApiClient } from '../api/client';
+import { ApiError } from '../api/errors';
+import { createMockClient } from '../api/mock';
+import { queryKeys } from '../api/queries';
+import { AssistantPanel, type AssistantPanelProps } from './AssistantPanel';
+
+async function setup(wrap?: (assistant: AssistantApi) => AssistantApi, props: Partial<AssistantPanelProps> = {}) {
+  const base = createMockClient({ seed: true });
+  const [project] = await base.listProjects();
+  const [page] = await base.listPages(project.id);
+  const client: ApiClient = wrap ? { ...base, assistant: wrap(base.assistant) } : base;
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <ApiProvider client={client}>
+        <AssistantPanel projectId={project.id} pageId={page.id} {...props} />
+      </ApiProvider>
+    </QueryClientProvider>,
+  );
+  return { client, user, projectId: project.id, pageId: page.id, invalidate };
+}
+
+async function openPanel(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByTestId('assistant_toggle'));
+  await screen.findByText('¿En qué te ayudo?');
+}
+
+const input = () => screen.getByTestId('assistant_message_input') as HTMLTextAreaElement;
+
+async function propose(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(input(), 'Cubica los muros');
+  await user.click(screen.getByTestId('assistant_send_button'));
+  return screen.findByTestId('assistant_confirmation_confirm_button');
+}
+
+describe('assistant panel', () => {
+  it('is closed until the button opens it, and Escape closes it', async () => {
+    const { user } = await setup();
+    const toggle = screen.getByTestId('assistant_toggle');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'Asistente' })).not.toBeInTheDocument();
+
+    await openPanel(user);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Nada se escribe en el proyecto sin tu confirmación, y puedes deshacer lo último que hizo.')).toBeInTheDocument();
+    expect(screen.getByText('US$ 0,00 de US$ 10,00 usados')).toBeInTheDocument();
+
+    await user.type(input(), 'x{Escape}');
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('answers a question with streamed Markdown text', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.type(input(), '¿Qué puedes hacer?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+
+    expect(await screen.findByText('Proponer', { exact: false })).toBeInTheDocument();
+    const bold = await screen.findByText('partidas');
+    expect(bold.tagName).toBe('STRONG');
+    expect(screen.getByText('¿Qué puedes hacer?')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('assistant_send_button')).toBeInTheDocument());
+    expect(screen.queryByTestId('assistant_status')).not.toBeInTheDocument();
+  });
+
+  it('proposes, confirms, shows the receipt, refreshes the data and undoes', async () => {
+    const { user, client, pageId, projectId, invalidate } = await setup();
+    const shapesBefore = (await client.getTakeoff(pageId)).shapes.length;
+    const conditionsBefore = (await client.listConditions(projectId)).length;
+    await openPanel(user);
+
+    const confirm = await propose(user);
+    expect(screen.getByText(/¿Crear 2 partidas y dibujar 5 mediciones en A-101/)).toBeInTheDocument();
+    expect(screen.getByText('2 partidas · 5 mediciones · podrás deshacerlo después')).toBeInTheDocument();
+    expect(confirm).toHaveTextContent('Aplicar');
+    // Nothing was written yet.
+    expect((await client.getTakeoff(pageId)).shapes).toHaveLength(shapesBefore);
+
+    await user.click(confirm);
+
+    expect(await screen.findByText('2 partidas creadas · 5 mediciones dibujadas')).toBeInTheDocument();
+    expect(screen.getByText('Confirmado')).toBeInTheDocument();
+    expect((await client.getTakeoff(pageId)).shapes).toHaveLength(shapesBefore + 5);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.takeoff(pageId) });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.quantities(projectId) });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.conditions(projectId) });
+
+    const undo = await screen.findByTestId('assistant_undo_button');
+    await waitFor(() => expect(undo).toBeEnabled());
+    invalidate.mockClear();
+    await user.click(undo);
+
+    expect(await screen.findByText('Se deshicieron los cambios de este mensaje.')).toBeInTheDocument();
+    expect((await client.getTakeoff(pageId)).shapes).toHaveLength(shapesBefore);
+    expect(await client.listConditions(projectId)).toHaveLength(conditionsBefore);
+    expect(screen.queryByTestId('assistant_undo_button')).not.toBeInTheDocument();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.takeoff(pageId) });
+  });
+
+  it('cancelling a card writes nothing and shows the result', async () => {
+    const { user, client, pageId } = await setup();
+    const shapesBefore = (await client.getTakeoff(pageId)).shapes.length;
+    await openPanel(user);
+    await propose(user);
+
+    await user.click(screen.getByTestId('assistant_confirmation_cancel_button'));
+
+    expect(await screen.findByText('Cancelado · no cambió nada')).toBeInTheDocument();
+    expect(screen.queryByTestId('assistant_confirmation_confirm_button')).not.toBeInTheDocument();
+    expect((await client.getTakeoff(pageId)).shapes).toHaveLength(shapesBefore);
+  });
+
+  it('a new message leaves the pending card expired', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await propose(user);
+
+    await user.type(input(), '¿Y esto?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+
+    expect(await screen.findByText('Venció · no cambió nada')).toBeInTheDocument();
+    expect(screen.queryByTestId('assistant_confirmation_confirm_button')).not.toBeInTheDocument();
+  });
+
+  it('Enter sends and Shift+Enter adds a line', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+
+    await user.type(input(), 'primera{Shift>}{Enter}{/Shift}segunda');
+    expect(input().value).toBe('primera\nsegunda');
+    // Nothing was sent: the conversation is still empty.
+    expect(screen.getByText('¿En qué te ayudo?')).toBeInTheDocument();
+
+    await user.type(input(), '{Enter}');
+    expect(input().value).toBe('');
+    expect(await screen.findByText(/primera/)).toBeInTheDocument();
+  });
+
+  it('gives the draft back and explains when the assistant is not configured (503)', async () => {
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      sendMessage: async () => {
+        throw new ApiError(503, 'assistant_unconfigured', 'no configurado');
+      },
+    }));
+    await openPanel(user);
+
+    await user.type(input(), 'Cubica los muros');
+    await user.click(screen.getByTestId('assistant_send_button'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El asistente no está configurado en este ambiente.');
+    await waitFor(() => expect(input().value).toBe('Cubica los muros'));
+    expect(screen.queryByTestId('assistant_status')).not.toBeInTheDocument();
+    expect(input()).toBeEnabled();
+  });
+
+  it('turns Send into Stop while it works, and Stop ends the turn', async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      // The stream stays open until the gate is released or the turn is stopped.
+      sendMessage: async (projectId, body, onEvent, signal) => {
+        const stream = assistant.sendMessage(projectId, body, onEvent, signal);
+        await Promise.race([gate, new Promise<void>((resolve) => signal?.addEventListener('abort', () => resolve()))]);
+        return stream;
+      },
+    }));
+    await openPanel(user);
+    await user.type(input(), '¿Hola?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+
+    expect(await screen.findByTestId('assistant_stop_button')).toBeEnabled();
+    expect(screen.queryByTestId('assistant_send_button')).not.toBeInTheDocument();
+    expect(screen.getByTestId('assistant_status')).toBeInTheDocument();
+
+    release();
+    expect(await screen.findByTestId('assistant_send_button')).toBeInTheDocument();
+    expect(screen.queryByTestId('assistant_stop_button')).not.toBeInTheDocument();
+  });
+
+  it('Stop asks the backend to stop the message', async () => {
+    const stop = vi.fn(async () => ({ status: 'cancelled' }));
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      stop,
+      sendMessage: async (projectId, body, onEvent, signal) => {
+        await assistant.sendMessage(projectId, body, onEvent, signal);
+        await gate;
+      },
+    }));
+    await openPanel(user);
+    await user.type(input(), '¿Hola?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+    await user.click(await screen.findByTestId('assistant_stop_button'));
+
+    expect(stop).toHaveBeenCalledTimes(1);
+    release();
+  });
+
+  it('disables the composer at the spending cap', async () => {
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      getHistory: async (projectId) => {
+        const history = await assistant.getHistory(projectId);
+        return { ...history, conversation: { ...history.conversation, spent_usd: 10, cap_usd: 10 } };
+      },
+    }));
+    await openPanel(user);
+    expect(await screen.findByText('Esta conversación llegó a su tope de gasto. Inicia una nueva.')).toBeInTheDocument();
+    expect(input()).toBeDisabled();
+    expect(screen.getByText('US$ 10,00 de US$ 10,00 usados')).toHaveClass('gw-assistant__usage--high');
+  });
+
+  it('reconnects with the last sequence when the stream ends early, then loads the history', async () => {
+    const sleep = vi.fn(async (_ms: number) => {});
+    const resume = vi.fn();
+    const run = (sequence: number, type: string, data: unknown) => ({ type, sequence, data }) as AssistantEvent;
+    const finalHistory: AssistantHistory = {
+      conversation: { id: 'c', spent_usd: 0.07, cap_usd: 10, unpriced_attempts: 0, trade_guides: [] },
+      messages: [
+        { id: 'u', message_id: 'm', role: 'user', turn_id: 't', content: 'Hola', payload: {}, created_at: null },
+        { id: 'a', message_id: 'm', role: 'assistant', turn_id: 't', content: 'Respuesta completa', payload: {}, created_at: null },
+      ],
+      operations: [{ message_id: 'm', turn_id: 't', status: 'completed' }],
+    };
+    let histories = 0;
+    const { user } = await setup(
+      (assistant) => ({
+        ...assistant,
+        getHistory: async (projectId) => {
+          histories += 1;
+          const base = await assistant.getHistory(projectId);
+          if (histories === 1) return base;
+          // While the turn is still active the history says so; once it ends it has the final text.
+          return histories === 2
+            ? { ...base, operations: [{ message_id: 'm', turn_id: 't', status: 'active' }] }
+            : finalHistory;
+        },
+        sendMessage: async (_p, _b, onEvent) => {
+          onEvent(run(1, 'run.started', { message_id: 'm', conversation_id: 'c', turn_id: 't', status: 'active' }));
+          onEvent(run(2, 'agent.text.delta', { text: 'Respuesta ' }));
+        },
+        resumeStream: async (_p, messageId, after, onEvent) => {
+          resume(messageId, after);
+          onEvent(run(2, 'agent.text.delta', { text: 'Respuesta ' }));
+          onEvent(run(3, 'agent.text.delta', { text: 'completa' }));
+          onEvent(run(4, 'operation.completed', { status: 'completed' }));
+        },
+      }),
+      { sleep },
+    );
+    await openPanel(user);
+    await user.type(input(), 'Hola');
+    await user.click(screen.getByTestId('assistant_send_button'));
+
+    expect(await screen.findByText('Respuesta completa')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId('assistant_send_button')).toBeInTheDocument());
+    expect(resume).toHaveBeenCalledWith(expect.any(String), 2);
+    expect(sleep).toHaveBeenCalledWith(1000);
+    expect(screen.getAllByText('Respuesta completa')).toHaveLength(1);
+  });
+
+  it('gives up after five reconnections and offers to reload', async () => {
+    const sleep = vi.fn(async (_ms: number) => {});
+    const { user } = await setup(
+      (assistant) => ({
+        ...assistant,
+        getHistory: async (projectId) => {
+          const base = await assistant.getHistory(projectId);
+          return { ...base, operations: [{ message_id: 'm', turn_id: 't', status: 'active' }] };
+        },
+        sendMessage: async (_p, _b, onEvent) => {
+          onEvent({ type: 'run.started', sequence: 1, data: { message_id: 'm', conversation_id: 'c', turn_id: 't', status: 'active' } });
+        },
+        resumeStream: async () => {},
+      }),
+      { sleep },
+    );
+    // The first history load already reports an active turn, so the panel re-attaches on open.
+    await user.click(screen.getByTestId('assistant_toggle'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Se perdió la conexión con el asistente. Vuelve a cargar la conversación.');
+    expect(sleep.mock.calls.map((c) => c[0])).toEqual([1000, 2000, 4000, 8000, 10000]);
+    expect(screen.getByRole('button', { name: 'Recargar conversación' })).toBeInTheDocument();
+  });
+
+  it('resets the conversation', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.type(input(), '¿Hola?');
+    await user.click(screen.getByTestId('assistant_send_button'));
+    await screen.findByText('Proponer', { exact: false });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Nueva conversación' })).toBeEnabled());
+
+    await user.click(screen.getByRole('button', { name: 'Nueva conversación' }));
+
+    expect(await screen.findByText('¿En qué te ayudo?')).toBeInTheDocument();
+    expect(screen.getByText('US$ 0,00 de US$ 10,00 usados')).toBeInTheDocument();
+  });
+
+  it('explains when undo is not available in this environment', async () => {
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      undoTurn: async () => {
+        throw new ApiError(404, 'not_found', 'nope');
+      },
+    }));
+    await openPanel(user);
+    await user.click(await propose(user));
+    const undo = await screen.findByTestId('assistant_undo_button');
+    await waitFor(() => expect(undo).toBeEnabled());
+    await user.click(undo);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Deshacer todavía no está disponible en este ambiente.');
+  });
+});
