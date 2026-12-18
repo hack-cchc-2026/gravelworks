@@ -72,14 +72,25 @@ export function withAlpha(color: string, alpha: number): string {
 export type DrawableShape = { shape: Shape; color: string };
 
 /**
- * The shapes that can be drawn, bottom first (by `z_index`, ties keep the API order), each
- * with the colour of its partida. A shape whose partida is not known is skipped.
+ * Drawing tier of each type, bottom first: areas under lines, count marks on top, so a
+ * line lying on the outline of an area (a wall around a slab) stays visible.
+ */
+const TIER: Record<Shape['type'], number> = { polygon: 0, line: 1, lineBezier: 1, countItem: 2 };
+
+/**
+ * The shapes that can be drawn, bottom first (by tier, then `z_index`, ties keep the API
+ * order), each with the colour of its partida. A shape whose partida is not known is skipped.
  */
 export function drawableShapes(shapes: Shape[], conditions: Condition[]): DrawableShape[] {
   const colors = new Map(conditions.map((condition) => [condition.id, condition.color]));
   return shapes
     .map((shape, order) => ({ shape, order, color: colors.get(shape.condition_id) }))
     .filter((item): item is { shape: Shape; order: number; color: string } => item.color !== undefined)
-    .sort((a, b) => a.shape.z_index - b.shape.z_index || a.order - b.order)
+    .sort(
+      (a, b) =>
+        (TIER[a.shape.type] ?? 1) - (TIER[b.shape.type] ?? 1) ||
+        a.shape.z_index - b.shape.z_index ||
+        a.order - b.order,
+    )
     .map(({ shape, color }) => ({ shape, color }));
 }

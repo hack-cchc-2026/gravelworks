@@ -180,4 +180,18 @@ describe('drawableShapes', () => {
     );
     expect(result.map((item) => item.shape.id)).toEqual(['first', 'second', 'top']);
   });
+
+  it('draws areas first, then lines, then count marks, whatever their z_index', () => {
+    const result = drawableShapes(
+      [
+        shape({ id: 'mark', type: 'countItem', z_index: 0 }),
+        shape({ id: 'wall', type: 'line', z_index: 0 }),
+        shape({ id: 'slab', type: 'polygon', z_index: 0 }),
+        shape({ id: 'curve', type: 'lineBezier', z_index: 3 }),
+        shape({ id: 'high-slab', type: 'polygon', z_index: 9 }),
+      ],
+      conditions,
+    );
+    expect(result.map((item) => item.shape.id)).toEqual(['slab', 'high-slab', 'wall', 'curve', 'mark']);
+  });
 });
