@@ -88,4 +88,4 @@ En `.claude/`, para cualquier sesión de Claude Code que se abra aquí:
 
 ## Errores que ya se repitieron
 
-- ninguno todavía (agregar aquí cada devolución con su regla)
+- Ningún texto del servidor se muestra a la persona (ni `message` ni `error`): el mensaje se elige por `code` (`errorMessage` en `frontend/src/api/errors.ts`) y el crudo va a la consola.
