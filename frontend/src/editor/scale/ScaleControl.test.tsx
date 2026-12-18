@@ -118,11 +118,15 @@ describe('scale chip and known scales', () => {
     await user.click(within(dialog()).getByRole('radio', { name: '1:50' }));
     await user.click(within(dialog()).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The focus was in the popover: it goes back to the chip instead of being lost.
+    expect(chip).toHaveFocus();
 
     await user.click(chip);
     expect(within(dialog()).getByRole('radio', { name: '1:100' })).toBeChecked();
+    await user.click(within(dialog()).getByRole('radio', { name: '1:50' }));
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(chip).toHaveFocus();
     expect(save).not.toHaveBeenCalled();
     expect(clear).not.toHaveBeenCalled();
     expect(chip).toHaveAccessibleName('Escala: 1:100');
@@ -204,38 +208,63 @@ describe('calibration', () => {
   }
 
   const apply = () => within(dialog()).getByRole('button', { name: 'Aplicar escala' });
+  const result = () => within(dialog()).getByText(/^Escala resultante/);
 
-  it('arms the calibrate tool and guides the two clicks', async () => {
+  it('arms the calibrate tool and guides the two clicks in a one-line strip, then unfolds', async () => {
     await renderCalibration();
     expect(useToolStore.getState().tool).toBe('calibrate');
+    // Points missing: only the instruction and Cancelar, so the plan stays visible.
     expect(dialog()).toHaveTextContent('Marca el primer punto en el plano.');
+    expect(within(dialog()).queryByRole('tab')).not.toBeInTheDocument();
+    expect(within(dialog()).queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(dialog()).getByRole('button', { name: 'Cancelar' })).toBeInTheDocument();
+
     act(() => useScaleStore.getState().placePoint({ x: 0.1, y: 0.5 }));
     expect(dialog()).toHaveTextContent('Marca el segundo punto.');
     act(() => useScaleStore.getState().placePoint({ x: 1.5, y: 0.5 }));
     expect(dialog()).toHaveTextContent('Ese clic quedó fuera de la hoja y no se cuenta.');
     act(() => useScaleStore.getState().placePoint({ x: 0.3, y: 0.5 }));
     expect(dialog()).toHaveTextContent('Línea de calibración lista.');
+    expect(within(dialog()).getByRole('textbox', { name: 'Metros' })).toBeInTheDocument();
+    expect(within(dialog()).getByRole('tab', { name: 'Calibrar' })).toHaveAttribute('aria-selected', 'true');
+
+    // A third click starts a new line: back to the strip.
+    act(() => useScaleStore.getState().placePoint({ x: 0.6, y: 0.5 }));
+    expect(dialog()).toHaveTextContent('Marca el segundo punto.');
+    expect(within(dialog()).queryByRole('textbox')).not.toBeInTheDocument();
+  });
+
+  it('keeps what was typed while the strip folds and unfolds', async () => {
+    const { user } = await renderCalibration();
+    clickThousandPixels();
+    await user.type(within(dialog()).getByRole('textbox', { name: 'Metros' }), '12,7');
+    act(() => useScaleStore.getState().placePoint({ x: 0.2, y: 0.2 }));
+    act(() => useScaleStore.getState().placePoint({ x: 0.3, y: 0.2 }));
+    expect(within(dialog()).getByRole('textbox', { name: 'Metros' })).toHaveValue('12,7');
   });
 
   it('20 ft over 1000 px at 200 dpi sends 0.25 with custom_value null, then closes and returns to select', async () => {
     const { user, save } = await renderCalibration();
+    clickThousandPixels();
     await user.click(within(dialog()).getByRole('button', { name: 'Pies y pulgadas' }));
+    expect(apply()).toBeDisabled();
     await user.type(within(dialog()).getByRole('textbox', { name: 'Pies' }), '20');
     await user.type(within(dialog()).getByRole('textbox', { name: 'Pulgadas' }), '0');
-    expect(apply()).toBeDisabled();
 
-    clickThousandPixels();
-    expect(dialog()).toHaveTextContent('≈ 1:48');
+    expect(result()).toHaveTextContent(/^Escala resultante: ≈ 1:48 \(1\/4" = 1'-0"\)$/);
     await user.click(apply());
     expect(save).toHaveBeenCalledWith(SHEET_WITHOUT_SCALE, { value: 0.25, custom_value: null, source: 'calibrated' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(useToolStore.getState().tool).toBe('select');
+    // The page here is a fixed prop, so the chip keeps its label; what matters is where the focus went.
+    expect(screen.getByRole('button', { name: 'Fija la escala' })).toHaveFocus();
+    expect(await screen.findByText('Escala aplicada')).toHaveAttribute('role', 'status');
   });
 
   it('21 ft sends ≈ 0.238095 with its custom_value', async () => {
     const { user, save } = await renderCalibration();
-    await user.click(within(dialog()).getByRole('button', { name: 'Pies y pulgadas' }));
     clickThousandPixels();
+    await user.click(within(dialog()).getByRole('button', { name: 'Pies y pulgadas' }));
     await user.type(within(dialog()).getByRole('textbox', { name: 'Pies' }), '21');
     await user.click(apply());
     const request = save.mock.calls[0][1];
@@ -248,7 +277,8 @@ describe('calibration', () => {
     const { user, save } = await renderCalibration();
     clickThousandPixels();
     await user.type(within(dialog()).getByRole('textbox', { name: 'Metros' }), '12,7');
-    expect(dialog()).toHaveTextContent('≈ 1:100');
+    // A metric preset is the ratio itself: it is not repeated in parentheses.
+    expect(result()).toHaveTextContent(/^Escala resultante: ≈ 1:100$/);
     await user.click(apply());
     expect(save).toHaveBeenCalledWith(SHEET_WITHOUT_SCALE, { value: 0.12, custom_value: null, source: 'calibrated' });
   });
@@ -257,12 +287,18 @@ describe('calibration', () => {
     const { user } = await renderCalibration();
     clickThousandPixels();
     const meters = within(dialog()).getByRole('textbox', { name: 'Metros' });
+    const invalid = 'Escribe una medida mayor que 0.';
     expect(apply()).toBeDisabled();
-    await user.type(meters, '0');
-    expect(apply()).toBeDisabled();
+    expect(dialog()).not.toHaveTextContent(invalid);
+    for (const text of ['0', '-3', 'abc']) {
+      await user.clear(meters);
+      await user.type(meters, text);
+      expect(apply()).toBeDisabled();
+      expect(dialog()).toHaveTextContent(invalid);
+      expect(meters).toHaveAttribute('aria-invalid', 'true');
+    }
     await user.clear(meters);
-    await user.type(meters, '-3');
-    expect(apply()).toBeDisabled();
+    expect(dialog()).not.toHaveTextContent(invalid);
 
     await user.click(within(dialog()).getByRole('button', { name: 'Pies y pulgadas' }));
     await user.type(within(dialog()).getByRole('textbox', { name: 'Pies' }), '10');
@@ -287,11 +323,73 @@ describe('calibration', () => {
     expect(useToolStore.getState().tool).toBe('calibrate');
   });
 
-  it('Esc in a field of the popover closes it too and leaves calibration mode', async () => {
+  it('Esc in a field of the popover closes it too, leaves calibration mode and gives the focus to the chip', async () => {
     const { user, save } = await renderCalibration();
+    clickThousandPixels();
     await user.type(within(dialog()).getByRole('textbox', { name: 'Metros' }), '5{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useToolStore.getState().tool).toBe('select');
     expect(save).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Fija la escala' })).toHaveFocus();
+  });
+
+  it('Cancelar in the strip closes without saving', async () => {
+    const { user, save } = await renderCalibration();
+    await user.click(within(dialog()).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useToolStore.getState().tool).toBe('select');
+    expect(save).not.toHaveBeenCalled();
+  });
+});
+
+describe('the scale session', () => {
+  function Host({ page, inCanvas }: { page: Page; inCanvas: boolean }) {
+    // Two different parents, like the toolbar before and after the image loads: the chip remounts.
+    return inCanvas ? (
+      <section>
+        <ScaleControl page={page} />
+      </section>
+    ) : (
+      <div>
+        <ScaleControl page={page} />
+      </div>
+    );
+  }
+
+  async function renderHost() {
+    const client = createMockClient({ seed: true });
+    const [first, second] = await Promise.all(MOCK_SEED.pageIds.map((id) => client.getPage(id)));
+    const queryClient = new QueryClient();
+    const wrap = (page: Page, inCanvas: boolean) => (
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider client={client}>
+          <Host page={page} inCanvas={inCanvas} />
+        </ApiProvider>
+      </QueryClientProvider>
+    );
+    const view = render(wrap(first, false));
+    return { ...view, first, second, wrap, user: userEvent.setup() };
+  }
+
+  it('keeps the popover and the toast when the toolbar remounts', async () => {
+    const { rerender, first, wrap, user } = await renderHost();
+    await user.click(screen.getByRole('button', { name: 'Escala: 1:100' }));
+    act(() => useScaleStore.getState().setNote('Escala aplicada'));
+
+    rerender(wrap(first, true));
+    await act(async () => {});
+    expect(dialog()).toBeInTheDocument();
+    expect(screen.getByText('Escala aplicada')).toHaveAttribute('role', 'status');
+  });
+
+  it('closes the popover when the sheet changes', async () => {
+    const { rerender, second, wrap, user } = await renderHost();
+    await user.click(screen.getByRole('button', { name: 'Escala: 1:100' }));
+    await user.click(within(dialog()).getByRole('tab', { name: 'Calibrar' }));
+
+    rerender(wrap(second, false));
+    await act(async () => {});
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(useToolStore.getState().tool).toBe('select');
   });
 });

@@ -1,11 +1,11 @@
 import { Check, DraftingCompass, Ruler } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Page } from '../../api/types';
 import { keepFocus } from '../keepFocus';
 import { scaleLabel } from './presets';
 import { ScalePopover } from './ScalePopover';
-import { useScaleStore } from './store';
+import { holdScaleSession, useScaleStore } from './store';
 import './scale.css';
 
 const NOTE_MS = 2500;
@@ -20,16 +20,17 @@ const NOTE_MS = 2500;
  */
 export function ScaleControl({ page }: { page: Page }) {
   const open = useScaleStore((state) => state.open);
+  const note = useScaleStore((state) => state.note);
+  const chipRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
-  const [note, setNote] = useState<string | null>(null);
   const label = scaleLabel(page.scale);
 
-  // Another sheet or leaving the editor: nothing stays open or armed.
-  useEffect(() => () => useScaleStore.getState().close(), []);
+  // The popover closes when the sheet changes or the editor is left, not when the toolbar remounts.
+  useEffect(() => holdScaleSession(page.id), [page.id]);
 
   useEffect(() => {
     if (!note) return undefined;
-    const timer = setTimeout(() => setNote(null), NOTE_MS);
+    const timer = setTimeout(() => useScaleStore.getState().setNote(null), NOTE_MS);
     return () => clearTimeout(timer);
   }, [note]);
 
@@ -37,7 +38,7 @@ export function ScaleControl({ page }: { page: Page }) {
     const store = useScaleStore.getState();
     if (store.open) store.close();
     else {
-      setNote(null);
+      store.setNote(null);
       store.openPopover();
     }
   }
@@ -48,6 +49,7 @@ export function ScaleControl({ page }: { page: Page }) {
   return (
     <div className="gw-menu-anchor">
       <button
+        ref={chipRef}
         type="button"
         className={`gw-chip ${tone} gw-scale__chip`}
         aria-label={label ? `Escala: ${label}` : 'Fija la escala'}
@@ -61,7 +63,7 @@ export function ScaleControl({ page }: { page: Page }) {
         <Icon aria-hidden="true" />
         <span className="gw-chip__value">{label ?? 'Fija la escala'}</span>
       </button>
-      {open && <ScalePopover id={popoverId} page={page} onSaved={setNote} />}
+      {open && <ScalePopover id={popoverId} page={page} onReturnFocus={() => chipRef.current?.focus()} />}
       {/* The toolbar is transformed, so a fixed toast inside it would move with it: it goes to the body. */}
       {note &&
         createPortal(
