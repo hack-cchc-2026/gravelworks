@@ -109,6 +109,7 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
         ref={button}
         type="button"
         className="gw-btn"
+        title="Exportar"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -119,7 +120,7 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
         onKeyDown={onButtonKeyDown}
       >
         <Download aria-hidden="true" />
-        Exportar
+        <span className="gw-export__label">Exportar</span>
       </button>
       {open && (
         <div id={menuId} ref={menu} className="gw-export__menu" role="menu" aria-label="Exportar" onKeyDown={onMenuKeyDown}>

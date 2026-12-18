@@ -240,14 +240,14 @@ function SheetRow({ projectId, page }: { projectId: string; page: Page }) {
         <Link to={paths.page(projectId, page.id)} className="gw-list__row gw-list__row--link gw-sheet__main">
           <span className="gw-muted gw-num">{page.page_number}</span>
           <span className="gw-list__title">{page.name}</span>
-          <span className="gw-badge">{page.scale ? 'Con escala' : 'Sin escala'}</span>
+          <span className={page.scale ? 'gw-badge gw-badge--success' : 'gw-badge'}>{page.scale ? 'Con escala' : 'Sin escala'}</span>
           <ChevronRight aria-hidden="true" />
         </Link>
       ) : (
         <div className="gw-list__row gw-sheet__main">
           <span className="gw-muted gw-num">{page.page_number}</span>
           <span className="gw-list__title gw-muted">{page.name}</span>
-          <span className="gw-badge">{STATUS_LABEL[page.status]}</span>
+          <span className={page.status === 'failed' ? 'gw-badge gw-badge--danger' : 'gw-badge gw-badge--warning'}>{STATUS_LABEL[page.status]}</span>
           <span className="gw-sheet__no-link" aria-hidden="true" />
         </div>
       )}
