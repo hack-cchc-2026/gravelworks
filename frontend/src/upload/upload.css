@@ -1,7 +1,11 @@
-/* Upload dialog and progress panel. Only tokens of styles/tokens.css. */
+/*
+ * Upload dialog and progress panel. Thin on purpose: only variables of
+ * styles/tokens.css over the classes of base.css, with names local to upload,
+ * so shared dialog classes can replace these later.
+ */
 
 /* Dialog */
-.gw-dialog__backdrop {
+.gw-upload-dialog__backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -11,57 +15,57 @@
   background: color-mix(in srgb, var(--gw-stone-900) 45%, transparent);
 }
 
-.gw-dialog {
+.gw-upload-dialog {
   display: flex;
   flex-direction: column;
-  width: min(560px, 100%);
+  width: min(35rem, 100%);
   max-height: 100%;
   box-shadow: var(--shadow-lg);
 }
 
-.gw-dialog:focus {
+.gw-upload-dialog:focus {
   outline: none;
 }
 
-.gw-dialog__head,
-.gw-dialog__foot {
+.gw-upload-dialog__head,
+.gw-upload-dialog__foot {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
 }
 
-.gw-dialog__head {
+.gw-upload-dialog__head {
   justify-content: space-between;
+  padding-left: var(--space-5);
   border-bottom: 1px solid var(--color-border);
 }
 
-.gw-dialog__foot {
+.gw-upload-dialog__foot {
   justify-content: flex-end;
   border-top: 1px solid var(--color-border);
 }
 
-.gw-dialog__body {
+.gw-upload-dialog__body {
   display: grid;
   gap: var(--space-4);
   min-height: 0;
   overflow: auto;
-  padding: var(--space-4);
+  padding: var(--space-5);
 }
 
-.gw-icon-btn {
+.gw-upload-dialog__close {
   width: var(--control-height);
+  flex: none;
   padding: 0;
 }
 
 /* Drop zone */
-.gw-dropzone {
+.gw-upload-zone {
   display: grid;
   justify-items: center;
-  align-content: center;
   gap: var(--space-2);
-  min-height: 176px;
-  padding: var(--space-5);
+  padding: var(--space-6) var(--space-5);
   border: 2px dashed var(--color-border-strong);
   border-radius: var(--radius-md);
   background: var(--color-bg);
@@ -69,22 +73,22 @@
   transition: background-color 120ms, border-color 120ms;
 }
 
-.gw-dropzone--over {
+.gw-upload-zone--over {
   border-color: var(--color-focus);
   background: var(--gw-blue-100);
 }
 
-.gw-dropzone > svg {
-  width: 32px;
-  height: 32px;
+.gw-upload-zone > svg {
+  width: var(--space-6);
+  height: var(--space-6);
   color: var(--gw-stone-400);
 }
 
-.gw-dropzone__title {
-  font-weight: 620;
+.gw-upload-zone__title {
+  font-weight: 600;
 }
 
-.gw-dropzone .gw-btn {
+.gw-upload-zone .gw-btn {
   margin-top: var(--space-2);
 }
 
@@ -115,8 +119,8 @@
 }
 
 .gw-upload-file > svg {
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
   flex: none;
   color: var(--gw-stone-400);
 }
@@ -140,7 +144,7 @@
 .gw-upload-panel {
   display: grid;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
 }
 
 .gw-upload-panel__head {
@@ -152,7 +156,7 @@
 
 .gw-upload-panel__title {
   font-size: var(--text-lg);
-  font-weight: 620;
+  font-weight: 600;
 }
 
 .gw-upload-panel__files {
@@ -180,8 +184,8 @@
 }
 
 .gw-upload-row__line > svg {
-  width: 16px;
-  height: 16px;
+  width: var(--space-4);
+  height: var(--space-4);
   flex: none;
   color: var(--gw-stone-400);
 }
@@ -210,7 +214,7 @@
 
 .gw-upload-row__note {
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--gw-amber-100);
   color: var(--gw-amber-700);
   font-size: var(--text-sm);
@@ -222,13 +226,14 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: var(--gw-red-100);
   color: var(--color-danger);
   font-size: var(--text-sm);
 }
 
 .gw-upload-row__error .gw-btn {
+  flex: none;
   color: var(--color-text);
 }
 
@@ -237,32 +242,32 @@
   overflow-wrap: anywhere;
 }
 
-.gw-progress {
-  height: 6px;
+.gw-upload-bar {
+  height: var(--space-2);
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
 }
 
-.gw-progress__fill {
+.gw-upload-bar__fill {
   height: 100%;
   border-radius: inherit;
   background: var(--color-primary);
   transition: width 200ms;
 }
 
-.gw-spin {
-  animation: gw-spin 900ms linear infinite;
+.gw-upload-spin {
+  animation: gw-upload-spin 900ms linear infinite;
 }
 
-@keyframes gw-spin {
+@keyframes gw-upload-spin {
   to {
     transform: rotate(360deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gw-spin {
+  .gw-upload-spin {
     animation: none;
   }
 }

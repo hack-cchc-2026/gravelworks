@@ -22,8 +22,8 @@ function percent(part: number, whole: number): number {
 
 function Bar({ value, label }: { value: number; label: string }) {
   return (
-    <div className="gw-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
-      <div className="gw-progress__fill" style={{ width: `${value}%` }} />
+    <div className="gw-upload-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
+      <div className="gw-upload-bar__fill" style={{ width: `${value}%` }} />
     </div>
   );
 }
@@ -36,7 +36,7 @@ function FileRow({ item, onRetry }: { item: UploadItem; onRetry: (id: string) =>
     <li className="gw-upload-row">
       <div className="gw-upload-row__line">
         {item.phase === 'queued' && <Clock aria-hidden="true" />}
-        {(item.phase === 'sending' || item.phase === 'processing') && <LoaderCircle aria-hidden="true" className="gw-spin" />}
+        {(item.phase === 'sending' || item.phase === 'processing') && <LoaderCircle aria-hidden="true" className="gw-upload-spin" />}
         {item.phase === 'done' && !withErrors && <CircleCheck aria-hidden="true" className="gw-upload-row__ok" />}
         {(failed || (item.phase === 'done' && withErrors)) && <CircleAlert aria-hidden="true" className="gw-upload-row__bad" />}
         <span className="gw-upload-row__name" title={item.name}>

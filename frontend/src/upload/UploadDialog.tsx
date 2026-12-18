@@ -81,7 +81,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
 
   return createPortal(
     <div
-      className="gw-dialog__backdrop"
+      className="gw-upload-dialog__backdrop"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -91,23 +91,23 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
     >
       <div
         ref={dialogRef}
-        className="gw-card gw-dialog"
+        className="gw-card gw-upload-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
         onKeyDown={onKeyDown}
       >
-        <div className="gw-dialog__head">
+        <div className="gw-upload-dialog__head">
           <h2 id={titleId}>Subir planos</h2>
-          <button type="button" className="gw-btn gw-btn--ghost gw-icon-btn" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="gw-btn gw-btn--ghost gw-upload-dialog__close" aria-label="Cerrar" onClick={onClose}>
             <X aria-hidden="true" />
           </button>
         </div>
 
-        <div className="gw-dialog__body">
+        <div className="gw-upload-dialog__body">
           <div
-            className={dragging ? 'gw-dropzone gw-dropzone--over' : 'gw-dropzone'}
+            className={dragging ? 'gw-upload-zone gw-upload-zone--over' : 'gw-upload-zone'}
             onDragEnter={(event) => {
               event.preventDefault();
               setDragging(true);
@@ -126,7 +126,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
             }}
           >
             <CloudUpload aria-hidden="true" />
-            <p className="gw-dropzone__title">Arrastra tus planos hasta aquí</p>
+            <p className="gw-upload-zone__title">Arrastra tus planos hasta aquí</p>
             <p className="gw-muted">PDF, JPG o PNG, de hasta 200 MB cada uno.</p>
             <button ref={browseRef} type="button" className="gw-btn" onClick={() => inputRef.current?.click()}>
               Elegir archivos
@@ -169,7 +169,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
           )}
         </div>
 
-        <div className="gw-dialog__foot">
+        <div className="gw-upload-dialog__foot">
           <button type="button" className="gw-btn gw-btn--ghost" onClick={onClose}>
             Cancelar
           </button>
