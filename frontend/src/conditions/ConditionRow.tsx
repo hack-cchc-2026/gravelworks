@@ -79,7 +79,7 @@ export function ConditionRow({
     return (
       <li className="gw-cond-row gw-cond-row--busy" data-condition-id={condition.id}>
         <div role="status" aria-busy="true">
-          Borrando «{condition.name}»…
+          Borrando «{condition.name}»
         </div>
       </li>
     );
