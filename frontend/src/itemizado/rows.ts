@@ -1,7 +1,7 @@
 import type { Condition, ConditionKind, Page, QuantityTotal, TakeoffResponse } from '../api/types';
 import { quantityLabel } from '../conditions/catalog';
 import { qkey as specKey } from '../domain/quantityMatrix';
-import { measurementReasonText } from '../lib/quantities';
+import { measurementReasonText, roundQuantity } from '../lib/quantities';
 import { priceKey, type Prices } from './prices';
 
 export type SheetRef = { id: string; name: string };
@@ -95,11 +95,14 @@ export function buildRows({ conditions, totals, pages, takeoffs }: RowsInput): I
   return rows;
 }
 
-/** Quantity times unit price. `null` when the row is pending or has no price: it adds nothing. */
+/**
+ * Shown quantity times unit price, so the subtotal checks out by hand (167,64 × 15.000 = 2.514.600).
+ * `null` when the row is pending or has no price: it adds nothing.
+ */
 export function subtotalOf(row: ItemRow, prices: Prices): number | null {
   const price = prices[row.key];
   if (row.pending !== null || row.value === null || price === undefined) return null;
-  return row.value * price;
+  return roundQuantity(row.value, row.uom) * price;
 }
 
 export type Summary = {

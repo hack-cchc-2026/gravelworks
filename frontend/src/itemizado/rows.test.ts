@@ -66,6 +66,11 @@ describe('buildRows', () => {
 });
 
 describe('subtotal and direct cost', () => {
+  it('multiplies the quantity as shown, so the subtotal checks out by hand', () => {
+    const row = { ...byKey(MURO_LM), value: 167.6403, uom: 'LM' };
+    expect(subtotalOf(row, { [MURO_LM]: 15_000 })).toBe(2_514_600);
+  });
+
   const prices = { [MURO_LM]: 1500, [MURO_SM]: 20000, [CIELO]: 9999 };
 
   it('multiplies quantity by unit price', () => {

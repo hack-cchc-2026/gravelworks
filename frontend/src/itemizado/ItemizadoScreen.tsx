@@ -7,7 +7,7 @@ import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
-import { formatQuantity } from '../lib/quantities';
+import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
 import { CURRENCIES, CURRENCY_LABEL, formatMoney, type Currency } from './money';
@@ -185,7 +185,7 @@ function ItemRowView({ row, projectId, price, subtotal, currency, onPrice, showQ
       </th>
       <td>{KIND_LABEL[row.kind]}</td>
       <td>{UOM_LABEL[row.uom] ?? row.uom}</td>
-      <td className="gw-itemizado__num">{formatQuantity(row.value, row.uom)}</td>
+      <td className="gw-itemizado__num">{formatQuantityValue(row.value, row.uom)}</td>
       <td>
         {row.sheets.length === 0 ? (
           <span className="gw-muted">—</span>

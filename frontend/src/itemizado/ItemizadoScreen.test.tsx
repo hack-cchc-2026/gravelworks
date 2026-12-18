@@ -39,12 +39,12 @@ describe('ItemizadoScreen', () => {
     await open();
     const muroLength = rowOf(/Muro perimetral · Largo/);
     expect(within(muroLength).getByText('Lineal')).toBeInTheDocument();
-    expect(within(muroLength).getByText('100,00 m')).toBeInTheDocument();
+    expect(within(muroLength).getByText('100,00')).toBeInTheDocument();
     expect(within(muroLength).getByRole('link', { name: /A-101/ })).toBeInTheDocument();
 
     const radier = rowOf(/Radier/);
     expect(within(radier).getByText('Área')).toBeInTheDocument();
-    expect(within(radier).getByText('40,50 m²')).toBeInTheDocument();
+    expect(within(radier).getByText('40,50')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(1 + 4 + 1);
   });
 
@@ -187,12 +187,12 @@ describe('ItemizadoScreen', () => {
       listConditions: async () => [(await fixtureClient().listConditions(PROJECT_ID))[1]],
     });
     const first = renderApp(paths.itemizado(PROJECT_ID), { client });
-    await screen.findByText('40,50 m²');
+    await screen.findByText('40,50');
 
     radier = 55;
     await act(() => first.router.navigate(paths.project(PROJECT_ID)));
     await screen.findByRole('heading', { name: 'Sede vecinal Pudahuel' });
     await act(() => first.router.navigate(paths.itemizado(PROJECT_ID)));
-    expect(await screen.findByText('55,00 m²')).toBeInTheDocument();
+    expect(await screen.findByText('55,00')).toBeInTheDocument();
   });
 });
