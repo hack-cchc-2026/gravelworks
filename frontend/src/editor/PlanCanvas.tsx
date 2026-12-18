@@ -1,0 +1,342 @@
+import type { Group as KonvaGroup } from 'konva/lib/Group';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva';
+import type { Point } from '../api/types';
+import { planToScreen, screenToPlan } from './coords';
+import { fitPlan, type ScreenPoint, type Size } from './fit';
+import { createScrollTracker } from './scrollTracker';
+import { useToolStore } from './toolStore';
+import { useViewerKeys } from './useViewerKeys';
+import { PlanViewContext, type PlanPointerHandlers, type PlanView } from './viewContext';
+import { clampZoom, wheelDeltaPx, wheelZoomFactor, ZOOM_BUTTON_STEP, ZOOM_MIN, zoomAt } from './zoom';
+import { ZoomControl } from './ZoomControl';
+
+type Props = {
+  image: HTMLImageElement;
+  /** Size of the original image, in pixels. */
+  imageWidth: number;
+  imageHeight: number;
+  /** Accessible name of the canvas. */
+  label: string;
+  /** Ctrl/Cmd + wheel zooms the plan anywhere over this element (the viewer with its floating controls). */
+  wheelArea: RefObject<HTMLElement | null>;
+  /** DOM rendered over the canvas, inside the view context: the toolbar and what it opens. */
+  overlay?: ReactNode;
+  /** Konva nodes drawn over the image, in pixels of the fitted plan (see viewContext.ts). */
+  children?: ReactNode;
+};
+
+const EMPTY: Size = { width: 0, height: 0 };
+const sameSize = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
+
+/**
+ * Size of the stage: the visible area in whole pixels, never more than the container.
+ * A stage rounded up would overflow the container and bring scrollbars at zoom 1.
+ */
+function stageSize(el: HTMLElement, outer: Size): Size {
+  return {
+    width: Math.floor(Math.min(el.clientWidth, outer.width)),
+    height: Math.floor(Math.min(el.clientHeight, outer.height)),
+  };
+}
+
+/** Viewport coordinates to coordinates of the visible area of the scroll container. */
+function toContainer(el: HTMLElement, clientX: number, clientY: number): ScreenPoint {
+  const rect = el.getBoundingClientRect();
+  return { x: clientX - rect.left - el.clientLeft, y: clientY - rect.top - el.clientTop };
+}
+
+/**
+ * The sheet on a Konva stage with zoom and pan.
+ *
+ * A native scroll container holds a box of container × zoom, which gives real scrollbars
+ * and wheel scrolling. The stage has the size of the visible area and stays pinned to it
+ * (sticky); what moves is the group inside, placed at -scroll and scaled by the zoom.
+ * That transform and the size of the box are written directly, not through React state,
+ * so the box, the scroll offset and the canvas change in the same frame.
+ */
+export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, overlay, children }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const groupRef = useRef<KonvaGroup | null>(null);
+
+  /** Outer size of the scroll container: what the sheet is fitted to. */
+  const [container, setContainer] = useState<Size>(EMPTY);
+  /** The same minus the scrollbars: the size of the stage. */
+  const [visible, setVisible] = useState<Size>(EMPTY);
+  const [zoom, setZoom] = useState(ZOOM_MIN);
+  const [dragging, setDragging] = useState(false);
+
+  const tool = useToolStore((state) => state.tool);
+  const { spaceHeld } = useViewerKeys();
+  const panMode = tool === 'pan' || spaceHeld;
+
+  const fit = useMemo(
+    () => fitPlan(container, { width: imageWidth, height: imageHeight }),
+    [container, imageWidth, imageHeight],
+  );
+
+  // What the event handlers read: they act between renders.
+  const live = useRef({ zoom: ZOOM_MIN, container: EMPTY, fit, panMode });
+  const [tracker] = useState(createScrollTracker);
+  const [listeners] = useState(() => new Set<PlanPointerHandlers>());
+
+  useLayoutEffect(() => {
+    live.current.fit = fit;
+    live.current.panMode = panMode;
+  });
+
+  /** Moves the Konva group to the current scroll and zoom. */
+  const syncStage = useCallback(() => {
+    const el = scrollRef.current;
+    const group = groupRef.current;
+    if (!el || !group) return;
+    const scroll = tracker.read(el);
+    group.setAttrs({ x: -scroll.x, y: -scroll.y, scaleX: live.current.zoom, scaleY: live.current.zoom });
+    group.getLayer()?.batchDraw();
+  }, [tracker]);
+
+  const attachGroup = useCallback(
+    (node: KonvaGroup | null) => {
+      groupRef.current = node;
+      if (node) syncStage();
+    },
+    [syncStage],
+  );
+
+  /** Changes the zoom around `anchor` (visible-area pixels); without it, around the centre. */
+  const zoomTo = useCallback(
+    (target: number, anchor?: ScreenPoint) => {
+      const el = scrollRef.current;
+      const box = boxRef.current;
+      const size = live.current.container;
+      if (!el || !box || size.width <= 0 || size.height <= 0) return;
+      const current = { zoom: live.current.zoom, scroll: tracker.read(el) };
+      const nextZoom = clampZoom(target);
+      if (nextZoom === current.zoom) return;
+      // The box changes first: otherwise the browser clamps the new scroll to the old range.
+      box.style.width = `${size.width * nextZoom}px`;
+      box.style.height = `${size.height * nextZoom}px`;
+      // Reading the client size lays out the new content, with or without scrollbars.
+      const area = { width: el.clientWidth, height: el.clientHeight };
+      const next = zoomAt(current, anchor ?? { x: area.width / 2, y: area.height / 2 }, nextZoom, size, area);
+      live.current.zoom = next.zoom;
+      tracker.write(el, next.scroll);
+      syncStage();
+      setZoom(next.zoom);
+      // Scrollbars may have appeared or gone: the stage follows without waiting for the observer.
+      const inner = stageSize(el, size);
+      setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
+    },
+    [syncStage, tracker],
+  );
+
+  // A new container size keeps the zoom and refits the sheet.
+  useLayoutEffect(() => {
+    live.current.container = container;
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.width = `${container.width * live.current.zoom}px`;
+    box.style.height = `${container.height * live.current.zoom}px`;
+    syncStage();
+  }, [container, syncStage]);
+
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const measure = () => {
+      // The outer size keeps its fraction of a pixel (display scaling leaves them): a box
+      // rounded up would overflow the container and show scrollbars at zoom 1.
+      const rect = el.getBoundingClientRect();
+      const outer = { width: rect.width, height: rect.height };
+      const inner = stageSize(el, outer);
+      setContainer((previous) => (sameSize(previous, outer) ? previous : outer));
+      setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Ctrl/Cmd + wheel zooms around the pointer. The listener cannot be passive: it has to
+  // stop the browser from zooming the whole page. The wheel alone scrolls natively.
+  useEffect(() => {
+    const area = wheelArea.current;
+    if (!area) return undefined;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const el = scrollRef.current;
+      if (!el) return;
+      const factor = wheelZoomFactor(wheelDeltaPx(event, el.clientHeight));
+      zoomTo(live.current.zoom * factor, toContainer(el, event.clientX, event.clientY));
+    };
+    area.addEventListener('wheel', onWheel, { passive: false });
+    return () => area.removeEventListener('wheel', onWheel);
+  }, [wheelArea, zoomTo]);
+
+  const clientToPlan = useCallback(
+    (clientX: number, clientY: number): Point => {
+      const el = scrollRef.current;
+      if (!el) return { x: Number.NaN, y: Number.NaN };
+      const scroll = tracker.read(el);
+      const stagePos = { x: -scroll.x, y: -scroll.y };
+      return screenToPlan(toContainer(el, clientX, clientY), stagePos, live.current.zoom, live.current.fit);
+    },
+    [tracker],
+  );
+
+  const planToClient = useCallback(
+    (point: Point): ScreenPoint => {
+      const el = scrollRef.current;
+      if (!el) return { x: Number.NaN, y: Number.NaN };
+      const scroll = tracker.read(el);
+      const stagePos = { x: -scroll.x, y: -scroll.y };
+      const inside = planToScreen(point, stagePos, live.current.zoom, live.current.fit);
+      const rect = el.getBoundingClientRect();
+      return { x: inside.x + rect.left + el.clientLeft, y: inside.y + rect.top + el.clientTop };
+    },
+    [tracker],
+  );
+
+  const subscribePointer = useCallback(
+    (handlers: PlanPointerHandlers) => {
+      listeners.add(handlers);
+      return () => {
+        listeners.delete(handlers);
+      };
+    },
+    [listeners],
+  );
+
+  // Pointer. Movement is handled once per frame, whatever the rate of the events.
+  const drag = useRef<{ client: ScreenPoint; scroll: ScreenPoint } | null>(null);
+  const clickWasDrag = useRef(false);
+  const lastMove = useRef<PointerEvent | null>(null);
+  const frame = useRef(0);
+
+  const flushMove = useCallback(() => {
+    frame.current = 0;
+    const event = lastMove.current;
+    const el = scrollRef.current;
+    lastMove.current = null;
+    if (!event || !el) return;
+    if (drag.current) {
+      // Panning writes the scroll offset, so the browser keeps it inside the limits.
+      tracker.write(el, {
+        x: drag.current.scroll.x - (event.clientX - drag.current.client.x),
+        y: drag.current.scroll.y - (event.clientY - drag.current.client.y),
+      });
+      syncStage();
+    } else if (!live.current.panMode && listeners.size > 0) {
+      const point = clientToPlan(event.clientX, event.clientY);
+      listeners.forEach((handlers) => handlers.onMove?.(point, event));
+    }
+  }, [clientToPlan, listeners, syncStage, tracker]);
+
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    clickWasDrag.current = false;
+    if (!panMode || event.button !== 0 || !el) return;
+    clickWasDrag.current = true;
+    drag.current = { client: { x: event.clientX, y: event.clientY }, scroll: { ...tracker.read(el) } };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    lastMove.current = event.nativeEvent;
+    if (!frame.current) frame.current = requestAnimationFrame(flushMove);
+  };
+
+  const endDrag = () => {
+    if (!drag.current) return;
+    if (frame.current) {
+      cancelAnimationFrame(frame.current);
+      flushMove(); // the movement that was still waiting for its frame
+    }
+    drag.current = null;
+    setDragging(false);
+  };
+
+  const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    // The click that ends a pan is not a click on the plan.
+    if (clickWasDrag.current || panMode || event.button !== 0) return;
+    const point = clientToPlan(event.clientX, event.clientY);
+    listeners.forEach((handlers) => handlers.onClick?.(point, event.nativeEvent));
+  };
+
+  const view = useMemo<PlanView>(
+    () => ({ fit, zoom, clientToPlan, planToClient, subscribePointer }),
+    [fit, zoom, clientToPlan, planToClient, subscribePointer],
+  );
+
+  // No stage without a size: Konva needs a real canvas, and a test environment has neither.
+  const ready = visible.width > 0 && visible.height > 0 && fit.width > 0;
+
+  return (
+    <PlanViewContext.Provider value={view}>
+      <div className="gw-viewer__scroll" ref={scrollRef} onScroll={syncStage}>
+        <div className="gw-viewer__content" ref={boxRef}>
+          <div
+            className="gw-viewer__stage"
+            role="img"
+            aria-label={label}
+            data-mode={dragging ? 'panning' : panMode ? 'pan' : 'select'}
+            style={{ width: visible.width, height: visible.height }}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            onClick={onClick}
+          >
+            {ready && (
+              <Stage width={visible.width} height={visible.height}>
+                {/* One layer for the image and for what the tools draw over it. */}
+                <Layer>
+                  {/* Scroll and zoom: position and scale are set in syncStage, never as props. */}
+                  <Group ref={attachGroup}>
+                    {/* Origin at the top-left corner of the sheet, in pixels of the fitted plan. */}
+                    <Group x={fit.offset.x} y={fit.offset.y}>
+                      <KonvaImage
+                        image={image}
+                        width={fit.width}
+                        height={fit.height}
+                        listening={false}
+                        perfectDrawEnabled={false}
+                      />
+                      {children}
+                    </Group>
+                  </Group>
+                </Layer>
+              </Stage>
+            )}
+          </div>
+        </div>
+      </div>
+      {overlay}
+      <ZoomControl
+        zoom={zoom}
+        onZoomIn={() => zoomTo(live.current.zoom * ZOOM_BUTTON_STEP)}
+        onZoomOut={() => zoomTo(live.current.zoom / ZOOM_BUTTON_STEP)}
+        onFit={() => zoomTo(ZOOM_MIN)}
+      />
+    </PlanViewContext.Provider>
+  );
+}

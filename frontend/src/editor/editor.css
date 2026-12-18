@@ -1,5 +1,129 @@
-.gw-plan-preview {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+/* Plan viewer. Only tokens from styles/tokens.css: no raw colours, shadows, radii or heights. */
+.gw-viewer {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+}
+
+/* Native scroll: real scrollbars and wheel scrolling. */
+.gw-viewer__scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  /* The viewer sets the scroll itself when the content resizes. */
+  overflow-anchor: none;
+}
+
+/* Sized from script to container × zoom. */
+.gw-viewer__content {
+  position: relative;
+}
+
+/* The stage stays pinned to the visible area while the content scrolls under it. */
+.gw-viewer__stage {
+  position: sticky;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.gw-viewer__stage[data-mode='pan'] {
+  cursor: grab;
+}
+
+.gw-viewer__stage[data-mode='panning'] {
+  cursor: grabbing;
+}
+
+.gw-viewer__message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+}
+
+/*
+ * Floating controls: toolbar top centre, zoom bottom left. The right corners stay free.
+ * Kept thin and scoped to the viewer so shared toolbar classes can replace them later.
+ */
+.gw-viewer__toolbar,
+.gw-viewer__zoom {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.gw-viewer__toolbar {
+  top: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.gw-viewer__zoom {
+  bottom: var(--space-4);
+  left: var(--space-4);
+}
+
+.gw-viewer__sep {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-2) var(--space-1);
+  background: var(--color-border);
+}
+
+.gw-viewer__zoom-value {
+  min-width: 6ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* A button of the floating controls. */
+.gw-viewer__tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: var(--text-sm);
+  font-weight: 560;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms;
+}
+
+.gw-viewer__tool--icon {
+  width: var(--control-height);
+  padding: 0;
+}
+
+.gw-viewer__tool:hover:not(:disabled, [aria-pressed='true']) {
+  background: var(--color-surface-sunken);
+}
+
+.gw-viewer__tool[aria-pressed='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.gw-viewer__tool:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gw-viewer__tool svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  flex: none;
 }

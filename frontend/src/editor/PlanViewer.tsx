@@ -1,13 +1,70 @@
+import { useRef, type ReactNode } from 'react';
 import { useApi } from '../api/context';
 import type { Page } from '../api/types';
+import { PlanCanvas } from './PlanCanvas';
+import { Toolbar } from './Toolbar';
+import { useImage } from './useImage';
 import './editor.css';
 
+type Props = {
+  page: Page;
+  /** Konva nodes drawn over the sheet: the extension point described in viewContext.ts. */
+  children?: ReactNode;
+};
+
 /**
- * The plan of one sheet. For now it only shows the image fitted to the area;
- * FE-04 replaces the body with the Konva viewer (zoom, pan) and FE-05, FE-07
- * and FE-08 add the scale and the measuring tools on top.
+ * The plan of one sheet: the image on a Konva canvas with zoom and pan, the floating
+ * toolbar and the zoom control. FE-05 adds the scale to the toolbar; FE-07 and FE-08
+ * draw their measuring tools over the image.
  */
-export function PlanViewer({ page }: { page: Page }) {
+export function PlanViewer({ page, children }: Props) {
+  // Another sheet is another viewer: zoom and scroll start over.
+  return (
+    <PlanViewerFrame key={page.id} page={page}>
+      {children}
+    </PlanViewerFrame>
+  );
+}
+
+function PlanViewerFrame({ page, children }: Props) {
   const api = useApi();
-  return <img className="gw-plan-preview" src={api.pageImageUrl(page)} alt={`Plano ${page.name}`} />;
+  const { state, retry } = useImage(api.pageImageUrl(page));
+  const frameRef = useRef<HTMLDivElement>(null);
+  // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
+  const toolbar = <Toolbar />;
+
+  return (
+    <div className="gw-viewer" ref={frameRef}>
+      {state.status === 'ready' && (
+        <PlanCanvas
+          image={state.image}
+          imageWidth={page.width_px ?? state.image.naturalWidth}
+          imageHeight={page.height_px ?? state.image.naturalHeight}
+          label={`Plano ${page.name}`}
+          wheelArea={frameRef}
+          overlay={toolbar}
+        >
+          {children}
+        </PlanCanvas>
+      )}
+      {state.status === 'loading' && (
+        <div className="gw-viewer__message">
+          <p className="gw-muted" role="status">
+            Cargando el plano…
+          </p>
+        </div>
+      )}
+      {state.status === 'error' && (
+        <div className="gw-viewer__message">
+          <div className="gw-alert" role="alert">
+            No se pudo cargar la imagen del plano.
+            <button type="button" className="gw-btn" onClick={retry}>
+              Reintentar
+            </button>
+          </div>
+        </div>
+      )}
+      {state.status !== 'ready' && toolbar}
+    </div>
+  );
 }
