@@ -10,13 +10,13 @@ type Props = {
   onFit: () => void;
 };
 
-/** Floating zoom control of the plan, bottom right. 100 % is the whole sheet fitted to the window. */
+/** Floating zoom control of the plan, bottom left. 100 % is the whole sheet fitted to the window. */
 export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
   return (
-    <div className="gw-zoom" role="group" aria-label="Zoom del plano">
+    <div className="gw-viewer__zoom" role="group" aria-label="Zoom del plano">
       <button
         type="button"
-        className="gw-tool gw-tool--icon"
+        className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Alejar"
         title="Alejar"
         disabled={zoom <= ZOOM_MIN}
@@ -25,10 +25,10 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
       >
         <Minus aria-hidden="true" />
       </button>
-      <span className="gw-zoom__value gw-num">{zoomPercent(zoom)} %</span>
+      <span className="gw-viewer__zoom-value gw-num">{zoomPercent(zoom)} %</span>
       <button
         type="button"
-        className="gw-tool gw-tool--icon"
+        className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Acercar"
         title="Acercar"
         disabled={zoom >= ZOOM_MAX}
@@ -37,10 +37,10 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
       >
         <Plus aria-hidden="true" />
       </button>
-      <span className="gw-toolbar__sep" aria-hidden="true" />
+      <span className="gw-viewer__sep" aria-hidden="true" />
       <button
         type="button"
-        className="gw-tool"
+        className="gw-viewer__tool"
         title="Ajustar el plano a la ventana"
         onMouseDown={keepFocus}
         onClick={onFit}

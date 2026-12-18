@@ -17,12 +17,12 @@ export function Toolbar({ children }: { children?: ReactNode }) {
   const setTool = useToolStore((state) => state.setTool);
 
   return (
-    <div className="gw-toolbar" role="toolbar" aria-label="Herramientas del plano">
+    <div className="gw-viewer__toolbar" role="toolbar" aria-label="Herramientas del plano">
       {TOOLS.map(({ tool, label, hint, Icon }) => (
         <button
           key={tool}
           type="button"
-          className="gw-tool"
+          className="gw-viewer__tool"
           aria-pressed={active === tool}
           title={hint}
           onMouseDown={keepFocus}
@@ -34,7 +34,7 @@ export function Toolbar({ children }: { children?: ReactNode }) {
       ))}
       {children != null && children !== false && (
         <>
-          <span className="gw-toolbar__sep" aria-hidden="true" />
+          <span className="gw-viewer__sep" aria-hidden="true" />
           {children}
         </>
       )}
