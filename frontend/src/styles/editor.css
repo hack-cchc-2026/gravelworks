@@ -93,7 +93,7 @@
   display: none;
 }
 
-/* Below 1100 px the plan toolbar leaves the centre for the left edge (src/editor/editor.css):
+/* Below 1100 px (breakpoint listed in tokens.css) the plan toolbar leaves the centre for the left edge (src/editor/editor.css):
    the floating bar moves under the toolbar row so they never meet. */
 @media (max-width: 1100px) {
   .gw-editor--side-hidden .gw-editor__bar {
@@ -156,11 +156,6 @@
 
 /* Toasts in the editor: centred over the canvas, under the top toolbar, clear of the zoom control.
    The canvas runs from the side panel (if shown) to the assistant (if open). */
-body:has(.gw-editor) {
-  --editor-toast-left: calc(var(--editor-side-width) + var(--editor-gap));
-  --editor-toast-right: var(--space-0);
-}
-
 body:has(.gw-editor--side-hidden) {
   --editor-toast-left: var(--space-0);
 }
