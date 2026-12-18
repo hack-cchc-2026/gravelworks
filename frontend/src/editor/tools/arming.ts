@@ -4,7 +4,7 @@ import { useActiveConditionId } from '../../conditions/store';
 import { useToolStore, type Tool } from '../toolStore';
 import { notify, setArmedCondition, useTakeoffStore } from './takeoffStore';
 
-export const AREAS_SOON = 'Las áreas llegan pronto. Por ahora se miden líneas y conteos';
+export const AREAS_SOON = 'Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano';
 
 /** The drawing tool a partida arms: there are no line or count buttons. Areas come with FE-08. */
 export function toolForKind(kind: ConditionKind | null | undefined): Tool | null {

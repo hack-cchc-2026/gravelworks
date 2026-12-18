@@ -39,7 +39,7 @@ describe('helpFor', () => {
     expect(measure('linear')).toContain('cada punto del tramo');
     expect(measure('count')).toContain('cada clic suma uno');
     // Areas cannot be measured yet: the help does not promise it.
-    expect(measure('area')).toBe('Las áreas llegan pronto. Por ahora se miden líneas y conteos.');
+    expect(measure('area')).toBe('Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.');
     expect(measure('area')).not.toMatch(/contorno|clic/);
   });
 });

@@ -66,7 +66,7 @@ const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
   none: `${ARM} haz clic en el plano. Por ahora se miden líneas y conteos.`,
   linear: `${ARM} haz clic en cada punto del tramo. Doble clic o Esc termina.`,
   count: `${ARM} haz clic en cada elemento: cada clic suma uno. Esc termina.`,
-  area: 'Las áreas llegan pronto. Por ahora se miden líneas y conteos.',
+  area: 'Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.',
 };
 
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
