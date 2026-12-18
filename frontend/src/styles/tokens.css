@@ -1,61 +1,117 @@
-/* Design tokens of GravelWorks. Every screen uses these variables; no raw colors or sizes elsewhere. */
+/*
+ * Design tokens of GravelWorks. Every screen and component reads these variables;
+ * no raw colors, sizes, shadows or z-indexes live anywhere else.
+ * Layers: palette (--gw-*) -> roles (--color-*) -> components (components.css).
+ */
 :root {
-  /* Neutrals: warm stone */
+  /* Palette: warm stone neutrals */
   --gw-stone-0: #ffffff;
-  --gw-stone-50: #f7f6f3;
-  --gw-stone-100: #efede8;
-  --gw-stone-200: #e2dfd8;
-  --gw-stone-300: #cdc9c0;
+  --gw-stone-25: #fbfaf8;
+  --gw-stone-50: #f6f4ef;
+  --gw-stone-100: #efece6;
+  --gw-stone-150: #e8e5de;
+  --gw-stone-200: #dfdbd2;
+  --gw-stone-300: #c9c5ba;
   --gw-stone-400: #a19d94;
-  --gw-stone-500: #77736b;
-  --gw-stone-600: #57544e;
-  --gw-stone-700: #3b3936;
+  --gw-stone-500: #6b675f;
+  --gw-stone-600: #4e4b45;
+  --gw-stone-700: #36343a;
   --gw-stone-800: #26262a;
-  --gw-stone-900: #1b1e23;
+  --gw-stone-900: #17191d;
 
-  /* Accent: signal amber, always with dark text on top */
+  /* Palette: signal amber. Dark text sits on top of the strong tones. */
+  --gw-amber-50: #fff8e8;
   --gw-amber-100: #fdf0cf;
+  --gw-amber-200: #fbe0a0;
   --gw-amber-400: #f5a524;
   --gw-amber-500: #e8930c;
-  --gw-amber-700: #9a5b00;
+  --gw-amber-700: #8f5400;
 
-  /* States */
+  /* Palette: states */
   --gw-red-100: #fde8e6;
+  --gw-red-200: #f6c4be;
   --gw-red-600: #c4291c;
+  --gw-red-800: #7d1a11;
   --gw-green-100: #e3f4e6;
-  --gw-green-700: #1f7a34;
+  --gw-green-700: #1b6e30;
   --gw-blue-100: #e4eefb;
-  --gw-blue-700: #1c5fb0;
+  --gw-blue-700: #1a5aa8;
 
-  /* Roles */
+  /* Roles: surfaces */
   --color-bg: var(--gw-stone-50);
   --color-surface: var(--gw-stone-0);
   --color-surface-sunken: var(--gw-stone-100);
+  --color-surface-hover: var(--gw-stone-50);
+  --color-field: var(--gw-stone-0);
+  --color-field-hover: var(--gw-stone-0);
+  --color-field-line: var(--gw-stone-300);
+  --color-field-line-hover: var(--gw-stone-400);
+  --color-canvas: var(--gw-stone-150);
+  --color-scrim: rgb(23 25 29 / 38%);
+
+  /* Roles: lines. Used sparingly; hierarchy comes from weight, color and shadow. */
   --color-border: var(--gw-stone-200);
   --color-border-strong: var(--gw-stone-300);
+  --color-divider: var(--gw-stone-100);
+
+  /* Roles: text. All pairs are at least 4.5:1 on the surfaces they sit on. */
   --color-text: var(--gw-stone-900);
+  --color-text-soft: var(--gw-stone-600);
   --color-text-muted: var(--gw-stone-500);
-  --color-text-inverse: #f4f3f0;
-  --color-chrome: var(--gw-stone-0);
-  --color-chrome-border: var(--gw-stone-200);
+  --color-text-disabled: var(--gw-stone-400);
+  --color-text-inverse: #f6f4ef;
+
+  /* Roles: top bar */
+  --color-chrome: transparent;
+  --color-chrome-border: transparent;
   --color-chrome-text: var(--gw-stone-900);
   --color-chrome-text-muted: var(--gw-stone-500);
-  --color-canvas: #e9e6df;
-  --color-primary: var(--gw-amber-400);
-  --color-primary-hover: var(--gw-amber-500);
-  --color-on-primary: var(--gw-stone-900);
+
+  /* Roles: actions. The main action is ink; amber marks brand, selection and highlights. */
+  --color-ink: var(--gw-stone-900);
+  --color-primary: var(--gw-stone-900);
+  --color-primary-hover: var(--gw-stone-700);
+  --color-on-primary: var(--color-text-inverse);
+  --color-accent: var(--gw-amber-400);
+  --color-accent-hover: var(--gw-amber-500);
+  --color-on-accent: var(--gw-stone-900);
+  --color-accent-soft: var(--gw-amber-100);
+  --color-on-accent-soft: var(--gw-amber-700);
+  --color-selected: var(--gw-amber-50);
   --color-focus: #2f6fe0;
+  --color-focus-soft: rgb(47 111 224 / 20%);
+
+  /* Roles: status */
   --color-danger: var(--gw-red-600);
+  --color-danger-soft: var(--gw-red-100);
+  --color-on-danger-soft: var(--gw-red-800);
+  --color-danger-line: var(--gw-red-200);
+  --color-success-soft: var(--gw-green-100);
+  --color-on-success-soft: var(--gw-green-700);
+  --color-info-soft: var(--gw-blue-100);
+  --color-on-info-soft: var(--gw-blue-700);
+  --color-warning-soft: var(--gw-amber-100);
+  --color-on-warning-soft: var(--gw-amber-700);
 
   /* Type */
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-md: 0.875rem;
   --text-lg: 1rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.75rem;
+  --weight-light: 330;
+  --weight-regular: 420;
+  --weight-medium: 520;
+  --weight-semibold: 600;
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-body: 1.5;
+  --tracking-display: -0.025em;
+  --tracking-title: -0.012em;
 
   /* Space, 4 px grid */
   --space-1: 4px;
@@ -66,17 +122,60 @@
   --space-6: 32px;
   --space-7: 48px;
 
+  /* Radii */
+  --radius-xs: 6px;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 24px;
   --radius-pill: 999px;
 
-  /* Soft, warm-tinted, two layers */
-  --shadow-sm: 0 1px 3px rgb(64 50 20 / 8%);
-  --shadow-md: 0 1px 2px rgb(64 50 20 / 8%), 0 10px 26px rgb(64 50 20 / 9%);
-  --shadow-lg: 0 2px 6px rgb(64 50 20 / 8%), 0 18px 44px rgb(64 50 20 / 16%);
+  /* Shadows: soft, warm-tinted, in layers. Cards use sm/md; floating pieces use float. */
+  --shadow-xs: 0 1px 2px rgb(64 50 20 / 6%);
+  --shadow-sm: 0 1px 2px rgb(64 50 20 / 5%), 0 1px 3px rgb(64 50 20 / 7%);
+  --shadow-md: 0 1px 2px rgb(64 50 20 / 6%), 0 8px 24px rgb(64 50 20 / 8%);
+  --shadow-lg: 0 2px 6px rgb(64 50 20 / 8%), 0 18px 44px rgb(64 50 20 / 15%);
+  --shadow-float: 0 1px 2px rgb(64 50 20 / 8%), 0 6px 16px rgb(64 50 20 / 8%), 0 22px 48px rgb(64 50 20 / 12%);
+  --ring-line: 0 0 0 1px var(--color-border);
+  --ring-focus: 0 0 0 3px var(--color-focus-soft);
+  --ring-selected: inset 0 0 0 1px var(--gw-amber-200);
+  --ring-inset: inset 0 0 0 1px rgb(23 25 29 / 10%);
 
-  --header-height: 60px;
+  /* Sizes */
+  --header-height: 64px;
   --control-height: 40px;
+  --control-height-sm: 32px;
+  --icon-size: 16px;
+  --icon-size-lg: 20px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-panel: 260ms;
+
+  /* Layers (z-index). Never write a raw z-index outside this list. */
+  --z-base: 0;
+  --z-canvas-ui: 10; /* drawn over the plan: selection, handles, labels */
+  --z-float: 20; /* floating toolbar, zoom, other pieces on the canvas */
+  --z-panel: 30; /* floating panels: assistant, properties */
+  --z-menu: 50; /* menus, popovers, tooltips */
+  --z-dialog: 70; /* dialogs and their scrim */
+  --z-toast: 90;
+
+  /* Editor frame */
+  --editor-gap: 16px; /* margin of every floating piece to the canvas edge */
+  --editor-side-width: 320px;
+  --editor-bar-height: 56px;
+  --editor-assistant-width: 400px;
+  --editor-props-width: 320px;
+}
+
+@media (width <= 1100px) {
+  :root {
+    --header-height: 56px;
+    --editor-side-width: 272px;
+    --editor-assistant-width: 340px;
+    --editor-props-width: 296px;
+  }
 }

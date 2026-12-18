@@ -1,0 +1,142 @@
+/*
+ * Editor frame and placement of floating pieces. The frame is owned by the shell;
+ * features only mount their pieces inside it (see README.md, "Reglas del editor").
+ *
+ *   +--------+--------------------------------------------+
+ *   | bar    |                                            |
+ *   +--------+  canvas (plan + floating pieces)           |
+ *   | side   |                                            |
+ *   +--------+--------------------------------------------+
+ */
+.gw-editor {
+  display: grid;
+  grid-template:
+    'bar canvas' var(--editor-bar-height)
+    'side canvas' minmax(0, 1fr)
+    / var(--editor-side-width) minmax(0, 1fr);
+  column-gap: var(--editor-gap);
+  height: 100%;
+  padding: 0 var(--editor-gap) var(--editor-gap);
+}
+
+.gw-editor__bar {
+  display: flex;
+  grid-area: bar;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-2) 0 0;
+}
+
+.gw-editor__bar > strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-editor__side {
+  grid-area: side;
+  min-height: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.gw-editor__side .gw-list {
+  padding: 0;
+}
+
+.gw-editor__side .gw-list__row {
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.gw-editor__side .gw-list__title {
+  font-size: var(--text-md);
+}
+
+.gw-editor__canvas {
+  --editor-inset-right: 0px;
+
+  position: relative;
+  z-index: var(--z-base);
+  grid-area: canvas;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-canvas);
+  box-shadow: var(--ring-inset);
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+/* A docked piece on the right frees that space for the top toolbar and the right-hand corners */
+.gw-editor__canvas:has(> .gw-float--right) {
+  --editor-inset-right: calc(var(--editor-assistant-width) + var(--editor-gap));
+}
+
+.gw-editor__canvas:has(> .gw-float--properties) {
+  --editor-inset-right: calc(var(--editor-props-width) + var(--editor-gap));
+}
+
+/* Floating pieces: direct children of .gw-editor__canvas */
+.gw-float {
+  position: absolute;
+  z-index: var(--z-float);
+}
+
+.gw-float--top {
+  top: var(--editor-gap);
+  left: calc((100% - var(--editor-inset-right)) / 2);
+  max-width: calc(100% - var(--editor-inset-right) - 2 * var(--editor-gap));
+  transform: translateX(-50%);
+}
+
+.gw-float--top-left {
+  top: var(--editor-gap);
+  left: var(--editor-gap);
+}
+
+.gw-float--top-right {
+  top: var(--editor-gap);
+  right: calc(var(--editor-gap) + var(--editor-inset-right));
+}
+
+.gw-float--bottom {
+  bottom: var(--editor-gap);
+  left: calc((100% - var(--editor-inset-right)) / 2);
+  transform: translateX(-50%);
+}
+
+.gw-float--bottom-left {
+  bottom: var(--editor-gap);
+  left: var(--editor-gap);
+}
+
+.gw-float--bottom-right {
+  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  bottom: var(--editor-gap);
+}
+
+/* Side panels (assistant, properties): full height minus margins, one at a time */
+.gw-float--right {
+  --float-width: var(--editor-assistant-width);
+
+  top: var(--editor-gap);
+  right: var(--editor-gap);
+  bottom: var(--editor-gap);
+  z-index: var(--z-panel);
+  width: var(--float-width);
+  animation: gw-pop var(--dur-panel) var(--ease-out);
+}
+
+.gw-float--properties {
+  --float-width: var(--editor-props-width);
+}
