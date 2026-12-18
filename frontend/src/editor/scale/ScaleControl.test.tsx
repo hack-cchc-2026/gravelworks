@@ -234,6 +234,8 @@ describe('calibration', () => {
     expect(dialog()).toHaveTextContent('Línea de calibración lista.');
     expect(within(dialog()).getByRole('textbox', { name: 'Metros' })).toBeInTheDocument();
     expect(within(dialog()).getByRole('tab', { name: 'Calibrar' })).toHaveAttribute('aria-selected', 'true');
+    // The long how-to lives in the help of the top bar; here only the short status line.
+    expect(dialog()).not.toHaveTextContent('cota conocida');
 
     // A third click starts a new line: back to the strip.
     act(() => useScaleStore.getState().placePoint({ x: 0.6, y: 0.5 }));

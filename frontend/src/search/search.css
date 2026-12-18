@@ -1,0 +1,21 @@
+/* Search of the top bar: the field and its results right under it, as wide as the field. */
+.gw-search {
+  flex: 0 1 var(--width-search);
+  min-width: 0;
+}
+
+.gw-search > .gw-input-icon {
+  width: 100%;
+}
+
+.gw-search__menu {
+  right: 0;
+  max-height: var(--height-search-menu);
+  overflow-y: auto;
+}
+
+.gw-search__empty {
+  padding: var(--space-2) var(--space-2-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

@@ -109,7 +109,6 @@
   gap: var(--space-3);
 }
 
-.gw-scale__text,
 .gw-scale__result {
   margin: 0;
   font-size: var(--text-sm);
