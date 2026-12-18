@@ -38,6 +38,20 @@ vi.mock('react-konva', async () => {
 const AREA = { left: 300, top: 56, width: 1000, height: 700 };
 const isScroller = (el: Element) => el.classList.contains('gw-viewer__scroll');
 
+/**
+ * Thickness of the scrollbars. 0 is an overlay scrollbar (macOS, touch); with 17, as on
+ * Windows, each scrollbar takes its space from the visible area when the content overflows.
+ */
+let scrollbar = 0;
+
+function visibleSize(scroller: HTMLElement, dimension: 'width' | 'height'): number {
+  const box = scroller.firstElementChild as HTMLElement | null;
+  // A horizontal overflow brings the horizontal scrollbar, which takes height, and vice versa.
+  const across = dimension === 'width' ? 'height' : 'width';
+  const overflows = parseFloat(box?.style[across] || '0') > AREA[across];
+  return AREA[dimension] - (overflows ? scrollbar : 0);
+}
+
 function Harness({ children }: { children?: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   return (
@@ -58,15 +72,15 @@ function setup(children?: ReactNode) {
   const limit = (value: number, content: string, visible: number) =>
     Math.min(Math.max(value, 0), Math.max(parseFloat(content) - visible, 0));
   Object.defineProperty(scroller, 'scrollLeft', {
-    get: () => limit(offset.left, box.style.width, AREA.width),
+    get: () => limit(offset.left, box.style.width, scroller.clientWidth),
     set: (value: number) => {
-      offset.left = limit(value, box.style.width, AREA.width);
+      offset.left = limit(value, box.style.width, scroller.clientWidth);
     },
   });
   Object.defineProperty(scroller, 'scrollTop', {
-    get: () => limit(offset.top, box.style.height, AREA.height),
+    get: () => limit(offset.top, box.style.height, scroller.clientHeight),
     set: (value: number) => {
-      offset.top = limit(value, box.style.height, AREA.height);
+      offset.top = limit(value, box.style.height, scroller.clientHeight);
     },
   });
   return { scroller, box, frame: screen.getByTestId('frame'), stage: screen.getByRole('img', { name: 'Plano A-101' }) };
@@ -86,10 +100,11 @@ const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimatio
 beforeEach(() => {
   konva.view = {};
   konva.draws = 0;
+  scrollbar = 0;
   useToolStore.setState({ tool: DEFAULT_TOOL });
   const size = (dimension: 'width' | 'height') =>
     function get(this: HTMLElement) {
-      return isScroller(this) ? AREA[dimension] : 0;
+      return isScroller(this) ? visibleSize(this, dimension) : 0;
     };
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(size('width'));
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(size('height'));
@@ -162,6 +177,51 @@ describe('PlanCanvas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'medir' }));
     expect(points[1].x).toBeCloseTo(points[0].x, 9);
     expect(points[1].y).toBeCloseTo(points[0].y, 9);
+  });
+
+  it('keeps the point under the pointer on the first step past 100 %, when classic scrollbars appear', () => {
+    scrollbar = 17;
+    const pointer = { x: 731, y: 218 };
+    const points: Point[] = [];
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button type="button" onClick={() => points.push(view.clientToPlan(AREA.left + pointer.x, AREA.top + pointer.y))}>
+          medir
+        </button>
+      );
+    }
+    const { frame, stage, scroller, box } = setup(<Probe />);
+    expect(scroller.clientWidth).toBe(1000);
+    expect(stage.style.width).toBe('1000px');
+    fireEvent.click(screen.getByRole('button', { name: 'medir' }));
+
+    ctrlWheel(frame, -100, pointer);
+    // Both scrollbars are there now and the visible area is 17 px smaller each way.
+    expect(scroller.clientWidth).toBe(983);
+    expect(scroller.clientHeight).toBe(683);
+    fireEvent.click(screen.getByRole('button', { name: 'medir' }));
+    expect(points[1].x).toBeCloseTo(points[0].x, 9);
+    expect(points[1].y).toBeCloseTo(points[0].y, 9);
+    expect(scroller.scrollLeft).toBeCloseTo(pointer.x * (NOTCH - 1), 6);
+    expect(scroller.scrollTop).toBeCloseTo(pointer.y * (NOTCH - 1), 6);
+
+    // The stage shrinks to the visible area at once, and the far corner of the content is reachable.
+    expect(stage.style.width).toBe('983px');
+    expect(stage.style.height).toBe('683px');
+    scroller.scrollLeft = 1e6;
+    scroller.scrollTop = 1e6;
+    fireEvent.scroll(scroller);
+    expect(konva.view.x).toBeCloseTo(-(parseFloat(box.style.width) - 983), 6);
+    expect(konva.view.y).toBeCloseTo(-(parseFloat(box.style.height) - 683), 6);
+
+    // Back at 100 % the scrollbars go and the stage takes the whole area again.
+    ctrlWheel(frame, 100, pointer);
+    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(stage.style.width).toBe('1000px');
+    expect(stage.style.height).toBe('700px');
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.scrollTop).toBe(0);
   });
 
   it('never goes above 2000 % or below 100 %', () => {
