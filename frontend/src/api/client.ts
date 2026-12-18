@@ -1,0 +1,71 @@
+import type {
+  CompleteUploadResponse,
+  Condition,
+  ConditionInput,
+  ConditionPatch,
+  ConditionPatchResponse,
+  CreateUploadRequest,
+  CreateUploadResponse,
+  Page,
+  Project,
+  QuantityTotal,
+  ScaleRequest,
+  ScaleResponse,
+  ShapesBatchRequest,
+  ShapesBatchResponse,
+  TakeoffResponse,
+  UploadStatus,
+} from './types';
+
+/** Transfer progress of the file itself (step 2 of the upload). */
+export type UploadProgress = { loaded: number; total: number };
+
+/**
+ * Everything the app needs from the API (reference contract 01 §4).
+ * `http.ts` talks to the backend; `mock.ts` implements the same interface in memory.
+ */
+export interface ApiClient {
+  listProjects(): Promise<Project[]>;
+  createProject(name: string): Promise<Project>;
+  getProject(projectId: string): Promise<Project>;
+
+  /** Upload step 1: declare the file and get where to PUT it. */
+  createUpload(projectId: string, request: CreateUploadRequest): Promise<CreateUploadResponse>;
+  /** Upload step 2: PUT the bytes to `upload_url` (Cloud Storage signed URL, or the backend locally). */
+  putFile(
+    target: CreateUploadResponse,
+    file: Blob,
+    onProgress?: (progress: UploadProgress) => void,
+    signal?: AbortSignal,
+  ): Promise<void>;
+  /** Upload step 3: the file is complete; rasterization starts in the background. */
+  completeUpload(sourceFileId: string): Promise<CompleteUploadResponse>;
+  /** Poll every second until `done` or `failed`. */
+  getUpload(sourceFileId: string): Promise<UploadStatus>;
+
+  /** Sorted by `page_number`. */
+  listPages(projectId: string): Promise<Page[]>;
+  getPage(pageId: string): Promise<Page>;
+  renamePage(pageId: string, name: string): Promise<Page>;
+  /** Absolute or same-origin URL of the page image, ready for an `<img>` or a canvas. */
+  pageImageUrl(page: Page): string;
+
+  /** The backend recalculates every condition of the page. */
+  setPageScale(pageId: string, request: ScaleRequest): Promise<ScaleResponse>;
+  clearPageScale(pageId: string): Promise<ScaleResponse>;
+
+  /** Sorted by `sort_index`. */
+  listConditions(projectId: string): Promise<Condition[]>;
+  /** 409 `duplicate_condition` if name + kind exists; 422 if the quantity matrix is invalid. */
+  createCondition(projectId: string, input: ConditionInput): Promise<Condition>;
+  updateCondition(conditionId: string, patch: ConditionPatch): Promise<ConditionPatchResponse>;
+  deleteCondition(conditionId: string): Promise<void>;
+
+  getTakeoff(pageId: string): Promise<TakeoffResponse>;
+  /** The only route that writes geometry. One user gesture = one call; it is transactional. */
+  shapesBatch(pageId: string, request: ShapesBatchRequest): Promise<ShapesBatchResponse>;
+
+  listQuantities(projectId: string): Promise<QuantityTotal[]>;
+  /** Same-origin URL of the CSV export of the project. */
+  exportCsvUrl(projectId: string): string;
+}
