@@ -227,3 +227,35 @@ describe('mock api: takeoff and quantities', () => {
     expect(totals.find((t) => t.qkey === 'count.EA')?.total).toBe(5);
   });
 });
+
+describe('mock api: exports', () => {
+  const decode = (url: string) => decodeURIComponent(url.slice(url.indexOf(',') + 1));
+
+  it('serves a real CSV with the totals as a data URL', async () => {
+    const api = createMockClient({ seed: true });
+    const [project] = await api.listProjects();
+    const totals = await api.listQuantities(project.id);
+    const url = api.exportCsvUrl(project.id);
+    expect(url).toMatch(/^data:text\/csv;charset=utf-8,/);
+    const lines = decode(url).trim().split('\r\n');
+    expect(lines[0]).toBe('condition,kind,quantity,total,measured_pages,unmeasured_pages');
+    expect(lines).toHaveLength(totals.length + 1);
+    expect(lines[1]).toContain(totals[0].name);
+  });
+
+  it('writes an empty total as an empty cell and quotes names with commas', async () => {
+    const { api, project, page } = await projectWithPage();
+    const muro = await api.createCondition(project.id, { name: 'Muro, exterior', kind: 'linear', quantities: [{ type: 'lineLength', uom: 'LM' }] });
+    await api.shapesBatch(page.id, { upserts: [lineOf(10, page.id, muro.id)], deletes: [] });
+    const lines = decode(api.exportCsvUrl(project.id)).trim().split('\r\n');
+    expect(lines[1]).toBe('"Muro, exterior",linear,lineLength.LM,,0,1');
+  });
+
+  it('serves plain-text stand-ins for the Excel and the PDF', async () => {
+    const api = createMockClient({ seed: true });
+    const [project] = await api.listProjects();
+    expect(decode(api.exportXlsxUrl(project.id))).toContain('Simulated Excel export');
+    expect(api.exportPdfUrl('g1')).toMatch(/^data:text\/plain/);
+    expect(decode(api.exportPdfUrl('g1'))).toContain('g1');
+  });
+});

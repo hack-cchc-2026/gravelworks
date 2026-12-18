@@ -24,6 +24,7 @@ import {
   newForm,
   nextQuantity,
   quantityTypeOptions,
+  sameForm,
   slopeOf,
   toCreateInput,
   toPatch,
@@ -48,16 +49,24 @@ type Props = {
   condition?: Condition;
   /** How many conditions the project has, to preselect the colour of a new one. */
   existingCount: number;
-  /** Called with the new condition after creating it, with nothing after editing or cancelling. */
+  /** Called with the new condition after creating it, with nothing after editing, cancelling or discarding. */
   onClose: (created?: Condition) => void;
 };
 
-/** Create or edit a condition. It takes the place of the list while it is open. */
+/**
+ * Create or edit a condition. It takes the place of the list while it is open.
+ * Closing it with changes that were not saved asks first.
+ */
 export function ConditionEditor({ projectId, pageId, condition, existingCount, onClose }: Props) {
   const isNew = !condition;
-  const [form, setForm] = useState<ConditionForm>(() =>
+  const [initial] = useState<ConditionForm>(() =>
     condition ? formFromCondition(condition) : newForm('linear', existingCount),
   );
+  const [form, setForm] = useState(initial);
+  const [discarding, setDiscarding] = useState(false);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
+  const focusBeforeQuestion = useRef<HTMLElement | null>(null);
+  const wasDiscarding = useRef(false);
   const unit = useLengthUnit();
   const setUnit = useSetLengthUnit();
   const create = useCreateCondition(projectId, pageId);
@@ -68,6 +77,16 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
   useEffect(() => {
     nameRef.current?.focus();
   }, []);
+
+  // Focus follows the question: into it when it opens, back to where it was when the person keeps editing.
+  useEffect(() => {
+    if (discarding) keepEditingRef.current?.focus();
+    else if (wasDiscarding.current) {
+      const previous = focusBeforeQuestion.current;
+      (previous?.isConnected ? previous : nameRef.current)?.focus();
+    }
+    wasDiscarding.current = discarding;
+  }, [discarding]);
 
   const saving = create.isPending || update.isPending;
   const failure = isNew ? create.error : update.error;
@@ -102,9 +121,20 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
     setUnit(next);
   }
 
+  /** Escape, «Cerrar» and «Cancelar»: close at once if nothing changed, ask otherwise. */
+  function requestClose() {
+    if (saving) return;
+    if (sameForm(form, initial)) {
+      onClose();
+      return;
+    }
+    focusBeforeQuestion.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setDiscarding(true);
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!canSubmit) return;
+    if (!canSubmit || discarding) return;
     if (!condition) {
       create.mutate(toCreateInput(form), { onSuccess: (created) => onClose(created) });
       return;
@@ -118,17 +148,18 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape' && !saving) {
-      event.stopPropagation();
-      onClose();
-    }
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    // On the question, Escape means "keep editing".
+    if (discarding) setDiscarding(false);
+    else requestClose();
   }
 
   return (
     <form className="gw-cond-editor" aria-label={title} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
       <div className="gw-cond-editor__head">
         <h2>{title}</h2>
-        <button type="button" className="gw-btn gw-btn--ghost gw-cond-iconbtn" aria-label="Cerrar" onClick={() => onClose()} disabled={saving}>
+        <button type="button" className="gw-btn gw-btn--ghost gw-cond-iconbtn" aria-label="Cerrar" onClick={requestClose} disabled={saving}>
           <X aria-hidden="true" />
         </button>
       </div>
@@ -287,7 +318,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
             return (
               <div key={index} className="gw-cond-qty">
                 <select
-                  className="gw-input gw-cond-qty__type"
+                  className="gw-select gw-cond-qty__type"
                   aria-label={`Cantidad ${number}`}
                   aria-invalid={issue ? true : undefined}
                   aria-describedby={issue ? issueId : undefined}
@@ -305,7 +336,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
                   ))}
                 </select>
                 <select
-                  className="gw-input gw-cond-qty__uom"
+                  className="gw-select gw-cond-qty__uom"
                   aria-label={`Unidad de la cantidad ${number}`}
                   value={spec.uom}
                   onChange={(event) => {
@@ -404,14 +435,33 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
             No se pudo guardar la partida. {errorMessage(failure)}
           </div>
         )}
-        <div className="gw-cond-editor__actions">
-          <button type="button" className="gw-btn" onClick={() => onClose()} disabled={saving}>
-            Cancelar
-          </button>
-          <button type="submit" className="gw-btn gw-btn--primary" disabled={!canSubmit}>
-            {isNew ? (saving ? 'Creando…' : 'Crear partida') : saving ? 'Guardando…' : 'Guardar cambios'}
-          </button>
-        </div>
+        {discarding ? (
+          <div
+            role="alertdialog"
+            aria-label="Descartar cambios"
+            aria-describedby={`${id}-discard`}
+            className="gw-cond-confirm gw-cond-confirm--boxed"
+          >
+            <p id={`${id}-discard`}>¿Descartar los cambios?</p>
+            <div className="gw-cond-confirm__actions">
+              <button ref={keepEditingRef} type="button" className="gw-btn" onClick={() => setDiscarding(false)}>
+                Seguir editando
+              </button>
+              <button type="button" className="gw-btn gw-cond-btn-danger" onClick={() => onClose()}>
+                Descartar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="gw-cond-editor__actions">
+            <button type="button" className="gw-btn" onClick={requestClose} disabled={saving}>
+              Cancelar
+            </button>
+            <button type="submit" className="gw-btn gw-btn--primary" disabled={!canSubmit}>
+              {isNew ? (saving ? 'Creando…' : 'Crear partida') : saving ? 'Guardando…' : 'Guardar cambios'}
+            </button>
+          </div>
+        )}
       </div>
     </form>
   );

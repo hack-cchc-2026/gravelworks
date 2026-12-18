@@ -4,7 +4,7 @@ import { paths } from '../app/paths';
 
 export function NotFoundScreen() {
   return (
-    <div className="gw-page">
+    <div className="gw-page gw-page--narrow">
       <div className="gw-card gw-empty">
         <Compass aria-hidden="true" />
         <div>

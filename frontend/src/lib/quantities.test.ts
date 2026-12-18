@@ -33,6 +33,19 @@ describe('formatQuantity', () => {
     expect(formatQuantity(Number.NaN, 'LM')).toBe('—');
   });
 
+  it('never writes a negative zero', () => {
+    expect(formatQuantity(-0.001, 'LM')).toBe('0,00 m');
+    expect(formatQuantity(-0.004, 'SM')).toBe('0,00 m²');
+    expect(formatQuantity(-0, 'M3')).toBe('0,00 m³');
+    expect(formatQuantity(-0.4, 'EA')).toBe('0 un');
+    expect(formatQuantity(-0.04, 'SY')).toBe('0,0 yd²');
+  });
+
+  it('keeps the sign of a quantity that is negative after rounding', () => {
+    expect(formatQuantity(-1.5, 'SM')).toBe('-1,50 m²');
+    expect(formatQuantity(-0.006, 'SM')).toBe('-0,01 m²');
+  });
+
   it('keeps an unknown unit as it comes', () => {
     expect(formatQuantity(7.4, 'XX')).toBe('7 XX');
   });

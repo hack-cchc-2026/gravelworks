@@ -1,4 +1,4 @@
-import { Link, Outlet, useMatches } from 'react-router-dom';
+import { Link, NavLink, Outlet, useMatches } from 'react-router-dom';
 import { IS_MOCK } from '../api';
 import { paths } from './paths';
 import './shell.css';
@@ -11,17 +11,17 @@ export function Shell() {
   const fullBleed = matches.some((match) => (match.handle as RouteHandle | undefined)?.fullBleed);
 
   return (
-    <div className="gw-shell">
+    <div className={fullBleed ? 'gw-shell gw-shell--compact' : 'gw-shell'}>
       <header className="gw-shell__bar">
         <Link to={paths.projects()} className="gw-shell__brand" aria-label="GravelWorks, ir a proyectos">
-          <svg viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="9" fill="#1b1e23" />
-            <path d="M7 22.5 13 10l4.5 8 2.5-4 5 8.5z" fill="#f5a524" />
+          <svg className="gw-logo" viewBox="0 0 32 32" aria-hidden="true">
+            <rect className="gw-logo__tile" width="32" height="32" rx="9" />
+            <path className="gw-logo__mark" d="M7 22.5 13 10l4.5 8 2.5-4 5 8.5z" />
           </svg>
           <span>GravelWorks</span>
         </Link>
         <nav className="gw-shell__nav" aria-label="Principal">
-          <Link to={paths.projects()}>Proyectos</Link>
+          <NavLink to={paths.projects()}>Proyectos</NavLink>
         </nav>
         {IS_MOCK && (
           <span className="gw-shell__mock" title="La app usa datos de ejemplo en memoria; nada se guarda.">

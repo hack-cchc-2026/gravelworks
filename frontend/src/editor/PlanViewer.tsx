@@ -4,6 +4,7 @@ import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
+import { ShapesLayer } from './tools/ShapesLayer';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
 import './editor.css';
@@ -50,8 +51,9 @@ function PlanViewerFrame({ page, children }: Props) {
           wheelArea={frameRef}
           overlay={toolbar}
         >
-          <CalibrationLayer />
+          <ShapesLayer page={page} />
           {children}
+          <CalibrationLayer />
         </PlanCanvas>
       )}
       {state.status === 'loading' && (

@@ -11,8 +11,16 @@ import {
 describe('dimensions', () => {
   it('converts metres to inches and back', () => {
     expect(metersToInches(2.5)).toBeCloseTo(98.4252, 4);
-    expect(inchesToMeters(metersToInches(2.5))).toBeCloseTo(2.5, 10);
+    expect(inchesToMeters(metersToInches(2.5))).toBeCloseTo(2.5, 6);
     expect(inchesToMeters(94.488)).toBeCloseTo(2.4, 4);
+  });
+
+  it('rounds what is sent to a millionth of an inch, so a round metric value is a round number of inches', () => {
+    expect(metersToInches(0.3048)).toBe(12);
+    expect(metersToInches(0.0254)).toBe(1);
+    expect(metersToInches(2.54)).toBe(100);
+    expect(metersToInches(2.5)).toBe(98.425197);
+    expect(metersToInches(0)).toBe(0);
   });
 
   it('adds feet and inches into inches', () => {

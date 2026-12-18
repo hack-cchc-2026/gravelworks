@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { quantitiesFileName, sheetFileName, slug } from './filenames';
+
+describe('slug', () => {
+  it('drops accents and spaces', () => {
+    expect(slug('Liceo Maipú')).toBe('liceo-maipu');
+    expect(slug('  Sede vecinal / Ñuñoa (2)  ')).toBe('sede-vecinal-nunoa-2');
+  });
+
+  it('falls back when nothing usable is left', () => {
+    expect(slug('???')).toBe('archivo');
+    expect(slug('', 'hoja')).toBe('hoja');
+  });
+
+  it('keeps long names short and never ends with a dash', () => {
+    const long = slug(`${'a'.repeat(59)} bbbb`);
+    expect(long.length).toBeLessThanOrEqual(60);
+    expect(long.endsWith('-')).toBe(false);
+  });
+});
+
+describe('file names', () => {
+  it('names the quantities and the sheet after the project', () => {
+    expect(quantitiesFileName('Liceo Maipú', 'xlsx')).toBe('liceo-maipu-cantidades.xlsx');
+    expect(quantitiesFileName('Liceo Maipú', 'csv')).toBe('liceo-maipu-cantidades.csv');
+    expect(sheetFileName('Liceo Maipú', 'A-101 Planta general')).toBe('liceo-maipu-a-101-planta-general.pdf');
+  });
+
+  it('uses a neutral name while the project or the sheet is loading', () => {
+    expect(quantitiesFileName(undefined, 'csv')).toBe('proyecto-cantidades.csv');
+    expect(sheetFileName(undefined, undefined)).toBe('proyecto-hoja.pdf');
+  });
+});
