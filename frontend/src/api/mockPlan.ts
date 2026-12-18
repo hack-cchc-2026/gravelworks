@@ -24,8 +24,8 @@ export function syntheticPlanDataUrl(title: string, sheet: string): string {
   <circle cx="2300" cy="2900" r="60"/><circle cx="3800" cy="3000" r="60"/>
 </g>
 <g font-family="Arial, Helvetica, sans-serif" fill="#374151">
-  <text x="3200" y="740" font-size="90" text-anchor="middle">40,00 m</text>
-  <text x="900" y="2300" font-size="90" text-anchor="middle" transform="rotate(-90 900 2300)">26,00 m</text>
+  <text x="3200" y="740" font-size="90" text-anchor="middle">50,80 m</text>
+  <text x="900" y="2300" font-size="90" text-anchor="middle" transform="rotate(-90 900 2300)">33,02 m</text>
   <text x="1850" y="1650" font-size="80" text-anchor="middle" dy="220">SALA 1</text>
   <text x="3900" y="1650" font-size="80" text-anchor="middle" dy="220">SALA 2</text>
   <text x="2300" y="3350" font-size="80" text-anchor="middle">BODEGA</text>
