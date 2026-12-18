@@ -49,6 +49,12 @@ type Upload = {
   error: string | null;
 };
 
+/** Fixed ids of the seeded example, so a link to it survives a reload of the in-memory API. */
+export const MOCK_SEED = {
+  projectId: '5eed0000-0000-4000-8000-000000000001',
+  pageIds: ['5eed0000-0000-4000-8000-000000000101', '5eed0000-0000-4000-8000-000000000102'],
+} as const;
+
 const SHAPE_KIND: Record<ShapeType, ConditionKind> = {
   line: 'linear',
   lineBezier: 'linear',
@@ -119,9 +125,9 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       );
   }
 
-  function addPage(projectId: string, name: string, status: Page['status']): Page {
+  function addPage(projectId: string, name: string, status: Page['status'], id: string = uuid()): Page {
     const page: Page = {
-      id: uuid(),
+      id,
       project_id: projectId,
       page_number: projectPages(projectId).length + 1,
       name,
@@ -175,10 +181,10 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   if (options.seed) seed();
 
   function seed() {
-    const project: Project = { id: uuid(), name: 'Sede vecinal Pudahuel', created_at: '2026-12-18T15:00:00Z' };
+    const project: Project = { id: MOCK_SEED.projectId, name: 'Sede vecinal Pudahuel', created_at: '2026-12-18T15:00:00Z' };
     projects.push(project);
-    const first = addPage(project.id, 'A-101 Planta general', 'ready');
-    addPage(project.id, 'A-102 Planta de techumbre', 'ready');
+    const first = addPage(project.id, 'A-101 Planta general', 'ready', MOCK_SEED.pageIds[0]);
+    addPage(project.id, 'A-102 Planta de techumbre', 'ready', MOCK_SEED.pageIds[1]);
     first.scale = { value: 12 / 100, custom_value: null, source: 'preset' };
 
     const muro = addCondition(project.id, {
