@@ -36,16 +36,16 @@ Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala �
 | Iniciativa | Título | Historia | Depende de | Horas | Estado | Commit / informe |
 |---|---|---|---|---|---|---|
 | [FE-00](iniciativas/FE-00.md) | Arranque del repo | [HU-17](https://github.com/hack-cchc-2026/gravelworks/issues/17) | — | 0,5 | Por revisar | `379118b` |
-| [FE-01](iniciativas/FE-01.md) | Base del frontend | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-00 | 1,5 | En curso — Matías T./Claude | `feat/fe-01-base` |
+| [FE-01](iniciativas/FE-01.md) | Base del frontend | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-00 | 1,5 | Por revisar | `674f2ad` |
 | [FE-02](iniciativas/FE-02.md) | Sesión con Firebase Authentication | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-01 | 1,5 | Cortada | arquitectura de la referencia: acceso por IAP |
-| [FE-03](iniciativas/FE-03.md) | Proyectos, hojas y subida en tres pasos | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-01 | 2 | Lista | |
-| [FE-04](iniciativas/FE-04.md) | Visor del plano en Konva | [HU-03](https://github.com/hack-cchc-2026/gravelworks/issues/3) | FE-01 | 2 | Lista | |
+| [FE-03](iniciativas/FE-03.md) | Proyectos, hojas y subida en tres pasos | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-01 | 2 | En curso — front-lider | `feat/fe-03-projects-upload` |
+| [FE-04](iniciativas/FE-04.md) | Visor del plano en Konva | [HU-03](https://github.com/hack-cchc-2026/gravelworks/issues/3) | FE-01 | 2 | En curso — front-lider | `feat/fe-04-viewer` |
 | [FE-05](iniciativas/FE-05.md) | Escala: escalas conocidas y calibración | [HU-04](https://github.com/hack-cchc-2026/gravelworks/issues/4) | FE-04 | 2 | Lista | |
-| [FE-06](iniciativas/FE-06.md) | Partidas: panel, editor y totales en vivo | [HU-06](https://github.com/hack-cchc-2026/gravelworks/issues/6) | FE-01 | 2 | Lista | |
+| [FE-06](iniciativas/FE-06.md) | Partidas: panel, editor y totales en vivo | [HU-06](https://github.com/hack-cchc-2026/gravelworks/issues/6) | FE-01 | 2 | En curso — front-lider | `feat/fe-06-conditions` |
 | [FE-07](iniciativas/FE-07.md) | Línea en cadena y conteo, selección, borrado y deshacer | [HU-07](https://github.com/hack-cchc-2026/gravelworks/issues/7) | FE-05, FE-06 | 3 | Lista | |
 | [FE-08](iniciativas/FE-08.md) | Área con huecos | [HU-08](https://github.com/hack-cchc-2026/gravelworks/issues/8) | FE-07 | 3 | Lista | |
 | [FE-09](iniciativas/FE-09.md) | Exportar | [HU-12](https://github.com/hack-cchc-2026/gravelworks/issues/12) | FE-06 | 1 | Lista | |
-| [FE-10](iniciativas/FE-10.md) | Chat del asistente | [HU-13](https://github.com/hack-cchc-2026/gravelworks/issues/13), [HU-14](https://github.com/hack-cchc-2026/gravelworks/issues/14) | FE-01 | 4 | Lista | |
+| [FE-10](iniciativas/FE-10.md) | Chat del asistente | [HU-13](https://github.com/hack-cchc-2026/gravelworks/issues/13), [HU-14](https://github.com/hack-cchc-2026/gravelworks/issues/14) | FE-01 | 4 | En curso — Matías T./Claude | `feat/fe-10-assistant` |
 | [FE-11](iniciativas/FE-11.md) | Edición avanzada en el lienzo | [HU-09](https://github.com/hack-cchc-2026/gravelworks/issues/9) | FE-08 | 4 | Lista | |
 | [FE-12](iniciativas/FE-12.md) | Publicación en Firebase Hosting | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-02 | 1 | Cortada | el backend sirve `frontend/dist` |
 | [FE-13](iniciativas/FE-13.md) | Prueba de punta a punta y pulido de la demo | [HU-17](https://github.com/hack-cchc-2026/gravelworks/issues/17), [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-08, FE-10 | 3 | Lista | |
@@ -57,6 +57,13 @@ Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala �
 3. En paralelo: FE-05, FE-10 (contra la simulación) y FE-09.
 4. FE-07 y después FE-08.
 5. FE-13. FE-11 entra solo si sobra tiempo: es lo primero que se corta.
+
+## Fechas del hackatón
+
+- Sábado 19: control de avance al cierre de la jornada.
+- Domingo 20: entrega y demo; el evento cierra a las 14:00.
+
+La rúbrica de preselección pesa 30 % el avance construido durante el evento, 25 % la pertinencia, 25 % las decisiones técnicas y 20 % el valor de uso. El asistente (FE-10) es lo que responde las cinco preguntas del agente: quién es su dueño, cuándo actúa, hasta dónde llega solo, cómo se corrige y qué necesita para funcionar en una empresa real.
 
 ## Bloqueadas
 
