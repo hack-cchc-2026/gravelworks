@@ -5,6 +5,7 @@ import { errorMessage } from '../api';
 import { useCreateProject, useProjects } from '../api/queries';
 import { paths } from '../app/paths';
 import { formatDate } from '../lib/format';
+import './projects.css';
 import './screens.css';
 
 export function ProjectsScreen() {

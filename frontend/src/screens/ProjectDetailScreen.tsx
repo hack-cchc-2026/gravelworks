@@ -11,6 +11,7 @@ import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
+import './projects.css';
 import './screens.css';
 
 const STATUS_LABEL: Record<Page['status'], string> = {
