@@ -15,6 +15,7 @@ import { PriceInput } from './PriceInput';
 import { usePrices } from './prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from './rows';
 import { useItemizado } from './useItemizado';
+import { ProjectTabs } from '../screens/ProjectTabs';
 
 /**
  * Itemizado of the project: one row per quantity of each condition, its unit price, its subtotal and, at the foot,
@@ -50,11 +51,15 @@ export function ItemizadoScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <Link to={paths.project(projectId)} className="gw-page__crumb">
+          <Link
+            to={paths.projects()}
+            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
+            aria-label="Volver a proyectos"
+            title="Volver a proyectos"
+          >
             <ChevronLeft aria-hidden="true" />
-            {project.data?.name ?? 'Proyecto'}
           </Link>
-          <h1>Itemizado</h1>
+          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
           <p className="gw-muted">Cantidad por precio unitario de cada partida. La suma es el costo directo.</p>
         </div>
         <div className="gw-itemizado__actions">
@@ -71,6 +76,8 @@ export function ItemizadoScreen() {
           </button>
         </div>
       </div>
+
+      <ProjectTabs projectId={projectId} />
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
