@@ -1,0 +1,27 @@
+import { NavLink } from 'react-router-dom';
+import { paths } from '../app/paths';
+import './screens.css';
+
+/**
+ * Sections of one project. Each new section (materials, pending questions,
+ * versions, 3D) adds one entry here and its route, without touching the screens.
+ */
+function projectSections(projectId: string) {
+  return [
+    { label: 'Hojas', to: paths.project(projectId), end: true },
+    { label: 'Itemizado', to: paths.itemizado(projectId), end: true },
+  ];
+}
+
+/** Tabs under the project head. NavLink marks the current one with aria-current="page". */
+export function ProjectTabs({ projectId }: { projectId: string }) {
+  return (
+    <nav className="gw-tabs gw-project-tabs" aria-label="Secciones del proyecto">
+      {projectSections(projectId).map((section) => (
+        <NavLink key={section.to} to={section.to} end={section.end}>
+          {section.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}

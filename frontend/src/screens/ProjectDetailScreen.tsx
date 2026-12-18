@@ -8,10 +8,10 @@ import { queryKeys, useProject } from '../api/queries';
 import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { ExportMenu } from '../export/ExportMenu';
-import { ItemizadoLink } from '../itemizado/ItemizadoLink';
 import { plural } from '../lib/format';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
+import { ProjectTabs } from './ProjectTabs';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
 import './projects.css';
@@ -78,7 +78,6 @@ export function ProjectDetailScreen() {
           {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}
         </div>
         <div className="gw-detail__actions">
-          <ItemizadoLink projectId={projectId} />
           <ExportMenu projectId={projectId} />
           <button type="button" className={firstReady ? 'gw-btn' : 'gw-btn gw-btn--primary'} onClick={() => setChoosingFiles(true)}>
             <Upload aria-hidden="true" />
@@ -95,6 +94,8 @@ export function ProjectDetailScreen() {
           )}
         </div>
       </div>
+
+      <ProjectTabs projectId={projectId} />
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
 
