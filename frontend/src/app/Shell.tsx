@@ -5,7 +5,7 @@ import './shell.css';
 
 type RouteHandle = { fullBleed?: boolean };
 
-/** App frame: dark top bar and the routed screen. The editor uses the full viewport. */
+/** App frame: top bar and the routed screen. The editor uses the full viewport. */
 export function Shell() {
   const matches = useMatches();
   const fullBleed = matches.some((match) => (match.handle as RouteHandle | undefined)?.fullBleed);
@@ -15,7 +15,7 @@ export function Shell() {
       <header className="gw-shell__bar">
         <Link to={paths.projects()} className="gw-shell__brand" aria-label="GravelWorks, ir a proyectos">
           <svg viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="7" fill="#2b2f36" />
+            <rect width="32" height="32" rx="9" fill="#1b1e23" />
             <path d="M7 22.5 13 10l4.5 8 2.5-4 5 8.5z" fill="#f5a524" />
           </svg>
           <span>GravelWorks</span>
