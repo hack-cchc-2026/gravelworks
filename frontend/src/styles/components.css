@@ -1155,6 +1155,11 @@ dialog.gw-dialog::backdrop {
     display: none;
   }
 
+  /* The scale is information, not the name of a tool: the chip always shows it */
+  .gw-scale__chip .gw-toolbar__label {
+    display: inline;
+  }
+
   .gw-toolbar__sep {
     margin: 0 var(--space-1);
   }
