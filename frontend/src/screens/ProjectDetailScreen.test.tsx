@@ -487,10 +487,14 @@ describe('back buttons', () => {
     const toProjects = screen.getByRole('link', { name: 'Volver a proyectos' });
     expect(toProjects).toHaveAttribute('href', '/projects');
     expect(toProjects).toHaveTextContent('');
+    // On the same line as the project's title, not on a row of its own.
+    expect(toProjects.parentElement).toContainElement(screen.getByRole('heading', { level: 1, name: project.name }));
 
     await user.click(within(screen.getByRole('list', { name: 'Hojas' })).getAllByRole('link')[0]);
     const toSheets = await screen.findByRole('link', { name: 'Volver a las hojas' });
     expect(toSheets).toHaveTextContent('');
+    // On the same line as the sheet's name.
+    expect(toSheets.parentElement).toHaveTextContent('A-101 Planta general');
 
     await user.click(toSheets);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/projects/${project.id}`));

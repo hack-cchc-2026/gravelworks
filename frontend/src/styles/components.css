@@ -182,6 +182,22 @@
   box-shadow: var(--ring-line), var(--shadow-xs);
 }
 
+/* Back button on the same line as the screen title (see BackNav). */
+.gw-backnav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-backnav > :is(h1, h2, strong) {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Round primary action with an icon only, such as send */
 .gw-icon-btn--primary {
   background: var(--color-primary);

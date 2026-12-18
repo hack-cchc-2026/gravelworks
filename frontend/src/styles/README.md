@@ -43,6 +43,8 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 
 Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave). Un `<a>` o `<Link>` también puede llevar `gw-btn`.
 
+**Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila.
+
 ### Campos
 
 ```html
