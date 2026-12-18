@@ -28,8 +28,17 @@ Viven como issues de GitHub, con sus criterios de aceptación.
 | F-06 Asistente de cubicación con IA | [HU-16: Que el asistente cubique una hoja civil con las partidas típicas](https://github.com/hack-cchc-2026/gravelworks/issues/16) | Could | — |
 | F-07 Plataforma, calidad y demo | [HU-17: Integración continua, una metodología común y un entorno reproducible](https://github.com/hack-cchc-2026/gravelworks/issues/17) | Must | FE-00, FE-13 |
 | F-07 Plataforma, calidad y demo | [HU-18: Una demo pulida corriendo en una dirección accesible](https://github.com/hack-cchc-2026/gravelworks/issues/18) | Must | FE-13 |
+| F-05 Reportes | [HU-19: Ver el itemizado con precio unitario y costo directo](https://github.com/hack-cchc-2026/gravelworks/issues/19) | Must | FE-14 |
+| F-04 Cantidades confiables | [HU-20: Comparar dos versiones de una lámina y ver cuánto cambió cada partida](https://github.com/hack-cchc-2026/gravelworks/issues/20) | Could | FE-15 |
+| F-02 Visor y escala | [HU-21: Más área para el plano y el asistente como columna fija](https://github.com/hack-cchc-2026/gravelworks/issues/22) | Should | FE-22 |
+| F-07 Plataforma, calidad y demo | [HU-22: Ayuda por vista y buscador en la cabecera](https://github.com/hack-cchc-2026/gravelworks/issues/23) | Should | FE-23 |
+| F-04 Cantidades confiables | [HU-23: Ver la lista de pendientes y consultas para el mandante](https://github.com/hack-cchc-2026/gravelworks/issues/25) | Should | FE-16 |
+| F-05 Reportes | [HU-24: Ver en 3D lo cubicado y exportarlo como modelo IFC](https://github.com/hack-cchc-2026/gravelworks/issues/26) | Should | FE-17, FE-20 |
+| F-05 Reportes | [HU-25: Ver el listado de materiales de la obra](https://github.com/hack-cchc-2026/gravelworks/issues/27) | Could | FE-18 |
+| F-05 Reportes | [HU-26: Cargar el itemizado de la licitación y completarlo con lo cubicado](https://github.com/hack-cchc-2026/gravelworks/issues/28) | Could | FE-19 |
+| F-05 Reportes | [HU-27: Llevar la cubicación a AutoCAD](https://github.com/hack-cchc-2026/gravelworks/issues/29) | Could | FE-21 |
 
-Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala → medir líneas, conteos y áreas → pedirle al asistente que mida → exportar.
+Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala → medir líneas, conteos y áreas → pedirle al asistente que mida → ver el itemizado con costo directo → exportar el paquete de la propuesta.
 
 ## Frontend
 
@@ -40,7 +49,7 @@ Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala �
 | [FE-02](iniciativas/FE-02.md) | Sesión con Firebase Authentication | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-01 | 1,5 | Cortada | arquitectura de la referencia: acceso por IAP |
 | [FE-03](iniciativas/FE-03.md) | Proyectos, hojas y subida en tres pasos | [HU-01](https://github.com/hack-cchc-2026/gravelworks/issues/1) | FE-01 | 2 | Por revisar | `a5d65ee` |
 | [FE-04](iniciativas/FE-04.md) | Visor del plano en Konva | [HU-03](https://github.com/hack-cchc-2026/gravelworks/issues/3) | FE-01 | 2 | Por revisar | `c8cd560` |
-| [FE-05](iniciativas/FE-05.md) | Escala: escalas conocidas y calibración | [HU-04](https://github.com/hack-cchc-2026/gravelworks/issues/4) | FE-04 | 2 | En curso — front-lider | `feat/fe-05-scale` |
+| [FE-05](iniciativas/FE-05.md) | Escala: escalas conocidas y calibración | [HU-04](https://github.com/hack-cchc-2026/gravelworks/issues/4) | FE-04 | 2 | Por revisar | `39a2812` |
 | [FE-06](iniciativas/FE-06.md) | Partidas: panel, editor y totales en vivo | [HU-06](https://github.com/hack-cchc-2026/gravelworks/issues/6) | FE-01 | 2 | Por revisar | `d309f31` |
 | [FE-07](iniciativas/FE-07.md) | Línea en cadena y conteo, selección, borrado y deshacer | [HU-07](https://github.com/hack-cchc-2026/gravelworks/issues/7) | FE-05, FE-06 | 3 | En curso — front-lider (dibujo en dev: 7056328) | `feat/fe-07-line-count` |
 | [FE-08](iniciativas/FE-08.md) | Área con huecos | [HU-08](https://github.com/hack-cchc-2026/gravelworks/issues/8) | FE-07 | 3 | Lista | |
@@ -49,6 +58,16 @@ Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala �
 | [FE-11](iniciativas/FE-11.md) | Edición avanzada en el lienzo | [HU-09](https://github.com/hack-cchc-2026/gravelworks/issues/9) | FE-08 | 4 | Lista | |
 | [FE-12](iniciativas/FE-12.md) | Publicación en Firebase Hosting | [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-02 | 1 | Cortada | el backend sirve `frontend/dist` |
 | [FE-13](iniciativas/FE-13.md) | Prueba de punta a punta y pulido de la demo | [HU-17](https://github.com/hack-cchc-2026/gravelworks/issues/17), [HU-18](https://github.com/hack-cchc-2026/gravelworks/issues/18) | FE-08, FE-10 | 3 | Lista | |
+| [FE-14](iniciativas/FE-14.md) | Itemizado con precio unitario y costo directo | [HU-19](https://github.com/hack-cchc-2026/gravelworks/issues/19) | FE-06 | 2 | Por revisar | `fa1c4a4` |
+| FE-15 | Comparar dos versiones de una lámina | [HU-20](https://github.com/hack-cchc-2026/gravelworks/issues/20) | FE-14 | 3 | Lista |  |
+| FE-16 | Pendientes y consultas al mandante | [HU-25](https://github.com/hack-cchc-2026/gravelworks/issues/25) | FE-14 | 2 | Lista |  |
+| FE-17 | Vista 3D de lo cubicado | [HU-26](https://github.com/hack-cchc-2026/gravelworks/issues/26) | FE-07 | 3 | Lista |  |
+| FE-18 | Listado de materiales | [HU-27](https://github.com/hack-cchc-2026/gravelworks/issues/27) | FE-14 | 3 | Lista |  |
+| FE-19 | Itemizado de la licitación | [HU-28](https://github.com/hack-cchc-2026/gravelworks/issues/28) | FE-14 | 4 | Lista |  |
+| FE-20 | Exportar modelo IFC | [HU-26](https://github.com/hack-cchc-2026/gravelworks/issues/26) | FE-17 | 3 | Lista |  |
+| FE-21 | Exportar mediciones a DXF para AutoCAD | [HU-29](https://github.com/hack-cchc-2026/gravelworks/issues/29) | FE-07 | 2 | Lista |  |
+| FE-22 | Área de trabajo del editor: panel plegable y asistente en columna | [HU-22](https://github.com/hack-cchc-2026/gravelworks/issues/22) | FE-10 | 2 | En curso — front-lider | `feat/editor-workspace` |
+| FE-23 | Ayuda por vista y buscador en la cabecera | [HU-23](https://github.com/hack-cchc-2026/gravelworks/issues/23) | FE-22 | 2 | En curso — front-lider | `feat/header-help-search` |
 
 ### Orden
 
@@ -57,6 +76,9 @@ Recorrido de la demo: crear un proyecto → subir un plano → fijar la escala �
 3. En paralelo: FE-05, FE-10 (contra la simulación) y FE-09.
 4. FE-07 y después FE-08.
 5. FE-13. FE-11 entra solo si sobra tiempo: es lo primero que se corta.
+6. Sábado en la mañana, en paralelo: FE-16, FE-17 y FE-15. Front-lider: FE-07 parte B, FE-08, FE-22 y FE-23.
+7. Sábado en la tarde, solo si el recorrido base está cerrado a las 13:00: FE-18, FE-20, FE-21 y FE-19.
+8. Orden de corte si falta tiempo: FE-19, FE-20, FE-18, FE-15. FE-16 y FE-17 no se cortan.
 
 ## Fechas del hackatón
 
