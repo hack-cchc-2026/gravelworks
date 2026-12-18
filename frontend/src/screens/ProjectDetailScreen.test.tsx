@@ -156,6 +156,28 @@ describe('project detail: upload', () => {
     expect(screen.queryByRole('region', { name: 'Subida de planos' })).not.toBeInTheDocument();
   });
 
+  it('ignores a click on the backdrop while there are files chosen, and closes with it when there are none', async () => {
+    const user = userEvent.setup();
+    await openEmptyProject();
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    let dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+
+    await user.upload(fileInput(), pdf());
+    await user.click(dialog.parentElement as HTMLElement);
+    expect(dialog).toBeInTheDocument();
+    expect(within(dialog).getByText('estructura.pdf')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar estructura.pdf' }));
+    await user.click(dialog.parentElement as HTMLElement);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // A click inside the dialog never closes it.
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(within(dialog).getByText('PDF, JPG o PNG, de hasta 200 MB cada uno.'));
+    expect(dialog).toBeInTheDocument();
+  });
+
   it('keeps the focus inside the dialog when tabbing', async () => {
     const user = userEvent.setup();
     await openEmptyProject();
@@ -304,6 +326,56 @@ describe('project detail: sheets', () => {
     expect(within(rows[1]).queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it('refreshes the sheets every 2 s while one is pending, with no upload running, and stops when none is', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const twoSeconds = () => act(() => vi.advanceTimersByTimeAsync(2000));
+    const client = createMockClient({ pdfPages: 2 });
+    const project = await client.createProject('Obra');
+    // An upload of an earlier visit: its file is complete and the server is still processing it.
+    const ticket = await client.createUpload(project.id, { name: 'planos.pdf', mime: 'application/pdf', size: 10 });
+    await client.putFile(ticket, new Blob([new Uint8Array(10)]));
+    await client.completeUpload(ticket.source_file_id);
+    const listPages = vi.spyOn(client, 'listPages');
+    renderApp(`/projects/${project.id}`, { client });
+
+    const sheets = await screen.findByRole('list', { name: 'Hojas' });
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Abrir plano' })).toBeDisabled();
+    const before = listPages.mock.calls.length;
+
+    await twoSeconds();
+    await waitFor(() => expect(listPages.mock.calls.length).toBe(before + 1));
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(2);
+
+    // The server finishes the first sheet; the screen learns it on its next refresh.
+    await client.getUpload(ticket.source_file_id);
+    await twoSeconds();
+    expect(await within(sheets).findByRole('link', { name: /planos · 1/ })).toBeInTheDocument();
+    expect(within(sheets).getAllByText('Procesando')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Abrir plano' })).toBeInTheDocument();
+
+    await client.getUpload(ticket.source_file_id);
+    await twoSeconds();
+    await waitFor(() => expect(within(sheets).getAllByRole('link')).toHaveLength(2));
+    expect(within(sheets).queryByText('Procesando')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Subida de planos' })).not.toBeInTheDocument();
+
+    // Nothing pending: no more requests.
+    const settled = listPages.mock.calls.length;
+    await twoSeconds();
+    await twoSeconds();
+    await twoSeconds();
+    expect(listPages).toHaveBeenCalledTimes(settled);
+  });
+
+  it('does not refresh the sheets on a timer when none is pending', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { client } = await openSeededProject();
+    const listPages = vi.spyOn(client, 'listPages');
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    expect(listPages).not.toHaveBeenCalled();
+  });
+
   it('renames a sheet in place: Enter saves the trimmed name and the list shows it', async () => {
     const user = userEvent.setup();
     const { client, project } = await openSeededProject();
@@ -344,6 +416,50 @@ describe('project detail: sheets', () => {
     expect(screen.queryByRole('textbox', { name: 'Nombre de la hoja' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /A-101 Planta general/ })).toBeInTheDocument();
     expect(renamePage).not.toHaveBeenCalled();
+  });
+
+  it('cancels the rename when the focus leaves the field, without saving', async () => {
+    const user = userEvent.setup();
+    const { client } = await openSeededProject();
+    const renamePage = vi.spyOn(client, 'renamePage');
+
+    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Otro nombre');
+    await user.click(screen.getByRole('heading', { level: 1 }));
+
+    expect(screen.queryByRole('textbox', { name: 'Nombre de la hoja' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /A-101 Planta general/ })).toBeInTheDocument();
+    expect(renamePage).not.toHaveBeenCalled();
+    // The focus went where the person clicked; it is not pulled back to the row.
+    expect(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' })).not.toHaveFocus();
+  });
+
+  it('keeps the rename open when the focus moves to «Guardar», with the keyboard or the mouse', async () => {
+    const user = userEvent.setup();
+    const { client } = await openSeededProject();
+    const renamePage = vi.spyOn(client, 'renamePage');
+    const [first, second] = await client.listPages((await client.listProjects())[0].id);
+
+    await user.click(screen.getByRole('button', { name: `Renombrar ${first.name}` }));
+    let input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Con teclado');
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Guardar' })).toHaveFocus();
+    expect(input).toBeInTheDocument();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('link', { name: /Con teclado/ })).toBeInTheDocument();
+    expect(renamePage).toHaveBeenLastCalledWith(first.id, 'Con teclado');
+
+    await user.click(screen.getByRole('button', { name: `Renombrar ${second.name}` }));
+    input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
+    await user.clear(input);
+    await user.type(input, 'Con mouse');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('link', { name: /Con mouse/ })).toBeInTheDocument();
+    expect(renamePage).toHaveBeenLastCalledWith(second.id, 'Con mouse');
   });
 
   it('keeps the rename open and explains when the server rejects it', async () => {

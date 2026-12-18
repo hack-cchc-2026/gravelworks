@@ -1,10 +1,10 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight, FileStack, Pencil, Upload } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, type Page } from '../api';
 import { useApi } from '../api/context';
-import { queryKeys, usePages, useProject } from '../api/queries';
+import { queryKeys, useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { UploadDialog } from '../upload/UploadDialog';
@@ -20,11 +20,27 @@ const STATUS_LABEL: Record<Page['status'], string> = {
   failed: 'Con error',
 };
 
+const PENDING_REFRESH_MS = 2000;
+
+/**
+ * Sheets of the project, on the same cache entry as `usePages`. While one is
+ * pending it asks again every 2 s, so a sheet that was still processing when
+ * the screen opened turns ready alone; with none pending it stops asking.
+ */
+function useSheets(projectId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.pages(projectId),
+    queryFn: () => api.listPages(projectId),
+    refetchInterval: (query) => (query.state.data?.some((page) => page.status === 'pending') ? PENDING_REFRESH_MS : false),
+  });
+}
+
 /** Project with its sheets: upload plans, follow their progress, rename a sheet and open the editor. */
 export function ProjectDetailScreen() {
   const { projectId = '' } = useParams();
   const project = useProject(projectId);
-  const pages = usePages(projectId);
+  const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
 
@@ -178,14 +194,28 @@ function SheetRow({ projectId, page }: { projectId: string; page: Page }) {
             onKeyDown={(event) => {
               if (event.key === 'Escape') close();
             }}
+            onBlur={(event) => {
+              // Leaving the field cancels, like Escape, unless the focus goes to the buttons of the row,
+              // a save is on its way, or it was the whole window that lost the focus.
+              const next = event.relatedTarget;
+              if (next instanceof Node && event.currentTarget.form?.contains(next)) return;
+              if (rename.isPending || !document.hasFocus()) return;
+              setEditing(false);
+            }}
             maxLength={255}
             autoFocus
             autoComplete="off"
           />
-          <button type="submit" className="gw-btn gw-btn--primary" disabled={!trimmed || rename.isPending}>
+          {/* Pressing a button of the row must not blur the field first: some browsers do not focus a clicked button. */}
+          <button
+            type="submit"
+            className="gw-btn gw-btn--primary"
+            disabled={!trimmed || rename.isPending}
+            onMouseDown={(event) => event.preventDefault()}
+          >
             {rename.isPending ? 'Guardando' : 'Guardar'}
           </button>
-          <button type="button" className="gw-btn gw-btn--ghost" onClick={close}>
+          <button type="button" className="gw-btn gw-btn--ghost" onClick={close} onMouseDown={(event) => event.preventDefault()}>
             Cancelar
           </button>
           {rename.isError && (
