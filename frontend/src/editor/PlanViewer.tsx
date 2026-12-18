@@ -3,6 +3,8 @@ import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
+import { CalibrationLayer } from './scale/CalibrationLayer';
+import { ScaleControl } from './scale/ScaleControl';
 import { HistoryButtons } from './tools/HistoryButtons';
 import { ShapesLayer } from './tools/ShapesLayer';
 import { TakeoffNotice } from './tools/TakeoffNotice';
@@ -42,6 +44,7 @@ function PlanViewerFrame({ page, children }: Props) {
   const toolbar = (
     <Toolbar>
       <HistoryButtons page={page} />
+      <ScaleControl page={page} />
     </Toolbar>
   );
 
@@ -59,6 +62,7 @@ function PlanViewerFrame({ page, children }: Props) {
           <ShapesLayer page={page} />
           <TakeoffTools page={page} />
           {children}
+          <CalibrationLayer />
         </PlanCanvas>
       )}
       {status === 'loading' && (

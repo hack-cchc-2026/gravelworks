@@ -4,7 +4,7 @@ import { create } from 'zustand';
  * The active tool of the plan. Later initiatives add theirs to this union
  * (scale calibration in FE-05, measuring tools in FE-07 and FE-08).
  */
-export type Tool = 'select' | 'pan' | 'line' | 'count';
+export type Tool = 'select' | 'pan' | 'calibrate' | 'line' | 'count';
 
 export const DEFAULT_TOOL: Tool = 'select';
 
