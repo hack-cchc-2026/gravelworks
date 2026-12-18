@@ -74,6 +74,16 @@ Los contratos de la API, las specs de comportamiento y las maquetas están en el
 
 - `scripts/qa.sh rapido`: tipos y pruebas del frontend.
 - `scripts/qa.sh completo`: además lint y build.
+- Contrato contra un backend en marcha (escribe un proyecto de prueba ahí; úsalo en local o en un ambiente de pruebas): `VITE_LIVE_API=http://127.0.0.1:8000 npx vitest run src/api/live.test.ts`, desde `frontend/`.
+
+## Skills y agentes del repo
+
+En `.claude/`, para cualquier sesión de Claude Code que se abra aquí:
+
+- `revision-senior` (skill): revisión del diff propio antes de avisar que una rama está lista.
+- `relevo` (skill): deja anotado dónde quedó una tarea antes de compactar o de cerrar.
+- `revisor-independiente` (agente): mira una rama terminada sin contexto y responde «sale» o «corregir», antes de fusionarla a `dev`.
+- `escritor-pruebas` (agente): escribe pruebas para lógica que quedó sin cubrir, sin tocar el código.
 - Sin backend: `npm run dev:mock` en `frontend/` levanta la app contra la simulación en memoria.
 
 ## Errores que ya se repitieron
