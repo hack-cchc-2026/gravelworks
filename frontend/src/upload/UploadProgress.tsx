@@ -48,7 +48,7 @@ function FileRow({ item, onRetry }: { item: UploadItem; onRetry: (id: string) =>
             `Subiendo · ${percent(item.sent, item.size)} % · ${formatBytes(item.sent)} de ${formatBytes(item.size)}`}
           {item.phase === 'processing' && (item.pageCount === null ? 'Procesando el archivo' : `Procesando · ${sheetSummary(item)}`)}
           {item.phase === 'done' && sheetSummary(item)}
-          {failed && (item.pageCount === null ? 'No se subió' : sheetSummary(item))}
+          {failed && (item.pageCount === null ? 'Con error' : sheetSummary(item))}
         </span>
       </div>
 

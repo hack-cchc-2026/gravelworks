@@ -15,7 +15,8 @@
   background: color-mix(in srgb, var(--gw-stone-900) 45%, transparent);
 }
 
-.gw-upload-dialog {
+/* Compound selectors: these must win over base.css whatever the order of the bundle. */
+.gw-card.gw-upload-dialog {
   display: flex;
   flex-direction: column;
   width: min(35rem, 100%);
@@ -54,7 +55,7 @@
   padding: var(--space-5);
 }
 
-.gw-upload-dialog__close {
+.gw-btn.gw-upload-dialog__close {
   width: var(--control-height);
   flex: none;
   padding: 0;

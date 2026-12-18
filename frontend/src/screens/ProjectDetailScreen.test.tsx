@@ -170,6 +170,29 @@ describe('project detail: upload', () => {
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
   });
 
+  it('keeps Escape and the focus working after removing a file or losing the focus', async () => {
+    const user = userEvent.setup();
+    await openEmptyProject();
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+
+    await user.upload(fileInput(), [pdf('uno.pdf'), pdf('dos.pdf')]);
+    await user.click(within(dialog).getByRole('button', { name: 'Quitar uno.pdf' }));
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).not.toBe(dialog);
+
+    // Even with the focus on nothing, Tab comes back in and Escape closes.
+    (document.activeElement as HTMLElement).blur();
+    expect(document.body).toHaveFocus();
+    await user.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('shows a server failure in plain words with «Reintentar», and the retry finishes the upload', async () => {
     const user = userWithFakeClock();
     const { client } = await openEmptyProject();

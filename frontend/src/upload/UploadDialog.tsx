@@ -1,5 +1,5 @@
 import { CloudUpload, FileText, X } from 'lucide-react';
-import { type ChangeEvent, type DragEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type ChangeEvent, type DragEvent, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { plural } from '../lib/format';
 import { formatBytes } from './formatBytes';
@@ -58,26 +58,45 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
     addFiles(event.dataTransfer.files);
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab' || !dialogRef.current) return;
-    const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusable.length === 0) return;
-    const first = focusable[0];
-    const last = focusable[focusable.length - 1];
-    const current = document.activeElement;
-    if (event.shiftKey && (current === first || !dialogRef.current.contains(current))) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && (current === last || !dialogRef.current.contains(current))) {
-      event.preventDefault();
-      first.focus();
-    }
+  function remove(key: number) {
+    setSelected((current) => current.filter((item) => item.key !== key));
+    // The button that had the focus is gone; keep the focus inside the dialog.
+    dialogRef.current?.focus();
   }
+
+  // Escape closes and Tab stays inside. On the document, so both still work
+  // when the focus is on nothing (for example, right after a click on the backdrop).
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        closeRef.current();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const current = document.activeElement;
+      const outside = !dialog.contains(current) || current === dialog;
+      if (event.shiftKey && (current === first || outside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (current === last || outside)) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, []);
 
   return createPortal(
     <div
@@ -96,7 +115,6 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        onKeyDown={onKeyDown}
       >
         <div className="gw-upload-dialog__head">
           <h2 id={titleId}>Subir planos</h2>
@@ -158,7 +176,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
                       type="button"
                       className="gw-btn gw-btn--ghost"
                       aria-label={`Quitar ${file.name}`}
-                      onClick={() => setSelected((current) => current.filter((item) => item.key !== key))}
+                      onClick={() => remove(key)}
                     >
                       Quitar
                     </button>

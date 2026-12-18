@@ -29,7 +29,8 @@
   flex: none;
 }
 
-.gw-sheet__rename {
+/* Compound selectors: these must win over base.css whatever the order of the bundle. */
+.gw-btn.gw-sheet__rename {
   width: var(--control-height);
   flex: none;
   margin-right: var(--space-3);
@@ -37,11 +38,11 @@
   color: var(--color-text-muted);
 }
 
-.gw-sheet__rename:hover:not(:disabled) {
+.gw-btn.gw-sheet__rename:hover:not(:disabled) {
   color: var(--color-text);
 }
 
-.gw-sheet__form {
+.gw-list__row.gw-sheet__form {
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
 }
