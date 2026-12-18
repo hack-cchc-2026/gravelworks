@@ -1,9 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { PlanViewer } from './PlanViewer';
+import { RETRY_DELAYS_MS } from './useImage';
 
 /** jsdom never loads images: the test decides when each one loads or fails. */
 class FakeImage {
@@ -37,6 +37,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -60,13 +61,17 @@ describe('PlanViewer', () => {
   });
 
   it('explains the failure after three attempts and loads again with Reintentar', async () => {
-    const user = userEvent.setup();
     await renderViewer();
-    for (let attempt = 0; attempt < 3; attempt += 1) act(() => last().onerror?.());
+    vi.useFakeTimers();
+    for (const delay of [...RETRY_DELAYS_MS, 0]) {
+      act(() => last().onerror?.());
+      act(() => vi.advanceTimersByTime(delay));
+    }
     expect(FakeImage.created).toHaveLength(3);
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar la imagen del plano.');
 
-    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(FakeImage.created).toHaveLength(4);
     expect(screen.getByRole('status')).toHaveTextContent('Cargando el plano…');
     act(() => last().onload?.());
     expect(screen.getByRole('group', { name: 'Zoom del plano' })).toBeInTheDocument();
