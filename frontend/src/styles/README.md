@@ -1,0 +1,199 @@
+# Estilos de GravelWorks
+
+Guía corta para quien construye una pantalla o una pieza del editor. La regla de fondo: **no se inventan estilos**. Si una clase compartida sirve, se usa; si falta algo, se pide aquí y se agrega aquí.
+
+## Cómo está armado
+
+| Archivo | Qué contiene |
+| --- | --- |
+| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. |
+| `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
+| `components.css` | Las clases compartidas de abajo. |
+| `editor.css` | El marco del editor y dónde va cada pieza flotante. |
+| `../app/shell.css` | Barra superior y `gw-page` (la columna centrada de cada pantalla). |
+
+Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla no importa CSS de estilos compartidos; si necesita CSS propio, lo pone junto a su componente y **solo con variables de `tokens.css`**.
+
+## Criterio visual
+
+- Fondo cálido apenas teñido, tarjetas blancas **sin borde** y con sombra suave. La jerarquía sale del peso y del color del texto, no de líneas.
+- Radios grandes: 12 en campos y filas, 16 en tarjetas, 24 en paneles y lienzo, píldora en botones, chips y barras.
+- Acción principal: píldora de tinta (casi negra) con texto claro. Una sola por zona.
+- Ámbar: marca, herramienta o partida **seleccionada**, y el resaltado que merece atención. No es el color de los botones.
+- Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
+- Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
+
+## Qué clase usar para cada cosa
+
+### Botones
+
+```html
+<button class="gw-btn gw-btn--primary"><Plus /> Nuevo proyecto</button>  <!-- la acción principal -->
+<button class="gw-btn">Cancelar</button>                                  <!-- secundario -->
+<button class="gw-btn gw-btn--text">Ver detalle</button>                  <!-- texto (alias: gw-btn--ghost) -->
+<button class="gw-btn gw-btn--accent">Aplicar escala</button>             <!-- resaltado, muy de vez en cuando -->
+<button class="gw-btn gw-btn--danger">Eliminar</button>                   <!-- peligro suave -->
+<button class="gw-btn gw-btn--danger-solid">Sí, eliminar</button>         <!-- peligro confirmado, solo en diálogos -->
+<button class="gw-btn gw-btn--sm">Chico</button>                          <!-- 32 px; también gw-btn--block -->
+<button class="gw-icon-btn" aria-label="Cerrar"><X /></button>            <!-- solo icono; siempre con aria-label -->
+<button class="gw-btn" aria-busy="true"><span class="gw-spinner"></span> Guardando</button>
+```
+
+Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave). Un `<a>` o `<Link>` también puede llevar `gw-btn`.
+
+### Campos
+
+```html
+<div class="gw-field">
+  <label class="gw-label" for="n">Nombre</label>
+  <input id="n" class="gw-input" aria-invalid="true" aria-describedby="n-err" />
+  <p id="n-err" class="gw-field-error">Falta el nombre.</p>
+  <!-- ayuda: <p class="gw-hint">…</p> -->
+</div>
+<select class="gw-select">…</select>
+<textarea class="gw-textarea"></textarea>
+<div class="gw-input-icon"><Search /><input class="gw-input" /></div>       <!-- con icono al inicio -->
+```
+
+El estado de error sale de `aria-invalid="true"`. Para cifras, agrega `gw-input--num`; para campos densos de un panel, `gw-input--sm`.
+
+### Tarjetas, listas y estados
+
+```html
+<div class="gw-card gw-card--pad">…</div>                 <!-- tarjeta con aire; sin --pad queda sin relleno (para listas) -->
+<div class="gw-card">
+  <div class="gw-card__head"><h2>Título</h2></div>
+  <div class="gw-card__body">…</div>
+  <div class="gw-card__foot"><button class="gw-btn">…</button></div>
+</div>
+
+<ul class="gw-card gw-list" aria-label="Hojas">
+  <li>
+    <a class="gw-list__row gw-list__row--link" href="…">
+      <span class="gw-list__title">A-101 Planta general</span>
+      <span class="gw-badge">Con escala</span>
+      <ChevronRight />                                     <!-- el último svg se mueve al pasar el mouse -->
+    </a>
+  </li>
+</ul>
+<!-- fila elegida: class="gw-list__row is-selected" (o aria-current="true"); lista densa: gw-list gw-list--dense -->
+
+<div class="gw-card gw-empty">                             <!-- estado vacío: icono, título, una línea, un botón -->
+  <FolderOpen />
+  <div><h2>Todavía no hay proyectos</h2><p class="gw-muted">Crea el primero…</p></div>
+  <button class="gw-btn gw-btn--primary">Nuevo proyecto</button>
+</div>
+
+<span class="gw-skeleton gw-skeleton--text" style="width: 40%"></span>      <!-- carga; del alto y forma del contenido final -->
+<div class="gw-alert" role="alert"><span>No pudimos cargar.</span><button class="gw-btn gw-btn--sm">Reintentar</button></div>
+```
+
+`gw-alert--info` y `gw-alert--warning` para los otros tonos.
+
+### Chips, insignias y atajos
+
+```html
+<span class="gw-chip"><span class="gw-chip__value">186</span><span class="gw-chip__unit">m</span></span>   <!-- cantidad -->
+<span class="gw-chip gw-chip--ink">…</span>      <!-- la partida elegida -->
+<span class="gw-chip gw-chip--accent"><span class="gw-chip__value">1:100</span></span>  <!-- la escala -->
+<button class="gw-chip">…</button>               <!-- clicable -->
+
+<span class="gw-swatch" style="--swatch: #e11d48"></span>   <!-- color de la partida; único estilo en línea permitido, porque es un dato -->
+
+<span class="gw-badge">Sin escala</span>
+<span class="gw-badge gw-badge--success gw-badge--dot">Lista</span>   <!-- success, warning, danger, info, outline -->
+<span class="gw-kbd">V</span>
+```
+
+El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m, m², m³); sin escala se escribe `—`, nunca 0.
+
+### Pestañas y selector segmentado
+
+```html
+<div class="gw-tabs" role="tablist"><button role="tab" aria-selected="true">Planos</button><button role="tab">Cantidades</button></div>
+<div class="gw-segmented"><button aria-pressed="true">Metros</button><button aria-pressed="false">Pies</button></div>
+```
+
+`gw-tabs` cambia de vista (la elegida va en tinta) y se pone sobre el fondo de la página, no dentro de una tarjeta. `gw-segmented` elige una opción entre pocas (la elegida va en blanco).
+
+### Barra de herramientas, panel, menú, diálogo y aviso
+
+```html
+<div class="gw-toolbar" role="toolbar" aria-label="Herramientas">
+  <button class="gw-toolbar__btn" aria-pressed="true" aria-label="Seleccionar"><MousePointer2 /></button>
+  <span class="gw-toolbar__sep"></span>
+  <button class="gw-toolbar__btn"><Ruler /><span class="gw-toolbar__label">Medir</span></button>
+  <button class="gw-chip gw-chip--accent"><span class="gw-chip__value">1:100</span></button>
+</div>
+<!-- zoom: gw-toolbar con botón −, <span class="gw-toolbar__value">100%</span> y botón + -->
+
+<section class="gw-panel">
+  <header class="gw-panel__head"><h2 class="gw-panel__title">Asistente</h2><button class="gw-icon-btn" aria-label="Cerrar"><X /></button></header>
+  <div class="gw-panel__body">…</div>              <!-- hace scroll solo -->
+  <footer class="gw-panel__foot">…</footer>
+</section>
+<!-- encabezado de grupo dentro de un panel: <div class="gw-group-title">Muros interiores <button class="gw-icon-btn gw-icon-btn--sm gw-group-title__action">…</button></div> -->
+
+<div class="gw-menu-anchor">
+  <button class="gw-btn">Exportar</button>
+  <div class="gw-menu gw-menu--end" role="menu">      <!-- gw-menu--up para abrir hacia arriba -->
+    <button class="gw-menu__item" role="menuitem"><Download /> Excel</button>
+    <div class="gw-menu__sep"></div>
+    <button class="gw-menu__item gw-menu__item--danger" role="menuitem"><Trash2 /> Eliminar</button>
+  </div>
+</div>
+
+<dialog class="gw-dialog">                           <!-- showModal(); sin <dialog>: .gw-dialog-backdrop alrededor de <div class="gw-dialog"> -->
+  <div class="gw-dialog__head"><h2>Eliminar proyecto</h2></div>
+  <div class="gw-dialog__body">Se borran sus planos y partidas.</div>
+  <div class="gw-dialog__foot"><button class="gw-btn gw-btn--text">Cancelar</button><button class="gw-btn gw-btn--danger-solid">Eliminar</button></div>
+</dialog>
+
+<div class="gw-toast-region"><div class="gw-toast"><Check /> Escala aplicada</div></div>   <!-- una línea; con acción: <button class="gw-toast__action"> -->
+```
+
+Un diálogo solo para lo que exige detener al usuario (confirmar algo irreversible). Lo demás va inline, en un panel o en un aviso.
+
+## Reglas del editor
+
+El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan piezas dentro de él.
+
+```
+┌ barra superior (shell, 56 px) ──────────────────────────────┐
+│ barra del editor │                                          │
+├──────────────────┤   lienzo  .gw-editor__canvas             │
+│ panel izquierdo  │   (el plano + piezas flotantes)          │
+│ .gw-editor__side │                                          │
+└──────────────────┴──────────────────────────────────────────┘
+```
+
+- **Panel izquierdo** (partidas y hojas): dentro de `gw-editor__side`, con `gw-group-title` y `gw-list` (ahí ya se vuelve densa). Una fila por partida: `gw-swatch`, `gw-list__title`, `gw-chip` con la cantidad. La partida activa lleva `is-selected`, y su chip, `gw-chip--ink`.
+- **Piezas flotantes**: hijas directas de `.gw-editor__canvas`, con la clase `gw-float` más **una** posición. Nunca `position: absolute` propio ni márgenes a ojo: el margen al borde es siempre `--editor-gap` (16 px).
+
+  | Pieza | Clases |
+  | --- | --- |
+  | Barra de herramientas (con el chip de escala) | `gw-float gw-float--top` + `gw-toolbar` |
+  | Zoom | `gw-float gw-float--bottom-left` + `gw-toolbar` |
+  | Asistente (400 px) | `gw-float gw-float--right` + `gw-panel` con `height: 100%` |
+  | Propiedades de la partida (320 px) | `gw-float gw-float--right gw-float--properties` + `gw-panel` |
+  | Aviso dentro del lienzo | `gw-float gw-float--bottom` |
+
+  Un solo panel a la derecha a la vez (asistente **o** propiedades). Cuando hay uno, la barra de herramientas se centra en el espacio libre y las esquinas de la derecha se corren solas: no hay que hacer nada más. Con el lienzo angosto la barra de herramientas pierde las etiquetas (`gw-toolbar__label`) y queda con iconos; ponle `aria-label` a cada botón.
+- **Lo que se dibuja encima del plano** (selección, manijas, medidas) va en `z-index: var(--z-canvas-ui)`.
+- **Capas**, siempre como variable: `--z-canvas-ui` 10, `--z-float` 20, `--z-panel` 30, `--z-menu` 50, `--z-dialog` 70, `--z-toast` 90. Un menú que sale de un panel usa `--z-menu`; no se sube el número del panel.
+- **Medidas** del editor: `--editor-gap`, `--editor-side-width`, `--editor-bar-height`, `--editor-assistant-width`, `--editor-props-width`. Se usan, no se copian.
+- El lienzo es un contenedor (`container-type: inline-size`): las piezas flotantes pueden usar `@container (max-width: …)`.
+
+## No hagas
+
+- No escribas colores (`#…`, `rgb()`), medidas sueltas, sombras ni `z-index` numéricos fuera de `tokens.css`. Si falta un valor, se agrega al token, no a tu archivo.
+- No dupliques ni «versiones» de una clase (`gw-btn-big`, `my-card`). Si no alcanza, se pide un modificador aquí.
+- No pongas bordes a tarjetas ni a paneles: la separación es sombra, fondo o espacio. No anides tarjetas dentro de tarjetas.
+- No uses el ámbar como botón principal ni lo repartas en varios elementos de la misma zona: es para lo elegido y lo que merece atención.
+- No pongas dos botones principales en la misma zona, ni cinco botones del mismo énfasis juntos.
+- No uses emojis, iconos de otra librería ni caracteres (▾, ×, …) como iconos.
+- No uses puntos suspensivos en los textos; di qué pasa y qué hacer («No pudimos cargar los proyectos. Reintenta.»).
+- No muestres una cantidad inventada: sin escala es `—`.
+- No quites el anillo de foco (`:focus-visible`). En campos y botones ya está resuelto.
+- No cambies `gw-editor`, `gw-shell` ni `gw-page` desde una función: son del marco. Pide el cambio.
+- No agregues modo oscuro ni paquetes de estilos.
