@@ -236,9 +236,10 @@ describe('project detail: upload', () => {
     expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
   });
 
-  it('ends with errors and shows why when the server cannot process the file', async () => {
+  it('ends with errors in plain words when the server cannot process the file, without showing its text', async () => {
     const user = userWithFakeClock();
     const { client } = await openEmptyProject();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(client, 'getUpload').mockResolvedValue({ status: 'failed', page_count: null, pages_ready: 0, error: 'encrypted pdf' });
 
     await user.click(screen.getByRole('button', { name: 'Subir planos' }));
@@ -250,7 +251,9 @@ describe('project detail: upload', () => {
     await oneSecond();
     expect(await within(panel).findByText('La subida terminó con errores')).toBeInTheDocument();
     expect(within(panel).getByRole('alert')).toHaveTextContent('No se pudo procesar el archivo.');
-    expect(within(panel).getByRole('alert')).toHaveTextContent('Detalle del servidor: encrypted pdf');
+    expect(document.body).not.toHaveTextContent('encrypted pdf');
+    expect(document.body).not.toHaveTextContent('Detalle del servidor');
+    expect(warn).toHaveBeenCalledWith(expect.any(String), 'encrypted pdf');
     expect(within(panel).queryByRole('button', { name: /Reintentar/ })).not.toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: 'Cerrar' })).toBeInTheDocument();
   });

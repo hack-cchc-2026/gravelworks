@@ -238,11 +238,6 @@
   color: var(--color-text);
 }
 
-.gw-upload-row__detail {
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-
 .gw-upload-bar {
   height: var(--space-2);
   overflow: hidden;

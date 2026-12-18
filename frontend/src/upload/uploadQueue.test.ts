@@ -199,15 +199,141 @@ describe('upload queue', () => {
     expect(queue.getSnapshot()).toMatchObject([{ phase: 'processing', pagesReady: 2, progressUnavailable: false }]);
   });
 
+  it('gives up after 30 failed polls in a row, so the next file can start', async () => {
+    const { api, queue } = await setup({ pdfPages: 1 });
+    const createUpload = vi.spyOn(api, 'createUpload');
+    const getUpload = vi.spyOn(api, 'getUpload').mockRejectedValue(new ApiError(503, 'unavailable', 'upstream down'));
+
+    queue.add([pdf('uno.pdf'), pdf('dos.pdf')]);
+    await advance(29_000);
+    expect(getUpload).toHaveBeenCalledTimes(29);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'processing', progressUnavailable: true }, { phase: 'queued' }]);
+    expect(createUpload).toHaveBeenCalledTimes(1);
+
+    await advance(1000);
+    expect(getUpload).toHaveBeenCalledTimes(30);
+    const [first, second] = queue.getSnapshot();
+    expect(first).toMatchObject({
+      phase: 'failed',
+      canRetry: true,
+      progressUnavailable: false,
+      error: 'Perdimos el contacto con el servidor mientras procesaba el archivo. Reintenta en un momento.',
+    });
+    expect(JSON.stringify(first)).not.toContain('upstream down');
+    // The queue moves on.
+    expect(createUpload).toHaveBeenCalledTimes(2);
+    expect(second.phase).toBe('processing');
+  });
+
+  it('starts counting failed polls again after one that works', async () => {
+    const { api, queue } = await setup({ pdfPages: 100 });
+    const realGet = api.getUpload.bind(api);
+    let failing = true;
+    vi.spyOn(api, 'getUpload').mockImplementation((id) => (failing ? Promise.reject(networkError()) : realGet(id)));
+
+    queue.add([pdf()]);
+    await advance(29_000);
+    failing = false;
+    await advance(1000);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'processing', pagesReady: 1, progressUnavailable: false }]);
+
+    failing = true;
+    await advance(29_000);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'processing', pagesReady: 1, progressUnavailable: true }]);
+    await advance(1000);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'failed', canRetry: true }]);
+  });
+
+  it('resumes from «complete» when the retry comes after the file was transferred, without a second upload', async () => {
+    const { api, project, queue } = await setup({ pdfPages: 2 });
+    const createUpload = vi.spyOn(api, 'createUpload');
+    const putFile = vi.spyOn(api, 'putFile');
+    const completeUpload = vi.spyOn(api, 'completeUpload');
+    const getUpload = vi.spyOn(api, 'getUpload').mockRejectedValue(networkError());
+
+    queue.add([pdf()]);
+    await advance(30_000);
+    const [failed] = queue.getSnapshot();
+    expect(failed).toMatchObject({ phase: 'failed', canRetry: true });
+
+    getUpload.mockRestore();
+    queue.retry(failed.id);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'processing', sent: 1000, error: null }]);
+    await advance(2000);
+    expect(queue.getSnapshot()).toMatchObject([{ id: failed.id, phase: 'done', pagesReady: 2, pageCount: 2, error: null }]);
+    expect(createUpload).toHaveBeenCalledTimes(1);
+    expect(putFile).toHaveBeenCalledTimes(1);
+    expect(completeUpload).toHaveBeenCalledTimes(2);
+    expect(completeUpload.mock.calls[1]).toEqual(completeUpload.mock.calls[0]);
+    // One upload on the server: its two sheets, not four.
+    expect(await api.listPages(project.id)).toHaveLength(2);
+  });
+
+  it('resumes from «complete» when that call was the one that failed', async () => {
+    const { api, queue } = await setup({ pdfPages: 1 });
+    const createUpload = vi.spyOn(api, 'createUpload');
+    const putFile = vi.spyOn(api, 'putFile');
+    const completeUpload = vi.spyOn(api, 'completeUpload').mockRejectedValueOnce(networkError());
+
+    queue.add([pdf()]);
+    await advance();
+    const [failed] = queue.getSnapshot();
+    expect(failed).toMatchObject({ phase: 'failed', canRetry: true });
+
+    queue.retry(failed.id);
+    await advance(1000);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'done', pagesReady: 1 }]);
+    expect(createUpload).toHaveBeenCalledTimes(1);
+    expect(putFile).toHaveBeenCalledTimes(1);
+    expect(completeUpload).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts over when the transfer itself failed', async () => {
+    const { api, project, queue } = await setup({ pdfPages: 1 });
+    const createUpload = vi.spyOn(api, 'createUpload');
+    const putFile = vi.spyOn(api, 'putFile').mockRejectedValueOnce(networkError());
+
+    queue.add([pdf()]);
+    await advance();
+    const [failed] = queue.getSnapshot();
+    expect(failed).toMatchObject({ phase: 'failed', canRetry: true });
+
+    queue.retry(failed.id);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'sending', sent: 0 }]);
+    await advance(1000);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'done', pagesReady: 1 }]);
+    expect(createUpload).toHaveBeenCalledTimes(2);
+    expect(putFile).toHaveBeenCalledTimes(2);
+    expect(await api.listPages(project.id)).toHaveLength(1);
+  });
+
+  it('starts over when the server says the transferred file is incomplete', async () => {
+    const { api, queue } = await setup({ pdfPages: 1 });
+    const createUpload = vi.spyOn(api, 'createUpload');
+    vi.spyOn(api, 'completeUpload').mockRejectedValueOnce(new ApiError(409, 'upload_incomplete', 'Upload is incomplete'));
+
+    queue.add([pdf()]);
+    await advance();
+    const [failed] = queue.getSnapshot();
+    queue.retry(failed.id);
+    await advance(1000);
+    expect(queue.getSnapshot()).toMatchObject([{ phase: 'done', pagesReady: 1 }]);
+    expect(createUpload).toHaveBeenCalledTimes(2);
+  });
+
   it('ends with an error when the server could not process the file', async () => {
     const { api, queue, onPagesChanged } = await setup();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(api, 'getUpload').mockResolvedValue({ status: 'failed', page_count: null, pages_ready: 0, error: 'encrypted pdf' });
 
     queue.add([pdf()]);
     await advance(1000);
     const [item] = queue.getSnapshot();
-    expect(item).toMatchObject({ phase: 'failed', detail: 'encrypted pdf', canRetry: false });
+    expect(item).toMatchObject({ phase: 'failed', canRetry: false });
     expect(item.error).toMatch(/No se pudo procesar/);
+    // What the server said stays out of the item (and so out of the screen); it only goes to the console.
+    expect(JSON.stringify(item)).not.toContain('encrypted');
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('planos.pdf'), 'encrypted pdf');
     expect(failedPages(item)).toBe(0);
     expect(isActive(queue.getSnapshot())).toBe(false);
     expect(onPagesChanged).toHaveBeenCalledTimes(2);
@@ -215,13 +341,15 @@ describe('upload queue', () => {
 
   it('counts the failed pages of a file that finished with errors', async () => {
     const { api, queue } = await setup();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(api, 'getUpload').mockResolvedValue({ status: 'done', page_count: 3, pages_ready: 2, error: 'page 3 failed' });
 
     queue.add([pdf()]);
     await advance(1000);
     const [item] = queue.getSnapshot();
-    expect(item).toMatchObject({ phase: 'done', pagesReady: 2, pageCount: 3, detail: 'page 3 failed' });
+    expect(item).toMatchObject({ phase: 'done', pagesReady: 2, pageCount: 3 });
     expect(item.error).toMatch(/no se pudieron procesar/);
+    expect(JSON.stringify(item)).not.toContain('page 3 failed');
     expect(failedPages(item)).toBe(1);
     expect(hasErrors(item)).toBe(true);
   });

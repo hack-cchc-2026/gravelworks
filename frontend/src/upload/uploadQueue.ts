@@ -19,8 +19,6 @@ export type UploadItem = {
   progressUnavailable: boolean;
   /** Message for a person, in Spanish. Set when the file failed or finished with failed sheets. */
   error: string | null;
-  /** What the server reported about a processing failure (`UploadStatus.error`). */
-  detail: string | null;
   canRetry: boolean;
 };
 
@@ -41,7 +39,10 @@ export type UploadQueue = {
   subscribe: (listener: () => void) => () => void;
   /** Queues files; they upload one after another, in this order. */
   add: (entries: UploadEntry[]) => void;
-  /** Starts a failed file again from step 1. */
+  /**
+   * Tries a failed file again. If its bytes already reached the server it goes on
+   * from «complete» (idempotent) with the same upload; otherwise it starts over.
+   */
   retry: (id: string) => void;
   /** Clears the list; ignored while a file is still uploading or processing. */
   dismiss: () => void;
@@ -54,6 +55,16 @@ const FILE_PROBLEM_CODES = new Set(['file_too_large', 'empty_file', 'unsupported
 
 const PROCESSING_FAILED = 'No se pudo procesar el archivo. Puede estar dañado o protegido con contraseña.';
 const SOME_PAGES_FAILED = 'Algunas hojas no se pudieron procesar.';
+const LOST_CONTACT = 'Perdimos el contacto con el servidor mientras procesaba el archivo. Reintenta en un momento.';
+
+/** Failed polls in a row (about as many seconds) before giving up on a file, so the queue is not held forever. */
+const MAX_FAILED_POLLS = 30;
+
+/** What the queue keeps per file besides what the panel shows. */
+type Tracked = UploadEntry & {
+  /** Set once the bytes are on the server (step 2 done): a retry resumes this upload instead of creating another. */
+  sourceFileId: string | null;
+};
 
 export function isActive(items: readonly UploadItem[]): boolean {
   return items.some((item) => item.phase === 'queued' || item.phase === 'sending' || item.phase === 'processing');
@@ -85,6 +96,11 @@ function isTransient(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 0 || error.status >= 500);
 }
 
+/** The server understood and said no: the same call will get the same answer. */
+function isRejection(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
+
 function canRetryAfter(error: unknown): boolean {
   return !(error instanceof ApiError && FILE_PROBLEM_CODES.has(error.code));
 }
@@ -99,7 +115,7 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
   const pollMs = options.pollMs ?? 1000;
 
   let items: readonly UploadItem[] = [];
-  const entries = new Map<string, UploadEntry>();
+  const entries = new Map<string, Tracked>();
   const listeners = new Set<() => void>();
   let abort = new AbortController();
   let running = false;
@@ -131,9 +147,10 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
     });
   }
 
-  async function poll(id: string, sourceFileId: string, signal: AbortSignal) {
+  async function poll(id: string, name: string, sourceFileId: string, signal: AbortSignal) {
     let pageCount: number | null = null;
     let pagesReady = 0;
+    let failedPolls = 0;
     for (;;) {
       await sleep(pollMs, signal);
       if (signal.aborted) return;
@@ -143,10 +160,19 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
       } catch (error) {
         if (signal.aborted) return;
         if (!isTransient(error)) throw error;
+        failedPolls += 1;
+        if (failedPolls >= MAX_FAILED_POLLS) {
+          // The server may still finish the file; a retry asks it again without uploading twice.
+          patch(id, { phase: 'failed', error: LOST_CONTACT, canRetry: true, progressUnavailable: false });
+          return;
+        }
         patch(id, { progressUnavailable: true });
         continue;
       }
       if (signal.aborted) return;
+      failedPolls = 0;
+      // For whoever debugs it; a person never sees the text of the server.
+      if (status.error !== null) console.warn(`Upload of "${name}" reported a processing error:`, status.error);
 
       const finished = status.status === 'done' || status.status === 'failed';
       const changed = status.page_count !== pageCount || status.pages_ready !== pagesReady;
@@ -155,10 +181,10 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
       const progress = { pageCount, pagesReady, progressUnavailable: false };
 
       if (status.status === 'failed') {
-        patch(id, { ...progress, phase: 'failed', error: PROCESSING_FAILED, detail: status.error, canRetry: false });
+        patch(id, { ...progress, phase: 'failed', error: PROCESSING_FAILED, canRetry: false });
       } else if (status.status === 'done') {
         const incomplete = status.error !== null || (pageCount !== null && pagesReady < pageCount);
-        patch(id, { ...progress, phase: 'done', error: incomplete ? SOME_PAGES_FAILED : null, detail: status.error });
+        patch(id, { ...progress, phase: 'done', error: incomplete ? SOME_PAGES_FAILED : null });
       } else {
         patch(id, progress);
       }
@@ -171,36 +197,38 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
     const entry = entries.get(id);
     if (!entry) return;
     const { file, mime } = entry;
-    patch(id, {
-      phase: 'sending',
-      sent: 0,
-      pageCount: null,
-      pagesReady: 0,
-      progressUnavailable: false,
-      error: null,
-      detail: null,
-      canRetry: false,
-    });
+    const fresh = { pageCount: null, pagesReady: 0, progressUnavailable: false, error: null, canRetry: false };
     try {
-      const target = await api.createUpload(projectId, { name: file.name, mime, size: file.size });
-      if (signal.aborted) return;
-      await api.putFile(
-        target,
-        file,
-        (progress) => {
-          if (!signal.aborted) patch(id, { sent: Math.min(progress.loaded, file.size) });
-        },
-        signal,
-      );
-      if (signal.aborted) return;
-      patch(id, { sent: file.size });
-      await api.completeUpload(target.source_file_id);
+      let sourceFileId = entry.sourceFileId;
+      if (sourceFileId === null) {
+        patch(id, { ...fresh, phase: 'sending', sent: 0 });
+        const target = await api.createUpload(projectId, { name: file.name, mime, size: file.size });
+        if (signal.aborted) return;
+        await api.putFile(
+          target,
+          file,
+          (progress) => {
+            if (!signal.aborted) patch(id, { sent: Math.min(progress.loaded, file.size) });
+          },
+          signal,
+        );
+        if (signal.aborted) return;
+        patch(id, { sent: file.size });
+        sourceFileId = target.source_file_id;
+        entry.sourceFileId = sourceFileId;
+      } else {
+        // A retry after the transfer: the same upload goes on, nothing is sent again.
+        patch(id, { ...fresh, phase: 'processing', sent: file.size });
+      }
+      await api.completeUpload(sourceFileId);
       if (signal.aborted) return;
       patch(id, { phase: 'processing' });
       onPagesChanged();
-      await poll(id, target.source_file_id, signal);
+      await poll(id, file.name, sourceFileId, signal);
     } catch (error) {
       if (signal.aborted || isAbort(error)) return;
+      // E.g. «upload_incomplete»: this upload cannot be resumed, the next try starts from step 1.
+      if (isRejection(error)) entry.sourceFileId = null;
       patch(id, { phase: 'failed', error: errorMessage(error), canRetry: canRetryAfter(error) });
     }
   }
@@ -233,7 +261,7 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
       const created = added.map((entry): UploadItem => {
         const id = `upload-${nextId}`;
         nextId += 1;
-        entries.set(id, entry);
+        entries.set(id, { ...entry, sourceFileId: null });
         return {
           id,
           name: entry.file.name,
@@ -244,7 +272,6 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
           pagesReady: 0,
           progressUnavailable: false,
           error: null,
-          detail: null,
           canRetry: false,
         };
       });
@@ -254,7 +281,7 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
     retry(id) {
       const item = items.find((candidate) => candidate.id === id);
       if (!item || item.phase !== 'failed' || !item.canRetry) return;
-      patch(id, { phase: 'queued', error: null, detail: null, canRetry: false });
+      patch(id, { phase: 'queued', error: null, canRetry: false });
       void pump();
     },
     dismiss() {

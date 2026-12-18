@@ -65,10 +65,7 @@ function FileRow({ item, onRetry }: { item: UploadItem; onRetry: (id: string) =>
 
       {item.error && (
         <div className="gw-upload-row__error" role="alert">
-          <div>
-            <p>{item.error}</p>
-            {item.detail && <p className="gw-upload-row__detail">Detalle del servidor: {item.detail}</p>}
-          </div>
+          <p>{item.error}</p>
           {failed && item.canRetry && (
             <button type="button" className="gw-btn" aria-label={`Reintentar ${item.name}`} onClick={() => onRetry(item.id)}>
               Reintentar
