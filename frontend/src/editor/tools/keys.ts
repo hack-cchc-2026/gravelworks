@@ -19,13 +19,14 @@ export function shortcutOf(event: KeyLike): Shortcut | null {
 }
 
 /**
- * The keys belong to someone else: a field being typed in, or a dialog (open or focused).
- * Undo in a text field must undo the text, not a shape.
+ * The keys belong to someone else: a field being typed in, a dialog (open or focused) or a
+ * floating panel such as the assistant. Undo in a text field must undo the text, not a shape,
+ * and Esc in a confirmation closes the confirmation, not the line being drawn.
  */
 export function keysBelongElsewhere(target: EventTarget | null, doc: Document = document): boolean {
   if (target instanceof Element) {
     if (target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return true;
-    if (target.closest('dialog, [role="dialog"], [role="alertdialog"]')) return true;
+    if (target.closest('dialog, [role="dialog"], [role="alertdialog"], .gw-panel')) return true;
   }
   return doc.querySelector('dialog[open], [aria-modal="true"]') !== null;
 }

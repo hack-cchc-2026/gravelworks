@@ -7,7 +7,8 @@ import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
 import { useToolStore } from '../toolStore';
 import { usePlanPointer, usePlanView } from '../viewContext';
-import { isDrawingTool, useToolDisarming } from './arming';
+import { isDrawingTool } from './arming';
+import { useTakeoffBehaviour } from './behaviour';
 import { useShapeCommands } from './commands';
 import {
   bezierPoints,
@@ -20,10 +21,9 @@ import {
   screenPx,
   type DrawableShape,
 } from './geometry';
-import { clickOnPlan, finishChain, keyOnPlan, type ToolContext } from './interaction';
-import { keysBelongElsewhere, shortcutOf } from './keys';
+import { clickOnPlan, type ToolContext } from './interaction';
 import { usePageShapes } from './queries';
-import { openSheet, setChain, setSelection, useTakeoffStore } from './takeoffStore';
+import { useTakeoffStore } from './takeoffStore';
 import './tools.css';
 
 const NO_SHAPES: Shape[] = [];
@@ -49,7 +49,6 @@ function tokenColor(name: string, fallback: string): string {
  */
 export function TakeoffTools({ page }: { page: Page }) {
   const { fit, zoom } = usePlanView();
-  useToolDisarming();
   const tool = useToolStore((state) => state.tool);
   const condition = useActiveCondition(page.project_id);
   const shapes = usePageShapes(page.id).data ?? NO_SHAPES;
@@ -67,29 +66,7 @@ export function TakeoffTools({ page }: { page: Page }) {
     latest.current = ctx;
   });
 
-  // This sheet's history; a line left open when the sheet closes is dropped, not saved.
-  useLayoutEffect(() => {
-    openSheet(page.id);
-    return () => setChain(null);
-  }, [page.id]);
-
-  // Leaving the line tool (Esc, another tool) or changing partida finishes the open line.
-  const activeId = condition?.id ?? null;
-  useEffect(() => {
-    const open = useTakeoffStore.getState().chain;
-    if (open && (tool !== 'line' || open.conditionId !== activeId)) finishChain(latest.current);
-  }, [tool, activeId]);
-
-  // Another tool starts with nothing selected.
-  useEffect(() => setSelection([]), [tool]);
-
-  // Shapes that are gone (undo, the assistant, another tab) leave the selection.
-  useEffect(() => {
-    const current = useTakeoffStore.getState().selection;
-    if (current.length === 0) return;
-    const ids = new Set(shapes.map((shape) => shape.id));
-    if (current.some((id) => !ids.has(id))) setSelection(current.filter((id) => ids.has(id)));
-  }, [shapes]);
+  useTakeoffBehaviour(page.id, latest, shapes);
 
   usePlanPointer({
     onClick: (point, event) => {
@@ -101,18 +78,6 @@ export function TakeoffTools({ page }: { page: Page }) {
       if (useTakeoffStore.getState().chain) setPointer(point);
     },
   });
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (keysBelongElsewhere(event.target)) return;
-      const shortcut = shortcutOf(event);
-      if (!shortcut) return;
-      if (event.repeat && (shortcut === 'delete' || shortcut === 'backspace')) return;
-      if (keyOnPlan(latest.current, shortcut)) event.preventDefault();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   // Crosshair while a drawing tool is armed (the viewer keeps its own cursor while panning).
   useEffect(() => {
