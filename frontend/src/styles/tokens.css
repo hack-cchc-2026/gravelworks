@@ -36,9 +36,11 @@
   --color-text: var(--gw-stone-900);
   --color-text-muted: var(--gw-stone-500);
   --color-text-inverse: #f4f3f0;
-  --color-chrome: var(--gw-stone-900);
-  --color-chrome-border: #31353c;
-  --color-canvas: #2b2e34;
+  --color-chrome: var(--gw-stone-0);
+  --color-chrome-border: var(--gw-stone-200);
+  --color-chrome-text: var(--gw-stone-900);
+  --color-chrome-text-muted: var(--gw-stone-500);
+  --color-canvas: #e9e6df;
   --color-primary: var(--gw-amber-400);
   --color-primary-hover: var(--gw-amber-500);
   --color-on-primary: var(--gw-stone-900);
@@ -53,7 +55,7 @@
   --text-md: 0.875rem;
   --text-lg: 1rem;
   --text-xl: 1.25rem;
-  --text-2xl: 1.625rem;
+  --text-2xl: 1.75rem;
 
   /* Space, 4 px grid */
   --space-1: 4px;
@@ -64,14 +66,17 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px rgb(27 30 35 / 8%);
-  --shadow-md: 0 4px 14px rgb(27 30 35 / 12%);
-  --shadow-lg: 0 16px 40px rgb(27 30 35 / 22%);
+  /* Soft, warm-tinted, two layers */
+  --shadow-sm: 0 1px 3px rgb(64 50 20 / 8%);
+  --shadow-md: 0 1px 2px rgb(64 50 20 / 8%), 0 10px 26px rgb(64 50 20 / 9%);
+  --shadow-lg: 0 2px 6px rgb(64 50 20 / 8%), 0 18px 44px rgb(64 50 20 / 16%);
 
-  --header-height: 52px;
-  --control-height: 34px;
+  --header-height: 60px;
+  --control-height: 40px;
 }
