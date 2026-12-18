@@ -4,6 +4,7 @@ import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
+import { LazyVista3DScreen } from '../vista3d/LazyVista3DScreen';
 import { paths } from './paths';
 import { Shell } from './Shell';
 
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'projects/:projectId', element: <ProjectDetailScreen /> },
       { path: 'projects/:projectId/itemizado', element: <ItemizadoScreen /> },
+      { path: 'projects/:projectId/3d', element: <LazyVista3DScreen /> },
       { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true } },
       { path: '*', element: <NotFoundScreen /> },
     ],
