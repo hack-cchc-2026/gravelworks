@@ -57,6 +57,19 @@ export function inchesTooLarge(distance: KnownDistance): boolean {
   return inches !== null && inches >= INCHES_PER_FOOT;
 }
 
+export type DistanceProblem = 'inches' | 'invalid';
+
+/**
+ * What is wrong with what was typed, to say it next to the field: `null` while
+ * it is empty (nothing to say yet) or valid.
+ */
+export function distanceProblem(distance: KnownDistance): DistanceProblem | null {
+  const typed = distance.unit === 'm' ? distance.meters : `${distance.feet}${distance.inches}`;
+  if (typed.trim() === '') return null;
+  if (inchesTooLarge(distance)) return 'inches';
+  return knownFeet(distance) === null ? 'invalid' : null;
+}
+
 /**
  * The calibrated scale in inches of paper per real foot, or `null` when it
  * cannot be computed (missing points, same point twice, no size or dpi, no distance).

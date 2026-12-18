@@ -3,6 +3,7 @@ import {
   calibratedRequest,
   calibrateScale,
   canCalibrate,
+  distanceProblem,
   inchesTooLarge,
   knownFeet,
   pixelDistance,
@@ -56,6 +57,27 @@ describe('knownFeet', () => {
     expect(inchesTooLarge({ unit: 'ft', feet: '3', inches: '12' })).toBe(true);
     expect(inchesTooLarge({ unit: 'ft', feet: '3', inches: '11,5' })).toBe(false);
     expect(inchesTooLarge({ unit: 'm', meters: '12' })).toBe(false);
+  });
+});
+
+describe('distanceProblem', () => {
+  it('says nothing while the field is empty or valid', () => {
+    expect(distanceProblem({ unit: 'm', meters: '' })).toBeNull();
+    expect(distanceProblem({ unit: 'm', meters: '2,5' })).toBeNull();
+    expect(distanceProblem({ unit: 'ft', feet: '', inches: '' })).toBeNull();
+    expect(distanceProblem({ unit: 'ft', feet: '10', inches: '6' })).toBeNull();
+  });
+
+  it('flags text that is not a measure greater than 0', () => {
+    expect(distanceProblem({ unit: 'm', meters: 'abc' })).toBe('invalid');
+    expect(distanceProblem({ unit: 'm', meters: '0' })).toBe('invalid');
+    expect(distanceProblem({ unit: 'm', meters: '-3' })).toBe('invalid');
+    expect(distanceProblem({ unit: 'ft', feet: '0', inches: '' })).toBe('invalid');
+    expect(distanceProblem({ unit: 'ft', feet: 'x', inches: '2' })).toBe('invalid');
+  });
+
+  it('flags 12 inches or more on their own', () => {
+    expect(distanceProblem({ unit: 'ft', feet: '3', inches: '12' })).toBe('inches');
   });
 });
 

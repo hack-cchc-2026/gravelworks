@@ -47,6 +47,21 @@ button.gw-scale__chip:is(.gw-scale__chip--missing, .gw-chip--accent):hover {
   user-select: text;
 }
 
+/* Calibrating with points still missing: one line, so the plan stays visible under the toolbar. */
+.gw-scale__popover--strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-4);
+  border-radius: var(--radius-pill);
+}
+
+.gw-scale__popover--strip .gw-hint {
+  margin: 0;
+  white-space: nowrap;
+}
+
 .gw-scale__tabs {
   justify-self: start;
 }

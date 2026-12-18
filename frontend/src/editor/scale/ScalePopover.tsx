@@ -9,7 +9,7 @@ import {
   calibrateScale,
   canCalibrate,
   type CalibrationUnit,
-  inchesTooLarge,
+  distanceProblem,
   type KnownDistance,
   knownFeet,
 } from './calibration';
@@ -20,8 +20,8 @@ import { type ScaleTab, useScaleStore } from './store';
 type Props = {
   id: string;
   page: Page;
-  /** After a successful save, with the note to show. */
-  onSaved: (note: string) => void;
+  /** Gives the focus back to the chip, when it was inside the popover as it closed. */
+  onReturnFocus: () => void;
 };
 
 const TABS: { tab: ScaleTab; label: string }[] = [
@@ -40,7 +40,7 @@ function isOutsideField(target: EventTarget | null, popover: HTMLElement | null)
  * Popover of the scale: a known scale from the list, or a calibration with two
  * clicks on the plan and a known distance. Clicks on the plan do not close it.
  */
-export function ScalePopover({ id, page, onSaved }: Props) {
+export function ScalePopover({ id, page, onReturnFocus }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const baseId = useId();
   const tab = useScaleStore((state) => state.tab);
@@ -66,24 +66,45 @@ export function ScalePopover({ id, page, onSaved }: Props) {
 
   const distance: KnownDistance = unit === 'm' ? { unit, meters } : { unit, feet, inches };
   const calibrated = calibrationAvailable ? calibrateScale(points, page, knownFeet(distance)) : null;
+  const problem = distanceProblem(distance);
+  // Until the line has its two points, the popover shrinks to one line so the plan stays visible.
+  const strip = tab === 'calibrate' && calibrationAvailable && points.length < 2;
+
+  const focusInside = () => ref.current?.contains(document.activeElement) ?? false;
+  const latestReturnFocus = useRef(onReturnFocus);
+  useEffect(() => {
+    latestReturnFocus.current = onReturnFocus;
+  });
+
+  /** Closes; the focus goes back to the chip if it was in the popover (it would be lost otherwise). */
+  function closeKeepingFocus(hadFocus: boolean) {
+    close();
+    if (hadFocus) latestReturnFocus.current();
+  }
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || isOutsideField(event.target, ref.current)) return;
+      const hadFocus = ref.current?.contains(document.activeElement) ?? false;
       useScaleStore.getState().close();
+      if (hadFocus) latestReturnFocus.current();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   function submit(request: ScaleRequest | null, note: string) {
+    // Read now: the button is disabled while saving and may lose the focus by then.
+    const hadFocus = focusInside();
     save.mutate(request, {
       onSuccess: () => {
-        close();
-        onSaved(note);
+        closeKeepingFocus(hadFocus);
+        useScaleStore.getState().setNote(note);
       },
     });
   }
+
+  const cancel = () => closeKeepingFocus(focusInside());
 
   function apply() {
     if (tab === 'known') {
@@ -95,6 +116,31 @@ export function ScalePopover({ id, page, onSaved }: Props) {
   }
 
   const canApply = !save.isPending && (tab === 'known' ? presetId !== null : calibrated !== null);
+  const calibratingAttr = tab === 'calibrate' && calibrating ? 'true' : undefined;
+  const preset = calibrated !== null ? findPreset(calibrated) : null;
+
+  if (strip) {
+    return (
+      <div
+        ref={ref}
+        id={id}
+        className="gw-menu gw-menu--end gw-scale__popover gw-scale__popover--strip"
+        role="dialog"
+        aria-label="Escala de la hoja"
+        data-calibrating={calibratingAttr}
+      >
+        <CalibrationStatus
+          count={points.length}
+          outside={outside}
+          paused={!calibrating}
+          onResume={() => useToolStore.getState().setTool('calibrate')}
+        />
+        <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={cancel}>
+          Cancelar
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -103,7 +149,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
       className="gw-menu gw-menu--end gw-scale__popover"
       role="dialog"
       aria-label="Escala de la hoja"
-      data-calibrating={tab === 'calibrate' && calibrating ? 'true' : undefined}
+      data-calibrating={calibratingAttr}
     >
       <div className="gw-segmented gw-scale__tabs" role="tablist" aria-label="Cómo fijar la escala">
         {TABS.map((item) => (
@@ -177,6 +223,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                       className="gw-input gw-input--sm gw-input--num"
                       inputMode="decimal"
                       aria-label="Metros"
+                      aria-invalid={problem === 'invalid' || undefined}
                       value={meters}
                       onChange={(event) => setMeters(event.target.value)}
                     />
@@ -190,6 +237,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                       className="gw-input gw-input--sm gw-input--num"
                       inputMode="decimal"
                       aria-label="Pies"
+                      aria-invalid={problem === 'invalid' || undefined}
                       value={feet}
                       onChange={(event) => setFeet(event.target.value)}
                     />
@@ -200,6 +248,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                       className="gw-input gw-input--sm gw-input--num"
                       inputMode="decimal"
                       aria-label="Pulgadas"
+                      aria-invalid={problem !== null || undefined}
                       value={inches}
                       onChange={(event) => setInches(event.target.value)}
                     />
@@ -207,14 +256,16 @@ export function ScalePopover({ id, page, onSaved }: Props) {
                   </label>
                 </div>
               )}
-              {inchesTooLarge(distance) && <p className="gw-field-error">Las pulgadas tienen que ser menos de 12.</p>}
+              {problem === 'inches' && <p className="gw-field-error">Las pulgadas tienen que ser menos de 12.</p>}
+              {problem === 'invalid' && <p className="gw-field-error">Escribe una medida mayor que 0.</p>}
             </fieldset>
 
             <p className="gw-scale__result" aria-live="polite">
               {calibrated !== null && (
                 <>
                   Escala resultante: <strong className="gw-num">≈ {ratioLabel(calibrated)}</strong>
-                  {findPreset(calibrated) && ` (${findPreset(calibrated)?.label})`}
+                  {/* A metric preset label is the ratio itself: no need to repeat it. */}
+                  {preset && preset.group !== 'metric' && ` (${preset.label})`}
                 </>
               )}
             </p>
@@ -257,7 +308,7 @@ export function ScalePopover({ id, page, onSaved }: Props) {
               </button>
             )}
             <span className="gw-scale__spacer" />
-            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={close}>
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={cancel}>
               Cancelar
             </button>
             <button
