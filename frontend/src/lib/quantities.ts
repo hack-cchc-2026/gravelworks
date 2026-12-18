@@ -28,12 +28,24 @@ function formatter(decimals: number): Intl.NumberFormat {
  * A quantity as the backend returned it, ready to show: "88,40 m", "5 un".
  * The frontend only formats; it never computes a quantity.
  */
-export function formatQuantity(value: number | null, uom: string): string {
+/** The quantity rounded as it is shown (2 decimals for m, m² and m³; whole units for counts). */
+export function roundQuantity(value: number, uom: string): number {
+  const decimals = DECIMALS_BY_UOM[uom] ?? 0;
+  return Number(value.toFixed(decimals));
+}
+
+/** The number alone, for tables that show the unit in its own column: "167,64". */
+export function formatQuantityValue(value: number | null, uom: string): string {
   if (value === null || !Number.isFinite(value)) return NOT_MEASURED;
   const decimals = DECIMALS_BY_UOM[uom] ?? 0;
   // A tiny negative rounds to zero and would be written "-0,00": show plain zero.
   const shown = Number(value.toFixed(decimals)) === 0 ? 0 : value;
-  return `${formatter(decimals).format(shown)} ${UOM_LABEL[uom] ?? uom}`;
+  return formatter(decimals).format(shown);
+}
+
+export function formatQuantity(value: number | null, uom: string): string {
+  if (value === null || !Number.isFinite(value)) return NOT_MEASURED;
+  return `${formatQuantityValue(value, uom)} ${UOM_LABEL[uom] ?? uom}`;
 }
 
 const REASON_TEXT: Record<string, string> = {
