@@ -1,0 +1,22 @@
+/* Help popover of the top bar: short sections under the menu head. */
+.gw-help__sections {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2-5) var(--space-2);
+}
+
+.gw-help__section h3 {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-help__section p {
+  margin-top: var(--space-0-5);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.gw-help__center {
+  margin-top: var(--space-1-5);
+}

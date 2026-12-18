@@ -11,6 +11,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
 | `../app/shell.css` | Barra superior y `gw-page` (la columna centrada de cada pantalla). |
+| `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
 Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla no importa CSS de estilos compartidos; si necesita CSS propio, lo pone junto a su componente y **solo con variables de `tokens.css`**.
 
@@ -53,6 +54,9 @@ Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de m
 <select class="gw-select">…</select>
 <textarea class="gw-textarea"></textarea>
 <div class="gw-input-icon"><Search /><input class="gw-input" /></div>       <!-- con icono al inicio -->
+<div class="gw-input-icon gw-input-icon--end">                                <!-- y algo corto al final, como un atajo -->
+  <Search /><input class="gw-input" /><span class="gw-kbd gw-input-icon__end">/</span>
+</div>
 ```
 
 El estado de error sale de `aria-invalid="true"`. Para cifras, agrega `gw-input--num`; para campos densos de un panel, `gw-input--sm`.
@@ -151,6 +155,8 @@ El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m,
 
 <div class="gw-toast-region"><div class="gw-toast"><Check /> Escala aplicada</div></div>   <!-- una línea; con acción: <button class="gw-toast__action"> -->
 ```
+
+Un menú que lleva texto en vez de opciones (un popover, como la ayuda de la barra superior) suma `gw-menu--wide` (ancho `--width-popover`) y una cabecera: `<div class="gw-menu__head"><h2 class="gw-menu__title">…</h2><button class="gw-icon-btn gw-icon-btn--sm" aria-label="Cerrar"><X /></button></div>`. No lleva `role="menu"`.
 
 Un diálogo solo para lo que exige detener al usuario (confirmar algo irreversible). Lo demás va inline, en un panel o en un aviso.
 

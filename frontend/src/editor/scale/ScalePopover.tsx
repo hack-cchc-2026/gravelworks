@@ -205,9 +205,6 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
           </div>
         ) : (
           <div className="gw-scale__calibrate">
-            <p className="gw-scale__text">
-              Haz clic en los dos extremos de una cota conocida del plano y escribe abajo cuánto mide.
-            </p>
             {!calibrationAvailable ? (
               <p className="gw-hint">El plano todavía no está listo para calibrar.</p>
             ) : (

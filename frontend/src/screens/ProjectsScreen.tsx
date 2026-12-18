@@ -15,10 +15,7 @@ export function ProjectsScreen() {
   return (
     <div className="gw-page">
       <div className="gw-page__head">
-        <div>
-          <h1>Proyectos</h1>
-          <p className="gw-muted">Cada proyecto reúne sus planos, sus partidas y sus cantidades.</p>
-        </div>
+        <h1>Proyectos</h1>
         {!creating && (
           <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />

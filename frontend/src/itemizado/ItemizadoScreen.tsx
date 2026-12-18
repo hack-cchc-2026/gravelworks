@@ -60,7 +60,6 @@ export function ItemizadoScreen() {
             <ChevronLeft aria-hidden="true" />
           </Link>
           <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-          <p className="gw-muted">Cantidad por precio unitario de cada partida. La suma es el costo directo.</p>
         </div>
         <div className="gw-itemizado__actions">
           <div className="gw-segmented" role="group" aria-label="Moneda">
