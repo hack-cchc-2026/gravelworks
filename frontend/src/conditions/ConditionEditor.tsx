@@ -287,7 +287,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
             return (
               <div key={index} className="gw-cond-qty">
                 <select
-                  className="gw-input gw-cond-qty__type"
+                  className="gw-select gw-cond-qty__type"
                   aria-label={`Cantidad ${number}`}
                   aria-invalid={issue ? true : undefined}
                   aria-describedby={issue ? issueId : undefined}
@@ -305,7 +305,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
                   ))}
                 </select>
                 <select
-                  className="gw-input gw-cond-qty__uom"
+                  className="gw-select gw-cond-qty__uom"
                   aria-label={`Unidad de la cantidad ${number}`}
                   value={spec.uom}
                   onChange={(event) => {
