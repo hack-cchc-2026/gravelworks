@@ -13,6 +13,7 @@ import { useToolStore } from '../toolStore';
 import { AREAS_SOON, armToolFor, useToolDisarming } from './arming';
 import { shapeCallsSettled } from './commands';
 import { HistoryButtons } from './HistoryButtons';
+import { MeasureButton } from './MeasureButton';
 import { NOTICE_MS, TakeoffNotice } from './TakeoffNotice';
 import { notify, openSheet, recordGesture, resetTakeoffStore, setChain, useTakeoffStore } from './takeoffStore';
 
@@ -114,6 +115,39 @@ function Disarming() {
   useToolDisarming();
   return null;
 }
+
+describe('MeasureButton', () => {
+  it('shows only for a measurable active partida, pressed while its tool is armed, and toggles it', async () => {
+    const user = userEvent.setup();
+    const { page, wrapper, kind } = await setup();
+    render(<MeasureButton page={page} />, { wrapper });
+    expect(screen.queryByRole('button', { name: /^Medir/ })).not.toBeInTheDocument();
+
+    act(() => useConditionsStore.getState().setActiveCondition(kind('area').id));
+    expect(screen.queryByRole('button', { name: /^Medir/ })).not.toBeInTheDocument();
+
+    // Made active without the panel (say, by the assistant): shown, but not armed.
+    const wall = kind('linear');
+    act(() => useConditionsStore.getState().setActiveCondition(wall.id));
+    const button = await screen.findByRole('button', { name: `Medir «${wall.name}»` });
+    expect(button).toHaveAttribute('title', `Medir «${wall.name}»`);
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    expect(useToolStore.getState().tool).toBe('select');
+
+    await user.click(button);
+    expect(useToolStore.getState().tool).toBe('line');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(button);
+    expect(useToolStore.getState().tool).toBe('select');
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+
+    const lamps = kind('count');
+    act(() => useConditionsStore.getState().setActiveCondition(lamps.id));
+    await user.click(screen.getByRole('button', { name: `Medir «${lamps.name}»` }));
+    expect(useToolStore.getState().tool).toBe('count');
+  });
+});
 
 describe('HistoryButtons', () => {
   it('are disabled with nothing to undo or redo, and undo one step with one call', async () => {

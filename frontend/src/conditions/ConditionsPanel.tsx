@@ -101,6 +101,7 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
           onClose={(created) => {
             if (created) {
               setActive(created.id);
+              armToolFor(created); // created to measure with it (FE-07)
               focusAfterEditor.current = { conditionId: created.id, part: 'main' };
             } else {
               focusAfterEditor.current = editor.mode === 'edit' ? { conditionId: editor.condition.id, part: 'edit' } : 'new';
