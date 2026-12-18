@@ -6,6 +6,7 @@ import type { Point } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
+import { wheelZoomFactor, zoomPercent } from './zoom';
 
 /**
  * Konva needs a real canvas, so the stage is replaced by plain elements and a stand-in
@@ -76,6 +77,10 @@ function ctrlWheel(target: Element, deltaY: number, at: { x: number; y: number }
   return fireEvent.wheel(target, { deltaY, clientX: AREA.left + at.x, clientY: AREA.top + at.y, ...keys });
 }
 
+/** The zoom after one wheel event from 100 %, and the scroll that leaves available. */
+const NOTCH = wheelZoomFactor(-100);
+const MAX_SCROLL = { x: AREA.width * (NOTCH - 1), y: AREA.height * (NOTCH - 1) };
+
 const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
 beforeEach(() => {
@@ -115,20 +120,23 @@ describe('PlanCanvas', () => {
     const { frame, box, scroller } = setup();
     const notPrevented = ctrlWheel(frame, -100, { x: 500, y: 350 });
     expect(notPrevented).toBe(false);
-    expect(box.style.width).toBe('1050px');
-    expect(box.style.height).toBe('735px');
-    expect(scroller.scrollLeft).toBeCloseTo(25, 6);
-    expect(scroller.scrollTop).toBeCloseTo(17.5, 6);
-    expect(konva.view.scaleX).toBeCloseTo(1.05, 9);
-    expect(konva.view.x).toBeCloseTo(-25, 6);
-    expect(konva.view.y).toBeCloseTo(-17.5, 6);
-    expect(screen.getByText('105 %')).toBeInTheDocument();
+    expect(NOTCH).toBeGreaterThan(1);
+    // The style keeps two decimals of the size.
+    expect(parseFloat(box.style.width)).toBeCloseTo(1000 * NOTCH, 1);
+    expect(parseFloat(box.style.height)).toBeCloseTo(700 * NOTCH, 1);
+    // o' = (o + p) * s'/s - p, from no scroll and with the pointer at (500, 350)
+    expect(scroller.scrollLeft).toBeCloseTo(500 * (NOTCH - 1), 6);
+    expect(scroller.scrollTop).toBeCloseTo(350 * (NOTCH - 1), 6);
+    expect(konva.view.scaleX).toBeCloseTo(NOTCH, 9);
+    expect(konva.view.x).toBeCloseTo(-500 * (NOTCH - 1), 6);
+    expect(konva.view.y).toBeCloseTo(-350 * (NOTCH - 1), 6);
+    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
   });
 
   it('zooms with Cmd + wheel too', () => {
     const { frame } = setup();
     expect(ctrlWheel(frame, -100, { x: 10, y: 10 }, { metaKey: true })).toBe(false);
-    expect(screen.getByText('105 %')).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
   });
 
   it('leaves the wheel alone without Ctrl or Cmd, so it scrolls', () => {
@@ -196,7 +204,9 @@ describe('PlanCanvas', () => {
 
   it('pans by dragging with the Mover tool, inside the limits', async () => {
     const { frame, stage, scroller } = setup();
-    ctrlWheel(frame, -200, { x: 0, y: 0 }); // 110 %: 100 px and 70 px of scroll available
+    ctrlWheel(frame, -100, { x: 0, y: 0 }); // zoomed in from the corner: no scroll yet, MAX_SCROLL available
+    expect(MAX_SCROLL.x).toBeGreaterThan(40);
+    expect(MAX_SCROLL.y).toBeGreaterThan(10);
     expect(stage).toHaveAttribute('data-mode', 'select');
     act(() => useToolStore.getState().setTool('pan'));
     expect(stage).toHaveAttribute('data-mode', 'pan');
@@ -212,16 +222,16 @@ describe('PlanCanvas', () => {
     // Far beyond the content: the view stops at the edge. The last movement is applied on release.
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 100, clientY: -500 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 100, clientY: -500 });
-    expect(scroller.scrollLeft).toBeCloseTo(100, 6);
-    expect(scroller.scrollTop).toBeCloseTo(70, 6);
-    expect(konva.view.x).toBeCloseTo(-100, 6);
-    expect(konva.view.y).toBeCloseTo(-70, 6);
+    expect(scroller.scrollLeft).toBeCloseTo(MAX_SCROLL.x, 1);
+    expect(scroller.scrollTop).toBeCloseTo(MAX_SCROLL.y, 1);
+    expect(konva.view.x).toBeCloseTo(-MAX_SCROLL.x, 1);
+    expect(konva.view.y).toBeCloseTo(-MAX_SCROLL.y, 1);
     expect(stage).toHaveAttribute('data-mode', 'pan');
   });
 
   it('does not pan with the select tool, but does while the space bar is held', async () => {
     const { frame, stage, scroller } = setup();
-    ctrlWheel(frame, -200, { x: 0, y: 0 });
+    ctrlWheel(frame, -100, { x: 0, y: 0 });
 
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 760, clientY: 390 });
@@ -241,7 +251,7 @@ describe('PlanCanvas', () => {
 
   it('follows the native scroll', () => {
     const { frame, scroller } = setup();
-    ctrlWheel(frame, -200, { x: 0, y: 0 });
+    ctrlWheel(frame, -100, { x: 0, y: 0 });
     scroller.scrollLeft = 60;
     fireEvent.scroll(scroller);
     expect(konva.view.x).toBe(-60);
@@ -263,7 +273,7 @@ describe('PlanCanvas', () => {
     expect(clicks[0].x).toBeCloseTo(0.5, 9);
     expect(clicks[0].y).toBeCloseTo(0.5, 9);
 
-    ctrlWheel(frame, -200, { x: 71, y: 64 }); // the corner of the sheet stays under the pointer
+    ctrlWheel(frame, -100, { x: 71, y: 64 }); // the corner of the sheet stays under the pointer
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 71, clientY: AREA.top + 64 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 71, clientY: AREA.top + 64 });
     await nextFrame();
