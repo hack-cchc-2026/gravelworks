@@ -1,17 +1,19 @@
-import { act, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
+import type { Page } from '../api/types';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { PlanViewer } from './PlanViewer';
+import { RETRY_DELAYS_MS } from './useImage';
 
 /** jsdom never loads images: the test decides when each one loads or fails. */
 class FakeImage {
   static created: FakeImage[] = [];
+  static natural = { width: 7200, height: 4800 };
   onload: (() => void) | null = null;
   onerror: (() => void) | null = null;
-  naturalWidth = 7200;
-  naturalHeight = 4800;
+  naturalWidth = FakeImage.natural.width;
+  naturalHeight = FakeImage.natural.height;
   src = '';
   constructor() {
     FakeImage.created.push(this);
@@ -20,9 +22,9 @@ class FakeImage {
 
 const last = () => FakeImage.created[FakeImage.created.length - 1];
 
-async function renderViewer() {
+async function renderViewer(override: Partial<Page> = {}) {
   const client = createMockClient({ seed: true });
-  const page = await client.getPage(MOCK_SEED.pageIds[0]);
+  const page = { ...(await client.getPage(MOCK_SEED.pageIds[0])), ...override };
   render(
     <ApiProvider client={client}>
       <PlanViewer page={page} />
@@ -33,10 +35,12 @@ async function renderViewer() {
 
 beforeEach(() => {
   FakeImage.created = [];
+  FakeImage.natural = { width: 7200, height: 4800 };
   vi.stubGlobal('Image', FakeImage);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -60,15 +64,44 @@ describe('PlanViewer', () => {
   });
 
   it('explains the failure after three attempts and loads again with Reintentar', async () => {
-    const user = userEvent.setup();
     await renderViewer();
-    for (let attempt = 0; attempt < 3; attempt += 1) act(() => last().onerror?.());
+    vi.useFakeTimers();
+    for (const delay of [...RETRY_DELAYS_MS, 0]) {
+      act(() => last().onerror?.());
+      act(() => vi.advanceTimersByTime(delay));
+    }
     expect(FakeImage.created).toHaveLength(3);
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar la imagen del plano.');
 
-    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(FakeImage.created).toHaveLength(4);
     expect(screen.getByRole('status')).toHaveTextContent('Cargando el plano…');
     act(() => last().onload?.());
     expect(screen.getByRole('group', { name: 'Zoom del plano' })).toBeInTheDocument();
+  });
+
+  it('says so, instead of showing nothing, when neither the page nor the image has a size', async () => {
+    FakeImage.natural = { width: 0, height: 0 };
+    await renderViewer({ width_px: null, height_px: null });
+    act(() => last().onload?.());
+    expect(screen.getByRole('alert')).toHaveTextContent('La imagen del plano llegó sin tamaño y no se puede mostrar.');
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.getByRole('toolbar', { name: 'Herramientas del plano' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Zoom del plano' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    FakeImage.natural = { width: 7200, height: 4800 };
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    act(() => last().onload?.());
+    expect(screen.getByRole('group', { name: 'Zoom del plano' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows the sheet with the size of the image when the page has none or has zeros', async () => {
+    const { page } = await renderViewer({ width_px: 0, height_px: 0 });
+    act(() => last().onload?.());
+    expect(screen.getByRole('img', { name: `Plano ${page.name}` })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

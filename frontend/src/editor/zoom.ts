@@ -7,7 +7,12 @@ export const ZOOM_BUTTON_STEP = 1.1;
 
 const SNAP = 1e-6;
 const LINE_HEIGHT_PX = 16;
-const MAX_WHEEL_FACTOR = 1.15;
+/** One wheel event never changes the zoom by more than this. */
+export const WHEEL_MAX_FACTOR = 1.15;
+/** What a whole notch of a mouse wheel adds: the curve below levels off here. */
+const WHEEL_NOTCH_STEP = 0.11;
+/** Pixels over which the curve bends. NOTCH_STEP / BEND_PX is the slope at zero: 1 % per pixel. */
+const WHEEL_BEND_PX = 11;
 
 /** Zoom 1 is the whole sheet fitted; `scroll` is the offset of the native scroll container. */
 export type ViewState = { zoom: number; scroll: ScreenPoint };
@@ -28,14 +33,16 @@ export function wheelDeltaPx(event: { deltaY: number; deltaMode: number }, pageH
 
 /**
  * Multiplier of the zoom for one wheel event: above 1 for a negative delta (zoom in).
- * Small deltas come from a trackpad pinch and big ones from a mouse wheel, so each has
- * its own slope; one event never changes the zoom by more than 15 %.
+ * One continuous curve for every device: 1 + 0.11 * (1 - e^(-|delta| / 11)).
+ * The small deltas of a trackpad pinch change the zoom by about 1 % per pixel, which is
+ * the pace of the fingers, and it levels off at 11 % for the notch of a mouse wheel,
+ * whether the browser reports it as 100 pixels or as 3 lines.
  */
 export function wheelZoomFactor(deltaPx: number): number {
   const size = Math.abs(deltaPx);
-  if (size === 0) return 1;
-  const slope = size < 100 ? 0.01 : 0.0005;
-  const factor = Math.min(1 + size * slope, MAX_WHEEL_FACTOR);
+  if (!(size > 0)) return 1;
+  const step = WHEEL_NOTCH_STEP * (1 - Math.exp(-size / WHEEL_BEND_PX));
+  const factor = Math.min(1 + step, WHEEL_MAX_FACTOR);
   return deltaPx < 0 ? factor : 1 / factor;
 }
 

@@ -6,6 +6,7 @@ import type { Point } from '../api/types';
 import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
+import { wheelZoomFactor, zoomPercent } from './zoom';
 
 /**
  * Konva needs a real canvas, so the stage is replaced by plain elements and a stand-in
@@ -37,6 +38,20 @@ vi.mock('react-konva', async () => {
 const AREA = { left: 300, top: 56, width: 1000, height: 700 };
 const isScroller = (el: Element) => el.classList.contains('gw-viewer__scroll');
 
+/**
+ * Thickness of the scrollbars. 0 is an overlay scrollbar (macOS, touch); with 17, as on
+ * Windows, each scrollbar takes its space from the visible area when the content overflows.
+ */
+let scrollbar = 0;
+
+function visibleSize(scroller: HTMLElement, dimension: 'width' | 'height'): number {
+  const box = scroller.firstElementChild as HTMLElement | null;
+  // A horizontal overflow brings the horizontal scrollbar, which takes height, and vice versa.
+  const across = dimension === 'width' ? 'height' : 'width';
+  const overflows = parseFloat(box?.style[across] || '0') > AREA[across];
+  return AREA[dimension] - (overflows ? scrollbar : 0);
+}
+
 function Harness({ children }: { children?: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   return (
@@ -57,15 +72,15 @@ function setup(children?: ReactNode) {
   const limit = (value: number, content: string, visible: number) =>
     Math.min(Math.max(value, 0), Math.max(parseFloat(content) - visible, 0));
   Object.defineProperty(scroller, 'scrollLeft', {
-    get: () => limit(offset.left, box.style.width, AREA.width),
+    get: () => limit(offset.left, box.style.width, scroller.clientWidth),
     set: (value: number) => {
-      offset.left = limit(value, box.style.width, AREA.width);
+      offset.left = limit(value, box.style.width, scroller.clientWidth);
     },
   });
   Object.defineProperty(scroller, 'scrollTop', {
-    get: () => limit(offset.top, box.style.height, AREA.height),
+    get: () => limit(offset.top, box.style.height, scroller.clientHeight),
     set: (value: number) => {
-      offset.top = limit(value, box.style.height, AREA.height);
+      offset.top = limit(value, box.style.height, scroller.clientHeight);
     },
   });
   return { scroller, box, frame: screen.getByTestId('frame'), stage: screen.getByRole('img', { name: 'Plano A-101' }) };
@@ -76,15 +91,20 @@ function ctrlWheel(target: Element, deltaY: number, at: { x: number; y: number }
   return fireEvent.wheel(target, { deltaY, clientX: AREA.left + at.x, clientY: AREA.top + at.y, ...keys });
 }
 
+/** The zoom after one wheel event from 100 %, and the scroll that leaves available. */
+const NOTCH = wheelZoomFactor(-100);
+const MAX_SCROLL = { x: AREA.width * (NOTCH - 1), y: AREA.height * (NOTCH - 1) };
+
 const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
 beforeEach(() => {
   konva.view = {};
   konva.draws = 0;
+  scrollbar = 0;
   useToolStore.setState({ tool: DEFAULT_TOOL });
   const size = (dimension: 'width' | 'height') =>
     function get(this: HTMLElement) {
-      return isScroller(this) ? AREA[dimension] : 0;
+      return isScroller(this) ? visibleSize(this, dimension) : 0;
     };
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(size('width'));
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(size('height'));
@@ -115,20 +135,23 @@ describe('PlanCanvas', () => {
     const { frame, box, scroller } = setup();
     const notPrevented = ctrlWheel(frame, -100, { x: 500, y: 350 });
     expect(notPrevented).toBe(false);
-    expect(box.style.width).toBe('1050px');
-    expect(box.style.height).toBe('735px');
-    expect(scroller.scrollLeft).toBeCloseTo(25, 6);
-    expect(scroller.scrollTop).toBeCloseTo(17.5, 6);
-    expect(konva.view.scaleX).toBeCloseTo(1.05, 9);
-    expect(konva.view.x).toBeCloseTo(-25, 6);
-    expect(konva.view.y).toBeCloseTo(-17.5, 6);
-    expect(screen.getByText('105 %')).toBeInTheDocument();
+    expect(NOTCH).toBeGreaterThan(1);
+    // The style keeps two decimals of the size.
+    expect(parseFloat(box.style.width)).toBeCloseTo(1000 * NOTCH, 1);
+    expect(parseFloat(box.style.height)).toBeCloseTo(700 * NOTCH, 1);
+    // o' = (o + p) * s'/s - p, from no scroll and with the pointer at (500, 350)
+    expect(scroller.scrollLeft).toBeCloseTo(500 * (NOTCH - 1), 6);
+    expect(scroller.scrollTop).toBeCloseTo(350 * (NOTCH - 1), 6);
+    expect(konva.view.scaleX).toBeCloseTo(NOTCH, 9);
+    expect(konva.view.x).toBeCloseTo(-500 * (NOTCH - 1), 6);
+    expect(konva.view.y).toBeCloseTo(-350 * (NOTCH - 1), 6);
+    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
   });
 
   it('zooms with Cmd + wheel too', () => {
     const { frame } = setup();
     expect(ctrlWheel(frame, -100, { x: 10, y: 10 }, { metaKey: true })).toBe(false);
-    expect(screen.getByText('105 %')).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
   });
 
   it('leaves the wheel alone without Ctrl or Cmd, so it scrolls', () => {
@@ -156,19 +179,89 @@ describe('PlanCanvas', () => {
     expect(points[1].y).toBeCloseTo(points[0].y, 9);
   });
 
+  it('keeps the point under the pointer on the first step past 100 %, when classic scrollbars appear', () => {
+    scrollbar = 17;
+    const pointer = { x: 731, y: 218 };
+    const points: Point[] = [];
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button type="button" onClick={() => points.push(view.clientToPlan(AREA.left + pointer.x, AREA.top + pointer.y))}>
+          medir
+        </button>
+      );
+    }
+    const { frame, stage, scroller, box } = setup(<Probe />);
+    expect(scroller.clientWidth).toBe(1000);
+    expect(stage.style.width).toBe('1000px');
+    fireEvent.click(screen.getByRole('button', { name: 'medir' }));
+
+    ctrlWheel(frame, -100, pointer);
+    // Both scrollbars are there now and the visible area is 17 px smaller each way.
+    expect(scroller.clientWidth).toBe(983);
+    expect(scroller.clientHeight).toBe(683);
+    fireEvent.click(screen.getByRole('button', { name: 'medir' }));
+    expect(points[1].x).toBeCloseTo(points[0].x, 9);
+    expect(points[1].y).toBeCloseTo(points[0].y, 9);
+    expect(scroller.scrollLeft).toBeCloseTo(pointer.x * (NOTCH - 1), 6);
+    expect(scroller.scrollTop).toBeCloseTo(pointer.y * (NOTCH - 1), 6);
+
+    // The stage shrinks to the visible area at once, and the far corner of the content is reachable.
+    expect(stage.style.width).toBe('983px');
+    expect(stage.style.height).toBe('683px');
+    scroller.scrollLeft = 1e6;
+    scroller.scrollTop = 1e6;
+    fireEvent.scroll(scroller);
+    expect(konva.view.x).toBeCloseTo(-(parseFloat(box.style.width) - 983), 6);
+    expect(konva.view.y).toBeCloseTo(-(parseFloat(box.style.height) - 683), 6);
+
+    // Back at 100 % the scrollbars go and the stage takes the whole area again.
+    ctrlWheel(frame, 100, pointer);
+    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(stage.style.width).toBe('1000px');
+    expect(stage.style.height).toBe('700px');
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.scrollTop).toBe(0);
+  });
+
   it('never goes above 2000 % or below 100 %', () => {
     const { frame, box, scroller } = setup();
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, -5000, { x: 500, y: 350 });
     expect(screen.getByText('2000 %')).toBeInTheDocument();
     expect(box.style.width).toBe('20000px');
-    expect(screen.getByRole('button', { name: 'Acercar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Acercar' })).toHaveAttribute('aria-disabled', 'true');
 
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, 5000, { x: 900, y: 600 });
     expect(screen.getByText('100 %')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
-    expect(screen.getByRole('button', { name: 'Alejar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Alejar' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the focus on Alejar when the keyboard brings the zoom back to 100 %', async () => {
+    const user = userEvent.setup();
+    const { box } = setup();
+    const zoomIn = screen.getByRole('button', { name: 'Acercar' });
+    const zoomOut = screen.getByRole('button', { name: 'Alejar' });
+    zoomIn.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('110 %')).toBeInTheDocument();
+
+    zoomOut.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(zoomOut).toHaveFocus();
+    expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+    expect(zoomOut).not.toHaveAttribute('disabled');
+
+    // Pressing it again changes nothing, and the space bar is still the button's, not a pan.
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(box.style.width).toBe('1000px');
+    await user.keyboard('[Space>]');
+    expect(screen.getByRole('img', { name: 'Plano A-101' })).toHaveAttribute('data-mode', 'select');
+    await user.keyboard('[/Space]');
   });
 
   it('steps by 1.1 from the buttons, around the centre, and fits back', async () => {
@@ -196,7 +289,9 @@ describe('PlanCanvas', () => {
 
   it('pans by dragging with the Mover tool, inside the limits', async () => {
     const { frame, stage, scroller } = setup();
-    ctrlWheel(frame, -200, { x: 0, y: 0 }); // 110 %: 100 px and 70 px of scroll available
+    ctrlWheel(frame, -100, { x: 0, y: 0 }); // zoomed in from the corner: no scroll yet, MAX_SCROLL available
+    expect(MAX_SCROLL.x).toBeGreaterThan(40);
+    expect(MAX_SCROLL.y).toBeGreaterThan(10);
     expect(stage).toHaveAttribute('data-mode', 'select');
     act(() => useToolStore.getState().setTool('pan'));
     expect(stage).toHaveAttribute('data-mode', 'pan');
@@ -212,16 +307,16 @@ describe('PlanCanvas', () => {
     // Far beyond the content: the view stops at the edge. The last movement is applied on release.
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 100, clientY: -500 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: 100, clientY: -500 });
-    expect(scroller.scrollLeft).toBeCloseTo(100, 6);
-    expect(scroller.scrollTop).toBeCloseTo(70, 6);
-    expect(konva.view.x).toBeCloseTo(-100, 6);
-    expect(konva.view.y).toBeCloseTo(-70, 6);
+    expect(scroller.scrollLeft).toBeCloseTo(MAX_SCROLL.x, 1);
+    expect(scroller.scrollTop).toBeCloseTo(MAX_SCROLL.y, 1);
+    expect(konva.view.x).toBeCloseTo(-MAX_SCROLL.x, 1);
+    expect(konva.view.y).toBeCloseTo(-MAX_SCROLL.y, 1);
     expect(stage).toHaveAttribute('data-mode', 'pan');
   });
 
   it('does not pan with the select tool, but does while the space bar is held', async () => {
     const { frame, stage, scroller } = setup();
-    ctrlWheel(frame, -200, { x: 0, y: 0 });
+    ctrlWheel(frame, -100, { x: 0, y: 0 });
 
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 760, clientY: 390 });
@@ -241,7 +336,7 @@ describe('PlanCanvas', () => {
 
   it('follows the native scroll', () => {
     const { frame, scroller } = setup();
-    ctrlWheel(frame, -200, { x: 0, y: 0 });
+    ctrlWheel(frame, -100, { x: 0, y: 0 });
     scroller.scrollLeft = 60;
     fireEvent.scroll(scroller);
     expect(konva.view.x).toBe(-60);
@@ -263,7 +358,7 @@ describe('PlanCanvas', () => {
     expect(clicks[0].x).toBeCloseTo(0.5, 9);
     expect(clicks[0].y).toBeCloseTo(0.5, 9);
 
-    ctrlWheel(frame, -200, { x: 71, y: 64 }); // the corner of the sheet stays under the pointer
+    ctrlWheel(frame, -100, { x: 71, y: 64 }); // the corner of the sheet stays under the pointer
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 71, clientY: AREA.top + 64 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 71, clientY: AREA.top + 64 });
     await nextFrame();

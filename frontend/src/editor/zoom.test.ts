@@ -3,6 +3,7 @@ import { planToScreen, screenToPlan } from './coords';
 import { fitPlan } from './fit';
 import {
   clampZoom,
+  WHEEL_MAX_FACTOR,
   wheelDeltaPx,
   wheelZoomFactor,
   ZOOM_BUTTON_STEP,
@@ -46,20 +47,44 @@ describe('wheelDeltaPx', () => {
 });
 
 describe('wheelZoomFactor', () => {
-  it('zooms in for a negative delta and out for a positive one', () => {
-    expect(wheelZoomFactor(-5)).toBeCloseTo(1.05, 12);
-    expect(wheelZoomFactor(5)).toBeCloseTo(1 / 1.05, 12);
+  const deltas = [0.5, 1, 2, 5, 10, 25, 48, 60, 98, 99, 100, 101, 120, 150, 240, 1000, 5000, 1e6];
+
+  it('zooms in for a negative delta and out, by the same ratio, for a positive one', () => {
+    for (const delta of deltas) {
+      expect(wheelZoomFactor(-delta)).toBeGreaterThan(1);
+      expect(wheelZoomFactor(delta)).toBeLessThan(1);
+      expect(wheelZoomFactor(-delta) * wheelZoomFactor(delta)).toBeCloseTo(1, 12);
+    }
   });
 
-  it('uses a gentler slope for the big deltas of a mouse wheel', () => {
-    expect(wheelZoomFactor(-100)).toBeCloseTo(1.05, 12);
-    expect(wheelZoomFactor(-200)).toBeCloseTo(1.1, 12);
+  it('grows with the size of the delta, without any step back', () => {
+    for (let i = 1; i < deltas.length; i += 1) {
+      expect(wheelZoomFactor(-deltas[i])).toBeGreaterThanOrEqual(wheelZoomFactor(-deltas[i - 1]));
+    }
+    // Strictly growing over the range of real devices, and no jump between 99 and 100.
+    expect(wheelZoomFactor(-48)).toBeGreaterThan(wheelZoomFactor(-5));
+    expect(wheelZoomFactor(-100) - wheelZoomFactor(-99)).toBeLessThan(0.001);
+    expect(wheelZoomFactor(-100)).toBeGreaterThanOrEqual(wheelZoomFactor(-99));
+  });
+
+  it('follows a trackpad pinch closely: about 1 % per pixel for small deltas', () => {
+    expect(wheelZoomFactor(-1)).toBeCloseTo(1.0096, 3);
+    expect(wheelZoomFactor(-5)).toBeCloseTo(1.04, 2);
+  });
+
+  it('gives about 11 % for a notch of a mouse wheel, in pixels or in lines', () => {
+    expect(wheelZoomFactor(-100)).toBeGreaterThan(1.1);
+    expect(wheelZoomFactor(-100)).toBeLessThan(1.12);
+    expect(wheelZoomFactor(-48)).toBeGreaterThan(1.1);
+    expect(wheelZoomFactor(-48)).toBeLessThan(1.12);
   });
 
   it('never changes the zoom by more than 15 % in one event', () => {
-    expect(wheelZoomFactor(-99)).toBeCloseTo(1.15, 12);
-    expect(wheelZoomFactor(-5000)).toBeCloseTo(1.15, 12);
-    expect(wheelZoomFactor(5000)).toBeCloseTo(1 / 1.15, 12);
+    for (const delta of deltas) {
+      expect(wheelZoomFactor(-delta)).toBeLessThanOrEqual(WHEEL_MAX_FACTOR);
+      expect(wheelZoomFactor(delta)).toBeGreaterThanOrEqual(1 / WHEEL_MAX_FACTOR);
+    }
+    expect(WHEEL_MAX_FACTOR).toBe(1.15);
   });
 
   it('does nothing without movement', () => {
