@@ -11,6 +11,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
 | `../app/shell.css` | Barra superior y `gw-page` (la columna centrada de cada pantalla). |
+| `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
 Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla no importa CSS de estilos compartidos; si necesita CSS propio, lo pone junto a su componente y **solo con variables de `tokens.css`**.
 
