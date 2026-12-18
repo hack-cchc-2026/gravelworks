@@ -30,7 +30,7 @@ const field = () => screen.getByRole('combobox', { name: 'Buscar proyectos, hoja
 const results = () => screen.getByRole('listbox', { name: 'Resultados' });
 const options = () => within(results()).getAllByRole('option');
 /** The live region of the search: always in the page, only its text changes. */
-const live = () => within(field().closest('.gw-search') as HTMLElement).getByRole('status');
+const live = () => field().closest('.gw-search')?.querySelector('[aria-live="polite"]') as HTMLElement;
 
 /** The search alone at `path`, with the editor keys mounted next to it (the plan never loads in jsdom). */
 function renderSearch(path: string, client: ApiClient = createMockClient({ seed: true }), extra?: ReactNode) {

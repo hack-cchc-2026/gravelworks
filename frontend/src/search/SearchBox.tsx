@@ -189,8 +189,9 @@ export function SearchBox() {
           </span>
         )}
       </div>
-      {/* Always in the page, so screen readers hear each change of its text. */}
-      <p className="gw-sr-only" role="status" aria-live="polite">
+      {/* Always in the page, so screen readers hear each change of its text. Only aria-live, no
+          role="status": the screens keep theirs as the one status of the page. */}
+      <p className="gw-sr-only" aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
       {open && (
