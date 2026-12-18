@@ -119,6 +119,7 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
         >
           {messages.map((message, index) => {
             if (message.role === 'user') {
+              if (isDecisionEcho(message, messages[index - 1])) return null;
               return (
                 <div key={message.id} className="gw-assistant__user">
                   {message.content}
@@ -312,6 +313,15 @@ function StatusLine({
       <span className="gw-num gw-muted gw-assistant__clock">{clock((now - startedAt) / 1000)}</span>
     </div>
   );
+}
+
+/**
+ * The user's "Aplicar" or "Cancelar" right after a resolved card: the card already shows the decision,
+ * and the bubble below it read as if it came after the result. The backend stores it as a plain user message.
+ */
+function isDecisionEcho(message: AssistantMessage, previous: AssistantMessage | undefined): boolean {
+  if (previous?.role !== 'confirmation' || previous.payload.status === 'pending') return false;
+  return message.content === previous.payload.confirm_label || message.content === TEXTS.cancel;
 }
 
 function ConfirmationCard({
