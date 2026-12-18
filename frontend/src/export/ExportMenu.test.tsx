@@ -142,9 +142,8 @@ describe('ExportMenu in the editor', () => {
     expect(screen.getByRole('menuitem', { name: /Excel/ })).toHaveAttribute('href', `/api/projects/${project.id}/export.xlsx`);
   });
 
-  it('sits right before the assistant button', async () => {
+  it('floats at the top-right corner of the canvas', async () => {
     await openEditor();
-    const assistant = screen.getByTestId('assistant_toggle');
-    expect(exportButton().compareDocumentPosition(assistant) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(exportButton().closest('.gw-float--top-right')?.parentElement).toHaveClass('gw-editor__canvas');
   });
 });

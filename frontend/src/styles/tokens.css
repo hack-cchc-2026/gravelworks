@@ -213,7 +213,6 @@
   --editor-side-width: 320px;
   --editor-bar-height: 56px;
   --editor-assistant-width: 400px;
-  --editor-toggle-width: 128px; /* assistant button on the canvas; the export button sits to its left */
   --editor-props-width: 320px;
 }
 

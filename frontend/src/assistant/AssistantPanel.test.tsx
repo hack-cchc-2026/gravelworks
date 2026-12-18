@@ -1,14 +1,19 @@
+// @ts-expect-error -- Node types are not part of the app tsconfig; Vitest runs on Node, so the module is there.
+import { readFileSync } from 'node:fs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { AssistantApi, AssistantEvent, AssistantHistory } from '../api/assistant';
 import type { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import { createMockClient } from '../api/mock';
 import { queryKeys } from '../api/queries';
+import { resetConditionsStore, useConditionsStore } from '../conditions/store';
+import { AskButton } from './AskButton';
 import { AssistantPanel, type AssistantPanelProps } from './AssistantPanel';
+import { resetAssistantStore } from './store';
 
 async function setup(wrap?: (assistant: AssistantApi) => AssistantApi, props: Partial<AssistantPanelProps> = {}) {
   const base = createMockClient({ seed: true });
@@ -21,6 +26,7 @@ async function setup(wrap?: (assistant: AssistantApi) => AssistantApi, props: Pa
   render(
     <QueryClientProvider client={queryClient}>
       <ApiProvider client={client}>
+        <AskButton />
         <AssistantPanel projectId={project.id} pageId={page.id} {...props} />
       </ApiProvider>
     </QueryClientProvider>,
@@ -41,20 +47,103 @@ async function propose(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByTestId('assistant_confirmation_confirm_button');
 }
 
+const PANEL = 'Pregúntale a GravelWorks';
+
+beforeEach(() => {
+  resetAssistantStore();
+  resetConditionsStore();
+});
+
 describe('assistant panel', () => {
-  it('is closed until the button opens it, and Escape closes it', async () => {
+  it('is closed until «Preguntar» opens it, and Escape closes it', async () => {
     const { user } = await setup();
     const toggle = screen.getByTestId('assistant_toggle');
+    expect(toggle).toHaveTextContent('Preguntar');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('region', { name: 'Asistente' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
 
     await openPanel(user);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Nada se escribe en el proyecto sin tu confirmación, y puedes deshacer lo último que hizo.')).toBeInTheDocument();
-    expect(screen.getByText('US$ 0,00 de US$ 10,00 usados')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+    expect(screen.getByText('Responde con los datos de este proyecto')).toBeInTheDocument();
+    // Spending is not shown far from the cap.
+    expect(screen.queryByText(/usados/)).not.toBeInTheDocument();
+    expect(input()).toHaveFocus();
 
     await user.type(input(), 'x{Escape}');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+  });
+
+  it('closes with × and gives the focus back to «Preguntar»; the header button toggles it', async () => {
+    const { user } = await setup();
+    const toggle = screen.getByTestId('assistant_toggle');
+    await openPanel(user);
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
+  });
+
+  it('keeps the conversation and the draft while closed', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    await user.type(input(), 'a medio escribir');
+    await user.click(screen.getByTestId('assistant_toggle'));
+    await user.click(screen.getByTestId('assistant_toggle'));
+    expect(input().value).toBe('a medio escribir');
+  });
+
+  it('has a one-line message box that does not grow', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    expect(input()).toHaveAttribute('rows', '1');
+    expect(input()).toHaveClass('gw-assistant__field');
+
+    // Tests run with CSS off, so the stylesheet is read as text (Vitest runs from frontend/).
+    const css: string = readFileSync('src/assistant/assistant.css', 'utf8');
+    const rule = css.match(/\.gw-assistant__input \.gw-assistant__field \{([^}]*)\}/)?.[1] ?? '';
+    expect(rule).toMatch(/resize:\s*none/);
+    expect(rule).toMatch(/max-height:\s*var\(--control-height\)/);
+  });
+
+  it('suggests prompts for the sheet; a click fills the box without sending', async () => {
+    const send = vi.fn();
+    const { user } = await setup((assistant) => ({
+      ...assistant,
+      sendMessage: async (...args) => {
+        send();
+        return assistant.sendMessage(...args);
+      },
+    }));
+    await openPanel(user);
+
+    const examples = within(screen.getByRole('list', { name: 'Ejemplos' }));
+    const buttons = examples.getAllByRole('button');
+    expect(buttons).toHaveLength(3);
+    const first = buttons[0].textContent ?? '';
+    await user.click(buttons[0]);
+
+    expect(input().value).toBe(first);
+    expect(input()).toHaveFocus();
+    expect(send).not.toHaveBeenCalled();
+    expect(screen.getByText('¿En qué te ayudo?')).toBeInTheDocument();
+  });
+
+  it('suggests prompts about the active condition', async () => {
+    const { client, user, projectId } = await setup();
+    const [condition] = await client.listConditions(projectId);
+    useConditionsStore.getState().setActiveCondition(condition.id);
+    await openPanel(user);
+
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Ejemplos' })).toHaveTextContent(`«${condition.name}»`));
   });
 
   it('answers a question with streamed Markdown text', async () => {
@@ -227,6 +316,8 @@ describe('assistant panel', () => {
     expect(await screen.findByText('Esta conversación llegó a su tope de gasto. Inicia una nueva.')).toBeInTheDocument();
     expect(input()).toBeDisabled();
     expect(screen.getByText('US$ 10,00 de US$ 10,00 usados')).toHaveClass('gw-assistant__usage--high');
+    // No examples to fill a box that cannot send.
+    expect(screen.queryByRole('list', { name: 'Ejemplos' })).not.toBeInTheDocument();
   });
 
   it('reconnects with the last sequence when the stream ends early, then loads the history', async () => {
@@ -313,7 +404,7 @@ describe('assistant panel', () => {
     await user.click(screen.getByRole('button', { name: 'Nueva conversación' }));
 
     expect(await screen.findByText('¿En qué te ayudo?')).toBeInTheDocument();
-    expect(screen.getByText('US$ 0,00 de US$ 10,00 usados')).toBeInTheDocument();
+    expect(document.querySelector('.gw-assistant__user')).toBeNull();
   });
 
   it('explains when undo is not available in this environment', async () => {

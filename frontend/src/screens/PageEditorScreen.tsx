@@ -6,13 +6,17 @@ import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import { paths } from '../app/paths';
 import { AssistantPanel } from '../assistant/AssistantPanel';
+import { useAssistantStore } from '../assistant/store';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
 import { ExportMenu } from '../export/ExportMenu';
 import { PlanViewer } from '../editor/PlanViewer';
+import { useEditorLayoutStore } from './editorLayout';
+import { SIDE_PANEL_ID, SidePanelToggle } from './SidePanelToggle';
 import './screens.css';
 
 /**
- * Editor of one sheet: conditions on the left, the plan in the middle.
+ * Editor of one sheet: conditions on the left, the plan in the middle and,
+ * when open, the assistant on the right. The conditions panel can be hidden.
  * This is the frame only. Each feature owns its folder and mounts here:
  * the plan in src/editor (FE-04, FE-05, FE-07, FE-08) and the panel in
  * src/conditions (FE-06). Features should not need to edit this file.
@@ -21,9 +25,15 @@ export function PageEditorScreen() {
   const { projectId = '', pageId = '' } = useParams();
   const api = useApi();
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId) });
+  const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
+  const assistantOpen = useAssistantStore((state) => state.isOpen);
+
+  const frame = ['gw-editor', sideHidden && 'gw-editor--side-hidden', assistantOpen && 'gw-editor--assistant-open']
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div className="gw-editor">
+    <div className={frame}>
       <div className="gw-editor__bar">
         <Link
           to={paths.project(projectId)}
@@ -35,10 +45,9 @@ export function PageEditorScreen() {
         </Link>
         <strong>{page.data?.name}</strong>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
-        <ExportMenu projectId={projectId} pageId={pageId} />
-        <AssistantPanel projectId={projectId} pageId={pageId} />
+        <SidePanelToggle />
       </div>
-      <aside className="gw-editor__side" aria-label="Partidas">
+      <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
         <ConditionsPanel projectId={projectId} pageId={pageId} />
       </aside>
       <section className="gw-editor__canvas" aria-label="Plano">
@@ -48,7 +57,11 @@ export function PageEditorScreen() {
           </div>
         )}
         {page.isSuccess && <PlanViewer page={page.data} />}
+        <div className="gw-float gw-float--top-right">
+          <ExportMenu projectId={projectId} pageId={pageId} />
+        </div>
       </section>
+      <AssistantPanel projectId={projectId} pageId={pageId} />
     </div>
   );
 }

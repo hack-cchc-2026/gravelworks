@@ -1,8 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
 import { ArrowUp, CircleCheck, CircleX, MessageSquarePlus, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AssistantMessage } from '../api/assistant';
+import { useApi } from '../api/context';
+import { queryKeys } from '../api/queries';
+import { useActiveCondition } from '../conditions/queries';
 import './assistant.css';
 import { Markdown } from './markdown';
+import { ASSISTANT_BUTTON_ID, ASSISTANT_PANEL_ID, useAssistantStore } from './store';
+import { assistantSuggestions } from './suggestions';
 import {
   clock,
   confirmationSubline,
@@ -17,21 +23,30 @@ import { useAssistant, type LiveActivity, type UseAssistantOptions } from './use
 const STICK_DISTANCE_PX = 80;
 const WRITING_MS = 3000;
 const MAX_LENGTH = 8000;
+/** Spending is shown only from this share of the cap: before that it is noise. */
+const USAGE_SHOWN_FROM = 0.6;
 
 export type AssistantPanelProps = UseAssistantOptions & { projectId: string; pageId: string };
 
-/** Button in the editor bar plus the floating chat of the assistant. */
+/**
+ * The assistant column of the editor. It stays mounted while closed, so a running
+ * answer, the draft and the conversation survive closing it. The header button
+ * (AskButton) opens it.
+ */
 export function AssistantPanel({ projectId, pageId, ...options }: AssistantPanelProps) {
   // The conversation belongs to the project: a different project starts from scratch.
   return <AssistantChat key={projectId} projectId={projectId} pageId={pageId} {...options} />;
 }
 
 function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
-  const panelId = useId();
-  const [open, setOpen] = useState(false);
+  const api = useApi();
+  const isOpen = useAssistantStore((s) => s.isOpen);
+  const closePanel = useAssistantStore((s) => s.close);
   const [draft, setDraft] = useState('');
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const { state, messages, send, decide, stop, stopBusy, reset, undo, reload, dismissError } = useAssistant(projectId, pageId, { sleep });
+  const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId), enabled: pageId !== '' });
+  const condition = useActiveCondition(projectId);
 
   const running = state.phase === 'running' || state.phase === 'stopping';
   const usage = state.live?.usage ?? state.history?.conversation ?? null;
@@ -47,9 +62,16 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
     setDraft((current) => (current === '' ? returned.text : current));
   }
 
+  // Opening puts the cursor in the message box.
+  const wasOpen = useRef(isOpen);
+  useEffect(() => {
+    if (isOpen && !wasOpen.current) inputRef.current?.focus();
+    wasOpen.current = isOpen;
+  }, [isOpen]);
+
   function close() {
-    setOpen(false);
-    toggleRef.current?.focus();
+    closePanel();
+    document.getElementById(ASSISTANT_BUTTON_ID)?.focus();
   }
 
   function submit() {
@@ -65,177 +87,187 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
     submit();
   }
 
+  /** An example prompt fills the box; the person still sends it. */
+  function suggest(text: string) {
+    setDraft(text);
+    const input = inputRef.current;
+    if (!input) return;
+    input.focus();
+    // After React writes the value: cursor at the end.
+    requestAnimationFrame(() => input.setSelectionRange(text.length, text.length));
+  }
+
+  const suggestions = assistantSuggestions({
+    scaled: page.data ? page.data.scale !== null : true,
+    condition: condition ? { name: condition.name, kind: condition.kind } : null,
+  });
+
   const lastReceiptId = [...messages].reverse().find((m) => m.role === 'receipt')?.id;
   const lastCardIndex = messages.findLastIndex((m) => m.role === 'confirmation');
   const lastUserIndex = messages.findLastIndex((m) => m.role === 'user');
+  const inputDisabled = state.phase === 'loading' || state.phase === 'loadFailed' || capReached;
 
   return (
-    <div className="gw-assistant">
-      <button
-        ref={toggleRef}
-        type="button"
-        className="gw-btn gw-assistant__toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        data-testid="assistant_toggle"
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Sparkles aria-hidden="true" />
-        {TEXTS.toggle}
-      </button>
-
-      <section
-        id={panelId}
-        className="gw-panel gw-assistant__panel"
-        aria-label={TEXTS.title}
-        hidden={!open}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') close();
-        }}
-      >
-        <header className="gw-panel__head gw-assistant__head">
-          <h2 className="gw-panel__title">{TEXTS.title}</h2>
-          <span className="gw-badge">{TEXTS.beta}</span>
-          <span className="gw-assistant__spacer" />
-          <button
-            type="button"
-            className="gw-icon-btn"
-            aria-label={TEXTS.newConversation}
-            title={TEXTS.newConversation}
-            disabled={state.phase !== 'idle'}
-            onClick={() => void reset()}
-          >
-            <MessageSquarePlus aria-hidden="true" />
-          </button>
-          <button type="button" className="gw-icon-btn" aria-label={TEXTS.close} title={TEXTS.close} onClick={close}>
-            <X aria-hidden="true" />
-          </button>
-        </header>
-
-        <Transcript
-          loading={state.phase === 'loading'}
-          empty={messages.length === 0 && !running && state.phase !== 'loading'}
-          status={running ? <StatusLine phase={state.phase} reconnecting={state.reconnecting} startedAt={state.live?.startedAt ?? 0} lastDeltaAt={state.live?.lastDeltaAt ?? null} activities={state.live?.activities ?? []} /> : null}
+    <section
+      id={ASSISTANT_PANEL_ID}
+      className="gw-panel gw-editor__assistant gw-assistant"
+      aria-label={TEXTS.title}
+      hidden={!isOpen}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') close();
+      }}
+    >
+      <header className="gw-panel__head gw-assistant__head">
+        <Sparkles className="gw-assistant__mark" aria-hidden="true" />
+        <h2 className="gw-panel__title">{TEXTS.title}</h2>
+        <button
+          type="button"
+          className="gw-icon-btn gw-icon-btn--sm"
+          aria-label={TEXTS.newConversation}
+          title={TEXTS.newConversation}
+          disabled={state.phase !== 'idle'}
+          onClick={() => void reset()}
         >
-          {messages.map((message, index) => {
-            if (message.role === 'user') {
-              if (isDecisionEcho(message, messages[index - 1])) return null;
-              return (
-                <div key={message.id} className="gw-assistant__user">
-                  {message.content}
-                </div>
-              );
-            }
-            if (message.role === 'assistant') {
-              return (
-                <div key={message.id} className="gw-assistant__reply">
-                  <Markdown text={message.content} />
-                </div>
-              );
-            }
-            if (message.role === 'confirmation') {
-              const stale = state.phase === 'idle' && message.payload.status === 'pending' && (index !== lastCardIndex || lastUserIndex > index);
-              return (
-                <ConfirmationCard
-                  key={message.id}
-                  message={message}
-                  stale={stale}
-                  actionable={state.phase === 'idle' && !stale}
-                  onDecide={(decision) => decide(message.payload.confirmation_id ?? '', decision, decision === 'confirm' ? (message.payload.confirm_label ?? TEXTS.confirmed) : TEXTS.cancel)}
-                />
-              );
-            }
+          <MessageSquarePlus aria-hidden="true" />
+        </button>
+        <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={TEXTS.close} title={TEXTS.close} onClick={close}>
+          <X aria-hidden="true" />
+        </button>
+      </header>
+
+      <Transcript
+        loading={state.phase === 'loading'}
+        empty={messages.length === 0 && !running && state.phase !== 'loading'}
+        suggestions={inputDisabled ? [] : suggestions}
+        onSuggest={suggest}
+        status={running ? <StatusLine phase={state.phase} reconnecting={state.reconnecting} startedAt={state.live?.startedAt ?? 0} lastDeltaAt={state.live?.lastDeltaAt ?? null} activities={state.live?.activities ?? []} /> : null}
+      >
+        {messages.map((message, index) => {
+          if (message.role === 'user') {
+            if (isDecisionEcho(message, messages[index - 1])) return null;
             return (
-              <ReceiptCard
+              <div key={message.id} className="gw-assistant__user">
+                {message.content}
+              </div>
+            );
+          }
+          if (message.role === 'assistant') {
+            return (
+              <div key={message.id} className="gw-assistant__reply">
+                <Markdown text={message.content} />
+              </div>
+            );
+          }
+          if (message.role === 'confirmation') {
+            const stale = state.phase === 'idle' && message.payload.status === 'pending' && (index !== lastCardIndex || lastUserIndex > index);
+            return (
+              <ConfirmationCard
                 key={message.id}
                 message={message}
-                latest={message.id === lastReceiptId}
-                busy={state.phase !== 'idle' || state.undoing !== null}
-                onUndo={(turnId) => void undo(turnId)}
+                stale={stale}
+                actionable={state.phase === 'idle' && !stale}
+                onDecide={(decision) => decide(message.payload.confirmation_id ?? '', decision, decision === 'confirm' ? (message.payload.confirm_label ?? TEXTS.confirmed) : TEXTS.cancel)}
               />
             );
-          })}
-        </Transcript>
-
-        {state.error && (
-          <div className="gw-alert gw-assistant__alert" role="alert">
-            <span>{state.error.message}</span>
-            {state.error.busy && (
-              <button type="button" className="gw-btn" onClick={() => void stopBusy()}>
-                {TEXTS.stopBusy}
-              </button>
-            )}
-            {state.error.reload && (
-              <button type="button" className="gw-btn" onClick={reload}>
-                {state.phase === 'loadFailed' && !state.history ? TEXTS.retry : TEXTS.reloadConversation}
-              </button>
-            )}
-            {!state.error.reload && !state.error.busy && (
-              <button type="button" className="gw-icon-btn" aria-label={TEXTS.close} onClick={dismissError}>
-                <X aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        )}
-
-        <footer className="gw-assistant__composer">
-          {capReached && <p className="gw-assistant__cap">{TEXTS.capReached}</p>}
-          <div className="gw-assistant__input">
-            <textarea
-              className="gw-textarea"
-              aria-label={TEXTS.messageLabel}
-              data-testid="assistant_message_input"
-              rows={2}
-              maxLength={MAX_LENGTH}
-              placeholder={TEXTS.placeholder}
-              value={draft}
-              disabled={state.phase === 'loading' || state.phase === 'loadFailed' || capReached}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onKeyDown}
+          }
+          return (
+            <ReceiptCard
+              key={message.id}
+              message={message}
+              latest={message.id === lastReceiptId}
+              busy={state.phase !== 'idle' || state.undoing !== null}
+              onUndo={(turnId) => void undo(turnId)}
             />
-            {running ? (
-              <button
-                type="button"
-                className="gw-btn gw-assistant__send"
-                data-testid="assistant_stop_button"
-                disabled={state.phase === 'stopping'}
-                onClick={() => void stop()}
-              >
-                <Square aria-hidden="true" />
-                {TEXTS.stop}
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="gw-btn gw-btn--primary gw-assistant__send"
-                data-testid="assistant_send_button"
-                disabled={draft.trim() === '' || state.phase !== 'idle' || capReached}
-                onClick={submit}
-              >
-                <ArrowUp aria-hidden="true" />
-                {TEXTS.send}
-              </button>
-            )}
-          </div>
-          {running && <p className="gw-assistant__hint">{TEXTS.working}</p>}
-          <p className="gw-assistant__hint">{TEXTS.disclaimer}</p>
-          {usage && (
-            <p className={spent >= cap * 0.6 && cap > 0 ? 'gw-assistant__usage gw-assistant__usage--high' : 'gw-assistant__usage'}>{usageText(spent, cap)}</p>
+          );
+        })}
+      </Transcript>
+
+      {state.error && (
+        <div className="gw-alert gw-assistant__alert" role="alert">
+          <span>{state.error.message}</span>
+          {state.error.busy && (
+            <button type="button" className="gw-btn" onClick={() => void stopBusy()}>
+              {TEXTS.stopBusy}
+            </button>
           )}
-        </footer>
-      </section>
-    </div>
+          {state.error.reload && (
+            <button type="button" className="gw-btn" onClick={reload}>
+              {state.phase === 'loadFailed' && !state.history ? TEXTS.retry : TEXTS.reloadConversation}
+            </button>
+          )}
+          {!state.error.reload && !state.error.busy && (
+            <button type="button" className="gw-icon-btn" aria-label={TEXTS.close} onClick={dismissError}>
+              <X aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+
+      <footer className="gw-assistant__composer">
+        {capReached && <p className="gw-assistant__cap">{TEXTS.capReached}</p>}
+        <div className="gw-assistant__input">
+          <textarea
+            ref={inputRef}
+            className="gw-textarea gw-assistant__field"
+            aria-label={TEXTS.messageLabel}
+            data-testid="assistant_message_input"
+            rows={1}
+            maxLength={MAX_LENGTH}
+            placeholder={TEXTS.placeholder}
+            value={draft}
+            disabled={inputDisabled}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          {running ? (
+            <button
+              type="button"
+              className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled gw-assistant__send"
+              aria-label={TEXTS.stop}
+              title={TEXTS.stop}
+              data-testid="assistant_stop_button"
+              disabled={state.phase === 'stopping'}
+              onClick={() => void stop()}
+            >
+              <Square aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--primary gw-assistant__send"
+              aria-label={TEXTS.send}
+              title={TEXTS.send}
+              data-testid="assistant_send_button"
+              disabled={draft.trim() === '' || state.phase !== 'idle' || capReached}
+              onClick={submit}
+            >
+              <ArrowUp aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        <p className="gw-assistant__note">
+          {TEXTS.note}
+          {usage && cap > 0 && spent >= cap * USAGE_SHOWN_FROM && (
+            <span className="gw-assistant__usage gw-assistant__usage--high">{usageText(spent, cap)}</span>
+          )}
+        </p>
+      </footer>
+    </section>
   );
 }
 
 function Transcript({
   loading,
   empty,
+  suggestions,
+  onSuggest,
   status,
   children,
 }: {
   loading: boolean;
   empty: boolean;
+  suggestions: string[];
+  onSuggest: (text: string) => void;
   status: ReactNode;
   children: ReactNode;
 }) {
@@ -266,10 +298,18 @@ function Transcript({
       )}
       {empty && (
         <div className="gw-assistant__empty">
-          <Sparkles aria-hidden="true" />
           <h3>{TEXTS.emptyTitle}</h3>
-          <p>{TEXTS.emptyBody}</p>
-          <p className="gw-muted">{TEXTS.emptyNote}</p>
+          {suggestions.length > 0 && (
+            <ul className="gw-assistant__suggestions" aria-label={TEXTS.suggestions}>
+              {suggestions.map((text) => (
+                <li key={text}>
+                  <button type="button" className="gw-assistant__suggestion" onClick={() => onSuggest(text)}>
+                    {text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
       {children}

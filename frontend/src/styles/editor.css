@@ -2,11 +2,16 @@
  * Editor frame and placement of floating pieces. The frame is owned by the shell;
  * features only mount their pieces inside it (see README.md, "Reglas del editor").
  *
- *   +--------+--------------------------------------------+
- *   | bar    |                                            |
- *   +--------+  canvas (plan + floating pieces)           |
- *   | side   |                                            |
- *   +--------+--------------------------------------------+
+ *   +--------+--------------------------------+-----------+
+ *   | bar    |                                | assistant |
+ *   +--------+  canvas (plan + floating       | (when     |
+ *   | side   |  pieces)                       |  open)    |
+ *   +--------+--------------------------------+-----------+
+ *
+ * The side panel can be hidden (.gw-editor--side-hidden): the canvas takes its width
+ * and the bar floats over the top-left corner of the canvas. The assistant is a column
+ * of its own (.gw-editor--assistant-open) that pushes the canvas. Each state has its own
+ * template, so a hidden column never leaves a stray gap.
  */
 .gw-editor {
   display: grid;
@@ -17,6 +22,27 @@
   column-gap: var(--editor-gap);
   height: 100%;
   padding: 0 var(--editor-gap) var(--editor-gap);
+}
+
+.gw-editor--assistant-open {
+  grid-template:
+    'bar canvas assistant' var(--editor-bar-height)
+    'side canvas assistant' minmax(0, 1fr)
+    / var(--editor-side-width) minmax(0, 1fr) var(--editor-assistant-width);
+}
+
+.gw-editor--side-hidden {
+  grid-template:
+    'canvas' var(--editor-bar-height)
+    'canvas' minmax(0, 1fr)
+    / minmax(0, 1fr);
+}
+
+.gw-editor--side-hidden.gw-editor--assistant-open {
+  grid-template:
+    'canvas assistant' var(--editor-bar-height)
+    'canvas assistant' minmax(0, 1fr)
+    / minmax(0, 1fr) var(--editor-assistant-width);
 }
 
 .gw-editor__bar {
@@ -37,6 +63,34 @@
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Side panel hidden: the bar floats over the top-left corner of the canvas with the back
+   and show buttons only (the sheet name stays for screen readers). */
+.gw-editor--side-hidden .gw-editor__bar {
+  position: relative;
+  z-index: var(--z-float);
+  grid-area: canvas;
+  align-self: start;
+  justify-self: start;
+  margin: var(--editor-gap);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-editor--side-hidden .gw-editor__bar > strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gw-editor--side-hidden .gw-editor__bar > .gw-badge {
+  display: none;
 }
 
 .gw-editor__side {
@@ -77,8 +131,14 @@
   isolation: isolate;
 }
 
+/* Assistant: a column of the frame, full height, that pushes the canvas */
+.gw-editor__assistant {
+  grid-area: assistant;
+  min-height: 0;
+}
+
 /* A docked panel on the right frees that column for the bottom-right and top-right corners; it starts below the top toolbar */
-.gw-editor:has(.gw-float--right, .gw-assistant__panel:not([hidden])) .gw-editor__canvas {
+.gw-editor:has(.gw-float--right) .gw-editor__canvas {
   --editor-inset-right: calc(var(--editor-assistant-width) + var(--editor-gap));
 }
 
@@ -87,15 +147,24 @@
 }
 
 /* Toasts in the editor: centred over the canvas, under the top toolbar, clear of the zoom control.
-   With the assistant open they centre over the free part of the canvas (left of the panel). */
+   The canvas runs from the side panel (if shown) to the assistant (if open). */
+body:has(.gw-editor) {
+  --editor-toast-left: calc(var(--editor-side-width) + var(--editor-gap));
+  --editor-toast-right: var(--space-0);
+}
+
+body:has(.gw-editor--side-hidden) {
+  --editor-toast-left: var(--space-0);
+}
+
+body:has(.gw-editor--assistant-open) {
+  --editor-toast-right: calc(var(--editor-assistant-width) + var(--editor-gap));
+}
+
 body:has(.gw-editor) .gw-toast-region {
   top: calc(var(--editor-bar-height) + var(--editor-float-offset));
   bottom: auto;
-  left: calc((100vw + var(--editor-side-width) + var(--editor-gap)) / 2);
-}
-
-body:has(.gw-editor .gw-assistant__panel:not([hidden])) .gw-toast-region {
-  left: calc((100vw + var(--editor-side-width) - var(--editor-gap) - var(--editor-assistant-width)) / 2);
+  left: calc((100vw + var(--editor-toast-left) - var(--editor-toast-right)) / 2);
 }
 
 /* Floating pieces: inside .gw-editor__canvas */

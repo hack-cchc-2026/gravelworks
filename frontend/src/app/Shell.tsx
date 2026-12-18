@@ -1,14 +1,17 @@
 import { Link, NavLink, Outlet, useMatches } from 'react-router-dom';
 import { IS_MOCK } from '../api';
+import { AskButton } from '../assistant/AskButton';
 import { paths } from './paths';
 import './shell.css';
 
-type RouteHandle = { fullBleed?: boolean };
+/** `assistant`: the screen mounts the assistant, so the header offers «Preguntar». */
+type RouteHandle = { fullBleed?: boolean; assistant?: boolean };
 
 /** App frame: top bar and the routed screen. The editor uses the full viewport. */
 export function Shell() {
   const matches = useMatches();
   const fullBleed = matches.some((match) => (match.handle as RouteHandle | undefined)?.fullBleed);
+  const assistant = matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
 
   return (
     <div className={fullBleed ? 'gw-shell gw-shell--compact' : 'gw-shell'}>
@@ -28,6 +31,7 @@ export function Shell() {
             Datos de ejemplo
           </span>
         )}
+        {assistant && <AskButton />}
       </header>
       <main className={fullBleed ? 'gw-shell__main gw-shell__main--bleed' : 'gw-shell__main'}>
         <Outlet />
