@@ -1,0 +1,20 @@
+import { Navigate, type RouteObject } from 'react-router-dom';
+import { NotFoundScreen } from '../screens/NotFoundScreen';
+import { PageEditorScreen } from '../screens/PageEditorScreen';
+import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
+import { ProjectsScreen } from '../screens/ProjectsScreen';
+import { paths } from './paths';
+import { Shell } from './Shell';
+
+export const routes: RouteObject[] = [
+  {
+    element: <Shell />,
+    children: [
+      { index: true, element: <Navigate to={paths.projects()} replace /> },
+      { path: 'projects', element: <ProjectsScreen /> },
+      { path: 'projects/:projectId', element: <ProjectDetailScreen /> },
+      { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true } },
+      { path: '*', element: <NotFoundScreen /> },
+    ],
+  },
+];
