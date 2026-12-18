@@ -4,6 +4,7 @@
  * same shapes, same error codes. Quantities are simulated (see mockQuantities).
  */
 import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
+import { createMockAssistant } from './assistantMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import { MOCK_PLAN, syntheticPlanDataUrl } from './mockPlan';
@@ -31,6 +32,8 @@ export type MockOptions = {
   pdfPages?: number;
   now?: () => Date;
   uuid?: () => string;
+  /** Pause between the events of the simulated assistant, in ms. 0 in tests. */
+  assistantStepMs?: number;
 };
 
 type Upload = {
@@ -232,7 +235,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     }
   }
 
-  return {
+  const client: Omit<ApiClient, 'assistant'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -484,4 +487,5 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       }),
     exportCsvUrl: (projectId) => `/api/projects/${encodeURIComponent(projectId)}/export.csv`,
   };
+  return { ...client, assistant: createMockAssistant(client, { stepMs: options.assistantStepMs, uuid, now }) };
 }
