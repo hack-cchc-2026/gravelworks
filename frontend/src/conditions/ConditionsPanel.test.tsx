@@ -248,7 +248,7 @@ describe('conditions panel: create', () => {
     expect(screen.getByLabelText('Nombre')).toHaveValue('Solera');
   });
 
-  it('says «Creando…» while it saves', async () => {
+  it('says «Creando» while it saves', async () => {
     const { client, list, user } = await openSheet();
     const { gate, open } = deferred();
     const createCondition = client.createCondition;
@@ -261,7 +261,7 @@ describe('conditions panel: create', () => {
     await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
     await user.type(screen.getByLabelText('Nombre'), 'Solera');
     await user.click(screen.getByRole('button', { name: 'Crear partida' }));
-    expect(await screen.findByRole('button', { name: 'Creando…' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Creando' })).toBeDisabled();
     open();
     await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
   });
@@ -419,7 +419,7 @@ describe('conditions panel: edit and delete', () => {
     await user.click(screen.getByRole('button', { name: 'Borrar Luminarias' }));
     await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
     const busy = await screen.findByRole('status');
-    expect(busy).toHaveTextContent('Borrando «Luminarias»…');
+    expect(busy).toHaveTextContent('Borrando «Luminarias»');
     expect(busy).toHaveAttribute('aria-busy', 'true');
 
     open();

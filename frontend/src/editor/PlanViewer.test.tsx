@@ -48,7 +48,7 @@ describe('PlanViewer', () => {
   it('requests the image of the page and shows the toolbar while it loads', async () => {
     const { client, page } = await renderViewer();
     expect(last().src).toBe(client.pageImageUrl(page));
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando el plano…');
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando el plano');
     expect(screen.getByRole('toolbar', { name: 'Herramientas del plano' })).toBeInTheDocument();
   });
 
@@ -75,7 +75,7 @@ describe('PlanViewer', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(FakeImage.created).toHaveLength(4);
-    expect(screen.getByRole('status')).toHaveTextContent('Cargando el plano…');
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando el plano');
     act(() => last().onload?.());
     expect(screen.getByRole('group', { name: 'Zoom del plano' })).toBeInTheDocument();
   });

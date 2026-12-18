@@ -56,7 +56,7 @@ function PlanViewerFrame({ page, children }: Props) {
       {status === 'loading' && (
         <div className="gw-viewer__message">
           <p className="gw-muted" role="status">
-            Cargando el plano…
+            Cargando el plano
           </p>
         </div>
       )}
