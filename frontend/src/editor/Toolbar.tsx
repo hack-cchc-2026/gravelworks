@@ -9,10 +9,11 @@ const TOOLS: { tool: Tool; label: string; hint: string; Icon: LucideIcon }[] = [
 ];
 
 /**
- * Floating toolbar of the plan, top centre. `children` go after the tools, behind a
- * separator: that is where FE-05 puts the scale button.
+ * Floating toolbar of the plan, top centre. `tools` go right after Seleccionar and Mover
+ * (FE-07's measure button); `children` go after them, behind a separator: undo and redo,
+ * then the scale button of FE-05.
  */
-export function Toolbar({ children }: { children?: ReactNode }) {
+export function Toolbar({ tools, children }: { tools?: ReactNode; children?: ReactNode }) {
   const active = useToolStore((state) => state.tool);
   const setTool = useToolStore((state) => state.setTool);
 
@@ -32,6 +33,7 @@ export function Toolbar({ children }: { children?: ReactNode }) {
           {label}
         </button>
       ))}
+      {tools}
       {children != null && children !== false && (
         <>
           <span className="gw-viewer__sep" aria-hidden="true" />
