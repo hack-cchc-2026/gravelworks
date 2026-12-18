@@ -42,6 +42,15 @@ const MESSAGES: Record<string, string> = {
   invalid_shape: 'Esa forma no es válida.',
   id_conflict: 'Esa forma ya existe en otra hoja.',
   validation_error: 'Hay datos que no son válidos.',
+  project_busy: 'El asistente todavía está respondiendo en este proyecto. Espera a que termine o detenlo.',
+  message_conflict: 'Ese mensaje choca con uno ya guardado. Vuelve a escribirlo.',
+  not_pending: 'Ese cambio ya no está esperando una decisión. No se cambió nada.',
+  assistant_busy: 'El asistente está ocupado ahora. Inténtalo de nuevo en un momento.',
+  assistant_unconfigured: 'El asistente no está configurado en este ambiente.',
+  UNDO_NOT_LATEST: 'Solo se puede deshacer el último mensaje que cambió la cubicación.',
+  UNDO_ATTEMPTED: 'Ya se intentó deshacer este mensaje. Revisa la cubicación.',
+  UNDO_CHANGED: 'La cubicación cambió después de este mensaje; deshacer pisaría una edición posterior.',
+  UNDO_UNSUPPORTED: 'Este mensaje incluye cambios que todavía no se pueden deshacer.',
 };
 
 /** Message to show a person, in Spanish. Falls back to a generic sentence. */
