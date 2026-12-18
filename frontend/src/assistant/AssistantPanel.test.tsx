@@ -535,6 +535,9 @@ describe('dictation in the assistant', () => {
     await user.keyboard('{Escape}');
     expect(FakeRecognition.latest().stopped).toBe(true);
     expect(screen.getByRole('region', { name: PANEL })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: PANEL })).not.toBeInTheDocument();
   });
 
   it('sending sends what is on screen and turns the microphone off', async () => {

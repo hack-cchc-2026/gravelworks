@@ -224,6 +224,7 @@
   /*
    * Breakpoints. Custom properties do not work inside @media or @container, so the queries
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
+   *   1368px  viewport: plan toolbar tools keep only their icons (editor/editor.css)
    *   1100px  viewport: smaller frame measures (below), plan toolbar to the left edge,
    *           floating editor bar under the toolbar row
    *   1100px  canvas (@container): Exportar keeps only its icon

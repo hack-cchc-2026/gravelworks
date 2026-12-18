@@ -327,7 +327,7 @@
 
 .gw-assistant__dictation-error {
   padding: 0 var(--space-2);
-  color: var(--color-on-warning-soft);
+  color: var(--color-danger);
   font-size: var(--text-sm);
 }
 

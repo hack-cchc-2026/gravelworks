@@ -191,7 +191,7 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 ## No hagas
 
 - No escribas colores (`#…`, `rgb()`), medidas sueltas, sombras ni `z-index` numéricos fuera de `tokens.css`. Si falta un valor, se agrega al token, no a tu archivo.
-  - Excepción: el ancho de una `@media` o una `@container`, porque ahí no funcionan las variables. Se escribe el número y debe estar en la lista de puntos de quiebre de `tokens.css` (hoy 1100 px y 880 px).
+  - Excepción: el ancho de una `@media` o una `@container`, porque ahí no funcionan las variables. Se escribe el número y debe estar en la lista de puntos de quiebre de `tokens.css` (hoy 1368 px, 1100 px y 880 px).
 - No dupliques ni «versiones» de una clase (`gw-btn-big`, `my-card`). Si no alcanza, se pide un modificador aquí.
 - No pongas bordes a tarjetas ni a paneles: la separación es sombra, fondo o espacio. No anides tarjetas dentro de tarjetas.
 - No uses el ámbar como botón principal ni lo repartas en varios elementos de la misma zona: es para lo elegido y lo que merece atención.
