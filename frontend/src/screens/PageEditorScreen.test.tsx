@@ -6,6 +6,7 @@ import { paths } from '../app/paths';
 import { resetAssistantStore } from '../assistant/store';
 import { resetConditionsStore } from '../conditions/store';
 import { renderApp } from '../test/utils';
+import componentsCss from '../styles/components.css?raw';
 import { EDITOR_LAYOUT_KEY, resetEditorLayoutStore, useEditorLayoutStore } from './editorLayout';
 
 async function openEditor() {
@@ -70,6 +71,10 @@ describe('conditions panel of the editor', () => {
     fireEvent.keyDown(window, { key: '[', ctrlKey: true, altKey: true });
     expect(side()).toBeInTheDocument();
 
+    // Cmd+[ is the browser's Back on macOS: it is left alone.
+    fireEvent.keyDown(window, { key: '[', metaKey: true });
+    expect(side()).toBeInTheDocument();
+
     const field = document.createElement('input');
     document.body.append(field);
     fireEvent.keyDown(field, { key: '[' });
@@ -113,5 +118,14 @@ describe('assistant in the editor', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Preguntar' }));
     expect(await screen.findByRole('button', { name: '¿Cómo fijo la escala de esta hoja?' })).toBeInTheDocument();
+  });
+});
+
+describe('narrow canvas', () => {
+  it('keeps the text of the scale chip when the tools drop their labels', () => {
+    // jsdom does not apply container queries, so the rule is read as text.
+    const narrow = componentsCss.slice(componentsCss.indexOf('@container (max-width: 880px)'));
+    expect(narrow).toMatch(/\.gw-toolbar__label \{\s*display: none;/);
+    expect(narrow).toMatch(/\.gw-scale__chip \.gw-toolbar__label \{\s*display: inline;/);
   });
 });
