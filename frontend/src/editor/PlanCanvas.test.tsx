@@ -169,14 +169,39 @@ describe('PlanCanvas', () => {
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, -5000, { x: 500, y: 350 });
     expect(screen.getByText('2000 %')).toBeInTheDocument();
     expect(box.style.width).toBe('20000px');
-    expect(screen.getByRole('button', { name: 'Acercar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Acercar' })).toHaveAttribute('aria-disabled', 'true');
 
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, 5000, { x: 900, y: 600 });
     expect(screen.getByText('100 %')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
-    expect(screen.getByRole('button', { name: 'Alejar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Alejar' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps the focus on Alejar when the keyboard brings the zoom back to 100 %', async () => {
+    const user = userEvent.setup();
+    const { box } = setup();
+    const zoomIn = screen.getByRole('button', { name: 'Acercar' });
+    const zoomOut = screen.getByRole('button', { name: 'Alejar' });
+    zoomIn.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('110 %')).toBeInTheDocument();
+
+    zoomOut.focus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(zoomOut).toHaveFocus();
+    expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
+    expect(zoomOut).not.toHaveAttribute('disabled');
+
+    // Pressing it again changes nothing, and the space bar is still the button's, not a pan.
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(box.style.width).toBe('1000px');
+    await user.keyboard('[Space>]');
+    expect(screen.getByRole('img', { name: 'Plano A-101' })).toHaveAttribute('data-mode', 'select');
+    await user.keyboard('[/Space]');
   });
 
   it('steps by 1.1 from the buttons, around the centre, and fits back', async () => {

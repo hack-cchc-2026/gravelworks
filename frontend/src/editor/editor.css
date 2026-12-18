@@ -108,7 +108,7 @@
   padding: 0;
 }
 
-.gw-viewer__tool:hover:not(:disabled, [aria-pressed='true']) {
+.gw-viewer__tool:hover:not([aria-disabled='true'], [aria-pressed='true']) {
   background: var(--color-surface-sunken);
 }
 
@@ -117,7 +117,7 @@
   color: var(--color-on-primary);
 }
 
-.gw-viewer__tool:disabled {
+.gw-viewer__tool[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;
 }
