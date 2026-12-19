@@ -44,7 +44,7 @@ export function ProjectLayout() {
     <div className="gw-page gw-project">
       <div className="gw-project__bar">
         <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }} className="gw-project__title">
-          <h1>{project.data?.name ?? (project.isError ? 'Proyecto' : <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />)}</h1>
+          <h1 title={project.data?.name}>{project.data?.name ?? (project.isError ? 'Proyecto' : <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />)}</h1>
         </BackNav>
         <div ref={nav} className="gw-project__nav" data-testid="project-nav">
           <ProjectStages projectId={projectId} />

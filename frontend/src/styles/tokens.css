@@ -183,6 +183,7 @@
   --size-tile: 48px;
   --size-logo: 28px;
   --size-project-bar: 41px; /* the row of the project head: tabs height, so nothing jumps between tabs */
+  --width-project-title-min: 180px; /* the back button and the project name shrink to this (ellipsis) before the head wraps */
   --size-title-skeleton: 28px; /* a title that is still loading */
   --width-table-min: 920px; /* the itemizado scrolls sideways below this */
   --width-col-name: 220px;
