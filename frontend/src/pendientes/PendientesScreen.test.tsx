@@ -195,7 +195,7 @@ describe('PendientesScreen', () => {
     await user.clear(questionOf(itemOf('Hoja A-102')));
     await user.type(questionOf(itemOf('Hoja A-102')), 'Confirmen la escala de A-102.');
 
-    await user.click(screen.getByRole('button', { name: 'Copiar consultas' }));
+    await user.click(screen.getByRole('button', { name: 'Copiar' }));
 
     const text = writeText.mock.calls[0][0];
     expect(text.split('\n\n')).toHaveLength(4);
@@ -207,7 +207,7 @@ describe('PendientesScreen', () => {
   it('says in one line that it could not copy', async () => {
     const { user } = await open();
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('denied'));
-    await user.click(screen.getByRole('button', { name: 'Copiar consultas' }));
+    await user.click(screen.getByRole('button', { name: 'Copiar' }));
     expect(await screen.findByText('No se pudo copiar. Descarga el CSV.')).toBeInTheDocument();
   });
 
@@ -226,7 +226,7 @@ describe('PendientesScreen', () => {
       fileName = this.download;
     });
 
-    await user.click(screen.getByRole('button', { name: 'Descargar consultas (CSV)' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar CSV' }));
     expect(fileName).toBe('sede-vecinal-pudahuel-consultas.csv');
     expect(blob?.type).toContain('text/csv');
     const bytes = new Uint8Array(await readBlob(blob as Blob));
@@ -248,8 +248,8 @@ describe('PendientesScreen', () => {
     renderApp(paths.pendientes(PROJECT_ID), { client });
     expect(await screen.findByRole('heading', { name: 'Todavía no hay nada que revisar' })).toBeInTheDocument();
     expect(screen.getByText('No hay pendientes.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copiar consultas' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descargar consultas (CSV)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Descargar CSV' })).toBeDisabled();
   });
 
   it('says there are no pendings when every sheet has a scale and everything is measured', async () => {
@@ -271,7 +271,7 @@ describe('PendientesScreen', () => {
     expect(screen.queryByText('No hay pendientes.')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'No hay pendientes' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copiar consultas' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled();
   });
 });
 

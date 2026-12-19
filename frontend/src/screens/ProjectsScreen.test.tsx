@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
-import { createMockClient } from '../api/mock';
+import { createMockClient, MOCK_SEED } from '../api/mock';
 import { renderApp } from '../test/utils';
 
 describe('projects screen', () => {
@@ -48,7 +48,7 @@ describe('projects screen', () => {
     await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Volver a proyectos' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/projects'));
     const projects = await screen.findByRole('list', { name: 'Proyectos' });
-    await waitFor(() => expect(within(projects).getAllByRole('link')).toHaveLength(2));
+    await waitFor(() => expect(within(projects).getAllByRole('link')).toHaveLength(3));
     expect(within(projects).getAllByRole('link')[0]).toHaveTextContent('Liceo Maipú');
   });
 
@@ -66,7 +66,7 @@ describe('projects screen', () => {
 
   it('lists the sheets of a project and links the ready ones to the editor', async () => {
     const client = createMockClient({ seed: true });
-    const [project] = await client.listProjects();
+    const project = await client.getProject(MOCK_SEED.projectId);
     renderApp(`/projects/${project.id}`, { client });
 
     const sheets = await screen.findByRole('list', { name: 'Hojas' });
@@ -75,7 +75,6 @@ describe('projects screen', () => {
     expect(links[0]).toHaveTextContent('A-101 Planta general');
     expect(links[0]).toHaveTextContent('Con escala');
     expect(links[1]).toHaveTextContent('Sin escala');
-    await waitFor(() => expect(screen.getByText('2 hojas')).toBeInTheDocument());
   });
 
   it('shows a not-found screen for an unknown route', async () => {

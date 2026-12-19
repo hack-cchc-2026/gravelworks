@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createMockClient } from '../api/mock';
+import { MOCK_SEED, createMockClient } from '../api/mock';
 import { paths } from '../app/paths';
 import { resetAssistantStore } from '../assistant/store';
 import { resetConditionsStore } from '../conditions/store';
@@ -110,7 +110,7 @@ describe('assistant in the editor', () => {
 
   it('suggests the scale on a sheet without scale', async () => {
     const client = createMockClient({ seed: true });
-    const [project] = await client.listProjects();
+    const project = await client.getProject(MOCK_SEED.projectId);
     const pages = await client.listPages(project.id);
     const unscaled = pages.find((page) => page.scale === null);
     if (!unscaled) throw new Error('The seed has no sheet without scale');
