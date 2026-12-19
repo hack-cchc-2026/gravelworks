@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { useApi } from '../api/context';
 import { usePages } from '../api/queries';
 import { evaluarCruces } from './cruces';
-import { resolveSheets, type SheetLayer } from './resolve';
+import { IDENTITY } from '../vista3d/building/similarity';
+import { baseOfSheet, layersOf, placementOf, resolveSheets, type SheetLayer } from './resolve';
 import { useCapas } from './store';
 
 /** The ready sheets of the project with their specialty, base and layer settings. */
@@ -26,4 +27,18 @@ export function useCruces(projectId: string, enabled: boolean) {
     enabled,
     refetchOnMount: 'always',
   });
+}
+
+/** The layers that go over the shown sheet: every sheet of its group (its base included) but itself. */
+export function useOverlays(projectId: string, pageId: string) {
+  const { sheets, capas, loaded } = useSheetLayers(projectId);
+  return useMemo(() => {
+    const current = sheets.get(pageId);
+    const baseId = current ? baseOfSheet(current) : null;
+    const base = baseId ? sheets.get(baseId) : undefined;
+    if (!current || !base) return { sheets, capas, loaded, current, base: undefined, members: [] as SheetLayer[], toBase: () => IDENTITY };
+    const toBase = (sheet: SheetLayer) => (sheet.discipline === 'arquitectura' ? IDENTITY : (placementOf(sheet, sheets)?.transform ?? IDENTITY));
+    const members = [base, ...layersOf(base.page.id, sheets)].filter((sheet) => sheet.page.id !== pageId);
+    return { sheets, capas, loaded, current, base, members, toBase };
+  }, [sheets, capas, loaded, pageId]);
 }

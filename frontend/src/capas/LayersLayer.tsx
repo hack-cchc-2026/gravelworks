@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
 import { Circle, Group, Image as KonvaImage, Line, Path, Text } from 'react-konva';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
@@ -9,28 +8,30 @@ import { planSize } from '../editor/planSize';
 import { useImage } from '../editor/useImage';
 import { usePlanPointer, usePlanView } from '../editor/viewContext';
 import { polygonRings, ringsToPathData, withAlpha } from '../editor/tools/geometry';
-import { between, groupAttrs, IDENTITY, sheetSize, toLayerPoint } from './align';
+import { between, groupAttrs, sheetSize, toLayerPoint } from './align';
 import { useAlignStore } from './alignStore';
 import { DISCIPLINE_COLOR } from './disciplines';
-import { baseOfSheet, layersOf, placementOf, type SheetLayer } from './resolve';
-import { useCruces, useSheetLayers } from './useCapasView';
+import { type SheetLayer } from './resolve';
+import { useCruces, useOverlays } from './useCapasView';
 
-/** The layers that go over the shown sheet: every sheet of its group (its base included) but itself. */
-export function useOverlays(projectId: string, pageId: string) {
-  const { sheets, capas, loaded } = useSheetLayers(projectId);
-  return useMemo(() => {
-    const current = sheets.get(pageId);
-    const baseId = current ? baseOfSheet(current) : null;
-    const base = baseId ? sheets.get(baseId) : undefined;
-    if (!current || !base) return { sheets, capas, loaded, current, base: undefined, members: [] as SheetLayer[], toBase: () => IDENTITY };
-    const toBase = (sheet: SheetLayer) => (sheet.discipline === 'arquitectura' ? IDENTITY : (placementOf(sheet, sheets)?.transform ?? IDENTITY));
-    const members = [base, ...layersOf(base.page.id, sheets)].filter((sheet) => sheet.page.id !== pageId);
-    return { sheets, capas, loaded, current, base, members, toBase };
-  }, [sheets, capas, loaded, pageId]);
+/** Konva: the layers over the shown sheet. A child of the plan viewer, under the shapes. */
+export function LayersLayer({ page }: { page: Page }) {
+  const { current, members, toBase } = useOverlays(page.project_id, page.id);
+  const shown = sheetSize(page);
+  if (!current || !shown) return null;
+  return (
+    <Group listening={false}>
+      {members
+        .filter((sheet) => sheet.visible)
+        .map((sheet) => (
+          <LayerNode key={sheet.page.id} sheet={sheet} transform={between(toBase(sheet), toBase(current))} shown={shown} />
+        ))}
+    </Group>
+  );
 }
 
-/** Konva: the layers over the sheet, and the marks of the cruce and of the alignment. A child of the plan viewer. */
-export function LayersLayer({ page }: { page: Page }) {
+/** Konva: the marks of the cruce and of the alignment, over the shapes so their numbers stay readable. */
+export function MarksLayer({ page }: { page: Page }) {
   const { fit, zoom } = usePlanView();
   const { current, base, members, toBase, capas } = useOverlays(page.project_id, page.id);
   const align = useAlignStore();
@@ -61,11 +62,6 @@ export function LayersLayer({ page }: { page: Page }) {
   if (!current || !shown) return null;
   return (
     <Group listening={false}>
-      {members
-        .filter((sheet) => sheet.visible)
-        .map((sheet) => (
-          <LayerNode key={sheet.page.id} sheet={sheet} transform={between(toBase(sheet), toBase(current))} shown={shown} />
-        ))}
       {aligning &&
         align.points.map((point, i) => {
           const p = planToFitted(point, fit);

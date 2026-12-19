@@ -7,7 +7,7 @@ import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
 import { LayersControl } from '../capas/LayersControl';
-import { LayersLayer } from '../capas/LayersLayer';
+import { LayersLayer, MarksLayer } from '../capas/LayersLayer';
 import { CanvasContextMenu } from './tools/CanvasContextMenu';
 import { HistoryButtons } from './tools/HistoryButtons';
 import { usePageShapes } from './tools/queries';
@@ -87,6 +87,7 @@ function PlanViewerFrame({ page, children }: Props) {
           <ShapesLayer page={page} />
           <TakeoffTools page={page} />
           {children}
+          <MarksLayer page={page} />
           <CalibrationLayer />
         </PlanCanvas>
       )}

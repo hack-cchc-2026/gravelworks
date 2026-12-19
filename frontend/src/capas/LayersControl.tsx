@@ -1,6 +1,6 @@
 import { Layers } from 'lucide-react';
 import { useContext, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useInRouterContext } from 'react-router-dom';
 import type { Page } from '../api/types';
 import { paths } from '../app/paths';
 import { keepFocus } from '../editor/keepFocus';
@@ -8,8 +8,7 @@ import { PlanZoomContext } from '../editor/zoomContext';
 import { useAlignStore } from './alignStore';
 import { NO_VERIFICABLE } from './cruces';
 import { DISCIPLINE_COLOR, DISCIPLINE_LABEL, DISCIPLINES, isDiscipline } from './disciplines';
-import { useOverlays } from './LayersLayer';
-import { useCruces } from './useCapasView';
+import { useCruces, useOverlays } from './useCapasView';
 import './capas.css';
 
 const STATE_TEXT = { cumple: 'Cumple', descuadra: 'No cuadra', no_verificable: NO_VERIFICABLE } as const;
@@ -65,6 +64,7 @@ function LayersPanel({ id, page }: { id: string; page: Page }) {
   const align = useAlignStore();
   const zoom = useContext(PlanZoomContext);
   const [removing, setRemoving] = useState<string | null>(null);
+  const routed = useInRouterContext();
   const isBase = current?.discipline === 'arquitectura';
   const cruces = useCruces(page.project_id, isBase);
   const inGroup = new Set([base?.page.id, ...members.map((m) => m.page.id), page.id]);
@@ -147,9 +147,11 @@ function LayersPanel({ id, page }: { id: string; page: Page }) {
                         Quitar alineación
                       </button>
                     )}
-                    <Link to={paths.page(page.project_id, sheet.page.id)} className="gw-btn gw-btn--sm" title={`Medir en ${sheet.page.name}: lo que midas queda en la hoja de ${DISCIPLINE_LABEL[sheet.discipline]}`}>
+                    {routed && (
+                      <Link to={paths.page(page.project_id, sheet.page.id)} className="gw-btn gw-btn--sm" title={`Medir en ${sheet.page.name}: lo que midas queda en la hoja de ${DISCIPLINE_LABEL[sheet.discipline]}`}>
                       Medir en esta hoja
                     </Link>
+                    )}
                     <span className="gw-hint">{isBase ? (placement ? 'Alineada con 2 puntos.' : 'Sin alinear: se ajusta al tamaño de la hoja.') : null}</span>
                   </div>
                 )}

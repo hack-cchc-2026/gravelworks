@@ -401,7 +401,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     ARCHITECTURE_PARKING.forEach((p) => add(floorB, parking, 'countItem', [p]));
 
     // Example sheets of other specialties, over the same footprint.
-    const COLORS: Record<string, string> = { 'Canalización eléctrica PVC 20 mm': '#E8590C', 'Centros de luz': '#F08C00', Enchufes: '#D9480F', 'Cañería de alcantarillado PVC 110 mm': '#1971C2', 'Cañería de agua potable cobre 3/4"': '#0C8599', 'Llaves de paso': '#1864AB', 'Vereda de hormigón': '#7048E8', 'Pavimento de estacionamientos': '#868E96' };
+    const COLORS: Record<string, string> = { 'Canalización eléctrica PVC 20 mm': '#E8590C', 'Centros de luz': '#F08C00', Enchufes: '#FF8787', 'Cañería de alcantarillado PVC 110 mm': '#1971C2', 'Cañería de agua potable cobre 3/4"': '#0B7285', 'Llaves de paso': '#1864AB', 'Vereda de hormigón': '#7048E8', 'Pavimento de estacionamientos': '#868E96' };
     const layerSheetsSpec: [LayerKind, string][] = [['electrical', MOCK_SEED.layerPageIds[0]], ['sanitary', MOCK_SEED.layerPageIds[1]], ['pavement', MOCK_SEED.layerPageIds[2]]];
     let next = 409;
     for (const [kind, id] of layerSheetsSpec) {
