@@ -3,19 +3,17 @@ import { tabPath } from '../project/stages';
 import { useProjectNav } from '../project/useProjectNav';
 import './screens.css';
 
-/** The summary, when there is one, and the stages of the project as a segmented control; the stage of the current route is pressed. */
+/**
+ * The navigation of the project as one segmented control: the summary first, when there is one (a link, marked with
+ * aria-current="page" when it is the current view), then the stages (the stage of the current route is pressed).
+ */
 export function ProjectStages({ projectId }: { projectId: string }) {
   const { overview, stages, current } = useProjectNav();
   const navigate = useNavigate();
   return (
-    <>
-      {overview && (
-        <NavLink className="gw-project-overview" to={tabPath(projectId, overview)}>
-          {overview.label}
-        </NavLink>
-      )}
-      <div className="gw-segmented gw-project-stages" role="group" aria-label="Etapas del proyecto">
-        {stages.map((stage) => (
+    <div className="gw-segmented gw-project-stages" role="group" aria-label="Etapas del proyecto">
+      {overview && <NavLink to={tabPath(projectId, overview)}>{overview.label}</NavLink>}
+      {stages.map((stage) => (
           <button
             key={stage.id}
             type="button"
@@ -28,8 +26,7 @@ export function ProjectStages({ projectId }: { projectId: string }) {
             {stage.label}
           </button>
         ))}
-      </div>
-    </>
+    </div>
   );
 }
 

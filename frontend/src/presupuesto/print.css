@@ -1,0 +1,393 @@
+/* Printable presupuesto. On screen it is a preview over the app; in print it is the only thing on the page. */
+/* The paper is black on white whatever the theme is, and its sizes are in mm and pt: they are the printer's, not the app's. */
+
+.gw-print {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+
+.gw-print__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-surface);
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-print__toolbar-title {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.gw-print__toolbar-title h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-print__toolbar-title p {
+  margin-top: var(--space-0-5);
+  font-size: var(--text-sm);
+}
+
+.gw-print__field {
+  display: grid;
+  gap: var(--space-1);
+  flex: 0 1 280px;
+  min-width: 200px;
+}
+
+.gw-print__field label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-print__toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-print__pages {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-5) var(--space-3);
+}
+
+/* The sheet as Letter paper with its 15 mm margins. */
+.gw-print__sheet {
+  width: 215.9mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 15mm;
+  background: #fff;
+  box-shadow: var(--shadow-md);
+  color: #1a1a1a;
+  font-size: 10pt;
+  line-height: 1.35;
+}
+
+.gw-print__cover {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--space-3);
+  min-height: 230mm;
+  padding-bottom: var(--space-7);
+  break-after: page;
+}
+
+.gw-print__company {
+  font-size: 13pt;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gw-print__cover h1 {
+  font-size: 26pt;
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.gw-print__kind {
+  font-size: 15pt;
+}
+
+.gw-print__date {
+  color: #555;
+  font-size: 11pt;
+}
+
+.gw-print__figures {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 120mm;
+  margin: var(--space-5) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1.5pt solid #1a1a1a;
+}
+
+.gw-print__figures > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.gw-print__figures dt {
+  color: #444;
+}
+
+.gw-print__figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-print__figures-total {
+  padding-top: var(--space-2);
+  border-top: 0.5pt solid #999;
+  font-size: 14pt;
+}
+
+.gw-print__warning {
+  max-width: 120mm;
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1pt solid #1a1a1a;
+  font-weight: var(--weight-medium);
+}
+
+.gw-print__budget h2 {
+  margin-bottom: var(--space-3);
+  font-size: 15pt;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-print__table,
+.gw-print__summary {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  text-align: left;
+}
+
+/* The headings come back at the top of every page, and a row is never cut in two. */
+.gw-print__table thead {
+  display: table-header-group;
+}
+
+.gw-print__table tr,
+.gw-print__summary tr {
+  break-inside: avoid;
+}
+
+.gw-print__table th,
+.gw-print__table td,
+.gw-print__summary th,
+.gw-print__summary td {
+  padding: 1.6mm 1.5mm;
+  vertical-align: top;
+}
+
+.gw-print__table thead th {
+  border-bottom: 1pt solid #1a1a1a;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-print__table tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.gw-print__table tbody tr + tr > * {
+  border-top: 0.5pt solid #ddd;
+}
+
+.gw-print__table tbody + tbody > tr:first-child > * {
+  border-top: 0.5pt solid #1a1a1a;
+}
+
+.gw-print__group > * {
+  background: #f1f1f1;
+  font-weight: var(--weight-semibold);
+  break-after: avoid;
+}
+
+.gw-print__partial {
+  font-weight: var(--weight-regular);
+}
+
+.gw-print__num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gw-print__index {
+  width: 9mm;
+  color: #666;
+}
+
+.gw-print__pending {
+  display: block;
+  color: #555;
+  font-size: 8pt;
+}
+
+.gw-print__closing {
+  margin-top: var(--space-5);
+  break-inside: avoid;
+}
+
+.gw-print__summary {
+  width: 85mm;
+  margin-left: auto;
+  font-size: 10pt;
+}
+
+.gw-print__summary th {
+  font-weight: var(--weight-regular);
+}
+
+.gw-print__summary tr + tr > * {
+  border-top: 0.5pt solid #ddd;
+}
+
+.gw-print__summary-strong > * {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-print__summary .gw-print__summary-total > * {
+  border-top: 1.5pt solid #1a1a1a;
+  font-size: 12pt;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-print__note {
+  margin: var(--space-2) 0 0;
+  color: #444;
+  font-size: 9pt;
+  text-align: right;
+}
+
+.gw-print__signatures {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20mm;
+  margin-top: 25mm;
+}
+
+.gw-print__line {
+  display: block;
+  border-top: 0.75pt solid #1a1a1a;
+}
+
+.gw-print__signatures p {
+  margin: var(--space-1) 0 0;
+  color: #444;
+  font-size: 9pt;
+}
+
+/* On a phone the sheet takes the width of the screen: it is a preview, the paper is still Letter. */
+@media screen and (max-width: 760px) {
+  /* As wide as its table needs, so the sheet scrolls sideways as a whole instead of cutting its columns. */
+  .gw-print__sheet {
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+    padding: var(--space-4);
+  }
+
+  .gw-print__pages {
+    padding-inline: var(--space-2);
+  }
+
+  .gw-print__cover {
+    min-height: 0;
+    padding-block: var(--space-6);
+  }
+
+  .gw-print__cover h1 {
+    font-size: 20pt;
+  }
+
+  .gw-print__summary {
+    width: 100%;
+  }
+}
+
+@media print {
+  body.gw-print-open > *:not([data-print-root]) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+
+  .gw-print {
+    position: static;
+    display: block;
+    background: #fff;
+  }
+
+  .gw-print__toolbar {
+    display: none;
+  }
+
+  .gw-print__pages {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .gw-print__sheet {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .gw-print__cover {
+    min-height: 235mm;
+    padding-bottom: 0;
+  }
+}
+
+/* The notes of the budget: after the summary, before the signatures. A note is never cut in two. */
+.gw-print__notas {
+  margin-top: var(--space-5);
+  font-size: 9pt;
+}
+
+.gw-print__notas h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 11pt;
+  break-after: avoid;
+}
+
+.gw-print__notas h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 10pt;
+  break-after: avoid;
+}
+
+.gw-print__notas ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-print__notas li {
+  display: grid;
+  grid-template-columns: 9mm 1fr;
+  break-inside: avoid;
+  padding: 1mm 0;
+}
+
+.gw-print__notas p {
+  margin: 0;
+}
+
+.gw-print__notas-code {
+  color: #555;
+}
+
+.gw-print__notas-ref {
+  color: #555;
+}
+
+.gw-print__signatures {
+  break-inside: avoid;
+}

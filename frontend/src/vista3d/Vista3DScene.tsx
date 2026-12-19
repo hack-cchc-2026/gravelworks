@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   BoxGeometry,
   BufferGeometry,
@@ -9,6 +9,7 @@ import {
   EdgesGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
+  type Group,
   MOUSE,
   type InstancedMesh,
   Object3D,
@@ -26,6 +27,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { levelsFor, MAQUETA_PALETTE, roadDashes, shadowReach, sceneryBounds, sunPosition, terrainFor, TREE, treeBaseScale, treePositions, type Rect, type Terrain, type Tree } from './diorama';
 import { COMPARE_AZIMUTH, COMPARE_ELEVATION, COMPARE_MARGIN, projectSheet, roundRect, sameRect, type PixelRect } from './compare';
 import { BIRD_AZIMUTH, BIRD_ELEVATION, frameBounds } from './framing';
+import { LEVELS_FLAT, levelsAt, levelsEnd, levelsFor as stageLevels, planRise, planTransition, reachedStage, risePose, shouldPlay, TURN_MS, turnProgress, tweensEnd, type StageLevels, type Tween } from './rise';
+import { LAST_STAGE, STAGES, type Stage } from './stages';
 import type { Bounds, BoxSolid, SlabSolid, Solid, Vec2, WallSolid } from './geometry';
 import { elapsedSeconds, orbitPath, orbitPosition, pickMimeType, RECORD_BITRATE, RECORD_FPS, RECORD_HEIGHT, RECORD_SECONDS, RECORD_WIDTH } from './recording';
 
@@ -36,6 +39,12 @@ import { elapsedSeconds, orbitPath, orbitPosition, pickMimeType, RECORD_BITRATE,
 
 /** Flat footprints sit a hair above the ground so they never fight with the floor or a slab. */
 const FLAT_LIFT = 0.01;
+/** A wall shorter than this (a wall fully cut by a window) is not drawn. */
+const MIN_DRAWN_M = 0.005;
+/** Colors of the closed model that no partida has: the glass of a window (translucent) and the leaf of a door. */
+const GLASS_COLOR = '#8ec9e8';
+const GLASS_OPACITY = 0.35;
+const DOOR_COLOR = '#9a6b3f';
 /** The reference floor sits below every solid. */
 const FLOOR_DROP = -0.02;
 /** Edges between faces sharper than this angle, in degrees, are drawn. */
@@ -60,6 +69,16 @@ type SceneProps = {
   floorImage?: string | null;
   /** Changes every time the person asks to center the model again. */
   recenter: number;
+  /** The model rises from the plan each time this changes (the sheet, or "Levantar desde el plano"), and once when the scene opens. */
+  riseKey?: string;
+  /** The construction stage shown: its solids and those of the stages before it stand; the rest are translucent. */
+  stage?: Stage;
+  /** The stage of each partida, by condition id. */
+  stages?: Record<string, Stage>;
+  /** "Levantar desde el plano" is going through the stages: it says which one it is on, and ends on the last. */
+  onStage?: (stage: Stage) => void;
+  /** While true the rise does not play: the model is standing from the start (comparing with the plan). */
+  still?: boolean;
   /** Aerial three-quarter view on a plain background, to capture the render. */
   bird?: boolean;
   /** "Modo maqueta": terrain, paths, street, trees and sun shadows around the model, in the colors of a scale model. */
@@ -93,33 +112,131 @@ function useDispose(value: { dispose: () => void }) {
   useEffect(() => () => value.dispose(), [value]);
 }
 
-function Outline({ geometry, color }: { geometry: BufferGeometry; color: string }) {
+function Outline({ geometry, color, opacity = EDGE_OPACITY }: { geometry: BufferGeometry; color: string; opacity?: number }) {
   const edges = useMemo(() => new EdgesGeometry(geometry, EDGE_ANGLE), [geometry]);
   useDispose(edges);
   return (
     <lineSegments geometry={edges}>
-      <lineBasicMaterial color={color} transparent opacity={EDGE_OPACITY} />
+      <lineBasicMaterial color={color} transparent opacity={opacity} />
     </lineSegments>
   );
 }
 
-function Walls({ solid, color, edge, shadows }: { solid: WallSolid; color: string; edge: string; shadows: boolean }) {
-  const dx = solid.b.x - solid.a.x;
-  const dz = solid.b.y - solid.a.y;
+/** The smallest scale a solid is given: a scale of exactly 0 makes a matrix that cannot be inverted. */
+const MIN_RISE_SCALE = 0.0001;
+/** A solid risen this far no longer needs its translucent copy. */
+const GHOST_UNTIL = 0.999;
+/** Opacity of the translucent copy of a solid whose stage has not come yet. */
+const GHOST_OPACITY = 0.14;
+const GHOST_EDGE_OPACITY = 0.3;
+
+type RiseNode = { stage: Stage; object: Group; ghost: Group | null; axis: 'y' | 'z' };
+
+/**
+ * The solids that rise and how far each stage has gone. The animation writes the scale of the nodes directly, every
+ * frame, and never rebuilds a geometry. A solid that appears later (a partida shown again) takes the current levels.
+ * While a stage is not fully risen its solids show a translucent copy at full height (the "ghost"), unless the
+ * ghosts are off, as they are during "Levantar desde el plano", where the model grows from the bare plan.
+ */
+class RiseRegistry {
+  levels: StageLevels;
+  ghosts: boolean;
+  private nodes = new Set<RiseNode>();
+
+  constructor(levels: StageLevels, ghosts: boolean) {
+    this.levels = levels;
+    this.ghosts = ghosts;
+  }
+
+  add(node: RiseNode) {
+    this.nodes.add(node);
+    this.place(node);
+  }
+
+  remove(node: RiseNode) {
+    this.nodes.delete(node);
+  }
+
+  set(levels: StageLevels, ghosts: boolean = this.ghosts) {
+    this.levels = levels;
+    this.ghosts = ghosts;
+    for (const node of this.nodes) this.place(node);
+  }
+
+  private place(node: RiseNode) {
+    const level = this.levels[node.stage];
+    node.object.scale[node.axis] = Math.max(level, MIN_RISE_SCALE);
+    if (node.ghost) node.ghost.visible = this.ghosts && level < GHOST_UNTIL;
+  }
+}
+
+const RiseContext = createContext<RiseRegistry | null>(null);
+
+/**
+ * Two groups for a solid of `stage`: `rise`, whose scale grows from its own origin (the base of the solid) with the
+ * level of the stage, and `ghost`, the translucent copy that shows where it will stand. `axis` is the local axis
+ * of `rise` that points up.
+ */
+function useRiseNode(stage: Stage, axis: 'y' | 'z') {
+  const registry = useContext(RiseContext);
+  const rise = useRef<Group>(null);
+  const ghost = useRef<Group>(null);
+  useLayoutEffect(() => {
+    const object = rise.current;
+    if (!registry || !object) return;
+    const node: RiseNode = { stage, object, ghost: ghost.current, axis };
+    registry.add(node);
+    return () => registry.remove(node);
+  }, [registry, stage, axis]);
+  return { rise, ghost };
+}
+
+/** The translucent copy of a solid: it does not hide what is behind it, cast shadows or answer the pointer. */
+function GhostMesh({ geometry, color, edge }: { geometry: BufferGeometry; color: string; edge: string }) {
+  return (
+    <>
+      <mesh geometry={geometry} raycast={NO_RAYCAST}>
+        <meshStandardMaterial color={color} transparent opacity={GHOST_OPACITY} depthWrite={false} />
+      </mesh>
+      <Outline geometry={geometry} color={edge} opacity={GHOST_EDGE_OPACITY} />
+    </>
+  );
+}
+
+type SolidProps = { color: string; edge: string; shadows: boolean; stage: Stage };
+
+/** `opacity` under 1 draws the wall translucent (the glass of a window): it casts no shadow and has no outline. */
+function Walls({ solid, color, edge, shadows, stage, opacity = 1 }: SolidProps & { solid: WallSolid; opacity?: number }) {
+  // A wall closed against its neighbors (or cut by a window) is drawn with `display`; its measured ends stay in `a`, `b`.
+  const { a, b, length } = solid.display ?? solid;
+  const dx = b.x - a.x;
+  const dz = b.y - a.y;
   const turn = -Math.atan2(dz, dx);
-  const middle = { x: (solid.a.x + solid.b.x) / 2, z: (solid.a.y + solid.b.y) / 2 };
+  const middle = { x: (a.x + b.x) / 2, z: (a.y + b.y) / 2 };
   const flat = solid.height === 0;
+  const glass = opacity < 1;
   const geometry = useMemo(
-    () => (flat ? new BoxGeometry(solid.length, FLAT_LIFT, solid.thickness) : new BoxGeometry(solid.length, solid.height, solid.thickness)),
-    [flat, solid.length, solid.height, solid.thickness],
+    () => (flat ? new BoxGeometry(length, FLAT_LIFT, solid.thickness) : new BoxGeometry(length, solid.height, solid.thickness)),
+    [flat, length, solid.height, solid.thickness],
   );
   useDispose(geometry);
+  const { rise, ghost } = useRiseNode(stage, 'y');
+  if (length < MIN_DRAWN_M) return null;
+  const center = flat ? FLAT_LIFT / 2 : solid.height / 2;
+  // The outer group stands on the base and turns; `rise` is what grows from there; the inner one centers the box.
   return (
-    <group position={[middle.x, flat ? FLAT_LIFT / 2 : solid.base + solid.height / 2, middle.z]} rotation={[0, turn, 0]}>
-      <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
-        <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
-      </mesh>
-      {!flat && <Outline geometry={geometry} color={edge} />}
+    <group position={[middle.x, solid.base, middle.z]} rotation={[0, turn, 0]}>
+      <group ref={rise}>
+        <group position={[0, center, 0]}>
+          <mesh geometry={geometry} castShadow={shadows && !glass} receiveShadow={shadows && !glass}>
+            <meshStandardMaterial color={color} transparent={glass} opacity={opacity} depthWrite={!glass} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+          </mesh>
+          {!flat && !glass && <Outline geometry={geometry} color={edge} />}
+        </group>
+      </group>
+      <group ref={ghost} position={[0, center, 0]}>
+        <GhostMesh geometry={geometry} color={color} edge={edge} />
+      </group>
     </group>
   );
 }
@@ -131,25 +248,34 @@ function slabShape(outline: Vec2[], holes: Vec2[][]): Shape {
   return shape;
 }
 
-function Slab({ solid, color, edge, shadows }: { solid: SlabSolid; color: string; edge: string; shadows: boolean }) {
+function Slab({ solid, color, edge, shadows, stage }: SolidProps & { solid: SlabSolid }) {
   const flat = solid.thickness === 0;
   const geometry = useMemo(
     () => new ExtrudeGeometry(slabShape(solid.outline, solid.holes), { depth: flat ? FLAT_LIFT : solid.thickness, bevelEnabled: false }),
     [solid.outline, solid.holes, solid.thickness, flat],
   );
   useDispose(geometry);
+  // The extrusion goes up the group's local Z (the group is laid down), so the slab grows in Z from its base.
+  const { rise, ghost } = useRiseNode(stage, 'z');
+  const position: [number, number, number] = [0, solid.base + (flat ? FLAT_LIFT : 0), 0];
+  const rotation: [number, number, number] = [-Math.PI / 2, 0, 0];
   return (
-    <group position={[0, solid.base + (flat ? FLAT_LIFT : 0), 0]} rotation={[-Math.PI / 2, 0, 0]}>
-      <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
-        <meshStandardMaterial color={color} side={DoubleSide} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
-      </mesh>
-      {!flat && <Outline geometry={geometry} color={edge} />}
-    </group>
+    <>
+      <group ref={rise} position={position} rotation={rotation}>
+        <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
+          <meshStandardMaterial color={color} side={DoubleSide} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+        </mesh>
+        {!flat && <Outline geometry={geometry} color={edge} />}
+      </group>
+      <group ref={ghost} position={position} rotation={rotation}>
+        <GhostMesh geometry={geometry} color={color} edge={edge} />
+      </group>
+    </>
   );
 }
 
 /** A count item with full dimensions is a box; one without them is a marker, drawn as a cylinder so it reads as a point, not a piece. */
-function Box({ solid, color, edge, markerMin, shadows }: { solid: BoxSolid; color: string; edge: string; markerMin: number; shadows: boolean }) {
+function Box({ solid, color, edge, markerMin, shadows, stage }: SolidProps & { solid: BoxSolid; markerMin: number }) {
   const marker = solid.flags.includes('marker');
   // Only a marker grows with the model: a measured piece keeps its measures.
   const size = marker ? Math.max(solid.width, markerMin) : solid.width;
@@ -159,12 +285,20 @@ function Box({ solid, color, edge, markerMin, shadows }: { solid: BoxSolid; colo
     [marker, size, height, solid.width, solid.height, solid.depth],
   );
   useDispose(geometry);
+  const { rise, ghost } = useRiseNode(stage, 'y');
   return (
-    <group position={[solid.center.x, solid.base + height / 2, solid.center.y]}>
-      <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
-        <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
-      </mesh>
-      <Outline geometry={geometry} color={edge} />
+    <group position={[solid.center.x, solid.base, solid.center.y]}>
+      <group ref={rise}>
+        <group position={[0, height / 2, 0]}>
+          <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
+            <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+          </mesh>
+          <Outline geometry={geometry} color={edge} />
+        </group>
+      </group>
+      <group ref={ghost} position={[0, height / 2, 0]}>
+        <GhostMesh geometry={geometry} color={color} edge={edge} />
+      </group>
     </group>
   );
 }
@@ -295,6 +429,180 @@ function Controls({
     invalidate();
     // `recenter` is the trigger of the "Centrar" button: it is not read, it only re-runs this.
   }, [bounds, sheet, recenter, bird, hasSize, get, invalidate, orbitRef]);
+
+  return null;
+}
+
+type Plan = {
+  start: number;
+  from: StageLevels;
+  tweens: Tween[];
+  /** The stage the view is at when the plan ends. */
+  target: Stage;
+  /** "Levantar desde el plano": the camera starts above the plan and turns to the usual view after the rise. */
+  camera: boolean;
+};
+
+/**
+ * Construction stages and "Levantar desde el plano". A change of `stage` animates the solids of the stages that
+ * change (rising or sinking from their base); the camera stays where it is. When the scene opens, when the sheet
+ * changes and when `riseKey` changes, everything starts flat with the camera straight above the plan, the stages rise
+ * in order (reporting each one with `onStage`) and then the camera turns to the isometric view.
+ *
+ * It ends at once with a click, a drag or the wheel on the canvas, when the framing changes and while recording or
+ * comparing (`off`). With `prefers-reduced-motion` a stage is set without animating.
+ */
+function Stages({
+  registry,
+  stage,
+  onStage,
+  riseKey,
+  off,
+  active,
+  box,
+  bird,
+  recenter,
+  orbitRef,
+}: {
+  registry: RiseRegistry;
+  stage: Stage;
+  onStage?: (stage: Stage) => void;
+  riseKey: string | undefined;
+  off: boolean;
+  active: readonly Stage[];
+  box: Bounds | null;
+  bird: boolean;
+  recenter: number;
+  orbitRef: MutableRefObject<OrbitControls | null>;
+}) {
+  const get = useThree((state) => state.get);
+  const dom = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  const hasSize = useThree((state) => state.size.width > 0 && state.size.height > 0);
+  const plan = useRef<Plan | null>(null);
+  // The stage the view is at or going to. `stage` (what the screen asks for) only acts when it differs from this.
+  const shown = useRef<Stage>(stage);
+  const latest = useRef({ box, bird, active, off, onStage });
+  const framing = useRef({ box, bird, recenter });
+
+  useLayoutEffect(() => {
+    latest.current = { box, bird, active, off, onStage };
+  });
+
+  /** The camera at `turn` of its way from the plan view to the final framing, as `Controls` would place it. */
+  const place = useCallback(
+    (turn: number) => {
+      const orbit = orbitRef.current;
+      const { box: current, bird: aerial } = latest.current;
+      if (!orbit || !current) return;
+      const { camera, size } = get();
+      const options = { fov: (camera as PerspectiveCamera).fov, aspect: size.width / size.height, ...(aerial ? { azimuth: BIRD_AZIMUTH, elevation: BIRD_ELEVATION } : {}) };
+      const pose = risePose(current, options, turn);
+      camera.position.set(...pose.position);
+      orbit.target.set(...pose.target);
+      orbit.update();
+    },
+    [get, orbitRef],
+  );
+
+  const report = useCallback((reached: Stage) => {
+    shown.current = reached;
+    latest.current.onStage?.(reached);
+  }, []);
+
+  /** Ends whatever is moving at once: every stage where it was going and the camera on its final framing. */
+  const finish = useCallback(() => {
+    const current = plan.current;
+    if (!current) return;
+    plan.current = null;
+    registry.set(levelsEnd(current.from, current.tweens), true);
+    if (current.camera) {
+      place(1);
+      if (shown.current !== current.target) report(current.target);
+    }
+    invalidate();
+  }, [registry, place, report, invalidate]);
+
+  // A change of the framing (the maqueta, the aerial view, "Centrar") ends the animation; the effects below may begin a new one.
+  useLayoutEffect(() => {
+    const before = framing.current;
+    if (before.box === box && before.bird === bird && before.recenter === recenter) return;
+    framing.current = { box, bird, recenter };
+    finish();
+  }, [box, bird, recenter, finish]);
+
+  // The person chose another stage: the solids of the stages in between rise or sink from where they are.
+  useLayoutEffect(() => {
+    if (stage === shown.current) return;
+    shown.current = stage;
+    const running = plan.current;
+    const from = running ? levelsAt(running.from, running.tweens, performance.now() - running.start) : registry.levels;
+    if (running?.camera) place(1);
+    plan.current = null;
+    if (!hasSize || !shouldPlay(latest.current.off)) {
+      registry.set(stageLevels(stage), true);
+      invalidate();
+      return;
+    }
+    plan.current = { start: performance.now(), from, tweens: planTransition(from, stage, latest.current.active), target: stage, camera: false };
+    registry.set(from, true);
+    invalidate();
+  }, [stage, hasSize, registry, place, invalidate]);
+
+  // "Levantar desde el plano": it is the trip from flat to the last stage, and it always ends there.
+  useLayoutEffect(() => {
+    if (!hasSize) return;
+    shown.current = LAST_STAGE;
+    if (!shouldPlay(latest.current.off)) {
+      if (plan.current?.camera) place(1);
+      plan.current = null;
+      registry.set(stageLevels(LAST_STAGE), true);
+      invalidate();
+      return;
+    }
+    const tweens = planRise(latest.current.active);
+    plan.current = { start: performance.now(), from: LEVELS_FLAT, tweens, target: LAST_STAGE, camera: true };
+    registry.set(LEVELS_FLAT, false);
+    place(0);
+    const first = reachedStage(tweens, 0);
+    if (first) report(first);
+    invalidate();
+    // `riseKey` is the trigger: it is not read, it only starts the trip again.
+  }, [riseKey, hasSize, registry, place, report, invalidate]);
+
+  // Recording or comparing starts: whatever was moving ends there.
+  useLayoutEffect(() => {
+    if (off) finish();
+  }, [off, finish]);
+
+  // A click, a drag or the wheel on the canvas ends it at once. In the capture phase, so the camera is already
+  // where it ends before the orbit controls read it.
+  useEffect(() => {
+    dom.addEventListener('pointerdown', finish, true);
+    dom.addEventListener('wheel', finish, true);
+    return () => {
+      dom.removeEventListener('pointerdown', finish, true);
+      dom.removeEventListener('wheel', finish, true);
+    };
+  }, [dom, finish]);
+
+  useFrame(() => {
+    const current = plan.current;
+    if (!current) return;
+    const elapsed = performance.now() - current.start;
+    const riseEnd = tweensEnd(current.tweens);
+    if (elapsed >= (current.camera ? riseEnd + TURN_MS : riseEnd)) {
+      finish();
+      return;
+    }
+    registry.set(levelsAt(current.from, current.tweens, elapsed));
+    if (current.camera) {
+      place(turnProgress(elapsed, riseEnd));
+      const reached = reachedStage(current.tweens, elapsed);
+      if (reached && reached !== shown.current) report(reached);
+    }
+    invalidate();
+  });
 
   return null;
 }
@@ -652,15 +960,52 @@ const FILL_LIGHT = new Vector3(-0.8, 0.35, -0.4).multiplyScalar(60).toArray();
 /** The model, as a scale model: white volumes. Only what is drawn changes, never what was measured. */
 const MAQUETA_COLOR: Record<Solid['kind'], string> = { wall: MAQUETA_PALETTE.building, slab: MAQUETA_PALETTE.slab, box: MAQUETA_PALETTE.building };
 
-export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorImage, recenter, bird = false, diorama = false, compare = false, onCompareRect, recording = false, onElapsed, onRecorded, onRecordError }: SceneProps) {
+/** When a partida has no stage (the screen did not classify it), the solid goes by its shape: areas are structure, lines walls, count items finishes. */
+const STAGE_BY_SHAPE: Record<Solid['kind'], Stage> = { slab: 'structure', wall: 'walls', box: 'finish' };
+
+export function Vista3DScene({
+  solids,
+  colors,
+  sheet,
+  bounds,
+  showFloor,
+  floorImage,
+  recenter,
+  riseKey,
+  stage = LAST_STAGE,
+  stages,
+  onStage,
+  still = false,
+  bird = false,
+  diorama = false,
+  compare = false,
+  onCompareRect,
+  recording = false,
+  onElapsed,
+  onRecorded,
+  onRecordError,
+}: SceneProps) {
   const floorColor = useMemo(() => tokenColor('--color-surface-sunken'), []);
   const gridColor = useMemo(() => tokenColor('--color-border-strong', '#8a8478'), []);
   const edgeColor = useMemo(() => tokenColor('--color-ink', '#222222').getStyle(), []);
   const surface = useMemo(() => tokenColor('--color-surface', '#ffffff').getStyle(), []);
   const fallback = useMemo(() => tokenColor('--color-text-muted'), []);
   const orbitRef = useRef<OrbitControls | null>(null);
+  const animationOff = recording || still;
+  const stageOf = (solid: Solid): Stage => stages?.[solid.conditionId] ?? STAGE_BY_SHAPE[solid.kind];
+  // The stages that have solids on screen: only they take time in the animation.
+  const active = useMemo(() => STAGES.filter((candidate) => solids.some((solid) => (stages?.[solid.conditionId] ?? STAGE_BY_SHAPE[solid.kind]) === candidate)), [solids, stages]);
+  // Born flat when the rise will play, so the model never shows standing for a frame before it starts.
+  const [registry] = useState(() => (shouldPlay(animationOff) ? new RiseRegistry(LEVELS_FLAT, false) : new RiseRegistry(stageLevels(stage), true)));
   const markerMin = bounds ? Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * MARKER_MIN_SHARE : 0;
-  const colorOf = (solid: Solid) => (diorama ? MAQUETA_COLOR[solid.kind] : (colors[solid.conditionId] ?? fallback.getStyle()));
+  const colorOf = (solid: Solid) => {
+    if (solid.role === 'glass') return GLASS_COLOR;
+    if (solid.role === 'door') return diorama ? MAQUETA_PALETTE.building : DOOR_COLOR;
+    if (diorama) return MAQUETA_COLOR[solid.kind];
+    // A sill or a lintel takes the color of the wall that holds it, not that of its own partida.
+    const own = solid.role === 'sill' || solid.role === 'lintel' ? (solid.hostId ?? solid.conditionId) : solid.conditionId;
+    return colors[own] ?? fallback.getStyle();
+  };
   const edge = diorama ? MAQUETA_PALETTE.edge : edgeColor;
 
   // The maqueta frames the model with part of the lawn around it; the box of the terrain follows the box of the model.
@@ -678,16 +1023,22 @@ export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorIm
       {!diorama && <directionalLight position={KEY_LIGHT as [number, number, number]} intensity={2.2} />}
       <directionalLight position={FILL_LIGHT as [number, number, number]} intensity={diorama ? 0.35 : 0.5} />
       <Controls bounds={frame} sheet={sheet} recenter={recenter} bird={bird} compare={compare} orbitRef={orbitRef} />
+      {/* Stages ends the rise in layout effects, so its camera is put away before Comparer takes it (in a plain effect). */}
+      <Stages registry={registry} stage={stage} onStage={onStage} riseKey={riseKey} off={animationOff} active={active} box={recordBox} bird={bird} recenter={recenter} orbitRef={orbitRef} />
       <Comparer compare={compare && !recording} sheet={sheet} recenter={recenter} orbitRef={orbitRef} onRect={onCompareRect} />
       <Recorder recording={recording} box={recordBox} orbitRef={orbitRef} onElapsed={onElapsed} onRecorded={onRecorded} onError={onRecordError} />
       {diorama && terrain && <Diorama terrain={terrain} />}
       {showFloor && !diorama && sheet && <Floor sheet={sheet} image={floorImage} surface={floorColor.getStyle()} line={gridColor.getStyle()} />}
-      {solids.map((solid) => {
-        const color = colorOf(solid);
-        if (solid.kind === 'wall') return <Walls key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} />;
-        if (solid.kind === 'slab') return <Slab key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} />;
-        return <Box key={solid.id} solid={solid} color={color} edge={edge} markerMin={markerMin} shadows={diorama} />;
-      })}
+      <RiseContext.Provider value={registry}>
+        {solids.map((solid) => {
+          const color = colorOf(solid);
+          if (solid.kind === 'wall') {
+            return <Walls key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} stage={stageOf(solid)} opacity={solid.role === 'glass' ? GLASS_OPACITY : 1} />;
+          }
+          if (solid.kind === 'slab') return <Slab key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} stage={stageOf(solid)} />;
+          return <Box key={solid.id} solid={solid} color={color} edge={edge} markerMin={markerMin} shadows={diorama} stage={stageOf(solid)} />;
+        })}
+      </RiseContext.Provider>
     </Canvas>
   );
 }

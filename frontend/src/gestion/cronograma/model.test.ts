@@ -3,7 +3,8 @@ import { invitee, item as quoteItem, sampleRequest } from '../../cotizaciones/te
 import { entregable } from '../../entregables/testData';
 import { addDays } from '../../resumen/days';
 import { HOY, ejemplo, persona, tarea } from '../testData';
-import { EMPTY_BOLETA, EMPTY_STATE } from '../types';
+import { boleta } from '../../boleta/testData';
+import { EMPTY_STATE } from '../types';
 import { SIN_RESPONSABLE } from '../vistas';
 import {
   armarCronograma,
@@ -18,7 +19,7 @@ import {
   type Entrada,
 } from './model';
 
-const base = (extra: Partial<Entrada> = {}): Entrada => ({ fechas: EMPTY_STATE.fechas, equipo: [], tareas: [], entregables: [], solicitudes: [], ...extra });
+const base = (extra: Partial<Entrada> = {}): Entrada => ({ fechas: EMPTY_STATE.fechas, boletas: [], equipo: [], tareas: [], entregables: [], solicitudes: [], ...extra });
 const mas = (days: number) => addDays(HOY, days);
 
 describe('estadoPorFecha', () => {
@@ -79,7 +80,7 @@ describe('armarCronograma: lanes', () => {
     const crono = armarCronograma(
       base({
         equipo,
-        fechas: { ...EMPTY_STATE.fechas, cierre: mas(15), visita: mas(1), boleta: { ...EMPTY_BOLETA, emision: mas(10) } },
+        fechas: { ...EMPTY_STATE.fechas, cierre: mas(15), visita: mas(1) }, boletas: [boleta('b1', { emision: mas(10) })],
         tareas: [tarea('a', { responsableId: 'p1', fecha: mas(3) }), tarea('b', { responsableId: null, fecha: mas(4) }), tarea('c', { responsableId: 'fantasma', fecha: mas(5) })],
         entregables: [entregable('e1', { sobre: 'tecnico', vencimiento: mas(13) }), entregable('e2', { sobre: 'administrativo', vencimiento: mas(13) })],
         solicitudes: [sampleRequest()],
@@ -93,6 +94,15 @@ describe('armarCronograma: lanes', () => {
       'entregables:administrativo',
       'entregables:tecnico',
       'cotizaciones',
+    ]);
+    // Each lane says what it holds: its group above, its own name and a line under it.
+    expect(crono.carriles.map((carril) => [carril.grupo, carril.etiqueta, carril.detalle])).toEqual([
+      ['Gestión', 'Fechas clave', 'De la licitación'],
+      ['Gestión', 'Ana', 'Tareas · Estudios'],
+      ['Gestión', 'Sin responsable', 'Tareas sin persona asignada'],
+      ['Entregables', 'Sobre administrativo', 'Vencimiento de cada entregable'],
+      ['Entregables', 'Sobre técnico', 'Vencimiento de cada entregable'],
+      ['Cotizaciones', 'Respuestas de proveedores', 'Plazo de cada solicitud de cotización'],
     ]);
     // A task of a person who is no longer in the team stays with the ones nobody has.
     expect(crono.carriles.find((carril) => carril.id === 'sin-responsable')?.items.map((i) => i.refId)).toEqual(['b', 'c']);

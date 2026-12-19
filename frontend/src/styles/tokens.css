@@ -182,8 +182,7 @@
   --size-dot: 6px;
   --size-tile: 48px;
   --size-logo: 28px;
-  --size-project-bar: 41px; /* the row of the project head: tabs height, so nothing jumps between tabs */
-  --width-project-title-min: 180px; /* the back button and the project name shrink to this (ellipsis) before the head wraps */
+  --size-project-bar: 41px; /* the first row of the project head (back, name, actions), so nothing jumps between tabs */
   --size-title-skeleton: 28px; /* a title that is still loading */
   --width-table-min: 920px; /* the itemizado scrolls sideways below this */
   --width-col-name: 220px;
@@ -205,6 +204,7 @@
   --width-popover: 340px; /* a menu that holds text: the help of the top bar */
   --size-meter: 6px; /* the thin bar of a share (gw-meter) */
   --width-mini-meter: 96px; /* the three-segment bar of a project in the list */
+  --width-list-date: 11ch; /* the date column of a list («18 dic 2026»), so dates line up from row to row */
   --width-thumb: 148px; /* a plan thumbnail of the summary */
   --width-search: 280px; /* search field of the top bar; its results take the same width */
   --height-search-menu: 420px;

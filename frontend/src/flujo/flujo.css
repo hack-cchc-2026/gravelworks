@@ -24,6 +24,23 @@
   max-width: 420px;
 }
 
+.gw-flujo__source {
+  grid-column: 1 / -1;
+  max-width: 520px;
+}
+
+.gw-flujo__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm, 32px);
+  cursor: pointer;
+}
+
+.gw-flujo__switch input {
+  accent-color: var(--color-primary);
+}
+
 .gw-flujo__input {
   display: inline-flex;
   align-items: flex-start;
@@ -42,6 +59,28 @@
 .gw-flujo__unit {
   padding-top: var(--space-1-5);
   color: var(--color-text-muted);
+}
+
+/* On a phone the parameters go two by two, each field as wide as its column, so the card is half as tall. */
+@media (width < 720px) {
+  .gw-flujo__params {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .gw-flujo__input {
+    display: flex;
+  }
+
+  .gw-flujo__input > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .gw-flujo__input .gw-input {
+    width: 100%;
+    min-width: 0;
+  }
 }
 
 /* Figures. */

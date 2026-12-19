@@ -7,7 +7,7 @@ import { aclaracionesKey, type Aclaracion } from './store';
 /** The consulta of the sample: an own question about the height of the partitions. */
 export const EJEMPLO_CONSULTA = { id: 'propia:ejemplo-tabique', text: '¿Qué altura tienen los tabiques del piso tipo?' } as const;
 
-const { losa, tabique } = MOCK_SEED.buildingConditionIds;
+const { losa, tabique, pilar, artefactos } = MOCK_SEED.buildingConditionIds;
 
 /** Two answers for the sample building: one from another bidder's question, one that answers the own consulta. */
 export const EJEMPLO_ACLARACIONES: readonly Aclaracion[] = [
@@ -37,11 +37,24 @@ export const EJEMPLO_ACLARACIONES: readonly Aclaracion[] = [
   },
 ];
 
-/** Prices for the two rows the sample changes, so its effect on the cost can be seen. The rest has no price on purpose. */
-const EJEMPLO_PRECIOS = { [priceKey(losa, 'volume.M3')]: 145000, [priceKey(tabique, 'surfaceAreaBothSides.SM')]: 9500 };
+/**
+ * Invented, round unit prices for the rows that change between the two revisions of the sample plan (and that the sample
+ * aclaraciones move), so their effect on the cost can be seen. Each row of a partida prices a different item (the
+ * framing of the tabique apart from its boards, the formwork of a pilar apart from its concrete), so nothing is counted
+ * twice. The other rows have no price on purpose.
+ */
+const EJEMPLO_PRECIOS = {
+  [priceKey(tabique, 'lineLength.LM')]: 4800,
+  [priceKey(tabique, 'surfaceAreaBothSides.SM')]: 9500,
+  [priceKey(pilar, 'count.EA')]: 38000,
+  [priceKey(pilar, 'volume.M3')]: 210000,
+  [priceKey(losa, 'areaBackouts.SM')]: 14500,
+  [priceKey(losa, 'volume.M3')]: 145000,
+  [priceKey(artefactos, 'count.EA')]: 85000,
+};
 
 /**
- * Puts the sample aclaraciones, their consulta and two prices in the browser for the sample building of the simulated
+ * Puts the sample aclaraciones, their consulta and a few prices in the browser for the sample building of the simulated
  * API. Only what is not there yet: whatever the person saved is never overwritten.
  */
 export function seedAclaracionesEjemplo(storage: Storage | null = safeStorage()): void {

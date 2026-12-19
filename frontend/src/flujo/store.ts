@@ -17,6 +17,7 @@ export function readParams(raw: string | null): FlujoParams {
     retentionCapPercent: percent(data.retentionCapPercent, DEFAULT_PARAMS.retentionCapPercent),
     returnAfter: typeof returnAfter === 'number' && Number.isInteger(returnAfter) && returnAfter >= 0 && returnAfter <= MAX_RETURN_AFTER ? returnAfter : null,
     curve: isCurve(curve) ? curve : DEFAULT_PARAMS.curve,
+    useManual: data.useManual === true,
     manualAmount: typeof manualAmount === 'number' && Number.isFinite(manualAmount) && manualAmount > 0 ? manualAmount : null,
   };
 }

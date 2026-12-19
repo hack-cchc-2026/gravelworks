@@ -43,6 +43,8 @@ export type MockOptions = {
    * wait for it. `null` / failed = no pack. Never part of the repo; only the dev server gives one.
    */
   localPack?: LocalPack | null | Promise<LocalPack | null>;
+  /** With `seed`, also two sample studies with no sheets: a building permit in process and a public tender already submitted. */
+  studies?: boolean;
 };
 
 type Upload = {
@@ -64,10 +66,18 @@ export const MOCK_SEED = {
   pageIds: ['5eed0000-0000-4000-8000-000000000101', '5eed0000-0000-4000-8000-000000000102'],
   /** Second sample project: a residential building. It is the newest, so it lists first. */
   buildingProjectId: '5eed0000-0000-4000-8000-000000000002',
+  /** Two sample studies with no sheets (a building permit and a public tender), only with `studies: true`. They are the oldest, so they list last. */
+  permitProjectId: '5eed0000-0000-4000-8000-000000000003',
+  tenderProjectId: '5eed0000-0000-4000-8000-000000000004',
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
   /** Fixed ids of two partidas of the building (the same ids `conditionId` gives), for what is saved about them in the browser. */
-  buildingConditionIds: { tabique: '5eed0000-0000-4000-8000-000000000402', losa: '5eed0000-0000-4000-8000-000000000404' },
+  buildingConditionIds: {
+    tabique: '5eed0000-0000-4000-8000-000000000402',
+    pilar: '5eed0000-0000-4000-8000-000000000403',
+    losa: '5eed0000-0000-4000-8000-000000000404',
+    artefactos: '5eed0000-0000-4000-8000-000000000407',
+  },
 } as const;
 
 /** Fixed id of a seeded condition, so what a screen saves about it (links, prices) survives a reload of the simulated app. */
@@ -218,6 +228,15 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   function seed() {
     seedHall();
     seedBuilding();
+    if (options.studies) seedStudies();
+  }
+
+  /** Two projects with no sheets, to show studies that are not a tender being measured. Their type and state are in the browser (src/estudios/ejemplo.ts). */
+  function seedStudies() {
+    projects.push(
+      { id: MOCK_SEED.permitProjectId, name: 'Ejemplo: Casa Los Aromos (permiso de edificación)', created_at: '2026-12-16T15:00:00Z' },
+      { id: MOCK_SEED.tenderProjectId, name: 'Ejemplo: Escuela Villa Alegre (licitación pública)', created_at: '2026-12-15T15:00:00Z' },
+    );
   }
 
   function seedHall() {
@@ -326,7 +345,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const pilar = addCondition(project.id, {
-      id: conditionId(403),
+      id: MOCK_SEED.buildingConditionIds.pilar,
       name: 'Pilar 30×30',
       kind: 'count',
       color: '#0C8599',
@@ -363,7 +382,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     });
     const puertas = addCondition(project.id, { id: conditionId(406), name: 'Puertas', kind: 'count', color: '#F59F00', quantities: [{ type: 'count', uom: 'EA' }] });
     const artefactos = addCondition(project.id, {
-      id: conditionId(407),
+      id: MOCK_SEED.buildingConditionIds.artefactos,
       name: 'Artefactos sanitarios',
       kind: 'count',
       color: '#E03131',

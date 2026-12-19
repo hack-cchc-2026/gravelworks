@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
+import { BoletasSection } from '../boleta/BoletasSection';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { calcularAlertas, resumenCorto } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
@@ -34,6 +35,9 @@ import { PlantillaDialog } from './PlantillaDialog';
 import { crearDesdePlantilla } from './plantilla';
 import { textoSolicitud } from './solicitud';
 import { useGestion } from './store';
+import { CalendarioProyecto } from '../tablero/CalendarioProyecto';
+import { KanbanView } from '../tablero/KanbanView';
+import { useTareaDestacada } from './useTareaDestacada';
 import type { TareaActions } from './TareaRow';
 import { AREAS, type Clave, type Estado, type Persona, type Tarea } from './types';
 import { SIN_FILTRO, type Filtro } from './vistas';
@@ -41,8 +45,13 @@ import './gestion.css';
 
 type Vista = 'lista' | 'persona';
 
-const VISTAS: { id: Vista; label: string }[] = [
+/** The views that come from the board: the kanban by state and the calendar of the project. */
+type VistaTablero = 'tablero' | 'calendario';
+
+const VISTAS: { id: Vista | VistaTablero; label: string }[] = [
   { id: 'lista', label: 'Lista' },
+  { id: 'tablero', label: 'Tablero' },
+  { id: 'calendario', label: 'Calendario' },
   { id: 'persona', label: 'Por persona' },
 ];
 
@@ -64,7 +73,7 @@ export function GestionScreen() {
   const { projectId = '' } = useParams();
   const project = useProject(projectId);
   const { state, update } = useGestion(projectId);
-  const [vista, setVista] = useState<Vista>('lista');
+  const [vista, setVista] = useState<Vista | VistaTablero>('lista');
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -81,6 +90,7 @@ export function GestionScreen() {
   const areas = areasEnUso(state, AREAS);
   const propuestas = state.tareas.filter((tarea) => tarea.propuesta).length;
   const closeDialog = () => setDialog(null);
+  useTareaDestacada(state.tareas.map((tarea) => tarea.id), vista === 'lista');
 
   async function copiar(tarea: Tarea) {
     const text = textoSolicitud(state, tarea, project.data?.name ?? '', today);
@@ -164,6 +174,8 @@ export function GestionScreen() {
         />
       </div>
 
+      <BoletasSection state={state} today={today} update={update} />
+
       <CronogramaSection
         projectId={projectId}
         state={state}
@@ -215,6 +227,10 @@ export function GestionScreen() {
               Crear tareas típicas
             </button>
           </div>
+        ) : vista === 'tablero' ? (
+          <KanbanView tareas={state.tareas} equipo={state.equipo} today={today} actions={actions} />
+        ) : vista === 'calendario' ? (
+          <CalendarioProyecto projectId={projectId} projectName={project.data?.name ?? ''} state={state} today={today} />
         ) : vista === 'lista' ? (
           <ListaView state={state} today={today} areas={areas} filtro={filtro} onFiltro={setFiltro} actions={actions} />
         ) : (

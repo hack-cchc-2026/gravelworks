@@ -32,12 +32,17 @@ export function chooseScale(widthM: number, depthM: number): number | null {
   return SCALES.find((denominator) => plateSide(side, denominator) <= MAX_PLATE_MM) ?? null;
 }
 
-/** Whether the solid goes into the model: markers and flat footprints are not pieces, they have no volume. */
+/**
+ * Whether the solid goes into the model: markers and flat footprints are not pieces, they have no volume. Of the closed
+ * model (`closeLift`), the glass of a window and the leaf of a door stay out, so windows and doorways print open, as in
+ * a scale model; sills and lintels print. A wall fully cut by a window has nothing left to print.
+ */
 export function isPrintable(solid: Solid): boolean {
   if (solid.flags.includes('marker') || solid.flags.includes('flat')) return false;
+  if (solid.role === 'glass' || solid.role === 'door') return false;
   switch (solid.kind) {
     case 'wall':
-      return solid.height > 0 && solid.thickness > 0 && solid.length > 0;
+      return solid.height > 0 && solid.thickness > 0 && (solid.display ?? solid).length > 0;
     case 'slab':
       return solid.thickness > 0 && solid.area > 0;
     case 'box':
@@ -84,7 +89,9 @@ function piecesAt(solids: Solid[], denominator: number): { shells: Shell[]; thic
 
   for (const solid of solids) {
     if (solid.kind === 'wall') {
-      take(wallShell(at(solid.a), at(solid.b), grow(solid.thickness * k), solid.base * k, (solid.base + solid.height) * k));
+      // As drawn: corners closed and windows cut out (`display`), never the measured ends when they differ.
+      const { a, b } = solid.display ?? solid;
+      take(wallShell(at(a), at(b), grow(solid.thickness * k), solid.base * k, (solid.base + solid.height) * k));
     } else if (solid.kind === 'slab') {
       const top = (solid.base + solid.thickness) * k;
       const bottom = top - Math.max(solid.thickness * k, MIN_THICKNESS_MM);

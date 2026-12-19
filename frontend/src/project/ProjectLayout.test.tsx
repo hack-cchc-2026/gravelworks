@@ -119,13 +119,13 @@ function stubViewport(compact: boolean) {
 describe('ProjectLayout on a phone-wide viewport', () => {
   const originalCreateObjectURL = URL.createObjectURL;
   const originalRevokeObjectURL = URL.revokeObjectURL;
-  let scrolled: Element[] = [];
+  let scrolls: { strip: Element; left: number }[] = [];
 
   beforeEach(() => {
-    scrolled = [];
-    // jsdom does not scroll; the layout asks for it only on a phone.
-    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
-      scrolled.push(this);
+    scrolls = [];
+    // jsdom does not scroll; the layout moves the strip only on a phone.
+    vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(function (this: Element, left: number) {
+      scrolls.push({ strip: this, left });
     });
   });
 
@@ -134,8 +134,25 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     vi.restoreAllMocks();
     URL.createObjectURL = originalCreateObjectURL;
     URL.revokeObjectURL = originalRevokeObjectURL;
-    delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
+
+  /**
+   * jsdom has no layout: the line of tabs is 300 px wide over 900 px of content, and its current tab sits from 500 to
+   * 580 of it.
+   */
+  function layTabs() {
+    const isStrip = (element: Element) => element.classList.contains('gw-project-tabs');
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(function (this: Element) {
+      return isStrip(this) ? 300 : 0;
+    });
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
+      return isStrip(this) ? 900 : 0;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const current = this.getAttribute('aria-current') === 'page';
+      return DOMRect.fromRect({ x: current ? 500 : 0, y: 0, width: current ? 80 : 0, height: 32 });
+    });
+  }
 
   it('puts every action of Hojas in one ⋮, and «Subir planos» there opens the upload', async () => {
     stubViewport(true);
@@ -160,8 +177,9 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(await screen.findByRole('dialog', { name: 'Subir planos' })).toBeInTheDocument();
   });
 
-  it('keeps Resumen, the stages and the tabs in one strip, with the current tab marked and scrolled into view', async () => {
+  it('keeps Resumen and the stages beside the tabs, and scrolls only the line of tabs to show the current one', async () => {
     stubViewport(true);
+    layTabs();
     renderApp(paths.pendientes(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('list', { name: 'Pendientes' }, { timeout: 5000 });
 
@@ -171,8 +189,9 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     const current = within(tabs()).getByRole('link', { name: 'Pendientes' });
     expect(strip).toContainElement(tabs());
     expect(current).toHaveAttribute('aria-current', 'page');
-    expect(scrolled).toContain(current);
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'center' });
+    // The tab ends at 580: a line of 300 that shows it starts at 280. The stages have their own line and never move.
+    expect(scrolls).toContainEqual({ strip: tabs(), left: 280 });
+    expect(scrolls.every((scroll) => scroll.strip === tabs())).toBe(true);
 
     // Copiar and the CSV are in the ⋮ of the head.
     const menu = await openMenu(userEvent.setup(), 'Más acciones', actions());
@@ -211,10 +230,9 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     renderApp(paths.resumen(PROJECT_ID), { client: fixtureClient() });
     await title();
     const strip = screen.getByTestId('project-nav');
-    const resumen = within(strip).getByRole('link', { name: 'Resumen' });
-    expect(resumen).toHaveAttribute('aria-current', 'page');
+    expect(within(strip).getByRole('link', { name: 'Resumen' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByRole('navigation', { name: 'Secciones del proyecto' })).not.toBeInTheDocument();
-    expect(scrolled).toContain(resumen);
+    expect(scrolls).toEqual([]);
   });
 
   it('puts both actions of Entregables in the ⋮, and «Agregar entregable» there opens the form', async () => {
@@ -233,7 +251,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
-  it('puts the download of Flujo de caja in the ⋮', async () => {
+  it('puts the Flujo de caja actions in the ⋮', async () => {
     stubViewport(true);
     const user = userEvent.setup();
     renderApp(paths.flujo(PROJECT_ID), { client: fixtureClient() });
@@ -241,7 +259,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
 
     expect(within(actions()).getAllByRole('button')).toHaveLength(1);
     const menu = await openMenu(user, 'Más acciones', actions());
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Descargar CSV']);
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Descargar CSV', 'Ver Presupuesto', 'Restablecer parámetros']);
   });
 
   it('leaves the head of a wide screen as it was: visible buttons and no scrolling', async () => {
@@ -253,6 +271,6 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
     // One $/UF only: the one of the head.
     expect(screen.getAllByRole('group', { name: 'Moneda' })).toHaveLength(1);
-    expect(scrolled).toEqual([]);
+    expect(scrolls).toEqual([]);
   });
 });

@@ -46,8 +46,8 @@ export function CronogramaSection({ projectId, state, today, onVerTarea }: Props
   // A filter pointing to a person who was removed is as if nobody was chosen.
   const filtroVigente = filtro === '' || filtro === SIN_RESPONSABLE || state.equipo.some((persona) => persona.id === filtro) ? filtro : '';
   const crono = useMemo(
-    () => armarCronograma({ fechas: state.fechas, equipo: state.equipo, tareas: state.tareas, entregables: entregables.items, solicitudes: requests }, today, filtroVigente),
-    [state.fechas, state.equipo, state.tareas, entregables.items, requests, today, filtroVigente],
+    () => armarCronograma({ fechas: state.fechas, boletas: state.boletas, equipo: state.equipo, tareas: state.tareas, entregables: entregables.items, solicitudes: requests }, today, filtroVigente),
+    [state.fechas, state.boletas, state.equipo, state.tareas, entregables.items, requests, today, filtroVigente],
   );
 
   function abrir(item: ItemCrono) {
