@@ -151,3 +151,49 @@ variable "takeoff_assistant_backend" {
     error_message = "takeoff_assistant_backend must be anthropic or openai."
   }
 }
+
+variable "enable_takeoff_cubicacion_job" {
+  type        = bool
+  description = "Provision the on-demand private Cloud Run Job for takeoff batch revisions (no scheduler). Requires takeoff and Cloud SQL."
+  default     = false
+}
+
+variable "takeoff_openai_model" {
+  type        = string
+  description = "OpenAI model ID used by the takeoff API and batch Job."
+  default     = "gpt-6.3-astra"
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]+$", var.takeoff_openai_model))
+    error_message = "takeoff_openai_model must be a model ID."
+  }
+}
+
+variable "takeoff_openai_price_input" {
+  type        = number
+  description = "Verified OpenAI uncached input rate in USD per million tokens. Null omits the rate."
+  default     = null
+  validation {
+    condition     = var.takeoff_openai_price_input == null ? true : var.takeoff_openai_price_input > 0
+    error_message = "The input token rate must be positive."
+  }
+}
+
+variable "takeoff_openai_price_output" {
+  type        = number
+  description = "Verified OpenAI output rate in USD per million tokens. Null omits the rate."
+  default     = null
+  validation {
+    condition     = var.takeoff_openai_price_output == null ? true : var.takeoff_openai_price_output > 0
+    error_message = "The output token rate must be positive."
+  }
+}
+
+variable "takeoff_openai_price_cached_input" {
+  type        = number
+  description = "Verified OpenAI cached input rate in USD per million tokens. Null omits the rate."
+  default     = null
+  validation {
+    condition     = var.takeoff_openai_price_cached_input == null ? true : var.takeoff_openai_price_cached_input >= 0
+    error_message = "The cached input token rate cannot be negative."
+  }
+}

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail closed before a CI identity applies environment-specific Terraform."""
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -84,6 +85,29 @@ def main():
             fail('Takeoff OIDC trust does not match this environment')
         if takeoff_ref.startswith(f'{repo}/'):
             fail('Takeoff OIDC trust must point to the takeoff repository')
+    app.setdefault('enable_takeoff_cubicacion_job', False)
+    job = app['enable_takeoff_cubicacion_job']
+    if type(job) is not bool:
+        fail('The cubicacion Job setting must be a boolean')
+    if job and not (app['enable_takeoff'] and app['enable_database']):
+        fail('The cubicacion Job requires takeoff and Cloud SQL')
+    if job:
+        image = app.get('takeoff_image')
+        registry = f'{region}-docker.pkg.dev/{project}/gravelworks-takeoff/api'
+        if not isinstance(image, str) or not re.fullmatch(re.escape(registry) + r'@sha256:[0-9a-f]{64}', image):
+            fail('Bootstrap the cubicacion Job with the immutable takeoff API image digest')
+    takeoff_model = app.get('takeoff_openai_model', 'gpt-6.3-astra')
+    if not isinstance(takeoff_model, str) or not re.fullmatch(r'[A-Za-z0-9._-]+', takeoff_model):
+        fail('Invalid takeoff OpenAI model ID')
+    backend = app.get('takeoff_assistant_backend', 'anthropic')
+    if backend not in ('anthropic', 'openai') or (backend == 'openai' and not app['enable_openai']):
+        fail('The takeoff OpenAI backend requires enable_openai')
+    rates = [app.get('takeoff_openai_price_' + name) for name in ('input', 'output', 'cached_input')]
+    if any(x is not None for x in rates):
+        if not all(type(x) in (int, float) and math.isfinite(x) for x in rates):
+            fail('Provide all three verified OpenAI rates as numbers in USD per million tokens')
+        if rates[0] <= 0 or rates[1] <= 0 or rates[2] < 0:
+            fail('Invalid OpenAI token rates')
     if app['enable_service'] and (not isinstance(app.get('iap_members'), list) or not app['iap_members'] or not app.get('image')):
         fail('An image and explicit IAP members are required for Cloud Run')
 

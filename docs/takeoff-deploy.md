@@ -103,9 +103,41 @@ gcloud run services describe gravelworks-takeoff-api --project=$P --region=us-ce
 
 Mándamelas (son identificadores, no secretos). Yo las cargo en el entorno `gravelworks-dev` del repo de takeoff.
 
+## 1b. Activación opcional de cubicación en lote (Job)
+
+Por defecto **apagada**: `enable_takeoff_cubicacion_job=false`, la API recibe
+`GW_CUBICACION_RUNNER=disabled` (nunca responde fixtures en la nube).
+Primero despliega y verifica la API con la versión integrada de cubicación. Para habilitar el lote
+en dev, el owner revisa el plan y añade al config de Terraform:
+
+- `enable_takeoff_cubicacion_job: true`, con `enable_takeoff: true` y `enable_database: true`.
+- `takeoff_image`: el digest **existente** de esa API, obtenido del CD de takeoff,
+  `us-central1-docker.pkg.dev/gravelworks-dev/gravelworks-takeoff/api@sha256:...` (no usar el ejemplo).
+- Para GPT Astra: `takeoff_assistant_backend: "openai"`, `enable_openai: true`
+  (secreto con versión habilitada), `takeoff_openai_model: "gpt-6.3-astra"`.
+  Si se conocen y verificaron para esa cuenta/modelo, completar las tres tarifas numéricas
+  `takeoff_openai_price_input`, `takeoff_openai_price_output`,
+  `takeoff_openai_price_cached_input` en USD/millón de tokens. No inventar ni copiar precios de otro modelo:
+  sin las tres tarifas, el lote OpenAI debe rechazar antes de consumir API.
+
+El plan debe añadir solo el Job `gravelworks-cubicacion`, dos IAM bindings **sobre ese Job**
+y el cambio de configuración de la API. El Job usa la misma imagen, cuenta, bucket, Cloud SQL,
+secreto y configuración de modelo de la API; 1 tarea, 2 CPU, 4 GiB, timeout 1800 s y sin reintentos.
+No se ejecuta al aplicar ni existe un scheduler.
+
+- `gw-takeoff-run`: `roles/run.jobsExecutorWithOverrides` solo en ese Job para pasar el ID de revisión.
+- `gw-takeoff-deploy`: `roles/run.developer` solo en ese Job para actualizar su imagen.
+- El guard de Terraform impide grants públicos y eliminación del Job sin revisión manual.
+
+Después de que el owner aplique y compruebe `terraform output takeoff_cubicacion_job`, habilitar
+`TAKEOFF_CUBICACION_JOB_ENABLED=true` en el entorno GitHub **del repo takeoff**. En cada CD se actualizará
+primero el Job y luego el servicio al mismo digest. Los dos updates no son una transacción: si falla el segundo, revisar la revisión activa y reconciliar la imagen del Job antes de lanzar una corrida. Si el switch de CD no coincide con la configuración real
+de la API, el deploy se bloqueará para evitar versiones divergentes. Validar con una prueba local/fixture antes
+de solicitar explícitamente una corrida real con presupuesto; nunca se ejecuta una corrida en CI.
+
 ## 2. Prod (`gravelworks-prod`)
 
-Igual que dev, con estas diferencias:
+Igual que dev, incluida la sección 1b solo si ya fue validada en dev, con estas diferencias:
 
 - La configuración va en el **secreto** `PROD_GCP_TF_APP_CONFIG` (así lo lee hoy `terraform-prod.yml`) o en tu `prod.tfvars` local con `infra/production`.
 - `takeoff_github_workflow_ref` termina en `@refs/heads/main`.

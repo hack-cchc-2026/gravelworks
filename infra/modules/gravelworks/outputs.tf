@@ -37,3 +37,7 @@ output "takeoff_deployer_service_account" {
 output "takeoff_artifact_repository" {
   value = try("${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.takeoff[0].repository_id}", null)
 }
+
+output "takeoff_cubicacion_job" {
+  value = try(google_cloud_run_v2_job.takeoff_cubicacion[0].name, null)
+}

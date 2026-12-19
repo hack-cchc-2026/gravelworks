@@ -45,6 +45,14 @@ class TerraformPlanTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             guard.check(plan('google_sql_database_instance', {}, ['delete', 'create']))
 
+    def test_rejects_public_job_invoker(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_job_iam_member', {'name': 'gravelworks-cubicacion', 'member': 'allUsers'}))
+
+    def test_rejects_deleting_cubicacion_job(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_job', {}, ['delete']))
+
     def test_rejects_service_account_keys(self):
         with self.assertRaises(ValueError):
             guard.check(plan('google_service_account_key', {}))

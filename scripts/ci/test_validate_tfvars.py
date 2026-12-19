@@ -89,5 +89,41 @@ class TerraformInputTest(unittest.TestCase):
         self.enable_takeoff(takeoff_github_owner_id='maramir6')
         self.assertNotEqual(self.run_validation().returncode, 0)
 
+    def test_defaults_cubicacion_job_off(self):
+        self.assertEqual(self.run_validation().returncode, 0)
+        config = json.loads((self.root / 'private' / 'app.tfvars.json').read_text())
+        self.assertIs(config['enable_takeoff_cubicacion_job'], False)
+
+    def test_rejects_job_without_takeoff(self):
+        self.app.update(enable_takeoff_cubicacion_job=True, enable_database=True)
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_job_without_database(self):
+        self.enable_takeoff(enable_takeoff_cubicacion_job=True)
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
+    def test_accepts_openai_job_with_no_rates_for_fail_closed_runtime(self):
+        self.enable_takeoff(enable_takeoff_cubicacion_job=True, enable_database=True,
+                            takeoff_image='us-central1-docker.pkg.dev/example-project/gravelworks-takeoff/api@sha256:' + 'a' * 64,
+                            enable_openai=True, takeoff_assistant_backend='openai')
+        self.assertEqual(self.run_validation().returncode, 0)
+
+    def test_accepts_explicit_verified_rate_triplet(self):
+        self.enable_takeoff(enable_takeoff_cubicacion_job=True, enable_database=True,
+                            takeoff_image='us-central1-docker.pkg.dev/example-project/gravelworks-takeoff/api@sha256:' + 'a' * 64,
+                            enable_openai=True, takeoff_assistant_backend='openai',
+                            takeoff_openai_price_input=1.5, takeoff_openai_price_output=9,
+                            takeoff_openai_price_cached_input=0.5)
+        self.assertEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_incomplete_rate_triplet(self):
+        self.app.update(takeoff_openai_price_input=1.5)
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_invalid_rates(self):
+        self.app.update(takeoff_openai_price_input=1, takeoff_openai_price_output=-1,
+                        takeoff_openai_price_cached_input=0)
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
 if __name__ == '__main__':
     unittest.main()

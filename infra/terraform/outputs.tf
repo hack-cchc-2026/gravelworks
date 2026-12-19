@@ -37,3 +37,7 @@ output "takeoff_deployer_service_account" {
 output "takeoff_artifact_repository" {
   value = module.app.takeoff_artifact_repository
 }
+
+output "takeoff_cubicacion_job" {
+  value = module.app.takeoff_cubicacion_job
+}

@@ -10,6 +10,30 @@
 
 locals {
   takeoff_sample_image = "us-docker.pkg.dev/cloudrun/container/hello"
+  takeoff_job_name     = "gravelworks-cubicacion"
+  takeoff_job_enabled  = var.enable_takeoff && var.enable_takeoff_cubicacion_job
+
+  # Model choice and prices are non-secret and identical in the API and Job.
+  # Unknown prices are omitted: backend refuses unpriced OpenAI batch runs before spending.
+  takeoff_openai_prices = {
+    GW_OPENAI_PRICE_INPUT        = var.takeoff_openai_price_input
+    GW_OPENAI_PRICE_OUTPUT       = var.takeoff_openai_price_output
+    GW_OPENAI_PRICE_CACHED_INPUT = var.takeoff_openai_price_cached_input
+  }
+  takeoff_openai_prices_set = [for price in values(local.takeoff_openai_prices) : price if price != null]
+  takeoff_model_env = var.takeoff_assistant_backend == "openai" ? tomap(merge(
+    {
+      GW_ASSISTANT_BACKEND = "openai"
+      GW_OPENAI_MODEL      = var.takeoff_openai_model
+    },
+    { for key, price in local.takeoff_openai_prices : key => tostring(price) if price != null }
+  )) : tomap({})
+  takeoff_job_env = {
+    GW_CUBICACION_RUNNER  = local.takeoff_job_enabled ? "cloud_run_job" : "disabled"
+    GW_CUBICACION_PROJECT = var.project_id
+    GW_CUBICACION_REGION  = var.region
+    GW_CUBICACION_JOB     = local.takeoff_job_name
+  }
   # GW_BACKEND_URL for the main service: this service when enabled, otherwise the manual value.
   takeoff_backend_url = var.enable_takeoff ? google_cloud_run_v2_service.takeoff[0].uri : var.takeoff_backend_url
 }
@@ -197,10 +221,10 @@ resource "google_cloud_run_v2_service" "takeoff" {
         value = "0"
       }
       dynamic "env" {
-        for_each = var.takeoff_assistant_backend == "openai" ? [1] : []
+        for_each = merge(local.takeoff_model_env, local.takeoff_job_env)
         content {
-          name  = "GW_ASSISTANT_BACKEND"
-          value = "openai"
+          name  = env.key
+          value = env.value
         }
       }
       dynamic "env" {
@@ -253,6 +277,14 @@ resource "google_cloud_run_v2_service" "takeoff" {
       condition     = var.takeoff_assistant_backend != "openai" || var.enable_openai
       error_message = "takeoff_assistant_backend = openai needs enable_openai."
     }
+    precondition {
+      condition     = !local.takeoff_job_enabled || var.enable_database
+      error_message = "The cubicacion Job requires Cloud SQL; ephemeral local data cannot be shared across Cloud Run instances."
+    }
+    precondition {
+      condition     = length(local.takeoff_openai_prices_set) == 0 || length(local.takeoff_openai_prices_set) == 3
+      error_message = "Configure all three verified OpenAI token rates (USD per million) or leave all unset."
+    }
   }
 
   depends_on = [
@@ -260,6 +292,8 @@ resource "google_cloud_run_v2_service" "takeoff" {
     google_secret_manager_secret_iam_member.takeoff_anthropic,
     google_secret_manager_secret_iam_member.takeoff_openai,
     google_project_iam_member.takeoff_cloud_sql_client,
+    google_cloud_run_v2_job_iam_member.takeoff_cubicacion_runner,
+    google_cloud_run_v2_job_iam_member.takeoff_cubicacion_deployer,
   ]
 }
 
@@ -276,6 +310,134 @@ resource "google_cloud_run_v2_service_iam_member" "takeoff_proxy_invoker" {
 resource "google_cloud_run_v2_service_iam_member" "takeoff_deployer" {
   count    = var.enable_takeoff ? 1 : 0
   name     = google_cloud_run_v2_service.takeoff[0].name
+  location = var.region
+  role     = "roles/run.developer"
+  member   = "serviceAccount:${google_service_account.takeoff_deployer[0].email}"
+}
+
+# --- on-demand batch Job ---------------------------------------------------------------------
+
+# Nothing runs here until the authenticated API explicitly launches a revision. Separate flag:
+# an API-only deployment still works and batch routes fail closed rather than generating fixtures.
+resource "google_cloud_run_v2_job" "takeoff_cubicacion" {
+  count               = local.takeoff_job_enabled ? 1 : 0
+  name                = local.takeoff_job_name
+  location            = var.region
+  deletion_protection = true
+
+  template {
+    task_count  = 1
+    parallelism = 1
+    template {
+      service_account = google_service_account.takeoff_runtime[0].email
+      timeout         = "1800s"
+      max_retries     = 0
+      dynamic "volumes" {
+        for_each = var.enable_database ? [1] : []
+        content {
+          name = "cloudsql"
+          cloud_sql_instance {
+            instances = [google_sql_database_instance.postgres[0].connection_name]
+          }
+        }
+      }
+      containers {
+        image   = var.takeoff_image
+        command = ["python"]
+        args    = ["-m", "app.cubicacion.run"]
+        resources {
+          limits = { cpu = "2", memory = "4Gi" }
+        }
+        dynamic "volume_mounts" {
+          for_each = var.enable_database ? [1] : []
+          content {
+            name       = "cloudsql"
+            mount_path = "/cloudsql"
+          }
+        }
+        dynamic "env" {
+          for_each = merge(local.takeoff_model_env, local.takeoff_job_env, {
+            STORAGE        = "gcs"
+            GCS_BUCKET     = google_storage_bucket.files.name
+            SERVE_FRONTEND = "0"
+          })
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
+        dynamic "env" {
+          for_each = var.enable_assistant ? [1] : []
+          content {
+            name = "ANTHROPIC_API_KEY"
+            value_source {
+              secret_key_ref {
+                secret  = google_secret_manager_secret.anthropic.secret_id
+                version = "latest"
+              }
+            }
+          }
+        }
+        dynamic "env" {
+          for_each = var.enable_openai ? [1] : []
+          content {
+            name = "OPENAI_API_KEY"
+            value_source {
+              secret_key_ref {
+                secret  = google_secret_manager_secret.openai.secret_id
+                version = "latest"
+              }
+            }
+          }
+        }
+        env {
+          name = "DATABASE_URL"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.database_url.secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    # The takeoff workflow publishes the same digest for both executables.
+    ignore_changes = [template[0].template[0].containers[0].image, client, client_version]
+    precondition {
+      condition     = var.enable_database
+      error_message = "The cubicacion Job requires Cloud SQL."
+    }
+    precondition {
+      condition     = can(regex("^${var.region}-docker[.]pkg[.]dev/${var.project_id}/gravelworks-takeoff/api@sha256:[0-9a-f]{64}$", var.takeoff_image))
+      error_message = "Bootstrap the cubicacion Job from an existing immutable takeoff API image, never the sample image."
+    }
+  }
+
+  depends_on = [
+    google_secret_manager_secret_iam_member.takeoff_database_url,
+    google_secret_manager_secret_iam_member.takeoff_anthropic,
+    google_secret_manager_secret_iam_member.takeoff_openai,
+    google_project_iam_member.takeoff_cloud_sql_client,
+  ]
+}
+
+# Only the API runtime may initiate a batch execution with a revision ID override.
+# It cannot update the Job or execute other Jobs.
+resource "google_cloud_run_v2_job_iam_member" "takeoff_cubicacion_runner" {
+  count    = local.takeoff_job_enabled ? 1 : 0
+  name     = google_cloud_run_v2_job.takeoff_cubicacion[0].name
+  location = var.region
+  role     = "roles/run.jobsExecutorWithOverrides"
+  member   = "serviceAccount:${google_service_account.takeoff_runtime[0].email}"
+}
+
+# The CD updates only this Job's image; no new project-level permission.
+resource "google_cloud_run_v2_job_iam_member" "takeoff_cubicacion_deployer" {
+  count    = local.takeoff_job_enabled ? 1 : 0
+  name     = google_cloud_run_v2_job.takeoff_cubicacion[0].name
   location = var.region
   role     = "roles/run.developer"
   member   = "serviceAccount:${google_service_account.takeoff_deployer[0].email}"
