@@ -80,8 +80,11 @@ def evaluate(estimate, benchmark):
         spread = {"n": len(offers)}
         if len(offers) >= 2:
             spread |= {"min": min(offers), "median": median(offers), "max": max(offers)}
+        offer_status = ("no_comparable_offer" if not offers else
+                        "estimate_not_measured" if quantity is None else "compared")
         rows.append({"id": code, "unit": unit, "status": state, "quantity": quantity,
-                     "comparisons": comparisons, "offer_spread": spread})
+                     "comparisons": comparisons, "offer_spread": spread,
+                     "offer_comparison_status": offer_status})
     count = sum(row["status"] == "measured" for row in rows)
     detail = {item["id"].strip(): item for item in estimate["items"]}
     for row in rows:
@@ -100,6 +103,11 @@ def evaluate(estimate, benchmark):
             "is_model_performance": run_kind == "live_openai", "references": by_reference,
             "coverage": {"measured": count, "required": len(rows),
                          "pct": count / len(rows) * 100 if rows else None},
+            "offer_evaluation": {
+                "items_with_comparable_offers": sum(row["offer_spread"]["n"] > 0 for row in rows),
+                "items_compared": sum(row["offer_comparison_status"] == "compared" for row in rows),
+                "items_without_comparable_offers": sum(row["offer_spread"]["n"] == 0 for row in rows),
+            },
             "items": rows, "extra_items": sorted(measured.keys() - declared.keys())}
 
 

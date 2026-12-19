@@ -64,3 +64,19 @@ class TakeoffMetricsTest(unittest.TestCase):
         self.assertEqual(r["references"][0]["median_absolute_error_pct"], 10)
         self.assertEqual(r["references"][0]["compared_quantities"], 1)
         self.assertEqual(r["items"][1]["pending_reason"], "missing_height")
+
+    def test_offer_comparability_has_separate_counts_from_coverage(self):
+        required = doc(row("1"), row("2"), row("3"), references=[
+            doc(row("1", 100), row("2", 42), id="a", kind="offer"),
+            doc(row("1", 110), row("3", 98, "m3"), id="b", kind="offer"),
+        ])
+        takeoff = doc(row("1", 90, status="measured"), row("2", status="pending"),
+                      row("3", 80, status="measured"))
+        r = evaluate(takeoff, required)
+        self.assertEqual(r["coverage"]["measured"], 2)
+        self.assertEqual(r["offer_evaluation"], {
+            "items_with_comparable_offers": 2, "items_compared": 1,
+            "items_without_comparable_offers": 1,
+        })
+        self.assertEqual([item["offer_comparison_status"] for item in r["items"]],
+                         ["compared", "estimate_not_measured", "no_comparable_offer"])

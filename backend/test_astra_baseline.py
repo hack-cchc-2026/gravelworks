@@ -33,6 +33,13 @@ class AstraBaselineTests(unittest.TestCase):
             self.assertNotIn("quantity", task["items"][0])
             self.assertFalse(req["store"])
 
+    def test_rejects_nested_fields_and_padded_identity_before_building_request(self):
+        for field in ({"description": {"answer": 91}}, {"rule": ["private field"]},
+                      {"id": " a"}, {"unit": "m² "}, {"rule": " "}):
+            work = WORK | {"items": [WORK["items"][0] | field]}
+            with self.assertRaises(ValueError):
+                build_request(work, [], "gpt-6.3-astra")
+
     def test_omitted_item_remains_pending(self):
         d = estimate(WORK, {"items": [ROW]}, {"p.pdf"}, "offline_simulation", "gpt-6.3-astra")
         self.assertEqual(d["items"][1]["reason"], "omitted_by_model")

@@ -36,10 +36,13 @@ def _index(work):
     by_code = {}
     for row in work["items"]:
         code, unit = row["id"], row["unit"]
-        if not isinstance(code, str) or not code.strip() or code in by_code:
+        if not isinstance(code, str) or not code or code != code.strip() or code in by_code:
             raise ValueError("invalid or duplicate requested item id")
-        if not isinstance(unit, str) or not unit.strip():
+        if not isinstance(unit, str) or not unit or unit != unit.strip():
             raise ValueError("invalid requested unit")
+        for field in ("description", "rule"):
+            if field in row and (not isinstance(row[field], str) or not row[field].strip()):
+                raise ValueError(f"{field} must be nonempty text")
         by_code[code] = row
     if not by_code:
         raise ValueError("at least one item is required")
