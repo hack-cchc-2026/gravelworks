@@ -1,8 +1,9 @@
-import { ChevronLeft, Copy, Download, ListChecks } from 'lucide-react';
+import { Copy, Download, ListChecks } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
+import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { ProjectTabs } from '../screens/ProjectTabs';
@@ -69,30 +70,35 @@ export function PendientesScreen() {
   return (
     <div className="gw-page">
       <div className="gw-page__head">
-        <div>
-          <Link
-            to={paths.projects()}
-            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
-            aria-label="Volver a proyectos"
-            title="Volver a proyectos"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Link>
+        <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
           <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-        </div>
+        </BackNav>
         <div className="gw-pend__actions">
           <button type="button" className="gw-btn" onClick={download} disabled={!loaded || toSend.length === 0}>
             <Download aria-hidden="true" />
-            Descargar consultas (CSV)
+            Descargar CSV
           </button>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0}>
+          <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
             <Copy aria-hidden="true" />
-            Copiar consultas
+            Copiar
           </button>
         </div>
       </div>
 
-      <ProjectTabs projectId={projectId} />
+      <div className="gw-page__subbar">
+        <ProjectTabs projectId={projectId} />
+        {loaded && (
+          <p className="gw-pend__summary gw-muted" aria-live="polite">
+            {active.length === 0 ? 'No hay pendientes.' : `${plural(active.length, 'pendiente', 'pendientes')} para llevar a la ronda de consultas.`}
+            {notice && (
+              <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
+                {' '}
+                {notice.text}
+              </span>
+            )}
+          </p>
+        )}
+      </div>
 
       {data.error !== null && (
         <div className="gw-alert" role="alert">
@@ -111,16 +117,6 @@ export function PendientesScreen() {
 
       {loaded && (
         <>
-          <p className="gw-pend__summary gw-muted" aria-live="polite">
-            {active.length === 0 ? 'No hay pendientes.' : `${plural(active.length, 'pendiente', 'pendientes')} para llevar a la ronda de consultas.`}
-            {notice && (
-              <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
-                {' '}
-                {notice.text}
-              </span>
-            )}
-          </p>
-
           {active.length === 0 && (
             <div className="gw-card gw-empty">
               <ListChecks aria-hidden="true" />
