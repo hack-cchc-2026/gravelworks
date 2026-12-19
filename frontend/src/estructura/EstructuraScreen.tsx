@@ -103,12 +103,12 @@ export function EstructuraScreen() {
           <div className="gw-est__field">
             <span className="gw-label">Niveles</span>
             <NumberField label="Niveles" optional value={levels} onChange={(value) => update({ levels: value === null ? null : Math.round(value) })} integer min={1} max={60} />
-            <p className="gw-est__hint gw-muted">{state.levels !== null ? 'Lo escribiste tú.' : building.count !== null ? 'Tomados de los niveles del edificio en 3D.' : 'Por defecto 1 nivel: escribe cuántos tiene.'}</p>
+            <p className="gw-est__hint gw-muted">{state.levels !== null ? 'Lo escribiste tú.' : building.count !== null ? 'Del edificio en 3D.' : 'Por defecto 1 nivel.'}</p>
           </div>
           <div className="gw-est__field">
             <span className="gw-label">Altura de piso</span>
             <NumberField label="Altura de piso" optional value={floorHeight} onChange={(value) => update({ floorHeight: value })} min={0.5} max={10} suffix="m" />
-            <p className="gw-est__hint gw-muted">{state.floorHeight !== null ? 'Lo escribiste tú.' : building.floorHeight !== null ? 'Calculada con las cotas de los niveles del edificio.' : 'Por defecto 2,34 m (supuesto).'}</p>
+            <p className="gw-est__hint gw-muted">{state.floorHeight !== null ? 'Lo escribiste tú.' : building.floorHeight !== null ? 'Con las cotas del edificio.' : 'Por defecto 2,34 m.'}</p>
           </div>
           <div className="gw-est__field">
             <span className="gw-label">m² de losa (todos los niveles)</span>
@@ -137,7 +137,7 @@ export function EstructuraScreen() {
           <div className="gw-est__field">
             <span className="gw-label">Luz típica entre apoyos</span>
             <NumberField label="Luz típica" value={state.span} onChange={(value) => update({ span: value ?? 4 })} min={1} max={15} suffix="m" />
-            <p className="gw-est__hint gw-muted">Define el espesor de losa, las vigas y el área tributaria de los pilares. Supuesto.</p>
+            <p className="gw-est__hint gw-muted" title="Define el espesor de losa, las vigas y el área tributaria de los pilares. Es un supuesto.">Define losa, vigas y pilares. Supuesto.</p>
           </div>
           <div className="gw-est__field">
             <label className="gw-label" htmlFor="gw-est-use">
@@ -147,7 +147,7 @@ export function EstructuraScreen() {
               <option value="vivienda">Vivienda</option>
               <option value="oficina">Oficina</option>
             </select>
-            <p className="gw-est__hint gw-muted">Sobrecarga de uso: {fmt(result.loads.live, 1)} kPa (NCh1537, ver supuestos).</p>
+            <p className="gw-est__hint gw-muted" title="Sobrecarga de uso según NCh1537; el detalle está en los supuestos.">Sobrecarga: {fmt(result.loads.live, 1)} kPa.</p>
           </div>
           <div className="gw-est__field">
             <label className="gw-label" htmlFor="gw-est-zone">
@@ -176,7 +176,7 @@ export function EstructuraScreen() {
           <div className="gw-est__field">
             <span className="gw-label">Tensión admisible del suelo</span>
             <NumberField label="Tensión admisible del suelo" value={state.soilStress} onChange={(value) => update({ soilStress: value ?? 200 })} min={20} max={2000} suffix="kPa" />
-            <p className="gw-est__hint gw-muted">Por defecto 200 kPa (2 kgf/cm², supuesto). Usa el valor del estudio de mecánica de suelos.</p>
+            <p className="gw-est__hint gw-muted" title="Por defecto 200 kPa (2 kgf/cm², supuesto). Usa el valor del estudio de mecánica de suelos.">Por defecto 200 kPa. Usa tu estudio de suelos.</p>
           </div>
           <div className="gw-est__field">
             <label className="gw-label" htmlFor="gw-est-grade">
@@ -189,14 +189,14 @@ export function EstructuraScreen() {
                 </option>
               ))}
             </select>
-            <p className="gw-est__hint gw-muted">Se toma f&apos;c = {fcOf(state.grade)} MPa (supuesto: confirma con la especificación).</p>
+            <p className="gw-est__hint gw-muted" title={`Se toma f'c = ${fcOf(state.grade)} MPa (supuesto: confirma con la especificación).`}>f&apos;c = {fcOf(state.grade)} MPa. Confirma con la especificación.</p>
           </div>
           <div className="gw-est__field">
             <span className="gw-label">Acero</span>
             <p className="gw-est__hint">
               {STEEL.name} <span className={ORIGIN_BADGE[STEEL.origin]}>{STEEL.origin}</span>
             </p>
-            <p className="gw-est__hint gw-muted">{STEEL.help}</p>
+            <p className="gw-est__hint gw-muted" title={STEEL.help}>Fluencia {STEEL.fy} MPa (NCh204).</p>
           </div>
           <div className="gw-est__field">
             <span className="gw-label">Pilares por nivel</span>
@@ -208,10 +208,10 @@ export function EstructuraScreen() {
               onChange={(value) => update({ columns: value })}
               placeholder="Calculado"
             />
-            <p className="gw-est__hint gw-muted">
+            <p className="gw-est__hint gw-muted" title="Calculado por área tributaria: el piso que los muros no cargan, entre el área de cada pilar.">
               {state.columns === null
-                ? 'Calculado por área tributaria: el piso que los muros no cargan, entre el área de cada pilar.'
-                : 'Lo escribiste tú. Vacíalo para volver al cálculo.'}
+                ? 'Calculado por área tributaria.'
+                : 'Lo escribiste tú. Vacíalo para calcular.'}
             </p>
           </div>
         </div>

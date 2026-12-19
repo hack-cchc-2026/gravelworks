@@ -21,7 +21,7 @@ beforeEach(() => {
 async function openPanel() {
   renderApp(paths.presupuesto(PROJECT));
   const user = userEvent.setup();
-  const open = await screen.findByRole('button', { name: 'Comparar con proyectos similares' });
+  const open = await screen.findByRole('button', { name: 'Comparar con similares' });
   await within(await screen.findByRole('table')).findByText('Losa e=15 cm · Volumen');
   await user.click(open);
   const panel = await screen.findByRole('region', { name: 'Comparar con proyectos similares' });
