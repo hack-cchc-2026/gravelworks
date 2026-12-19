@@ -4,9 +4,11 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
+import { useCompactBar } from '../app/useMediaQuery';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { downloadCsv } from '../itemizado/csv';
-import { CURRENCIES, CURRENCY_LABEL, formatMoney, type Currency } from '../itemizado/money';
+import { CurrencyToggle } from '../itemizado/CurrencyToggle';
+import { CURRENCY_LABEL, formatMoney, type Currency } from '../itemizado/money';
 import { usePrices, type Prices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { useItemizado } from '../itemizado/useItemizado';
@@ -149,20 +151,22 @@ export function PresupuestoScreen() {
   }
 
   const unit = CURRENCY_LABEL[currency];
+  const compact = useCompactBar();
   // With a single element the subtotal would only repeat the direct cost: the groups show up when there are two or more.
   const grouped = groups.length > 1;
   let number = 0;
 
   return (
     <>
-      <ProjectActions>
-        <div className="gw-segmented" role="group" aria-label="Moneda">
-          {CURRENCIES.map((option) => (
-            <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
-              {CURRENCY_LABEL[option]}
-            </button>
-          ))}
-        </div>
+      <ProjectActions
+        compactItems={[
+          { label: 'Descargar presupuesto', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: downloadPresupuesto },
+          { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
+          { label: 'Descargar PDF', icon: <FileText aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setPrinting(true) },
+          IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
+        ]}
+      >
+        <CurrencyToggle currency={currency} onChange={setCurrency} />
         {IS_MOCK && (
           <button type="button" className="gw-btn gw-btn--text" onClick={loadExamples} disabled={!hasExamples}>
             Cargar APU de ejemplo
@@ -204,6 +208,8 @@ export function PresupuestoScreen() {
           }}
         />
       )}
+
+      {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
 
       {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
         <ProjectNote>

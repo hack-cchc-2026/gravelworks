@@ -45,7 +45,9 @@
   min-width: 0;
 }
 
+/* Relative, so absolute children (the gw-sr-only headings) stay inside the scroll and never widen the page. */
 .gw-presupuesto__scroll {
+  position: relative;
   overflow-x: auto;
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }

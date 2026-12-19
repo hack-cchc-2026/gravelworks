@@ -63,7 +63,17 @@ export function MaterialesScreen() {
 
   return (
     <div className="gw-mat">
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          {
+            label: 'Descargar CSV',
+            icon: <Download aria-hidden="true" />,
+            title: 'Descargar los materiales en CSV',
+            disabled: !loaded || lines.length === 0,
+            onSelect: download,
+          },
+        ]}
+      >
         <button type="button" className="gw-btn" onClick={download} disabled={!loaded || lines.length === 0} title="Descargar los materiales en CSV">
           <Download aria-hidden="true" />
           Descargar CSV

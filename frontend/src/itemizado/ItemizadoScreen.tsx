@@ -4,14 +4,16 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
+import { useCompactBar } from '../app/useMediaQuery';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { ProjectActions } from '../project/ProjectLayout';
-import { OverflowMenu } from '../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { formatQuantityValue } from '../lib/quantities';
+import { CurrencyToggle } from './CurrencyToggle';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
-import { CURRENCIES, CURRENCY_LABEL, formatMoney, type Currency } from './money';
+import { CURRENCY_LABEL, formatMoney, type Currency } from './money';
 import { PriceInput } from './PriceInput';
 import { usePrices } from './prices';
 import { subtotalOf, summarize, type ItemRow } from './rows';
@@ -30,36 +32,38 @@ export function ItemizadoScreen() {
   const { rows } = itemizado;
   const summary = summarize(rows, prices);
   const unit = CURRENCY_LABEL[currency];
+  const compact = useCompactBar();
 
   function download() {
     downloadCsv(buildCsv({ rows, prices, currency }), itemizadoFileName(project.data?.name));
   }
 
+  const more: OverflowMenuItem[] = [
+    {
+      label: 'Itemizado de la licitación',
+      icon: <ClipboardList aria-hidden="true" />,
+      title: 'Completar el itemizado que entrega el mandante',
+      to: paths.licitacion(projectId),
+    },
+  ];
+
   return (
     <>
-      <ProjectActions>
-        <div className="gw-segmented" role="group" aria-label="Moneda">
-          {CURRENCIES.map((option) => (
-            <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
-              {CURRENCY_LABEL[option]}
-            </button>
-          ))}
-        </div>
+      <ProjectActions
+        compactItems={[
+          { label: 'Descargar', icon: <Download aria-hidden="true" />, title: 'Descargar el itemizado en CSV', disabled: rows.length === 0, onSelect: download },
+          ...more,
+        ]}
+      >
+        <CurrencyToggle currency={currency} onChange={setCurrency} />
         <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0} title="Descargar el itemizado en CSV">
           <Download aria-hidden="true" />
           Descargar
         </button>
-        <OverflowMenu
-          items={[
-            {
-              label: 'Itemizado de la licitación',
-              icon: <ClipboardList aria-hidden="true" />,
-              title: 'Completar el itemizado que entrega el mandante',
-              to: paths.licitacion(projectId),
-            },
-          ]}
-        />
+        <OverflowMenu items={more} />
       </ProjectActions>
+
+      {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
