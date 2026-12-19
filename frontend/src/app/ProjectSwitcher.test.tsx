@@ -149,7 +149,7 @@ describe('project switcher of the top bar', () => {
     expect(options()[1]).toHaveAttribute('aria-selected', 'true');
 
     await user.keyboard('{Enter}');
-    expect(where()).toBe(paths.project('p-mid'));
+    expect(where()).toBe(paths.resumen('p-mid'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(trigger()).toHaveFocus();
   });
@@ -159,7 +159,7 @@ describe('project switcher of the top bar', () => {
     await user.click(trigger());
     await waitFor(() => expect(options()).toHaveLength(3));
     await user.click(options()[2]);
-    expect(where()).toBe(paths.project('p-old'));
+    expect(where()).toBe(paths.resumen('p-old'));
   });
 
   it('closes with Escape and gives the focus back to the button', async () => {

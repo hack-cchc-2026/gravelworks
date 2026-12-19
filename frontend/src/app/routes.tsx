@@ -4,11 +4,13 @@ import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
+import { TeamScreen } from '../cartera/TeamScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectLayout } from '../project/ProjectLayout';
 import { projectRouteHandle } from '../project/stages';
+import { ResumenScreen } from '../resumen/ResumenScreen';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
@@ -24,6 +26,7 @@ import { Shell } from './Shell';
  */
 const projectChildren: RouteObject[] = [
   { index: true, element: <ProjectDetailScreen /> },
+  { path: 'resumen', element: <ResumenScreen /> },
   { path: 'gestion', element: <GestionScreen /> },
   { path: 'itemizado', element: <ItemizadoScreen /> },
   { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
@@ -42,6 +45,8 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'publicos', element: <PublicosScreen /> },
+      // Before the project route: «equipo» is a page of the list, not a project.
+      { path: 'projects/equipo', element: <TeamScreen /> },
       {
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',

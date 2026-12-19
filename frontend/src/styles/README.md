@@ -115,6 +115,14 @@ El estado de error sale de `aria-invalid="true"`. Para cifras, agrega `gw-input-
 
 El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m, m², m³); sin escala se escribe `—`, nunca 0.
 
+### Barra de avance
+
+```html
+<div class="gw-meter" role="progressbar" aria-label="Hojas con medición" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" style="--share: 50%"></div>
+```
+
+Una barra fina para una parte de un total (`--share`, de 0 a 100 %, es un dato como `--swatch`). Siempre con `role="progressbar"` y el número escrito al lado («3 de 8»); sin total no hay barra, nunca una al 0 %. El ancho de la mini barra de tres tramos de la lista de proyectos es `--width-mini-meter`.
+
 ### Pestañas y selector segmentado
 
 ```html

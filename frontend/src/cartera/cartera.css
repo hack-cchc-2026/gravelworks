@@ -1,0 +1,229 @@
+/* List of projects with progress (ProjectsScreen) and the team view (TeamScreen). Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+/* The three figures of the portfolio: each one a button that filters the list. */
+.gw-cartera__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-cartera__figure {
+  display: grid;
+  gap: var(--space-0-5);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gw-cartera__figure[aria-pressed='true'] {
+  background: var(--color-selected);
+  box-shadow: var(--ring-selected);
+}
+
+.gw-cartera__value {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-light);
+  line-height: var(--leading-tight);
+}
+
+.gw-cartera__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.gw-cartera__filters .gw-field {
+  min-width: 160px;
+}
+
+/* A row of the list: the link takes the width and the menu sits at its end, outside the link. The compound selector wins over .gw-list__row whatever the order of the bundle. */
+.gw-project-row {
+  display: flex;
+  align-items: center;
+}
+
+.gw-list__row.gw-project-row__link {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto auto var(--icon-size);
+  align-items: center;
+  min-width: 0;
+}
+
+.gw-project-row__main {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-project-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0-5) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.gw-project-row__progress:empty {
+  display: none;
+}
+
+.gw-mini {
+  display: inline-flex;
+  gap: var(--space-0-5);
+  width: var(--width-mini-meter);
+  vertical-align: middle;
+}
+
+.gw-mini__segment {
+  flex: 1;
+}
+
+.gw-project-row__menu {
+  flex: none;
+  margin-right: var(--space-3);
+}
+
+.gw-project-row__popover {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+@media (hover: hover) {
+  .gw-project-row__menu .gw-icon-btn {
+    opacity: 0;
+  }
+
+  .gw-project-row:hover .gw-icon-btn,
+  .gw-project-row:focus-within .gw-icon-btn,
+  .gw-project-row__menu .gw-icon-btn[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+
+/* On narrow screens the mini bar goes down to the second line. */
+@media (max-width: 880px) {
+  .gw-list__row.gw-project-row__link {
+    grid-template-columns: minmax(0, 1fr) auto var(--icon-size);
+    grid-template-areas:
+      'main date chevron'
+      'progress progress progress';
+    row-gap: var(--space-2);
+  }
+
+  .gw-project-row__main {
+    grid-area: main;
+  }
+
+  .gw-project-row__progress {
+    grid-area: progress;
+  }
+
+  .gw-project-row__date {
+    grid-area: date;
+  }
+
+  .gw-project-row__link > svg {
+    grid-area: chevron;
+  }
+
+  .gw-cartera__figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Team view */
+.gw-equipo {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gw-equipo__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.gw-equipo__people {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (min-width: 881px) {
+  .gw-equipo__people {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.gw-equipo__person {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-equipo__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-equipo__head h2 {
+  font-size: var(--text-lg);
+}
+
+.gw-equipo__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-task {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.gw-task__main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gw-task__what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-task__what .gw-muted {
+  font-size: var(--text-sm);
+}
+
+.gw-task__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-task__actions .gw-input,
+.gw-task__actions .gw-select {
+  flex: 1;
+  min-width: 140px;
+  max-width: 100%;
+}
