@@ -85,6 +85,7 @@ En `.claude/`, para cualquier sesión de Claude Code que se abra aquí:
 - `revisor-independiente` (agente): mira una rama terminada sin contexto y responde «sale» o «corregir», antes de fusionarla a `dev`.
 - `escritor-pruebas` (agente): escribe pruebas para lógica que quedó sin cubrir, sin tocar el código.
 - Sin backend: `npm run dev:mock` en `frontend/` levanta la app contra la simulación en memoria.
+- Con planos locales (fuera del repo, nunca se suben): `npm run dev:mock:local` suma a la simulación los proyectos de un paquete. La carpeta va en `GW_LOCAL_PACK` (PowerShell: `$env:GW_LOCAL_PACK="<carpeta>"; npm run dev:mock:local`; bash: `GW_LOCAL_PACK="<carpeta>" npm run dev:mock:local`) o en una línea `GW_LOCAL_PACK=<carpeta>` de `frontend/.env.local`, que git ignora. Solo existe en el servidor de desarrollo: `vite build` y `vite preview` no lo sirven.
 
 ## Errores que ya se repitieron
 
