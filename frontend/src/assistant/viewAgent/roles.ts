@@ -37,6 +37,7 @@ export const VIEW_ROLES = {
   flujo: 'Especialista en presupuestos',
   gastos: 'Especialista en presupuestos',
   notas: 'Especialista en presupuestos',
+  revision: 'Revisor técnico',
   pendientes: 'Gestor de consultas',
 } as const satisfies Record<string, Role>;
 

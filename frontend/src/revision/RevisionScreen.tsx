@@ -2,6 +2,8 @@ import { CircleCheck, ClipboardCheck } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { buildRevisionView } from '../assistant/views/revision';
 import { paths } from '../app/paths';
 import { formatDay } from '../gestion/dates';
 import { plural } from '../lib/format';
@@ -29,6 +31,7 @@ export function RevisionScreen() {
   const { projectId = '' } = useParams();
   const { revision, supuestos, state, cierre, isLoading, error, refetch } = useRevision(projectId);
   const pendientes = usePendientesState(projectId);
+  useViewAgent(buildRevisionView({ projectId, revision, supuestos }));
   const guardar = useEscritor(projectId);
   const [filtro, setFiltro] = useState<Filtro>({ modulo: '', gravedad: '' });
   const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
