@@ -197,7 +197,7 @@
   color: var(--color-danger);
 }
 
-.gw-por-hacer__row {
+.gw-list__row.gw-por-hacer__row {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
   align-items: center;
@@ -263,7 +263,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .gw-por-hacer__row {
+  .gw-list__row.gw-por-hacer__row {
     grid-template-columns: 2.5rem minmax(0, 1fr) auto;
     grid-template-areas:
       'check main badge'
@@ -294,6 +294,8 @@
   display: grid;
   gap: var(--space-3);
   min-width: 0;
+  /* Inside a grid (Gestión) the legend in one row would stretch the column past the screen. */
+  contain: inline-size;
 }
 
 .gw-cal__bar {
@@ -568,7 +570,7 @@
 .gw-kanban {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(12.5rem, 1fr);
+  grid-auto-columns: minmax(10.5rem, 1fr);
   gap: var(--space-3);
   overflow-x: auto;
   padding-bottom: var(--space-2);
@@ -633,4 +635,18 @@
     grid-auto-columns: min(78vw, 17.5rem);
     scroll-snap-type: x mandatory;
   }
+}
+
+/* --------------------------------------------- Views of Gestión (new ones) */
+
+/* The column of the tasks never grows past the screen: the calendar and the segmented are narrower than their content on a phone. */
+.gw-gest__tasks {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Seven views do not fit in 390 px: the control scrolls sideways instead of pushing the page. */
+.gw-gest__views {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
