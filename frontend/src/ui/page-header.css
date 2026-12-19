@@ -79,8 +79,10 @@
     grid-column: 1 / -1;
   }
 
+  /* On their own row they start under the title, like a toolbar, and wrap from there. */
   .gw-page-header:has(> .gw-page-header__actions > :nth-child(2)) > .gw-page-header__actions {
     grid-row: 2;
     grid-column: 1 / -1;
+    justify-content: flex-start;
   }
 }
