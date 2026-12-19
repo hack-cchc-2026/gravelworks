@@ -4,7 +4,6 @@ import { ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL } from '../entregables/types';
 import { boletaSeriedad } from '../boleta/model';
 import { addDays, type Day } from '../gestion/dates';
 import { ESTADO_LABEL } from '../gestion/types';
-import { boletaSeriedad } from '../boleta/model';
 import { HITOS } from '../resumen/upcoming';
 import { parseGestion } from '../resumen/sources/gestion';
 import { diaDeSemana, domingoDe, lunesDe, personaPasa } from './tareas';
