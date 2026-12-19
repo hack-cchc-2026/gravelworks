@@ -84,6 +84,16 @@ docker run --rm -p 8080:8080 gravelworks:local
 
 La ruta `/api/health` identifica explícitamente el placeholder. Las operaciones aún no implementadas devuelven `501`; no se guardan datos de proyecto.
 
+### Backend real desde `gravelworks-takeoff`
+
+La API real (motor de cantidades, subida, exportes y asistente) vive en el repo privado `maramir6/gravelworks-takeoff`. No se copia aquí: CI la saca de ese repo en un commit fijado y la compila dentro de la imagen.
+
+- **Deploy key:** en `maramir6/gravelworks-takeoff` → Settings → Deploy keys, una clave **de solo lectura**, sin «Allow write access». La parte privada va como secreto de Actions `GW_BACKEND_DEPLOY_KEY` en este repo.
+- **Commit fijado:** variable de Actions `GW_BACKEND_REF`, con el SHA completo de `dev` de ese repo que se quiere desplegar. Si está vacía, la imagen sigue usando el placeholder.
+- Con la variable definida, `image-smoke` y `build-and-deploy` hacen checkout de ese commit en `.external/takeoff/` (ignorado por Git) y construyen con `--build-arg BACKEND_SRC=.external/takeoff/backend`. El Dockerfile instala ese backend con `pip install -e ".[gcs,postgres]"`. La prueba de humo exige `engine_ready: true`.
+- El backend real lee las mismas variables que ya entrega Terraform: `STORAGE`, `GCS_BUCKET`, `SERVE_FRONTEND`, `DATABASE_URL` y `ANTHROPIC_API_KEY`. Con Postgres aplica las migraciones de Alembic al arrancar.
+- **Confianza:** quien pueda escribir en `gravelworks-takeoff` puede cambiar lo que se despliega aquí, pero solo cuando alguien de este repo sube `GW_BACKEND_REF` a un commit nuevo. Por eso se fija un SHA y no una rama.
+
 ## Adoptar los recursos de OIDC existentes
 
 El pool `gravelworks-github`, proveedor `github`, cuenta `gravelworks-deploy` y su vinculación `roles/iam.workloadIdentityUser` se crearon con gcloud para preparar la conexión antes de habilitar facturación. La cuenta no tiene roles de proyecto ni permisos de despliegue por ahora. Las APIs IAM, IAM Credentials, STS y Cloud Resource Manager se activaron en el proyecto. Para evitar intentar recrearlos, después de configurar el backend remoto de Terraform y `dev.tfvars` con `enable_federation = true`, reemplazar `PROJECT_ID`, `PROJECT_NUMBER` y `REPOSITORY_ID` con los valores del proyecto y repositorio, e importar sus identificadores al estado antes de aplicar:

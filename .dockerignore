@@ -10,3 +10,11 @@ frontend/.env*
 !backend/app/
 !backend/app/**
 backend/app/__pycache__/
+!.external/
+!.external/takeoff/
+!.external/takeoff/backend/
+!.external/takeoff/backend/**
+.external/takeoff/backend/tests/
+.external/takeoff/backend/.venv
+.external/takeoff/backend/**/__pycache__/
+.external/takeoff/backend/*.egg-info/

@@ -36,3 +36,6 @@ Thumbs.db
 *.tfplan
 crash.log
 gha-creds-*.json
+
+# Private takeoff backend checked out by CI (never committed)
+.external/
