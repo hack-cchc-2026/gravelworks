@@ -1,6 +1,5 @@
 /* The IFC option is a button that looks like the links of the export menu. */
 .gw-export__item--button {
-  width: 100%;
   border: 0;
   background: transparent;
   font-family: inherit;
