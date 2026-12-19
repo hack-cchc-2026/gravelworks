@@ -95,6 +95,11 @@ type SceneProps = {
   onRecorded?: (video: Blob) => void;
   /** The recording could not start or ended without a video. */
   onRecordError?: (message: string) => void;
+  /**
+   * A small model inside a page that scrolls: it only turns. The wheel and a vertical swipe scroll the page, and there
+   * is neither zoom nor pan.
+   */
+  preview?: boolean;
 };
 
 const PLAIN_BACKGROUND = '#f4f2ee';
@@ -382,7 +387,8 @@ function Controls({
   bird,
   compare,
   orbitRef,
-}: Pick<SceneProps, 'bounds' | 'sheet' | 'recenter'> & { bird: boolean; compare: boolean; orbitRef: MutableRefObject<OrbitControls | null> }) {
+  preview,
+}: Pick<SceneProps, 'bounds' | 'sheet' | 'recenter'> & { bird: boolean; compare: boolean; orbitRef: MutableRefObject<OrbitControls | null>; preview: boolean }) {
   const get = useThree((state) => state.get);
   const dom = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
@@ -395,6 +401,12 @@ function Controls({
 
   useEffect(() => {
     const orbit = new OrbitControls(get().camera, dom);
+    if (preview) {
+      // OrbitControls leaves the wheel to the page when zoom is off; the touch-action it sets would still hold a swipe.
+      orbit.enableZoom = false;
+      orbit.enablePan = false;
+      dom.style.touchAction = 'pan-y';
+    }
     const onChange = () => invalidate();
     orbit.addEventListener('change', onChange);
     orbitRef.current = orbit;
@@ -403,7 +415,7 @@ function Controls({
       orbit.dispose();
       orbitRef.current = null;
     };
-  }, [get, dom, invalidate, orbitRef]);
+  }, [get, dom, invalidate, orbitRef, preview]);
 
   // The box is of the whole sheet, so hiding a partida does not move the camera.
   useEffect(() => {
@@ -984,6 +996,7 @@ export function Vista3DScene({
   onElapsed,
   onRecorded,
   onRecordError,
+  preview = false,
 }: SceneProps) {
   const floorColor = useMemo(() => tokenColor('--color-surface-sunken'), []);
   const gridColor = useMemo(() => tokenColor('--color-border-strong', '#8a8478'), []);
@@ -1022,7 +1035,7 @@ export function Vista3DScene({
       <hemisphereLight args={[0xffffff, diorama ? 0xb9c4b0 : 0x8a8a8a, diorama ? 0.7 : 0.6]} />
       {!diorama && <directionalLight position={KEY_LIGHT as [number, number, number]} intensity={2.2} />}
       <directionalLight position={FILL_LIGHT as [number, number, number]} intensity={diorama ? 0.35 : 0.5} />
-      <Controls bounds={frame} sheet={sheet} recenter={recenter} bird={bird} compare={compare} orbitRef={orbitRef} />
+      <Controls bounds={frame} sheet={sheet} recenter={recenter} bird={bird} compare={compare} orbitRef={orbitRef} preview={preview} />
       {/* Stages ends the rise in layout effects, so its camera is put away before Comparer takes it (in a plain effect). */}
       <Stages registry={registry} stage={stage} onStage={onStage} riseKey={riseKey} off={animationOff} active={active} box={recordBox} bird={bird} recenter={recenter} orbitRef={orbitRef} />
       <Comparer compare={compare && !recording} sheet={sheet} recenter={recenter} orbitRef={orbitRef} onRect={onCompareRect} />
