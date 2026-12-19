@@ -1,8 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { addDays, isDay, type Day } from '../gestion/dates';
-import { AREAS, type Area, type Riesgo } from './types';
+import { AGENTES, AREAS, type Agente, type Area, type Riesgo } from './types';
 
-/** Todo lo que el subgerente recuerda, en `gw:subgerente`. Nada de esto sale del navegador. */
+/** Todo lo que el agente recuerda, en `gw:subgerente`. Nada de esto sale del navegador. */
 export type Deshacer =
   | { tipo: 'agenda'; id: string }
   | { tipo: 'tarea'; projectId: string; tareaId: string }
@@ -13,6 +13,7 @@ export type Hecha = {
   titulo: string;
   porque: string;
   area: Area;
+  agente?: Agente;
   riesgo: Riesgo;
   proyecto: { id: string; nombre: string };
   /** `auto`: lo hizo solo, por ser de bajo riesgo. `aprobada`: la persona hizo clic. */
@@ -68,6 +69,7 @@ function leerHecha(valor: unknown): Hecha | null {
     titulo: texto(valor.titulo),
     porque: texto(valor.porque),
     area,
+    ...(AGENTES.find((item) => item === valor.agente) ? { agente: valor.agente as Agente } : {}),
     riesgo: valor.riesgo === 'alto' ? 'alto' : 'bajo',
     proyecto,
     modo: valor.modo === 'auto' ? 'auto' : 'aprobada',
@@ -146,7 +148,7 @@ export function quitarAgenda(estado: EstadoSubgerente, id: string): EstadoSubger
   return { ...estado, agenda: estado.agenda.filter((item) => item.id !== id) };
 }
 
-/** Lo hecho queda en el registro pero marcado como deshecho: el subgerente no lo vuelve a hacer solo. */
+/** Lo hecho queda en el registro pero marcado como deshecho: el agente no lo vuelve a hacer solo. */
 export function marcarDeshecha(estado: EstadoSubgerente, id: string): EstadoSubgerente {
   return { ...estado, hechas: estado.hechas.map((item) => (item.id === id ? { ...item, deshecha: true } : item)) };
 }

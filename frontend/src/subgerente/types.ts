@@ -2,6 +2,39 @@ import type { Day } from '../gestion/dates';
 
 export type Prioridad = 1 | 2 | 3;
 
+/** Los ocho agentes especialistas. El Orquestador (el motor de acciones) decide cuál se ocupa de cada cosa. */
+export type Agente =
+  | 'analista-documental'
+  | 'analista-de-bases'
+  | 'especialista-en-itemizados'
+  | 'cubicador'
+  | 'motor-de-calculo'
+  | 'revisor-tecnico'
+  | 'especialista-en-presupuestos'
+  | 'gestor-de-consultas';
+
+export const AGENTES: readonly Agente[] = [
+  'analista-documental',
+  'analista-de-bases',
+  'especialista-en-itemizados',
+  'cubicador',
+  'motor-de-calculo',
+  'revisor-tecnico',
+  'especialista-en-presupuestos',
+  'gestor-de-consultas',
+];
+
+export const AGENTE_LABEL: Record<Agente, string> = {
+  'analista-documental': 'Analista documental',
+  'analista-de-bases': 'Analista de bases',
+  'especialista-en-itemizados': 'Especialista en itemizados',
+  cubicador: 'Cubicador',
+  'motor-de-calculo': 'Motor de cálculo',
+  'revisor-tecnico': 'Revisor técnico',
+  'especialista-en-presupuestos': 'Especialista en presupuestos',
+  'gestor-de-consultas': 'Gestor de consultas',
+};
+
 export type Area = 'estudio' | 'cotizaciones' | 'garantias' | 'equipo' | 'inmobiliaria' | 'planos' | 'costos';
 
 export const AREA_LABEL: Record<Area, string> = {
@@ -29,7 +62,7 @@ export type Ejecutar =
   | { tipo: 'crear-consulta'; texto: string }
   | { tipo: 'crear-tarea'; titulo: string; fecha: Day | null; nota?: string }
   | { tipo: 'copiar'; texto: string }
-  /** Anota una fecha en el calendario propio del subgerente (el .ics). No toca ningún otro módulo. */
+  /** Anota una fecha en el calendario propio del agente (el .ics). No toca ningún otro módulo. */
   | { tipo: 'agendar'; titulo: string; dia: Day; descripcion?: string };
 
 export type Accion = {
@@ -37,6 +70,8 @@ export type Accion = {
   id: string;
   prioridad: Prioridad;
   area: Area;
+  /** El agente especialista que se ocupa. */
+  agente: Agente;
   riesgo: Riesgo;
   proyecto: { id: string; nombre: string };
   titulo: string;

@@ -16,7 +16,7 @@ import {
 } from './estado';
 import { TIPOS_AUTOMATICOS, type Accion } from './types';
 
-/** Lo único que ejecutar toca fuera del subgerente. Se cambia en las pruebas. */
+/** Lo único que ejecutar toca fuera del agente. Se cambia en las pruebas. */
 export type Dependencias = {
   abrir(url: string): void;
   copiar(texto: string): void;
@@ -95,6 +95,7 @@ export function ejecutarAccion(accion: Accion, almacen: AlmacenSubgerente, deps:
     titulo: accion.titulo,
     porque: accion.porque,
     area: accion.area,
+    agente: accion.agente,
     riesgo: accion.riesgo,
     proyecto: accion.proyecto,
     modo,

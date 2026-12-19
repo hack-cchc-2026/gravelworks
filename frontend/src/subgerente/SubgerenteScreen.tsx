@@ -77,7 +77,7 @@ export function SubgerenteScreen() {
       <header className="gw-sub__head">
         <p className="gw-sub__kicker">
           <Sparkles aria-hidden="true" />
-          Agente
+          Orquestador
         </p>
         <h1 className="gw-sub__title">
           {saludo(ahora)}. Hoy te propongo {portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.

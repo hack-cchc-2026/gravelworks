@@ -11,7 +11,7 @@ export const DIAS_PROXIMOS = 7;
 
 export type Venidero = { id: string; dia: Day; titulo: string; proyecto: string; to: string | null };
 
-/** Lo que viene en los próximos 7 días: las fechas de los módulos y lo que el subgerente agendó, sin repetir. */
+/** Lo que viene en los próximos 7 días: las fechas de los módulos y lo que el agente agendó, sin repetir. */
 export function loQueViene(eventos: readonly TableroEvent[], agenda: readonly ItemAgenda[], hoy: Day, dias = DIAS_PROXIMOS): Venidero[] {
   const limite = addDays(hoy, dias);
   const lista: Venidero[] = [
@@ -56,7 +56,7 @@ export function icsDelSubgerente(input: { eventos: readonly TableroEvent[]; agen
     ...input.pendientes
       .filter((accion) => accion.vence !== undefined)
       .map((accion): TableroEvent => ({
-        id: `subgerente:${accion.id}`,
+        id: `agente:${accion.id}`,
         kind: 'hito',
         day: accion.vence as Day,
         title: accion.titulo,

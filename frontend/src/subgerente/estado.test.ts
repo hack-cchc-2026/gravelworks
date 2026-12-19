@@ -13,6 +13,7 @@ const accion = (id: string, extra: Partial<Accion> = {}): Accion => ({
   id,
   prioridad: 2,
   area: 'estudio',
+  agente: 'analista-de-bases',
   riesgo: 'alto',
   proyecto: PROYECTO,
   titulo: `Titulo ${id}`,

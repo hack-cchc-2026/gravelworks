@@ -45,7 +45,7 @@ describe('Portada del agente', () => {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     expect(screen.getByRole('link', { name: /Agente/ })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getAllByText('Agente').length).toBeGreaterThan(0);
+    expect(screen.getByText('Orquestador')).toBeInTheDocument();
   });
 
   it('la tarjeta muestra el porqué con cifras, el borrador editable y la prioridad con texto', async () => {
@@ -53,6 +53,7 @@ describe('Portada del agente', () => {
     await abrir();
     const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
     expect(within(tarjeta).getByText('Urgente')).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Analista de bases')).toBeInTheDocument();
     expect(within(tarjeta).getByText(/venció el 14-12-2026, hace 2 días/, { selector: 'p' })).toBeInTheDocument();
     expect(within(tarjeta).getByText('Riesgo alto: espera tu aprobación')).toBeInTheDocument();
     const mensaje = within(tarjeta).getByLabelText('Mensaje');
@@ -168,7 +169,7 @@ describe('Portada del agente', () => {
 });
 
 describe('Dentro de un proyecto', () => {
-  it('el Resumen muestra la tarjeta «El subgerente propone» con lo de ese proyecto', async () => {
+  it('el Resumen muestra la tarjeta «El agente propone» con lo de ese proyecto', async () => {
     seed();
     renderApp(paths.resumen(PROJECT_ID), { client: client() });
     const tarjeta = await screen.findByRole('region', { name: 'El agente propone' });
