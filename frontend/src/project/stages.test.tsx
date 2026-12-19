@@ -241,11 +241,14 @@ describe('the head of the project', () => {
   it('places the name, the note and the actions in the first row and the navigation in the second', () => {
     // The declarations of the rule that starts with the selector, after any comment above it.
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
-    expect(rule('.gw-project__bar')).toMatch(/'title note actions'\s*'nav nav nav'/);
-    // The whole name: it wraps to a second line before it is cut.
-    expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/line-clamp:\s*2/);
+    expect(rule('.gw-project__bar')).toMatch(/'title \. note actions'\s*'nav nav nav nav'/);
+    // The name never collapses: its track is at least as wide as its longest word.
+    expect(rule('.gw-project__bar')).toMatch(/grid-template-columns: minmax\(min-content, max-content\)/);
+    // The whole name and the whole note: they wrap, nothing visible ends in an ellipsis.
+    expect(rule('.gw-project__bar .gw-project__title > h1')).not.toMatch(/line-clamp|ellipsis/);
     expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/white-space:\s*normal/);
     expect(rule('.gw-project__note')).toMatch(/grid-area:\s*note/);
+    expect(rule('.gw-project__note')).not.toMatch(/ellipsis|nowrap/);
     expect(rule('.gw-project__actions')).toMatch(/grid-area:\s*actions/);
     expect(rule('.gw-project__nav')).toMatch(/grid-area:\s*nav/);
   });
