@@ -1,21 +1,8 @@
 import { RefreshCw, WifiOff } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import { useOnline } from './useOnline';
 import { applyUpdate, isUpdateReady, subscribeUpdate } from './register';
 import './pwa.css';
-
-function subscribeOnline(onChange: () => void): () => void {
-  window.addEventListener('online', onChange);
-  window.addEventListener('offline', onChange);
-  return () => {
-    window.removeEventListener('online', onChange);
-    window.removeEventListener('offline', onChange);
-  };
-}
-
-/** Whether the browser says there is a network. It is a hint: a request can still fail with it «on». */
-export function useOnline(): boolean {
-  return useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
-}
 
 /** The two quiet notices of the app: no network, and a new version waiting (it never reloads by itself). */
 export function PwaNotices() {

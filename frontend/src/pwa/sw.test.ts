@@ -1,10 +1,9 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import swSource from '../../public/sw.js?raw';
 
 /** Runs public/sw.js against a fake worker scope and returns the handlers it registers. */
 function loadWorker(options: { fetch: (request: unknown) => Promise<unknown>; cached?: Record<string, unknown>; version?: string }) {
-  const source = readFileSync(path.resolve(__dirname, '..', '..', 'public', 'sw.js'), 'utf8').replace('__GW_VERSION__', options.version ?? 'v1');
+  const source = swSource.replace('__GW_VERSION__', options.version ?? 'v1');
   const handlers: Record<string, (event: unknown) => void> = {};
   const store = new Map<string, unknown>(Object.entries(options.cached ?? {}));
   const cache = {

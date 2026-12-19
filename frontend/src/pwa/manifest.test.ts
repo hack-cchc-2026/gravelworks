@@ -1,10 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import indexHtml from '../../index.html?raw';
+import manifestText from '../../public/manifest.webmanifest?raw';
+import tokens from '../styles/tokens.css?raw';
 
-const publicDir = path.resolve(__dirname, '..', '..', 'public');
-const manifest = JSON.parse(readFileSync(path.join(publicDir, 'manifest.webmanifest'), 'utf8')) as Record<string, unknown>;
-const index = readFileSync(path.resolve(__dirname, '..', '..', 'index.html'), 'utf8');
+const manifest = JSON.parse(manifestText) as Record<string, unknown>;
+const index = indexHtml;
+// Paths of the files in public/, as the browser asks for them.
+const publicFiles = Object.keys(import.meta.glob('../../public/**/*', { query: '?url' })).map((file) => file.replace('../../public', ''));
 
 type Icon = { src: string; sizes: string; type: string; purpose?: string };
 
@@ -26,7 +28,7 @@ describe('manifest.webmanifest', () => {
     expect(find('192x192', 'any')).toBeDefined();
     expect(find('512x512', 'any')).toBeDefined();
     expect(find('512x512', 'maskable')).toBeDefined();
-    for (const icon of icons) expect(existsSync(path.join(publicDir, icon.src))).toBe(true);
+    for (const icon of icons) expect(publicFiles).toContain(icon.src);
   });
 
   it('has shortcuts to Proyectos and Tablero that point inside the scope', () => {
@@ -36,7 +38,6 @@ describe('manifest.webmanifest', () => {
   });
 
   it('uses the colors of the tokens', () => {
-    const tokens = readFileSync(path.resolve(__dirname, '..', 'styles', 'tokens.css'), 'utf8');
     expect(tokens).toContain(`--gw-stone-50: ${manifest.background_color}`);
   });
 
