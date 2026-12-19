@@ -68,9 +68,8 @@ describe('ProjectLayout', () => {
 
     await goTo('Itemizado');
     await screen.findByRole('table', {}, { timeout: 5000 });
-    expect(note()).toHaveTextContent('1 fila pendiente');
-    expect(note()).toHaveTextContent('3 filas sin precio');
-    expect(note()).not.toHaveTextContent('Pendientes para');
+    // The itemizado has no note: the note of the previous tab goes away with it.
+    expect(note()).toBeEmptyDOMElement();
   });
 
   it('does not wrap the editor of a sheet: it is full screen, without head, tabs or slots', async () => {
