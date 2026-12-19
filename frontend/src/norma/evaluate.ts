@@ -141,52 +141,41 @@ const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text
 
 const lista = (names: readonly string[]): string => names.map((name) => `«${name}»`).join(', ');
 
-type MinimoOpts = {
+type MedidaOpts = {
   partidas: readonly Condition[];
   /** What is missing from the plan when there is no partida: «una partida de pasillos». */
   falta: string;
   campo: Campo;
-  limite: number;
   exigido: string;
-  /** What the measured value is called in the detail. */
-  nombre: string;
-  /** Said when the check passes: a limit of the reading the person must know. */
-  nota?: string;
-  /** Said when it fails: what would make the rule not reach the partida. */
-  notaFalla?: string;
-  /** What to do to fix it. */
-  arreglo: (name: string, limite: string) => string;
+  /** What the value of the partida is called in the detail: «El alto». */
+  que: string;
+  /** Why that value does not prove the rule, and what would. */
+  motivo: string;
 };
 
-/** A dimension that must reach a minimum, read straight from the partidas. */
-function minimo(opts: MinimoOpts): Veredicto {
-  const { partidas, campo, limite, exigido, nombre } = opts;
+/**
+ * A rule the plan cannot prove either way: the partida gives a number, but not the thing the article measures (the
+ * height of a wall is not floor to ceiling, a corridor width does not know its occupant load). It is shown, never judged.
+ */
+function soloMedida(opts: MedidaOpts): Veredicto {
+  const { partidas, campo, exigido } = opts;
   if (partidas.length === 0) return noVerificable(exigido, `La hoja no tiene ${opts.falta}.`);
   const { con, sin } = medidas(partidas, campo);
   if (con.length === 0) return noVerificable(exigido, `Falta ${CAMPO_TEXTO[campo].falta} de ${lista(sin)}.`);
   const peor = con.reduce((a, b) => (b.valor < a.valor ? b : a));
   const medido = `${formatMeters(peor.valor)} en «${peor.condition.name}»`;
-  if (peor.valor < limite) {
-    return veredicto(
-      'no_cumple',
-      exigido,
-      `${nombre} de «${peor.condition.name}»: ${formatMeters(peor.valor)}.${opts.notaFalla ? ` ${opts.notaFalla}` : ''}`,
-      medido,
-      opts.arreglo(peor.condition.name, formatMeters(limite)),
-    );
-  }
-  if (sin.length > 0) {
-    return noVerificable(exigido, `Falta ${CAMPO_TEXTO[campo].falta} de ${lista(sin)}; las demás sí lo cumplen.`, medido);
-  }
-  return veredicto(
-    'cumple',
-    exigido,
-    `${nombre} de «${peor.condition.name}»: ${formatMeters(peor.valor)}.${opts.nota ? ` ${opts.nota}` : ''}`,
-    medido,
-  );
+  const otras = con.length > 1 ? ` (la menor de ${con.length} partidas)` : '';
+  return noVerificable(exigido, `${opts.que} de «${peor.condition.name}» dice ${formatMeters(peor.valor)}${otras}. ${opts.motivo}`, medido);
 }
 
-type PuertaCheck = { campo: Campo; limite: number; nombre: string };
+type PuertaCheck = {
+  campo: Campo;
+  /** Under it the door fails whatever it is. */
+  limite: number;
+  nombre: string;
+  /** From it the door passes whatever it is: between `limite` and this, it depends on which door it is. */
+  cumpleDesde?: number;
+};
 
 type PuertasOpts = {
   partidas: readonly Condition[];
@@ -198,6 +187,8 @@ type PuertasOpts = {
   libre?: boolean;
   /** What the specific doors are called, to say it in the reason. */
   tipo: string;
+  /** What to say about a door between `limite` and `cumpleDesde`. */
+  intermedio?: (name: string, valor: number, check: PuertaCheck) => string;
   /** Said when every door passes: what the partida is taken to be. */
   nota?: string;
   arreglo: (name: string, check: PuertaCheck) => string;
@@ -245,9 +236,20 @@ function puertas(opts: PuertasOpts): Veredicto {
     const { m, check } = fallas[0];
     return noVerificable(
       exigido,
-      `«${m.condition.name}» mide ${formatMeters(m.valor)} de ${check.nombre.toLowerCase()} y el plano no dice cuáles son ${opts.tipo}. Si lo es, ${lowerFirst(opts.arreglo(m.condition.name, check))}`,
+      `La partida «${m.condition.name}» dice ${formatMeters(m.valor)} de ${check.nombre.toLowerCase()} y el plano no dice cuáles son ${opts.tipo}. Si lo es, ${lowerFirst(opts.arreglo(m.condition.name, check))}`,
       medido,
     );
+  }
+  const intermedia = checks.flatMap((check) =>
+    check.cumpleDesde === undefined
+      ? []
+      : medidas(juzgadas, check.campo)
+          .con.filter((m) => m.valor >= check.limite && m.valor < (check.cumpleDesde as number))
+          .map((m) => ({ m, check })),
+  );
+  if (intermedia.length > 0 && opts.intermedio) {
+    const { m, check } = intermedia[0];
+    return noVerificable(exigido, opts.intermedio(m.condition.name, m.valor, check), medido);
   }
   const sinMedida = checks.flatMap((check) =>
     juzgadas.filter((partida) => dimension(partida, check.campo) === null).map((partida) => partida.name),
@@ -291,143 +293,157 @@ const LINEAL = 'linear' as const;
 /** The doors the name of the partida points out as those of a classroom. */
 const DOCENTE = /sala|aula|docente|clase|taller|laboratorio/;
 
+const ALTURA_PARTIDA =
+  'El alto de la partida es el del elemento, no la altura de piso a cielo del local en obra terminada (un muro puede pasar el cielo, y el cielo falso y el pavimento la bajan). Mídela en el corte.';
+
 const SIN_PELDANOS =
   'El plano no tiene un campo para la huella ni la contrahuella de los peldaños: el alto y la profundidad de una partida son otra cosa. Mídelas en el detalle de la escalera.';
+
+/** The ramps of the plan the article reaches are the ones whose name says so: a vehicular ramp is neither. */
+const RAMPA_EVACUACION = /evacuacion|escape|emergencia|salida/;
+const RAMPA_ACCESIBLE = /accesible|accesibilidad|universal|discapacidad|minusvali|movilidad reducida/;
+const RAMPA_VEHICULAR = /vehicul|\bautos?\b|estacionamiento|garaje|camion/;
+
+type RampasOpts = {
+  /** The name of the partida says it is of the kind the rule is about. */
+  especifica: RegExp;
+  tipo: string;
+  exigido: string;
+  /** Over this slope the ramp fails whatever its length. */
+  maximo: number;
+  /** The article allows a steeper slope in a short stretch, and the plan does not give the length. */
+  tramo?: boolean;
+  arreglo: (name: string) => string;
+};
+
+/** Ramp slope: judged only on the partidas whose name says they are of the kind the article reaches. */
+function rampas(conditions: readonly Condition[], opts: RampasOpts): Veredicto {
+  const { exigido, tipo, maximo } = opts;
+  const todas = named(conditions, RAMPAS);
+  if (todas.length === 0) return noVerificable(exigido, 'La hoja no tiene una partida de rampas.');
+  const propias = todas.filter((p) => opts.especifica.test(plain(p.name)) && !RAMPA_VEHICULAR.test(plain(p.name)));
+  if (propias.length === 0) {
+    const dichas = todas.map((p) =>
+      p.slope_pct > 0 ? `«${p.name}» dice ${formatPercent(p.slope_pct)}` : `«${p.name}» no dice la pendiente`,
+    );
+    return noVerificable(
+      exigido,
+      `La partida ${dichas.join('; ')}, pero ningún nombre dice que sea una rampa ${tipo}: el artículo no alcanza a las rampas vehiculares ni a las de otro uso. Si es ${tipo}, nómbrala así en la partida.`,
+    );
+  }
+  const con = propias.filter((p) => p.slope_pct > 0);
+  if (con.length === 0) return noVerificable(exigido, `Falta la pendiente de ${lista(propias.map((p) => p.name))}.`);
+  const peor = con.reduce((a, b) => (b.slope_pct > a.slope_pct ? b : a));
+  const medido = `${formatPercent(peor.slope_pct)} en «${peor.name}»`;
+  if (peor.slope_pct > maximo) {
+    return veredicto(
+      'no_cumple',
+      exigido,
+      `Pendiente de «${peor.name}»: ${formatPercent(peor.slope_pct)}.`,
+      medido,
+      opts.arreglo(peor.name),
+    );
+  }
+  if (opts.tramo && peor.slope_pct > 8) {
+    const largo = Math.round(((12.8 - peor.slope_pct) / 0.5333) * 100) / 100;
+    return noVerificable(
+      exigido,
+      `La partida «${peor.name}» dice ${formatPercent(peor.slope_pct)}: el tramo puede llegar a ${String(largo).replace('.', ',')} m (i % = 12,8 − 0,5333 · L). El plano no trae el largo del tramo.`,
+      medido,
+    );
+  }
+  if (con.length < propias.length) {
+    return noVerificable(
+      exigido,
+      `Falta la pendiente de ${lista(propias.filter((p) => p.slope_pct <= 0).map((p) => p.name))}; las demás sí lo cumplen.`,
+      medido,
+    );
+  }
+  return veredicto(
+    'cumple',
+    exigido,
+    `Pendiente de «${peor.name}»: ${formatPercent(peor.slope_pct)}.${opts.tramo ? ' Cada tramo no puede pasar de 9 m: intercala descansos.' : ''}`,
+    medido,
+  );
+}
 
 /** The evaluators, one per rule. They run only when the rule reaches the building. */
 const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
   'altura-habitable': ({ conditions }) =>
-    minimo({
+    soloMedida({
       partidas: murosDe(conditions),
       falta: MUROS_FALTA,
       campo: 'alto',
-      limite: 2.3,
       exigido: '2,30 m de piso a cielo',
-      nombre: 'Alto',
-      nota: 'Se toma el alto de los muros como altura de piso a cielo: descuenta cielos falsos y pavimentos si los hay.',
-      notaFalla: 'Si no encierra un local habitable (un cierro, un antepecho), esta regla no lo alcanza.',
-      arreglo: (name, limite) => `Sube el alto de «${name}» a ${limite} como mínimo, medido de piso a cielo terminado.`,
+      que: 'El alto',
+      motivo: ALTURA_PARTIDA,
     }),
 
   'altura-docente': ({ conditions }) =>
-    minimo({
+    soloMedida({
       partidas: murosDe(conditions),
       falta: MUROS_FALTA,
       campo: 'alto',
-      limite: 2.2,
       exigido: '2,20 m de piso a cielo',
-      nombre: 'Alto',
-      nota: 'Se toma el alto de los muros como altura de piso a cielo: descuenta cielos falsos y pavimentos si los hay.',
-      notaFalla: 'Si no encierra un local habitable (un cierro, un antepecho), esta regla no lo alcanza.',
-      arreglo: (name, limite) => `Sube el alto de «${name}» a ${limite} como mínimo, medido de piso a cielo terminado.`,
+      que: 'El alto',
+      motivo: ALTURA_PARTIDA,
     }),
 
   'altura-evacuacion': ({ conditions }) =>
-    minimo({
+    soloMedida({
       partidas: named(conditions, PASILLOS, LINEAL),
       falta: 'una partida de pasillos',
       campo: 'alto',
-      limite: 2.1,
       exigido: '2,10 m libres',
-      nombre: 'Alto',
-      nota: 'Se toma el alto de la partida como altura libre: descuenta vigas e instalaciones que bajen del cielo.',
-      arreglo: (name, limite) => `Deja el pasillo «${name}» con ${limite} libres como mínimo: sube el cielo o baja las instalaciones.`,
+      que: 'El alto',
+      motivo:
+        'El alto de la partida no es la altura libre del pasillo en obra terminada: no descuenta vigas, cielos falsos ni instalaciones que bajen. Mídela en el corte.',
     }),
 
   'pasillo-ancho': ({ conditions }) =>
-    minimo({
+    soloMedida({
       partidas: named(conditions, PASILLOS, LINEAL),
       falta: 'una partida de pasillos',
       campo: 'ancho',
-      limite: 1.1,
       exigido: '1,10 m libres',
-      nombre: 'Ancho',
-      nota: 'Es el mínimo: la carga de ocupación puede pedir más (0,5 cm por persona).',
-      arreglo: (name, limite) => `Ensancha el pasillo «${name}» a ${limite} libres como mínimo.`,
+      que: 'El ancho',
+      motivo:
+        'El ancho que pide el artículo depende de la carga de ocupación de la superficie servida (mínimo 1,10 m) y el plano no la trae: compáralo con ese cálculo.',
     }),
 
   'escalera-ancho': ({ conditions }) =>
-    minimo({
+    soloMedida({
       partidas: named(conditions, ESCALERAS, LINEAL),
       falta: 'una partida de escaleras',
       campo: 'ancho',
-      limite: 1.1,
       exigido: '1,10 m (hasta 50 personas)',
-      nombre: 'Ancho',
-      nota: 'Es el ancho para hasta 50 personas: con más, la tabla del artículo pide 1,20 m o más.',
-      arreglo: (name, limite) => `Ensancha la escalera «${name}» a ${limite} como mínimo.`,
+      que: 'El ancho',
+      motivo:
+        'El ancho que pide la tabla del artículo depende de la carga de ocupación que sirve la escalera (1,10 m hasta 50 personas, más con más carga) y el plano no la trae.',
     }),
 
   'escalera-huella': () => noVerificable('0,28 m como mínimo', SIN_PELDANOS),
 
   'escalera-contrahuella': () => noVerificable('entre 0,13 m y 0,18 m', SIN_PELDANOS),
 
-  'rampa-evacuacion': ({ conditions }) => {
-    const exigido = '12 % como máximo';
-    const partidas = named(conditions, RAMPAS);
-    if (partidas.length === 0) return noVerificable(exigido, 'La hoja no tiene una partida de rampas.');
-    const con = partidas.filter((p) => p.slope_pct > 0);
-    if (con.length === 0) return noVerificable(exigido, `Falta la pendiente de ${lista(partidas.map((p) => p.name))}.`);
-    const peor = con.reduce((a, b) => (b.slope_pct > a.slope_pct ? b : a));
-    const medido = `${formatPercent(peor.slope_pct)} en «${peor.name}»`;
-    if (peor.slope_pct > 12) {
-      return veredicto(
-        'no_cumple',
-        exigido,
-        `Pendiente de «${peor.name}»: ${formatPercent(peor.slope_pct)}.`,
-        medido,
-        `Baja la pendiente de la rampa «${peor.name}» a 12 % o menos.`,
-      );
-    }
-    if (con.length < partidas.length) {
-      return noVerificable(
-        exigido,
-        `Falta la pendiente de ${lista(partidas.filter((p) => p.slope_pct <= 0).map((p) => p.name))}; las demás sí lo cumplen.`,
-        medido,
-      );
-    }
-    return veredicto('cumple', exigido, `Pendiente de «${peor.name}»: ${formatPercent(peor.slope_pct)}.`, medido);
-  },
+  'rampa-evacuacion': ({ conditions }) =>
+    rampas(conditions, {
+      especifica: RAMPA_EVACUACION,
+      tipo: 'de evacuación',
+      exigido: '12 % como máximo',
+      maximo: 12,
+      arreglo: (name) => `Baja la pendiente de la rampa «${name}» a 12 % o menos.`,
+    }),
 
-  'rampa-accesible': ({ conditions }) => {
-    const exigido = '8 % en tramos de hasta 9 m (hasta 12 % en 1,5 m)';
-    const partidas = named(conditions, RAMPAS);
-    if (partidas.length === 0) return noVerificable(exigido, 'La hoja no tiene una partida de rampas.');
-    const con = partidas.filter((p) => p.slope_pct > 0);
-    if (con.length === 0) return noVerificable(exigido, `Falta la pendiente de ${lista(partidas.map((p) => p.name))}.`);
-    const peor = con.reduce((a, b) => (b.slope_pct > a.slope_pct ? b : a));
-    const medido = `${formatPercent(peor.slope_pct)} en «${peor.name}»`;
-    if (peor.slope_pct > 12) {
-      return veredicto(
-        'no_cumple',
-        exigido,
-        `Pendiente de «${peor.name}»: ${formatPercent(peor.slope_pct)}.`,
-        medido,
-        `Baja la pendiente de la rampa «${peor.name}» a 8 %, o a 12 % solo en un tramo de 1,5 m.`,
-      );
-    }
-    if (peor.slope_pct > 8) {
-      const largo = Math.round(((12.8 - peor.slope_pct) / 0.5333) * 100) / 100;
-      return noVerificable(
-        exigido,
-        `Con ${formatPercent(peor.slope_pct)}, el tramo de «${peor.name}» puede llegar a ${String(largo).replace('.', ',')} m (i % = 12,8 − 0,5333 · L). El plano no trae el largo del tramo.`,
-        medido,
-      );
-    }
-    if (con.length < partidas.length) {
-      return noVerificable(
-        exigido,
-        `Falta la pendiente de ${lista(partidas.filter((p) => p.slope_pct <= 0).map((p) => p.name))}; las demás sí lo cumplen.`,
-        medido,
-      );
-    }
-    return veredicto(
-      'cumple',
-      exigido,
-      `Pendiente de «${peor.name}»: ${formatPercent(peor.slope_pct)}. Cada tramo no puede pasar de 9 m: intercala descansos.`,
-      medido,
-    );
-  },
+  'rampa-accesible': ({ conditions }) =>
+    rampas(conditions, {
+      especifica: RAMPA_ACCESIBLE,
+      tipo: 'accesible',
+      exigido: '8 % en tramos de hasta 9 m (hasta 12 % en 1,5 m)',
+      maximo: 12,
+      tramo: true,
+      arreglo: (name) => `Baja la pendiente de la rampa «${name}» a 8 %, o a 12 % solo en un tramo de 1,5 m.`,
+    }),
 
   'pasillo-publico': ({ conditions }) => {
     const exigido = '1,50 m';
@@ -446,7 +462,8 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
         medido,
       );
     }
-    const directo = con.find((m) => m.valor < 1.5 && /accesible|publico|atencion/.test(plain(m.condition.name)));
+    // «accesible» says the route is accessible, not that it leads to public service: only a name that says so is a certain failure.
+    const directo = con.find((m) => m.valor < 1.5 && /publico|atencion/.test(plain(m.condition.name)));
     if (directo) {
       return veredicto(
         'no_cumple',
@@ -458,7 +475,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
     }
     return noVerificable(
       exigido,
-      `«${peor.condition.name}» mide ${formatMeters(peor.valor)} y el plano no dice cuáles pasillos llevan a atención de público. Si lo es, ensánchalo a 1,50 m.`,
+      `La partida «${peor.condition.name}» dice ${formatMeters(peor.valor)} y el plano no dice cuáles pasillos llevan a atención de público (que sea accesible no basta). Si lo es, ensánchalo a 1,50 m.`,
       medido,
     );
   },
@@ -466,11 +483,12 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
   'puerta-libre': ({ conditions }) =>
     puertas({
       partidas: named(conditions, PUERTAS, 'count'),
-      especificas: /\b(acceso|ingreso|entrada)\b|puerta principal/,
+      // Art. 4.1.7 n.4 gives the same measures to sliding doors and escape doors.
+      especificas: /\b(acceso|ingreso|entrada)\b|puerta principal|corredera|deslizante|escape|emergencia|salida/,
       checks: [{ campo: 'ancho', limite: 0.9, nombre: 'Ancho' }],
       exigido: '0,90 m libre de paso',
       libre: true,
-      tipo: 'las puertas de acceso',
+      tipo: 'las puertas de acceso, de escape o correderas',
       arreglo: (name) => `Ensancha la puerta «${name}» a 0,90 m libre de paso como mínimo.`,
     }),
 
@@ -479,39 +497,30 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
       partidas: named(conditions, PUERTAS, 'count'),
       especificas: /escape|emergencia|salida/,
       checks: [
-        { campo: 'ancho', limite: 0.85, nombre: 'Ancho de la hoja' },
+        { campo: 'ancho', limite: 0.85, nombre: 'Ancho de la hoja', cumpleDesde: 0.9 },
         { campo: 'alto', limite: 2, nombre: 'Alto' },
       ],
-      exigido: 'hoja de 0,85 m y alto de 2,00 m',
+      exigido: 'hoja de 0,85 m (0,90 m en la salida de la escalera) y alto de 2,00 m',
       tipo: 'las puertas de escape',
-      nota: 'Se toman el ancho y el alto de la partida como los de la hoja de la puerta.',
+      nota: 'Se toman el ancho y el alto de la partida como los de la hoja. El ancho libre de salida (mínimo 0,80 m) se confirma en el detalle de la puerta.',
+      intermedio: (name, valor) =>
+        `La partida «${name}» dice ${formatMeters(valor)}: basta para una puerta de escape (0,85 m), no para la puerta de salida de la escalera de evacuación en el piso de salida, que pide 0,90 m (art. 4.2.24, tercer inciso). El plano no dice cuál es.`,
       arreglo: (name, check) =>
         `Lleva la puerta «${name}» a ${formatMeters(check.limite)} de ${check.campo === 'alto' ? 'alto' : 'ancho de hoja'} como mínimo.`,
     }),
 
-  'puerta-docente': ({ conditions }) => {
-    const partidas = named(conditions, PUERTAS, 'count');
-    const exigido = 'hoja de 0,90 m (0,80 m en parvularios)';
+  'puerta-docente': ({ conditions }) =>
     // 0,80 m is the least any level asks: under it the door fails whatever the level; between 0,80 and 0,90 it depends.
-    const base = puertas({
-      partidas,
+    puertas({
+      partidas: named(conditions, PUERTAS, 'count'),
       especificas: DOCENTE,
-      checks: [{ campo: 'ancho', limite: 0.8, nombre: 'Ancho de la hoja' }],
-      exigido,
+      checks: [{ campo: 'ancho', limite: 0.8, nombre: 'Ancho de la hoja', cumpleDesde: 0.9 }],
+      exigido: 'hoja de 0,90 m (0,80 m en parvularios)',
       tipo: 'las puertas de los recintos docentes',
+      intermedio: (name, valor) =>
+        `La partida «${name}» dice ${formatMeters(valor)}: sirve en un parvulario (0,80 m), no en básica, media ni superior (0,90 m). El plano no dice el nivel.`,
       arreglo: (name) => `Ensancha la hoja de la puerta «${name}» a 0,90 m como mínimo (0,80 m en parvularios).`,
-    });
-    if (base.estado !== 'cumple') return base;
-    const objetivo = partidas.filter((partida) => DOCENTE.test(plain(partida.name)));
-    const juzgadas = objetivo.length > 0 ? objetivo : partidas;
-    const justas = medidas(juzgadas, 'ancho').con.filter((m) => m.valor < 0.9);
-    if (justas.length === 0) return base;
-    return noVerificable(
-      exigido,
-      `«${justas[0].condition.name}» mide ${formatMeters(justas[0].valor)}: sirve en un parvulario (0,80 m), no en básica, media ni superior (0,90 m). El plano no dice el nivel.`,
-      base.medido,
-    );
-  },
+    }),
 
   'puerta-docente-vano': ({ conditions }) =>
     puertas({

@@ -32,7 +32,7 @@ const escalera = (opts: { ancho?: number; kind?: Condition['kind']; name?: strin
     height_in: opts.alto === undefined ? null : inches(opts.alto),
     depth_in: 11,
   });
-const rampa = (slope: number, name = 'Rampa') => makeCondition({ id: `c-${name}`, name, kind: 'linear', slope_pct: slope });
+const rampa = (slope: number, name = 'Rampa de evacuación') => makeCondition({ id: `c-${name}`, name, kind: 'linear', slope_pct: slope });
 const puertas = (opts: { ancho?: number | null; alto?: number | null; name?: string }) =>
   makeCondition({
     id: `c-${opts.name ?? 'Puertas'}`,
@@ -75,6 +75,7 @@ describe('what the building is', () => {
     const { resultados, resumen } = revisar(null, [muro(2.34)]);
     expect(resultados.every((r) => r.estado === 'no_verificable')).toBe(true);
     expect(resultados[0].detalle).toContain('tipo de edificación');
+    expect(resultados.every((r) => r.resolver === null)).toBe(true);
     expect(resumen).toMatchObject({
       total: REGLAS.length,
       verificables: 0,
@@ -103,8 +104,8 @@ describe('what the building is', () => {
   it('art. 4.1.7 reaches schools (art. 4.5.1): its rules are judged there', () => {
     expect(estadoDe('puerta-libre', 'escolar', [puertas({ ancho: 0.9 })])).toBe('no_verificable');
     expect(de('puerta-libre', 'escolar', [puertas({ ancho: 0.8, name: 'Puerta de acceso' })]).estado).toBe('no_cumple');
-    expect(estadoDe('rampa-accesible', 'escolar', [rampa(13)])).toBe('no_cumple');
-    expect(estadoDe('rampa-accesible', 'escolar', [rampa(7)])).toBe('cumple');
+    expect(estadoDe('rampa-accesible', 'escolar', [rampa(13, 'Rampa accesible')])).toBe('no_cumple');
+    expect(estadoDe('rampa-accesible', 'escolar', [rampa(7, 'Rampa accesible')])).toBe('cumple');
   });
 
   it('art. 4.1.4 only reaches the commercial or industrial rooms of a collective building: not verifiable, not applicable', () => {
@@ -122,82 +123,77 @@ describe('what the building is', () => {
 });
 
 describe('alturas', () => {
-  it('altura-habitable: cumple, no cumple, no verificable', () => {
-    const cumple = de('altura-habitable', 'colectiva', [muro(2.34)]);
-    expect(cumple.estado).toBe('cumple');
-    expect(cumple.medido).toBe('2,34 m en «Muro exterior»');
-    expect(cumple.detalle).toContain('piso a cielo');
-
-    const falla = de('altura-habitable', 'colectiva', [muro(2.2)]);
-    expect(falla.estado).toBe('no_cumple');
-    expect(falla.exigido).toBe('2,30 m de piso a cielo');
-    expect(falla.resolver).toBe('Sube el alto de «Muro exterior» a 2,30 m como mínimo, medido de piso a cielo terminado.');
-
+  it('altura-habitable: the height of the partida is shown, never judged as floor to ceiling', () => {
+    for (const alto of [2.34, 2.3, 2.2, 1.9]) {
+      const result = de('altura-habitable', 'colectiva', [muro(alto)]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.resolver).toBeNull();
+      expect(result.medido).toBe(`${formatMeters(alto)} en «Muro exterior»`);
+      expect(result.detalle).toContain(`dice ${formatMeters(alto)}`);
+      expect(result.detalle).toContain('altura de piso a cielo');
+    }
     expect(de('altura-habitable', 'colectiva', [muro(null)]).detalle).toBe('Falta el alto de «Muro exterior».');
     expect(de('altura-habitable', 'colectiva', []).detalle).toBe('La hoja no tiene una partida de muros.');
   });
 
-  it('altura-habitable: walls that enclose no room (cierros, antepechos) are not read', () => {
+  it('altura-habitable: walls that enclose no room (cierros, antepechos) are not even shown', () => {
     const cierro = muro(1.8, 'Cierro perimetral');
     const antepecho = muro(0.9, 'Antepecho de terraza');
-    expect(estadoDe('altura-habitable', 'colectiva', [muro(2.4), cierro, antepecho])).toBe('cumple');
+    expect(de('altura-habitable', 'colectiva', [muro(2.4), cierro, antepecho]).medido).toBe('2,40 m en «Muro exterior»');
     expect(de('altura-habitable', 'colectiva', [cierro]).detalle).toBe('La hoja no tiene una partida de muros.');
   });
 
-  it('altura-habitable: a failing wall says the rule may not reach it if it encloses no room', () => {
-    expect(de('altura-habitable', 'colectiva', [muro(2.1)]).detalle).toContain('no encierra un local habitable');
-  });
-
-  it('altura-habitable: exactly 2,30 m meets it, and the worst wall decides', () => {
-    expect(estadoDe('altura-habitable', 'publico', [muro(2.3)])).toBe('cumple');
-    const dos = [muro(2.5, 'Muro exterior'), muro(2.25, 'Tabique interior')];
-    const result = de('altura-habitable', 'publico', dos);
-    expect(result.estado).toBe('no_cumple');
-    expect(result.resolver).toContain('«Tabique interior»');
-  });
-
-  it('altura-habitable: a wall without height next to a passing one is not a pass', () => {
-    const result = de('altura-habitable', 'vivienda', [muro(2.4), muro(null, 'Tabique interior')]);
+  it('altura-habitable: with several walls it shows the lowest one', () => {
+    const result = de('altura-habitable', 'publico', [muro(2.5, 'Muro exterior'), muro(2.25, 'Tabique interior')]);
     expect(result.estado).toBe('no_verificable');
-    expect(result.detalle).toContain('«Tabique interior»');
+    expect(result.medido).toBe('2,25 m en «Tabique interior»');
+    expect(result.detalle).toContain('la menor de 2 partidas');
   });
 
-  it('altura-docente: 2,20 m in schools', () => {
-    expect(estadoDe('altura-docente', 'escolar', [muro(2.2)])).toBe('cumple');
-    expect(estadoDe('altura-docente', 'escolar', [muro(2.19)])).toBe('no_cumple');
+  it('altura-docente: the same, 2,20 m in schools: the partida says it, the plan does not prove it', () => {
+    for (const alto of [2.2, 2.19]) {
+      const result = de('altura-docente', 'escolar', [muro(alto)]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.medido).toBe(`${formatMeters(alto)} en «Muro exterior»`);
+    }
     expect(estadoDe('altura-docente', 'escolar', [])).toBe('no_verificable');
   });
 
-  it('altura-evacuacion: reads the corridors, not the walls', () => {
-    expect(estadoDe('altura-evacuacion', 'colectiva', [muro(2.4)])).toBe('no_verificable');
-    expect(estadoDe('altura-evacuacion', 'colectiva', [pasillo({ alto: 2.4 })])).toBe('cumple');
-    const falla = de('altura-evacuacion', 'publico', [pasillo({ alto: 2.05 })]);
-    expect(falla.estado).toBe('no_cumple');
-    expect(falla.resolver).toContain('2,10 m');
+  it('altura-evacuacion: reads the corridors, not the walls, and does not prove the clear height', () => {
+    expect(de('altura-evacuacion', 'colectiva', [muro(2.4)]).detalle).toBe('La hoja no tiene una partida de pasillos.');
+    for (const alto of [2.4, 2.05]) {
+      const result = de('altura-evacuacion', 'publico', [pasillo({ alto })]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.medido).toBe(`${formatMeters(alto)} en «Pasillo»`);
+      expect(result.detalle).toContain('vigas');
+    }
     expect(estadoDe('altura-evacuacion', 'colectiva', [pasillo({ alto: null })])).toBe('no_verificable');
   });
 });
 
 describe('circulaciones', () => {
-  it('pasillo-ancho: 1,10 m', () => {
-    expect(estadoDe('pasillo-ancho', 'colectiva', [pasillo({ ancho: 1.1 })])).toBe('cumple');
-    const falla = de('pasillo-ancho', 'publico', [pasillo({ ancho: 1 })]);
-    expect(falla.estado).toBe('no_cumple');
-    expect(falla.resolver).toBe('Ensancha el pasillo «Pasillo» a 1,10 m libres como mínimo.');
+  it('pasillo-ancho: the width is shown, but without the occupant load it is never a cumple or a no cumple', () => {
+    for (const ancho of [1.1, 1.6, 1]) {
+      const result = de('pasillo-ancho', 'colectiva', [pasillo({ ancho })]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.medido).toBe(`${formatMeters(ancho)} en «Pasillo»`);
+      expect(result.detalle).toContain('carga de ocupación');
+    }
     expect(estadoDe('pasillo-ancho', 'colectiva', [pasillo({ ancho: null })])).toBe('no_verificable');
     expect(de('pasillo-ancho', 'colectiva', []).detalle).toBe('La hoja no tiene una partida de pasillos.');
   });
 
-  it('escalera-ancho: 1,10 m, and says it is the width for up to 50 people', () => {
-    const cumple = de('escalera-ancho', 'colectiva', [escalera({ ancho: 1.2 })]);
-    expect(cumple.estado).toBe('cumple');
-    expect(cumple.detalle).toContain('50 personas');
-    expect(estadoDe('escalera-ancho', 'colectiva', [escalera({ ancho: 1 })])).toBe('no_cumple');
+  it('escalera-ancho: the width is shown, but without the occupant load it is never a cumple or a no cumple', () => {
+    for (const ancho of [1.2, 1]) {
+      const result = de('escalera-ancho', 'colectiva', [escalera({ ancho })]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.medido).toBe(`${formatMeters(ancho)} en «Escalera»`);
+      expect(result.detalle).toContain('carga de ocupación');
+      expect(result.detalle).toContain('50 personas');
+    }
     expect(estadoDe('escalera-ancho', 'colectiva', [escalera({})])).toBe('no_verificable');
     // A slab named «Losa escalera» (an area, 15 cm thick) is not a stair.
-    expect(estadoDe('escalera-ancho', 'colectiva', [escalera({ ancho: 0.15, kind: 'area', name: 'Losa escalera' })])).toBe(
-      'no_verificable',
-    );
+    expect(de('escalera-ancho', 'colectiva', [escalera({ ancho: 0.15, kind: 'area', name: 'Losa escalera' })]).medido).toBeNull();
   });
 
   it('escalera-huella and contrahuella: no field of the app means them, so they are never answered', () => {
@@ -215,34 +211,68 @@ describe('circulaciones', () => {
     expect(estadoDe('rampa-evacuacion', 'colectiva', [rampa(12)])).toBe('cumple');
     const falla = de('rampa-evacuacion', 'publico', [rampa(15)]);
     expect(falla.estado).toBe('no_cumple');
-    expect(falla.resolver).toBe('Baja la pendiente de la rampa «Rampa» a 12 % o menos.');
-    expect(de('rampa-evacuacion', 'colectiva', [rampa(0)]).detalle).toBe('Falta la pendiente de «Rampa».');
-    expect(estadoDe('rampa-evacuacion', 'colectiva', [])).toBe('no_verificable');
+    expect(falla.resolver).toBe('Baja la pendiente de la rampa «Rampa de evacuación» a 12 % o menos.');
+    expect(de('rampa-evacuacion', 'colectiva', [rampa(0)]).detalle).toBe('Falta la pendiente de «Rampa de evacuación».');
+    expect(de('rampa-evacuacion', 'colectiva', []).detalle).toBe('La hoja no tiene una partida de rampas.');
+  });
+
+  it('rampa-evacuacion: a vehicular ramp, or a ramp whose name does not say evacuation, is not judged', () => {
+    for (const name of ['Rampa vehicular', 'Rampa de estacionamiento', 'Rampa', 'Rampa evacuación vehicular']) {
+      const result = de('rampa-evacuacion', 'colectiva', [rampa(18, name)]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.resolver).toBeNull();
+      expect(result.detalle).toContain('dice 18 %');
+      expect(result.detalle).toContain('vehiculares');
+    }
+    // The ramp that says it is of evacuation is judged next to the vehicular one.
+    const juntas = de('rampa-evacuacion', 'colectiva', [rampa(18, 'Rampa vehicular'), rampa(10, 'Rampa de escape')]);
+    expect(juntas.estado).toBe('cumple');
+    expect(juntas.medido).toBe('10 % en «Rampa de escape»');
   });
 });
 
 describe('accesibilidad', () => {
   it('rampa-accesible: 8 % passes the slope, over 12 % fails, in between depends on the length', () => {
-    const cumple = de('rampa-accesible', 'publico', [rampa(8)]);
+    const cumple = de('rampa-accesible', 'publico', [rampa(8, 'Rampa accesible')]);
     expect(cumple.estado).toBe('cumple');
     expect(cumple.detalle).toContain('9 m');
-    expect(estadoDe('rampa-accesible', 'publico', [rampa(13)])).toBe('no_cumple');
-    const medio = de('rampa-accesible', 'publico', [rampa(10)]);
+    expect(estadoDe('rampa-accesible', 'publico', [rampa(13, 'Rampa accesible')])).toBe('no_cumple');
+    const medio = de('rampa-accesible', 'publico', [rampa(10, 'Rampa accesible')]);
     expect(medio.estado).toBe('no_verificable');
     expect(medio.detalle).toContain('5,25 m');
     expect(estadoDe('rampa-accesible', 'publico', [])).toBe('no_verificable');
   });
 
-  it('pasillo-publico: 1,50 m only for the corridors the name points out, else it cannot tell', () => {
+  it('rampa-accesible: a vehicular ramp, or one that does not say it is accessible, is not judged', () => {
+    for (const name of ['Rampa vehicular', 'Rampa de acceso de autos', 'Rampa', 'Rampa de evacuación']) {
+      const result = de('rampa-accesible', 'publico', [rampa(15, name)]);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.resolver).toBeNull();
+      expect(result.detalle).toContain('dice 15 %');
+    }
+    expect(estadoDe('rampa-accesible', 'publico', [rampa(15, 'Rampa vehicular accesible')])).toBe('no_verificable');
+    expect(estadoDe('rampa-accesible', 'publico', [rampa(15, 'Rampa universal')])).toBe('no_cumple');
+  });
+
+  it('pasillo-publico: 1,50 m only for the corridors the name says lead to the public, else it cannot tell', () => {
     expect(estadoDe('pasillo-publico', 'publico', [pasillo({ ancho: 1.6 })])).toBe('cumple');
     const sinNombre = de('pasillo-publico', 'publico', [pasillo({ ancho: 1.2 })]);
     expect(sinNombre.estado).toBe('no_verificable');
     expect(sinNombre.detalle).toContain('atención de público');
-    const directo = de('pasillo-publico', 'publico', [pasillo({ ancho: 1.2, name: 'Pasillo accesible' })]);
+    expect(sinNombre.detalle).toContain('La partida «Pasillo» dice 1,20 m');
+    const directo = de('pasillo-publico', 'publico', [pasillo({ ancho: 1.2, name: 'Pasillo atención de público' })]);
     expect(directo.estado).toBe('no_cumple');
-    expect(directo.resolver).toBe('Ensancha el pasillo «Pasillo accesible» a 1,50 m como mínimo.');
+    expect(directo.resolver).toBe('Ensancha el pasillo «Pasillo atención de público» a 1,50 m como mínimo.');
     expect(estadoDe('pasillo-publico', 'colectiva', [pasillo({ ancho: 1.2 })])).toBe('no_verificable');
     expect(estadoDe('pasillo-publico', 'vivienda', [pasillo({ ancho: 1.2 })])).toBe('no_aplica');
+  });
+
+  it('pasillo-publico: an «accesible» corridor of 1,20 m is not a failure: accessible does not mean it leads to the public', () => {
+    const accesible = de('pasillo-publico', 'publico', [pasillo({ ancho: 1.2, name: 'Pasillo accesible' })]);
+    expect(accesible.estado).toBe('no_verificable');
+    expect(accesible.resolver).toBeNull();
+    expect(accesible.medido).toBe('1,20 m en «Pasillo accesible»');
+    expect(accesible.detalle).toContain('que sea accesible no basta');
   });
 });
 
@@ -265,22 +295,46 @@ describe('puertas', () => {
     expect(acceso.resolver).toBe('Ensancha la puerta «Puerta de acceso» a 0,90 m libre de paso como mínimo.');
     const generica = de('puerta-libre', 'publico', [puertas({ ancho: 0.8 })]);
     expect(generica.estado).toBe('no_verificable');
-    expect(generica.detalle).toContain('el plano no dice cuáles son las puertas de acceso');
+    expect(generica.detalle).toContain('el plano no dice cuáles son las puertas de acceso, de escape o correderas');
     expect(estadoDe('puerta-libre', 'colectiva', [])).toBe('no_verificable');
     expect(estadoDe('puerta-libre', 'colectiva', [puertas({ alto: 2 })])).toBe('no_verificable');
   });
 
-  it('puerta-escape: every door of 0,85 m by 2,00 m means the escape doors meet it', () => {
+  it('puerta-libre: escape doors and sliding doors follow the same 0,90 m (art. 4.1.7, numeral 4)', () => {
+    for (const name of ['Puerta de escape', 'Puerta corredera', 'Puerta deslizante acceso', 'Puerta de emergencia']) {
+      const result = de('puerta-libre', 'publico', [puertas({ ancho: 0.86, name })]);
+      expect(result.estado).toBe('no_cumple');
+      expect(result.resolver).toBe(`Ensancha la puerta «${name}» a 0,90 m libre de paso como mínimo.`);
+    }
+    // At 0,90 m the nominal width leaves the free width open, escape or not.
+    expect(estadoDe('puerta-libre', 'publico', [puertas({ ancho: 0.9, name: 'Puerta corredera' })])).toBe('no_verificable');
+  });
+
+  it('puerta-escape: from 0,90 m of leaf and 2,00 m of height the escape doors meet it, whichever it is', () => {
     const cumple = de('puerta-escape', 'colectiva', [puertas({ ancho: 0.9, alto: 2 })]);
     expect(cumple.estado).toBe('cumple');
     expect(cumple.detalle).toContain('también las puertas de escape');
-    expect(cumple.detalle).toContain('Se toman el ancho y el alto de la partida como los de la hoja de la puerta.');
-    expect(estadoDe('puerta-escape', 'colectiva', [puertas({ ancho: 0.85, alto: 2 })])).toBe('cumple');
+    expect(cumple.detalle).toContain('Se toman el ancho y el alto de la partida como los de la hoja.');
+    expect(cumple.detalle).toContain('ancho libre de salida');
+  });
+
+  it('puerta-escape: 0,86 m is enough for an escape door but not for the exit door of the stair (0,90 m): not a cumple', () => {
+    for (const ancho of [0.85, 0.86, 0.89]) {
+      const generica = de('puerta-escape', 'colectiva', [puertas({ ancho, alto: 2 })]);
+      expect(generica.estado).toBe('no_verificable');
+      expect(generica.resolver).toBeNull();
+      expect(generica.medido).toBe(`ancho ${formatMeters(ancho)}, alto 2,00 m`);
+      expect(generica.detalle).toContain('puerta de salida de la escalera');
+      expect(generica.detalle).toContain('0,90 m');
+      const escape = de('puerta-escape', 'colectiva', [puertas({ ancho, alto: 2, name: 'Puerta de escape' })]);
+      expect(escape.estado).toBe('no_verificable');
+    }
   });
 
   it('puerta-escape: a short generic door cannot be called an escape door; a named one can', () => {
     const generica = de('puerta-escape', 'publico', [puertas({ ancho: 0.8, alto: 2 })]);
     expect(generica.estado).toBe('no_verificable');
+    expect(generica.detalle).toContain('La partida «Puertas» dice 0,80 m');
     expect(generica.detalle).toContain('el plano no dice cuáles son las puertas de escape');
     const escape = de('puerta-escape', 'publico', [puertas({ ancho: 0.8, alto: 2, name: 'Puerta de escape' })]);
     expect(escape.estado).toBe('no_cumple');
@@ -408,12 +462,16 @@ describe('the demo project (Quinta Monroy)', () => {
     }),
   ];
 
-  it('answers two rules for a collective building, and says why it cannot answer the rest', () => {
+  it('answers one rule for a collective building, and says why it cannot answer the rest', () => {
     const { resultados, resumen } = revisar('colectiva', quinta);
     const cumplen = resultados.filter((r) => r.estado === 'cumple').map((r) => r.regla.id);
-    expect(cumplen.sort()).toEqual(['altura-habitable', 'puerta-escape']);
+    expect(cumplen).toEqual(['puerta-escape']);
     expect(resumen.noCumplen).toBe(0);
-    expect(resumen.verificables).toBe(2);
+    expect(resumen.verificables).toBe(1);
+    // The height of the wall is shown as what the partida says, not as a height of floor to ceiling.
+    const altura = resultados.find((r) => r.regla.id === 'altura-habitable');
+    expect(altura?.estado).toBe('no_verificable');
+    expect(altura?.medido).toBe('2,34 m en «Muro exterior»');
     // The door of 0,90 m is a nominal width: the free width of 4.1.7 stays open.
     expect(resultados.find((r) => r.regla.id === 'puerta-libre')?.estado).toBe('no_verificable');
   });

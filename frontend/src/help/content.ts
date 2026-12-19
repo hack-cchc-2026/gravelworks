@@ -63,9 +63,9 @@ const ENTREGABLES: HelpSection[] = [
 
 const NORMA: HelpSection[] = [
   { title: 'Revisión de norma', text: 'Compara lo medido en una hoja con reglas de la Ordenanza General de Urbanismo y Construcciones (OGUC), cada una con su artículo. Es orientativa: no reemplaza la revisión de un profesional ni de la DOM.' },
-  { title: 'Los cuatro estados', text: 'Cumple y No cumple solo se dicen cuando el plano lo prueba. Lo demás es No verificable, con el motivo, o No aplica según el tipo de edificación. Lo no verificable no cuenta como cumplido.' },
+  { title: 'Los cuatro estados', text: 'Cumple y No cumple solo se dicen cuando el plano lo prueba. Lo demás es No verificable con este plano, con el motivo, o No aplica según el tipo de edificación. Lo no verificable no cuenta como cumplido ni como incumplido.' },
   { title: 'Tipo de edificación', text: 'El plano no dice para qué es el edificio. Elígelo arriba: de eso depende qué reglas te alcanzan.' },
-  { title: 'Qué datos usa', text: 'Las dimensiones de las partidas con formas en la hoja: muros, puertas, pasillos, escaleras y rampas. Una partida sin alto o ancho deja la regla en No verificable.' },
+  { title: 'Qué datos usa', text: 'Las dimensiones de las partidas con formas en la hoja: muros, puertas, pasillos, escaleras y rampas. La partida dice su alto o su ancho, que no siempre es lo que mide el artículo (la altura de piso a cielo, el ancho libre con su carga de ocupación): en ese caso se muestra lo que dice la partida y la regla queda No verificable con este plano.' },
 ];
 
 const ITEMIZADO: HelpSection[] = [

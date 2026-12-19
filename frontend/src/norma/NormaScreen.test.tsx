@@ -32,6 +32,13 @@ const PUERTAS = makeCondition({
   width_in: 35.4331,
   sort_index: 2,
 });
+const RAMPA = makeCondition({
+  id: 'c-rampa',
+  name: 'Rampa de evacuación',
+  kind: 'linear',
+  slope_pct: 15,
+  sort_index: 4,
+});
 const SIN_FORMAS = makeCondition({
   id: 'c-sin-formas',
   name: 'Pasillo',
@@ -65,9 +72,9 @@ const count = (id: string, conditionId: string, pageId: string): Shape =>
 
 const shapesOf: Record<string, Shape[]> = {
   'pg-a': [line('s1', 'c-muro', 'pg-a'), count('s2', 'c-puertas', 'pg-a')],
-  'pg-b': [line('s3', 'c-muro-bajo', 'pg-b')],
+  'pg-b': [line('s3', 'c-muro-bajo', 'pg-b'), line('s4', 'c-rampa', 'pg-b')],
 };
-const CONDITIONS: Condition[] = [MURO_ALTO, MURO_BAJO, PUERTAS, SIN_FORMAS];
+const CONDITIONS: Condition[] = [MURO_ALTO, MURO_BAJO, PUERTAS, SIN_FORMAS, RAMPA];
 
 function client(overrides: Partial<ApiClient> = {}): ApiClient {
   const pages: Page[] = [PAGE_A, PAGE_B];
@@ -108,22 +115,23 @@ beforeEach(() => {
 describe('NormaScreen', () => {
   it('asks for the kind of building first: without it every rule is not verifiable and nothing is counted as met', async () => {
     await open();
-    expect(verdict()).toBe('0 de 0 cumplen');
-    expect(marker().getByText(/Elige el tipo de edificación/)).toBeInTheDocument();
-    expect(marker().getByText('16', { selector: 'span' })).toBeInTheDocument();
-    expect(screen.getAllByText('No verificable con el plano').length).toBe(16);
+    // Never «0 de 0 cumplen»: it says the kind of building has to be chosen.
+    expect(verdict()).toBe('Elige el tipo de edificación para ver cuántas reglas cumples');
+    expect(marker().queryByText(/de 0 cumplen/)).not.toBeInTheDocument();
+    expect(marker().getByText(/ninguna se puede juzgar/)).toBeInTheDocument();
+    expect(screen.getAllByText('No verificable con este plano').length).toBe(16);
   });
 
   it('shows «X de Y cumplen», the ones that fail and the ones that cannot be checked', async () => {
     const { user } = await open();
     await user.selectOptions(screen.getByLabelText('Tipo de edificación'), 'Edificio colectivo de viviendas');
 
-    expect(verdict()).toBe('2 de 2 cumplen');
+    expect(verdict()).toBe('1 de 1 cumplen');
     const counts = marker().getByRole('list', {
       name: 'Detalle del resultado',
     });
     expect(within(counts).getByText(/no cumple/).textContent).toBe('0 no cumplen');
-    expect(within(counts).getByText(/verificables/).textContent).toBe('11 no verificables');
+    expect(within(counts).getByText(/verificables/).textContent).toBe('12 no verificables con este plano');
     expect(within(counts).getByText(/no aplican/).textContent).toBe('3 no aplican');
   });
 
@@ -138,7 +146,8 @@ describe('NormaScreen', () => {
     const link = within(alturas).getByRole('link', {
       name: /OGUC art\. 4\.1\.1/,
     });
-    expect(link.getAttribute('href')).toContain('OGUC-Marzo-2026');
+    expect(link.getAttribute('href')).toContain('OGUC-Octubre-2026');
+    expect(link.getAttribute('href')).toContain('#page=241');
     expect(link.getAttribute('href')).toMatch(/#page=\d+$/);
     expect(
       within(alturas).getByText('«Los locales habitables tendrán una altura mínima de piso a cielo, medida en obra terminada, de 2,30 m»'),
@@ -150,7 +159,10 @@ describe('NormaScreen', () => {
     await user.selectOptions(screen.getByLabelText('Tipo de edificación'), 'Edificio colectivo de viviendas');
 
     const alturas = screen.getByRole('list', { name: 'Alturas' });
+    // The height of the partida is shown as what the partida says, and the rule stays not verifiable.
     expect(within(alturas).getByText('2,34 m en «Muro exterior»')).toBeInTheDocument();
+    expect(within(alturas).getAllByText('La partida dice:').length).toBeGreaterThan(0);
+    expect(screen.queryByText('El plano dice:')).not.toBeInTheDocument();
     const puertas = screen.getByRole('list', { name: 'Puertas' });
     expect(within(puertas).getByText(/no el ancho libre de paso/)).toBeInTheDocument();
   });
@@ -162,7 +174,19 @@ describe('NormaScreen', () => {
 
     expect(verdict()).toBe('0 de 1 cumplen');
     expect(marker().getByRole('list', { name: 'Detalle del resultado' })).toHaveTextContent('1 no cumple');
-    expect(screen.getByText(/Sube el alto de «Muro bajo» a 2,30 m como mínimo/)).toBeInTheDocument();
+    expect(screen.getByText(/Baja la pendiente de la rampa «Rampa de evacuación» a 12 % o menos/)).toBeInTheDocument();
+  });
+
+  it('says so when no rule can be checked, instead of «0 de 0 cumplen»', async () => {
+    const { user } = await open();
+    await user.selectOptions(screen.getByLabelText('Tipo de edificación'), 'Local escolar');
+    await user.selectOptions(screen.getByLabelText('Hoja a revisar'), 'A-102');
+    expect(verdict()).toBe('Ninguna regla se puede verificar con este plano');
+  });
+
+  it('says 16 rules over 13 articles', async () => {
+    await open();
+    expect(screen.getAllByText(/16 reglas sobre 13 artículos/).length).toBeGreaterThan(0);
   });
 
   it('only counts the partidas that have shapes on the sheet', async () => {
@@ -185,13 +209,13 @@ describe('NormaScreen', () => {
     window.localStorage.setItem(`gw:norma:destino:${PROJECT_ID}`, 'colectiva');
     await open();
     expect(screen.getByLabelText('Tipo de edificación')).toHaveValue('colectiva');
-    expect(verdict()).toBe('2 de 2 cumplen');
+    expect(verdict()).toBe('1 de 1 cumplen');
   });
 
   it('keeps a fixed one-line notice and says where the rules come from', async () => {
     await open();
     expect(screen.getByText('Revisión orientativa: no reemplaza la revisión de un profesional ni de la DOM.')).toBeInTheDocument();
-    expect(screen.getByText(/actualizado al D\.S\. N\.º 2, D\.O\. 16\.03\.2026/)).toBeInTheDocument();
+    expect(screen.getByText(/actualizado al D\.S\. N\.º 68, D\.O\. 02\.10\.2026/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver el texto oficial' })).toHaveAttribute('href', expect.stringContaining('minvu.gob.cl'));
   });
 

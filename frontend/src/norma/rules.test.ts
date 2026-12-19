@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DESTINOS, OGUC_PDF, REGLAS, TEMAS } from './rules';
+import { ARTICULOS, DESTINOS, OGUC_PDF, REGLAS, TEMAS } from './rules';
 
 describe('the catalog of OGUC rules', () => {
   it('has between 15 and 25 rules, each one once', () => {
@@ -24,7 +24,36 @@ describe('the catalog of OGUC rules', () => {
   });
 
   it('points to the official consolidated text of MINVU', () => {
-    expect(OGUC_PDF).toBe('https://www.minvu.gob.cl/wp-content/uploads/2019/05/OGUC-Marzo-2026-D.S.-N%C2%B02-D.O.-16-03-2026.pdf');
+    expect(OGUC_PDF).toBe(
+      'https://www.minvu.gob.cl/wp-content/uploads/2019/05/OGUC-Octubre-2026-D.S.-N%C2%B068-D.O.-02-10-2026_JCB_RLP-22-10-26.pdf',
+    );
+  });
+
+  it('counts 16 rules over 13 distinct articles', () => {
+    expect(REGLAS.length).toBe(16);
+    expect(ARTICULOS).toBe(13);
+  });
+
+  it('uses the pages of the October 2026 text (D.S. 68)', () => {
+    const pages = Object.fromEntries(REGLAS.map((regla) => [regla.id, Number(regla.fuente.split('#page=')[1])]));
+    expect(pages).toEqual({
+      'altura-habitable': 241,
+      'altura-docente': 332,
+      'altura-evacuacion': 292,
+      'pasillo-ancho': 297,
+      'escalera-ancho': 294,
+      'escalera-huella': 295,
+      'escalera-contrahuella': 295,
+      'rampa-evacuacion': 297,
+      'puerta-libre': 249,
+      'puerta-escape': 298,
+      'puerta-docente': 341,
+      'puerta-docente-vano': 341,
+      'ventana-minima': 241,
+      'ventilacion-doceava': 242,
+      'pasillo-publico': 246,
+      'rampa-accesible': 246,
+    });
   });
 
   it('covers the five themes', () => {

@@ -6,17 +6,17 @@ import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { ProjectNote } from '../project/ProjectLayout';
 import { evaluar, resultadosDelTema, type Estado, type Resultado } from './evaluate';
-import { DESTINOS, DESTINO_LABEL, OGUC_PDF, TEMAS, TEMA_LABEL, type Destino } from './rules';
+import { ARTICULOS, DESTINOS, DESTINO_LABEL, OGUC_PDF, REGLAS, TEMAS, TEMA_LABEL, type Destino } from './rules';
 import { useNorma } from './useNorma';
 import './norma.css';
 
 export const AVISO_NORMA = 'Revisión orientativa: no reemplaza la revisión de un profesional ni de la DOM';
-export const FUENTE_NORMA = 'Texto consolidado de la OGUC publicado por el MINVU, actualizado al D.S. N.º 2, D.O. 16.03.2026.';
+export const FUENTE_NORMA = 'Texto consolidado de la OGUC publicado por el MINVU, actualizado al D.S. N.º 68, D.O. 02.10.2026.';
 
 const ESTADO_LABEL: Record<Estado, string> = {
   cumple: 'Cumple',
   no_cumple: 'No cumple',
-  no_verificable: 'No verificable con el plano',
+  no_verificable: 'No verificable con este plano',
   no_aplica: 'No aplica',
 };
 
@@ -42,7 +42,7 @@ export function NormaScreen() {
 
   return (
     <>
-      <ProjectNote>{`${plural(resumen.aplican, 'regla', 'reglas')} de la OGUC`}</ProjectNote>
+      <ProjectNote>{`${REGLAS.length} reglas sobre ${ARTICULOS} artículos de la OGUC`}</ProjectNote>
 
       {view.error !== null && (
         <div className="gw-alert" role="alert">
@@ -118,26 +118,36 @@ export function NormaScreen() {
                 <div className="gw-norma__headline">
                   <ShieldCheck aria-hidden="true" />
                   <p className="gw-norma__verdict gw-num">
-                    <strong>{resumen.cumplen}</strong> de <strong>{resumen.verificables}</strong> cumplen
+                    {destino === null ? (
+                      <>Elige el tipo de edificación para ver cuántas reglas cumples</>
+                    ) : resumen.verificables === 0 ? (
+                      <>Ninguna regla se puede verificar con este plano</>
+                    ) : (
+                      <>
+                        <strong>{resumen.cumplen}</strong> de <strong>{resumen.verificables}</strong> cumplen
+                      </>
+                    )}
                   </p>
                 </div>
-                <ul className="gw-norma__counts" aria-label="Detalle del resultado">
-                  <li className={resumen.noCumplen > 0 ? 'gw-norma__count is-fail' : 'gw-norma__count'}>
-                    <span className="gw-num">{resumen.noCumplen}</span> no {resumen.noCumplen === 1 ? 'cumple' : 'cumplen'}
-                  </li>
-                  <li className="gw-norma__count">
-                    <span className="gw-num">{resumen.noVerificables}</span> no{' '}
-                    {resumen.noVerificables === 1 ? 'verificable' : 'verificables'}
-                  </li>
-                  {resumen.noAplican > 0 && (
-                    <li className="gw-norma__count is-soft">
-                      <span className="gw-num">{resumen.noAplican}</span> no {resumen.noAplican === 1 ? 'aplica' : 'aplican'}
+                {destino !== null && (
+                  <ul className="gw-norma__counts" aria-label="Detalle del resultado">
+                    <li className={resumen.noCumplen > 0 ? 'gw-norma__count is-fail' : 'gw-norma__count'}>
+                      <span className="gw-num">{resumen.noCumplen}</span> no {resumen.noCumplen === 1 ? 'cumple' : 'cumplen'}
                     </li>
-                  )}
-                </ul>
+                    <li className="gw-norma__count">
+                      <span className="gw-num">{resumen.noVerificables}</span> no{' '}
+                      {resumen.noVerificables === 1 ? 'verificable' : 'verificables'} con este plano
+                    </li>
+                    {resumen.noAplican > 0 && (
+                      <li className="gw-norma__count is-soft">
+                        <span className="gw-num">{resumen.noAplican}</span> no {resumen.noAplican === 1 ? 'aplica' : 'aplican'}
+                      </li>
+                    )}
+                  </ul>
+                )}
                 {destino === null && (
                   <p className="gw-norma__hint">
-                    Elige el tipo de edificación: el plano no lo dice y de eso depende qué reglas te alcanzan.
+                    El plano no dice para qué es el edificio y de eso depende qué reglas te alcanzan: sin ese dato ninguna se puede juzgar.
                   </p>
                 )}
                 <p className="gw-norma__aviso">{AVISO_NORMA}.</p>
@@ -174,7 +184,8 @@ export function NormaScreen() {
           )}
 
           <p className="gw-norma__fuente gw-muted">
-            {FUENTE_NORMA} Los valores salen de las partidas con formas en la hoja: dimensiones de la partida, no del recinto.{' '}
+            {FUENTE_NORMA} {REGLAS.length} reglas sobre {ARTICULOS} artículos. Los valores salen de las partidas con formas en la hoja:
+            dimensiones de la partida, no del recinto.{' '}
             <a href={OGUC_PDF} target="_blank" rel="noreferrer">
               Ver el texto oficial
             </a>
@@ -209,7 +220,7 @@ function ReglaRow({ resultado }: { resultado: Resultado }) {
         </p>
         {resultado.medido !== null && (
           <p className="gw-norma__measured">
-            <span className="gw-muted">El plano dice:</span> {resultado.medido}
+            <span className="gw-muted">La partida dice:</span> {resultado.medido}
           </p>
         )}
         <p className={estado === 'no_verificable' ? 'gw-norma__detail is-reason' : 'gw-norma__detail'}>{resultado.detalle}</p>

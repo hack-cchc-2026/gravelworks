@@ -1,14 +1,15 @@
 /**
  * Catalog of the OGUC rules the «Revisión de norma» tab can check or at least state. Every rule is a real article of
  * the Ordenanza General de Urbanismo y Construcciones (D.S. 47 de 1992, MINVU), read in the consolidated text that
- * MINVU publishes (updated to the D.S. N.º 2, D.O. 16.03.2026; read on 19-12-2026). A rule whose exact article could
+ * MINVU publishes (updated to the D.S. N.º 68, D.O. 02.10.2026; read on 19-12-2026). A rule whose exact article could
  * not be found is not here. The same catalog, with its sources, is in `docs/oguc-reglas.md`.
  *
  * The data only says what each rule is; `evaluate.ts` decides what the plan proves about it.
  */
 
 /** The consolidated text, as published by MINVU. `#page=` opens the PDF on the page of the article. */
-export const OGUC_PDF = 'https://www.minvu.gob.cl/wp-content/uploads/2019/05/OGUC-Marzo-2026-D.S.-N%C2%B02-D.O.-16-03-2026.pdf';
+export const OGUC_PDF =
+  'https://www.minvu.gob.cl/wp-content/uploads/2019/05/OGUC-Octubre-2026-D.S.-N%C2%B068-D.O.-02-10-2026_JCB_RLP-22-10-26.pdf';
 
 /** What the building is for. The plan does not say it, so the person picks it: it decides which rules reach the project. */
 export type Destino = 'vivienda' | 'colectiva' | 'publico' | 'escolar';
@@ -102,8 +103,8 @@ export const REGLAS: readonly Regla[] = [
     },
     alcance:
       'Locales habitables de edificaciones de vivienda, hospedaje, oficinas y comercio (en locales escolares prevalece el art. 4.5.6)',
-    dato: 'Alto de la partida de muros',
-    fuente: pagina(237),
+    dato: 'Altura de piso a cielo de cada local (la partida de muros trae su alto, que es otra cosa)',
+    fuente: pagina(241),
   },
   {
     id: 'altura-docente',
@@ -114,8 +115,8 @@ export const REGLAS: readonly Regla[] = [
     limite: '2,20 m',
     aplicaA: ['escolar'],
     alcance: 'Salas de actividades, de clases, talleres, laboratorios y bibliotecas de locales escolares',
-    dato: 'Alto de la partida de muros',
-    fuente: pagina(326),
+    dato: 'Altura de piso a cielo de cada recinto docente (la partida de muros trae su alto, que es otra cosa)',
+    fuente: pagina(332),
   },
   {
     id: 'altura-evacuacion',
@@ -127,8 +128,8 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['colectiva', 'publico', 'escolar'],
     reservas: { escolar: CAP5_ALCANCE },
     alcance: COMUN,
-    dato: 'Alto de la partida lineal de pasillos',
-    fuente: pagina(287),
+    dato: 'Altura libre del pasillo en obra terminada (la partida trae su alto, sin vigas ni instalaciones)',
+    fuente: pagina(292),
   },
   {
     id: 'pasillo-ancho',
@@ -140,8 +141,8 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['colectiva', 'publico', 'escolar'],
     reservas: { escolar: cap5('el art. 4.5.9') },
     alcance: COMUN,
-    dato: 'Ancho de la partida lineal de pasillos',
-    fuente: pagina(292),
+    dato: 'Ancho libre del pasillo y la carga de ocupación de la superficie servida (el plano no la trae)',
+    fuente: pagina(297),
   },
   {
     id: 'escalera-ancho',
@@ -153,8 +154,8 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['colectiva', 'publico', 'escolar'],
     reservas: { escolar: cap5('el art. 4.5.10') },
     alcance: COMUN,
-    dato: 'Ancho de la partida lineal de escaleras',
-    fuente: pagina(289),
+    dato: 'Ancho libre de la escalera y la carga de ocupación que sirve (el plano no la trae)',
+    fuente: pagina(294),
   },
   {
     id: 'escalera-huella',
@@ -167,7 +168,7 @@ export const REGLAS: readonly Regla[] = [
     reservas: { escolar: cap5('el art. 4.5.10') },
     alcance: 'Peldaños de las escaleras de evacuación',
     dato: 'Huella de cada peldaño (el plano no la trae)',
-    fuente: pagina(290),
+    fuente: pagina(295),
   },
   {
     id: 'escalera-contrahuella',
@@ -180,7 +181,7 @@ export const REGLAS: readonly Regla[] = [
     reservas: { escolar: cap5('el art. 4.5.10') },
     alcance: 'Peldaños de las escaleras de evacuación',
     dato: 'Contrahuella de cada peldaño (el plano no la trae)',
-    fuente: pagina(290),
+    fuente: pagina(295),
   },
   {
     id: 'rampa-evacuacion',
@@ -191,9 +192,9 @@ export const REGLAS: readonly Regla[] = [
     limite: '12 % como máximo',
     aplicaA: ['colectiva', 'publico', 'escolar'],
     reservas: { escolar: CAP5_ALCANCE },
-    alcance: 'Rampas previstas como recorrido de evacuación',
-    dato: 'Pendiente de la partida de rampas',
-    fuente: pagina(292),
+    alcance: 'Rampas previstas como recorrido de evacuación (no las vehiculares)',
+    dato: 'Pendiente de una partida de rampas cuyo nombre diga que es de evacuación',
+    fuente: pagina(297),
   },
   {
     id: 'puerta-libre',
@@ -206,7 +207,7 @@ export const REGLAS: readonly Regla[] = [
     alcance:
       'Puertas de ingreso al edificio y de las unidades o recintos con atención de público; interiores de acceso a unidades residenciales colectivas',
     dato: 'Ancho de la partida de puertas',
-    fuente: pagina(245),
+    fuente: pagina(249),
   },
   {
     id: 'puerta-escape',
@@ -214,12 +215,12 @@ export const REGLAS: readonly Regla[] = [
     titulo: 'Hoja y alto de las puertas de escape',
     articulo: 'OGUC art. 4.2.24',
     cita: 'Las puertas de escape tendrán un ancho nominal de hoja no menor a 0,85 m y un alto no menor de 2 m',
-    limite: 'hoja de 0,85 m y alto de 2,00 m como mínimo',
+    limite: 'hoja de 0,85 m (0,90 m en la salida de la escalera) y alto de 2,00 m',
     aplicaA: ['colectiva', 'publico', 'escolar'],
     reservas: { escolar: cap5('los arts. 4.5.12 y 4.5.13') },
     alcance: COMUN,
-    dato: 'Ancho y alto de la partida de puertas',
-    fuente: pagina(293),
+    dato: 'Ancho nominal de hoja y alto de las puertas de escape, y cuál es la de salida de la escalera',
+    fuente: pagina(298),
   },
   {
     id: 'puerta-docente',
@@ -231,7 +232,7 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['escolar'],
     alcance: 'Puertas de los recintos docentes y de los hogares estudiantiles',
     dato: 'Ancho de la partida de puertas',
-    fuente: pagina(335),
+    fuente: pagina(341),
   },
   {
     id: 'puerta-docente-vano',
@@ -243,7 +244,7 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['escolar'],
     alcance: 'Puertas de los locales escolares y hogares estudiantiles (Capítulo 5)',
     dato: 'Alto de la partida de puertas',
-    fuente: pagina(335),
+    fuente: pagina(341),
   },
   {
     id: 'ventana-minima',
@@ -255,7 +256,7 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['vivienda', 'colectiva', 'publico', 'escolar'],
     alcance: 'Locales habitables',
     dato: 'Ventanas asignadas a cada recinto',
-    fuente: pagina(237),
+    fuente: pagina(241),
   },
   {
     id: 'ventilacion-doceava',
@@ -272,7 +273,7 @@ export const REGLAS: readonly Regla[] = [
     alcance:
       'Locales habitables de carácter industrial o comercial (tiendas, oficinas, talleres, bodegas y garajes) que se ventilan hacia patios, vías, escotillas o linternas',
     dato: 'Área de ventanas y superficie de piso de cada recinto',
-    fuente: pagina(238),
+    fuente: pagina(242),
   },
   {
     id: 'pasillo-publico',
@@ -289,7 +290,7 @@ export const REGLAS: readonly Regla[] = [
     alcance:
       'Pasillos de la ruta accesible que conducen a unidades o recintos con atención de público (también en locales escolares, art. 4.5.1)',
     dato: 'Ancho de la partida lineal de pasillos',
-    fuente: pagina(241),
+    fuente: pagina(246),
   },
   {
     id: 'rampa-accesible',
@@ -299,10 +300,13 @@ export const REGLAS: readonly Regla[] = [
     cita: 'La pendiente de la rampa será de un 8%, pudiendo llegar con ésta a 9 m de largo',
     limite: '8 % en tramos de hasta 9 m (hasta 12 % en 1,5 m)',
     aplicaA: ['colectiva', 'publico', 'escolar'],
-    alcance: 'Rampas antideslizantes de la ruta accesible de edificios colectivos y de uso público',
-    dato: 'Pendiente de la partida de rampas',
-    fuente: pagina(242),
+    alcance: 'Rampas antideslizantes de la ruta accesible de edificios colectivos y de uso público (no las vehiculares)',
+    dato: 'Pendiente de una partida de rampas cuyo nombre diga que es accesible',
+    fuente: pagina(246),
   },
 ];
 
 export const reglaPorId = (id: ReglaId): Regla => REGLAS.find((regla) => regla.id === id) as Regla;
+
+/** Number of distinct articles behind the catalog: some articles hold more than one rule (4.1.7 has three, 4.2.11 two). */
+export const ARTICULOS: number = new Set(REGLAS.map((regla) => /art\. ([\d.]+)/.exec(regla.articulo)?.[1] ?? regla.articulo)).size;
