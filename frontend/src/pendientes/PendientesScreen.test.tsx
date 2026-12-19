@@ -41,7 +41,7 @@ describe('PendientesScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Pendientes', 'Versiones', '3D']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Materiales', 'Pendientes', 'Versiones', '3D']);
   });
 
   it('shows each pending with its reason and its proposed question', async () => {
