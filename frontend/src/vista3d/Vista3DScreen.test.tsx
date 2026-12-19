@@ -546,3 +546,22 @@ describe('bridge with the editor', () => {
     expect(router.state.location.search).toBe('?hoja=pg-pendiente');
   });
 });
+describe('visual integration', () => {
+  it('while comparing, the tour is not recorded, and the printable model still downloads', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('switch', { name: 'Comparar con el plano' }));
+    expect(screen.getByRole('button', { name: 'Grabar recorrido' })).toBeDisabled();
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'false');
+    expect(screen.getByRole('button', { name: 'Maqueta imprimible (STL)' })).toHaveAttribute('aria-disabled', 'false');
+  });
+
+  it('the printable model still downloads while the tour is recorded', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'true');
+    expect(screen.getByRole('switch', { name: 'Comparar con el plano' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Maqueta imprimible (STL)' })).toHaveAttribute('aria-disabled', 'false');
+  });
+});
