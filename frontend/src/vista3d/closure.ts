@@ -67,6 +67,11 @@ const GAP_MAX_M = 2.0;
 /** An opening this narrow (or less) with no window or door gets a lintel from `DOOR_HEIGHT_M`. */
 const LINTEL_GAP_MAX_M = 1.2;
 
+/** Two openings whose ends are this close (m) are the same opening. */
+const SAME_SPAN_M = 0.05;
+/** A door point this far (m) past the end of a wall is in the line of the wall, not over it. */
+const DOOR_ON_WALL_M = 0.05;
+
 /** A wall end this close to another wall (end or axis) is closed against it. */
 const JOINT_REACH_M = 0.3;
 /** A wall is never lengthened more than this (m). */
@@ -151,6 +156,12 @@ function coversGap(window: Seg, from: Vec2, to: Vec2): boolean {
   return overlap >= width / 2;
 }
 
+/** Two openings that start and stop within `SAME_SPAN_M` of each other, whichever way they were measured. */
+function sameSpan(first: Gap, second: Gap): boolean {
+  const near = (p: Vec2, q: Vec2) => norm(sub(p, q)) <= SAME_SPAN_M;
+  return (near(first.from, second.from) && near(first.to, second.to)) || (near(first.from, second.to) && near(first.to, second.from));
+}
+
 function findGaps(walls: Seg[], windows: Seg[]): Gap[] {
   const gaps = new Map<string, Gap>();
   const blockers = [...walls, ...windows];
@@ -205,7 +216,10 @@ function findGaps(walls: Seg[], windows: Seg[]): Gap[] {
       });
     }
   }
-  return [...gaps.values()];
+  // One opening can be found from two ends whose neighbors lie a hair apart (a window end 1 cm from a wall end): it is kept once.
+  const kept: Gap[] = [];
+  for (const gap of gaps.values()) if (!kept.some((other) => sameSpan(other, gap))) kept.push(gap);
+  return kept;
 }
 
 /** The wall nearest to a window on its own line (within `HOST_REACH_M`), whose thickness and height the window takes. */
@@ -327,8 +341,24 @@ function placeDoor(door: Solid & { kind: 'box' }, gaps: Gap[], walls: Seg[], use
     if (distance <= DOOR_REACH_M && (bestWall === null || distance < bestWall.distance)) bestWall = { wall, distance };
   }
   if (!bestWall) return null;
-  // No opening: the door is set in the wall, at the nearest point, kept inside the wall.
   const { wall } = bestWall;
+  const along = locate(wall, point).u;
+  if (along < -DOOR_ON_WALL_M || along > wall.length + DOOR_ON_WALL_M) {
+    // The point is on the line of the wall but past its end: the door is in an opening that has no wall on the other side
+    // (the neighbor was taken out). The leaf stands where the point is, clear of the wall, with its lintel.
+    const half = DOOR_WIDTH_M / 2;
+    const middle = along < 0 ? Math.min(along, -half) : Math.max(along, wall.length + half);
+    const a = add(wall.a, scale(wall.dir, middle - half));
+    const b = add(wall.a, scale(wall.dir, middle + half));
+    const pieces: Solid[] = [
+      { ...base, id: door.id, kind: 'wall', a, b, length: DOOR_WIDTH_M, height: DOOR_HEIGHT_M, thickness: DOOR_THICKNESS_M, flags, role: 'door' },
+    ];
+    if (wall.height - DOOR_HEIGHT_M > PIECE_MIN_M) {
+      pieces.push({ ...base, id: `${door.id}:lintel`, kind: 'wall', base: DOOR_HEIGHT_M, a, b, length: DOOR_WIDTH_M, height: wall.height - DOOR_HEIGHT_M, thickness: wall.thickness, flags, role: 'lintel', hostId: wall.solid.conditionId });
+    }
+    return pieces;
+  }
+  // No opening: the door is set in the wall, at the nearest point, kept inside the wall.
   const width = Math.min(DOOR_WIDTH_M, wall.length);
   const middle = Math.min(Math.max(locate(wall, point).u, width / 2), wall.length - width / 2);
   const a = add(wall.a, scale(wall.dir, middle - width / 2));
