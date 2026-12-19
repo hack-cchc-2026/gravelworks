@@ -186,3 +186,14 @@
 .gw-rev__notice.is-error {
   color: var(--color-on-danger-soft);
 }
+
+/* Phone: the cards have no box (components.css), so their text lines up with the page and the link with the text. */
+@media (width < 720px) {
+  .gw-rev__item {
+    padding-inline: 0;
+  }
+
+  .gw-rev__line > .gw-btn {
+    padding-inline: 0;
+  }
+}
