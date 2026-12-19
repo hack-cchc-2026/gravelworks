@@ -169,7 +169,7 @@ describe('ExportMenu in the editor', () => {
     const { page, project } = await openEditor();
     await user.click(exportButton());
 
-    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
+    expect(screen.getAllByRole('menuitem')).toHaveLength(5);
     const pdf = screen.getByRole('menuitem', { name: 'PDF de la hoja' });
     expect(pdf).toHaveAttribute('title', 'Esta hoja con sus mediciones (PDF)');
     expect(pdf).toHaveAttribute('href', `/api/pages/${page.id}/export.pdf`);
@@ -230,8 +230,8 @@ describe('ExportMenu in the editor', () => {
     await user.click(dxf);
     expect(caught.fileName).toBeUndefined();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
-    // The arrows still reach it.
-    await user.keyboard('{End}');
+    // The arrows still reach it (End goes to the IFC option, the last one).
+    await user.keyboard('{End}{ArrowUp}');
     expect(dxf).toHaveFocus();
   });
 
