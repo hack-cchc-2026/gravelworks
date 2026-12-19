@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 import { CompararScreen } from '../comparar/CompararScreen';
+import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
@@ -30,6 +31,7 @@ export const routes: RouteObject[] = [
           { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
           { path: 'presupuesto', element: <PresupuestoScreen /> },
           { path: 'materiales', element: <MaterialesScreen /> },
+          { path: 'cotizaciones', element: <CotizacionesScreen /> },
           { path: 'pendientes', element: <PendientesScreen /> },
           { path: 'versiones', element: <CompararScreen /> },
           { path: '3d', element: <LazyVista3DScreen /> },
