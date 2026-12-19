@@ -1,6 +1,7 @@
 import { paths } from '../app/paths';
 import { estaCerrado, responsableVigente } from '../entregables/model';
 import { ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL } from '../entregables/types';
+import { boletaSeriedad } from '../boleta/model';
 import { addDays, type Day } from '../gestion/dates';
 import { ESTADO_LABEL } from '../gestion/types';
 import { boletaSeriedad } from '../boleta/model';
