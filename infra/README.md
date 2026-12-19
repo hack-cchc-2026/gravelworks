@@ -6,8 +6,8 @@ Este directorio prepara Terraform para Cloud Run con IAP, Cloud SQL PostgreSQL, 
 
 - El repositorio es público. Nunca subir secretos, claves, estado, planes, contraseñas de SQL, archivos `.tfvars` locales ni URLs firmadas. El bucket de estado y cualquier plan contienen datos potencialmente sensibles.
 - Terraform crea solo la **metadata** de los secretos. Las versiones se cargan fuera de Terraform, para no introducir su contenido en el estado. Los administradores del proyecto, operadores autorizados del estado y quienes puedan desplegar código tienen acceso sensible indirecto.
-- El backend privado está fuera de este repositorio y las reglas del repo prohíben copiarlo aquí. Falta acordar cómo obtenerlo de forma segura y producir una imagen combinada y reproducible con el frontend, el motor y Poppler. El workflow incluido despliega una imagen ya construida y revisada; **no la construye**.
-- El backend actual firma URLs con `signBlob` usando su propia cuenta de servicio. El rol Token Creator se concede sobre esa cuenta, no sobre todo el proyecto; sigue siendo un permiso potente. Un firmante separado requiere cambios en el backend.
+- El backend de este repositorio es un placeholder de solo lectura: sirve el frontend y responde salud y una lista vacía de proyectos, pero no usa PostgreSQL, Cloud Storage ni el motor de cantidades. No está listo para datos reales. El backend real debe implementarse aquí sin copiar código de la referencia privada.
+- El backend real deberá implementar las URL firmadas con IAM. Terraform concede Token Creator a la cuenta de ejecución sobre sí misma para el diseño previsto; ese permiso es potente. El placeholder aún no firma ni procesa archivos.
 - El despliegue puede ejecutar código con la identidad de la app y sus secretos. Aunque no tenga permiso directo para administrar IAM, el deployer es sensible. El equipo debe revisar el digest antes de desplegar. Un escritor con acceso a `dev` puede modificar el workflow y utilizar la identidad federada.
 - La instancia usa IP pública de Cloud SQL sin redes autorizadas y la conexión se hace mediante el volumen de Cloud SQL de Cloud Run, no con contraseñas o IP expuestas al navegador. Restringir las conexiones y revisar el número máximo de conexiones del backend antes de escalar.
 
@@ -31,12 +31,12 @@ Este directorio prepara Terraform para Cloud Run con IAP, Cloud SQL PostgreSQL, 
 
    Revisar recursos, permisos y costos; después aplicar el plan aprobado. La salida y el plan deben permanecer privados. La aplicación inicial crea Cloud SQL y por tanto inicia costos; no crearla sin confirmar facturación y presupuesto.
 3. Crear el usuario de base de datos y su contraseña fuera de Terraform. Crear una versión del secreto `gravelworks-database-url` de forma segura, usando Secret Manager y un método que no exponga el valor en comandos, logs o historial. La URL de SQLAlchemy debe utilizar el socket `/cloudsql/PROJECT:REGION:INSTANCE` (y escapar correctamente las credenciales). El backend ejecuta migraciones al iniciar, de modo que la cuenta de base de datos necesita los permisos de esquema adecuados. Opcionalmente crear una versión de `gravelworks-anthropic-api-key` y activar `enable_assistant`.
-4. Construir y publicar en Artifact Registry una imagen revisada que incluya el frontend de este repo y el backend privado aprobado. Identificarla por digest SHA-256. La imagen debe escuchar en `PORT`, servir el frontend y soportar los extras PostgreSQL/GCS; verificar antes el contrato del backend.
+4. Construir y publicar la imagen de este monorepo. El placeholder escucha en `PORT` y sirve el frontend, pero aún no implementa PostgreSQL/GCS ni el motor; no usarlo con datos reales. Identificar la imagen por digest SHA-256.
 5. Completar la configuración de OAuth para IAP del proyecto sin organización. Agregar miembros explícitos `user:` o `group:` al archivo local; poner `enable_service = true` y `image` con el digest. Ejecutar `plan`, revisar y aplicar. IAP debe quedar activo; no conceder `allUsers` ni `allAuthenticatedUsers`.
 6. Añadir la URL HTTPS exacta de Cloud Run a `browser_origins`, revisar y aplicar nuevamente para habilitar CORS de subida PUT. Comprobar que las solicitudes de otros orígenes fallan. Para un dominio adicional se requiere agregar su origen exacto.
 7. Poner `enable_federation = true`, importar la vinculación de Workload Identity User existente, revisar y aplicar. Verificar en el repositorio de GitHub las variables `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER` y `GCP_DEPLOYER_SERVICE_ACCOUNT` con las salidas de Terraform. Son identificadores, no claves de cuenta de servicio. El workflow manual `Deploy reviewed image` solo acepta un digest del repositorio Artifact Registry del proyecto.
 
-El workflow no ejecuta Terraform ni puede cambiar IAM intencionalmente. Los cambios de Terraform se planean y aplican por separado con una identidad administrativa humana. La imagen de Cloud Run es la única propiedad que Terraform ignora después del despliegue inicial, para que el workflow pueda actualizarla; comprobar su digest mediante Cloud Run al revisar cambios.
+El despliegue de imagen usa una cuenta limitada y no administra IAM. Los workflows de Terraform usan otra cuenta y otro pool OIDC; la administración de IAM requiere permisos elevados. Las ramas autorizadas no están protegidas: cualquier escritor de `dev` o `main` puede modificar el respectivo workflow y usar su identidad. La imagen de Cloud Run es la única propiedad que Terraform ignora después del despliegue inicial.
 
 ## Validación
 
@@ -47,16 +47,14 @@ El workflow no ejecuta Terraform ni puede cambiar IAM intencionalmente. Los camb
 
 ## Ensamblaje de la imagen
 
-El `Dockerfile` de la raíz construye el frontend de este repo sobre una imagen privada de backend ya construida, sin copiar el código privado al repositorio. Ambos argumentos deben ser referencias inmutables con digest, revisadas por el equipo:
+El `Dockerfile` compila el frontend y lo sirve con el placeholder FastAPI y Poppler en un único contenedor. Las imágenes base están fijadas por digest. No necesita código ni imágenes del repositorio de referencia.
 
 ```sh
-docker build \
-  --build-arg NODE_IMAGE='IMAGEN_NODE_24@sha256:DIGEST' \
-  --build-arg BACKEND_IMAGE='IMAGEN_PRIVADA_BACKEND@sha256:DIGEST' \
-  -t IMAGEN_DESTINO:TAG .
+docker build -t gravelworks:local .
+docker run --rm -p 8080:8080 gravelworks:local
 ```
 
-La imagen base debe implementar el contrato descrito en el `Dockerfile`, incluyendo la ruta de archivos estáticos y la configuración por entorno. Publicar la imagen terminada en el repositorio privado de Artifact Registry y revisar su digest antes de desplegar. El acceso y la construcción de la imagen privada de backend siguen pendientes de la decisión del equipo; no configurar credenciales de repositorio privado en este repositorio.
+La ruta `/api/health` identifica explícitamente el placeholder. Las operaciones aún no implementadas devuelven `501`; no se guardan datos de proyecto.
 
 ## Adoptar los recursos de OIDC existentes
 
@@ -79,4 +77,28 @@ El botón de ejecución manual requiere que el workflow exista también en la ra
 
 Copiar `production/prod.tfvars.example` a un archivo local ignorado, configurar el proyecto y sus miembros IAP confirmados, e inicializar el backend de producción con su propio bucket privado. El pool, proveedor y cuenta de despliegue de producción se prepararon antes de habilitar facturación: importarlos a `module.app` usando los comandos de la sección anterior, con `-chdir=infra/production` y los identificadores del proyecto de producción. Activar `enable_federation` para importar la vinculación existente. Nunca reutilizar el archivo de estado de desarrollo. Revisar el plan y los costos antes de aplicar.
 
-El primer despliegue requiere facturación, una imagen de backend autorizada, una versión del secreto de base de datos y la configuración de OAuth/IAP. El workflow de producción se ejecuta únicamente en `main`; su chequeo OIDC no despliega. La identidad no recibe permisos de despliegue hasta que Terraform configure el servicio.
+El primer despliegue requiere facturación, una imagen publicada del monorepo, una versión del secreto de base de datos y la configuración de OAuth/IAP. El workflow de producción se ejecuta únicamente en `main`; su chequeo OIDC no despliega. La identidad no recibe permisos de despliegue hasta que Terraform configure el servicio.
+
+## Terraform y CI/CD
+
+Todos los recursos cloud del despliegue y del monitor de presupuesto tienen configuración Terraform. `infra/bootstrap` administra el bucket de estado, la cuenta de CI de Terraform, su pool OIDC separado y los roles; `infra/terraform` y `infra/production` administran la app; `infra/billing` administra el presupuesto y Pub/Sub existentes. Los recursos creados antes de Terraform se deben importar, nunca recrear.
+
+En cada proyecto se debe hacer un bootstrap inicial con un administrador: copiar `infra/bootstrap/*.tf` y su lockfile a un directorio privado, cambiar **solo en esa copia** el backend GCS por local, inicializar y aplicar con `enable_ci_bindings = false`, y migrar ese estado al bucket creado usando `terraform init -migrate-state` con el prefijo `gravelworks/bootstrap/dev` o `gravelworks/bootstrap/main`. Conservar una copia privada del estado local hasta verificar la migración. En los proyectos existentes, el bucket y la identidad de bootstrap ya se crearon y sus estados se migraron.
+
+Los recursos OIDC de aplicación ya se importaron en sus estados respectivos. El presupuesto combinado, su topic, suscripción y binding de publicación también se importaron en el estado de `infra/billing` de desarrollo. Revisar los planes reales antes de aplicar; una marca `sensitive` puede aparecer como cambio sin cambiar el valor.
+
+Para habilitar Terraform en CI después de integrar y revisar los workflows:
+
+1. Con una identidad administradora humana, revisar y aplicar el bootstrap de cada proyecto con `enable_ci_bindings = true`. En desarrollo, `manage_billing_budget = true` y la cuenta de facturación permiten administrar el presupuesto; en producción debe ser `false`. Los permisos de IAM de la cuenta de facturación pueden requerir un administrador humano para sus cambios.
+2. Configurar las variables de repositorio `GCP_TF_STATE_BUCKET`, `GCP_TF_SERVICE_ACCOUNT`, `GCP_TF_WORKLOAD_IDENTITY_PROVIDER` y sus equivalentes `PROD_GCP_*`. Son identificadores, no claves. Guardar como secretos de GitHub `GCP_TF_BOOTSTRAP_CONFIG`, `GCP_TF_APP_CONFIG`, y opcionalmente `GCP_TF_BILLING_CONFIG`; para producción usar el prefijo `PROD_GCP_`. Cada secreto es un objeto JSON de variables Terraform; no incluir contraseñas ni versiones de secretos en él.
+3. El JSON de bootstrap debe incluir explícitamente proyecto, región, bucket, IDs numéricos de repo y propietario, repo `OWNER/NAME`, rama, `enable_ci_bindings: true` y `manage_billing_budget`. El JSON de app debe incluir proyecto, región, IDs, `github_workflow_ref`, `enable_federation: true`, `enable_service`, `enable_assistant` y `browser_origins`; si se habilita el servicio, también requiere `image` e `iap_members`. El validador de CI rechaza configuraciones cruzadas o incompletas.
+4. Tras importar los recursos existentes y revisar costos, poner `GCP_TF_AUTO_APPLY` o `PROD_GCP_TF_AUTO_APPLY` en `true`. Para incluir el presupuesto solo en desarrollo, configurar `GCP_TF_BILLING_CONFIG` y poner `GCP_TF_BILLING_ENABLED` en `true`. No hay applies en pull requests. Los planes, estados y logs completos permanecen en el runner o bucket privado; CI rechaza planes con IAP desactivado, acceso público conocido, claves de servicio o eliminación de recursos protegidos.
+5. Con Artifact Registry creado y el permiso de escritura del deployer aplicado por Terraform, `GCP_IMAGE_BUILD_ENABLED = true` (o `PROD_GCP_IMAGE_BUILD_ENABLED`) compila y publica la imagen en cada push de la rama correspondiente. Al principio, mantener `GCP_AUTO_DEPLOY`/`PROD_GCP_AUTO_DEPLOY` en `false`: usar el digest publicado para crear el servicio con Terraform, IAP y secretos. Solo después activar el despliegue automático. Los workflows actualizan la imagen existente sin alterar IAP; la cuenta de despliegue no tiene permisos de administrar IAM.
+
+Los trabajos de Terraform e imagen usan la misma cola por entorno para no modificar Cloud Run simultáneamente. El orden entre workflows no está garantizado: si una actualización de infraestructura y una de aplicación llegan juntas, revisar ambos resultados y repetir el despliegue si fuera necesario. Los jobs rechazan un commit si la rama ya avanzó.
+
+### Importar el monitor de presupuesto existente
+
+Con el backend GCS de `infra/billing` inicializado en el bucket privado de desarrollo y un archivo local de variables, importar la API de presupuestos, la API Pub/Sub, el topic `google_pubsub_topic.budget`, la suscripción `google_pubsub_subscription.budget_worker`, el binding `google_pubsub_topic_iam_member.billing_publisher` y `google_billing_budget.combined` usando sus IDs existentes. Los recursos existentes ya se importaron en el proyecto de desarrollo; no crear duplicados. El presupuesto está en CLP y el guard local usa umbrales fijos en CLP: cualquier cambio de monto requiere actualizar y probar el guard antes de aplicar.
+
+El guard solicitado corre como automatización local de Codex, no como recurso GCP: depende de este computador y credenciales `gcloud`. Los avisos de facturación llegan con retraso; ni el guard ni el presupuesto garantizan un tope exacto. Desvincular facturación puede borrar recursos y requiere reactivación manual.

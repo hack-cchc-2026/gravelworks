@@ -34,6 +34,22 @@ resource "google_artifact_registry_repository" "app" {
   depends_on    = [google_project_service.api]
 }
 
+# The application deployer can publish only to this repository, not administer IAM.
+resource "google_artifact_registry_repository_iam_member" "deployer_writer" {
+  project    = var.project_id
+  location   = var.region
+  repository = google_artifact_registry_repository.app.repository_id
+  role       = "roles/artifactregistry.writer"
+  member     = "serviceAccount:${google_service_account.deployer.email}"
+}
+
+# The deployer reads project IAM to fail closed on inherited public grants.
+resource "google_project_iam_member" "deployer_browser" {
+  project = var.project_id
+  role    = "roles/browser"
+  member  = "serviceAccount:${google_service_account.deployer.email}"
+}
+
 resource "google_storage_bucket" "files" {
   name                        = "${var.project_id}-gravelworks-files"
   location                    = var.region
@@ -54,6 +70,7 @@ resource "google_storage_bucket" "files" {
 }
 
 resource "google_storage_bucket_iam_member" "runtime" {
+  count  = var.enable_gcs_uploads ? 1 : 0
   bucket = google_storage_bucket.files.name
   role   = "roles/storage.objectUser"
   member = "serviceAccount:${google_service_account.runtime.email}"
@@ -62,18 +79,21 @@ resource "google_storage_bucket_iam_member" "runtime" {
 # The current private backend signs with its own attached service account via IAM.
 # Scope Token Creator to this account, not the project; this is still powerful.
 resource "google_service_account_iam_member" "runtime_signing" {
+  count              = var.enable_gcs_uploads ? 1 : 0
   service_account_id = google_service_account.runtime.name
   role               = "roles/iam.serviceAccountTokenCreator"
   member             = "serviceAccount:${google_service_account.runtime.email}"
 }
 
 resource "google_project_iam_member" "cloud_sql_client" {
+  count   = var.enable_database ? 1 : 0
   project = var.project_id
   role    = "roles/cloudsql.client"
   member  = "serviceAccount:${google_service_account.runtime.email}"
 }
 
 resource "google_sql_database_instance" "postgres" {
+  count               = var.enable_database ? 1 : 0
   name                = "gravelworks-postgres"
   region              = var.region
   database_version    = "POSTGRES_16"
@@ -89,8 +109,9 @@ resource "google_sql_database_instance" "postgres" {
 }
 
 resource "google_sql_database" "app" {
+  count    = var.enable_database ? 1 : 0
   name     = "gravelworks"
-  instance = google_sql_database_instance.postgres.name
+  instance = google_sql_database_instance.postgres[0].name
 }
 
 # Only secret metadata is managed here: no secret values in Terraform state.
@@ -192,17 +213,23 @@ resource "google_cloud_run_v2_service" "app" {
       min_instance_count = 0
       max_instance_count = 1
     }
-    volumes {
-      name = "cloudsql"
-      cloud_sql_instance { instances = [google_sql_database_instance.postgres.connection_name] }
+    dynamic "volumes" {
+      for_each = var.enable_database ? [1] : []
+      content {
+        name = "cloudsql"
+        cloud_sql_instance { instances = [google_sql_database_instance.postgres[0].connection_name] }
+      }
     }
     containers {
       image = var.image
       ports { container_port = 8080 }
       resources { limits = { cpu = "1", memory = "1Gi" } }
-      volume_mounts {
-        name       = "cloudsql"
-        mount_path = "/cloudsql"
+      dynamic "volume_mounts" {
+        for_each = var.enable_database ? [1] : []
+        content {
+          name       = "cloudsql"
+          mount_path = "/cloudsql"
+        }
       }
       env {
         name  = "STORAGE"
@@ -228,12 +255,15 @@ resource "google_cloud_run_v2_service" "app" {
           }
         }
       }
-      env {
-        name = "DATABASE_URL"
-        value_source {
-          secret_key_ref {
-            secret  = google_secret_manager_secret.database_url.secret_id
-            version = "latest"
+      dynamic "env" {
+        for_each = var.enable_database ? [1] : []
+        content {
+          name = "DATABASE_URL"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.database_url.secret_id
+              version = "latest"
+            }
           }
         }
       }

@@ -12,4 +12,6 @@ module "app" {
   iap_members          = var.iap_members
   enable_federation    = var.enable_federation
   enable_assistant     = var.enable_assistant
+  enable_database      = var.enable_database
+  enable_gcs_uploads   = var.enable_gcs_uploads
 }
