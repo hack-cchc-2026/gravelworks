@@ -82,10 +82,12 @@ describe('isValidQuantity', () => {
     expect(isValidQuantity('linear', { type: 'lineLength', uom: 'LM' }, 10)).toBe(true);
   });
 
-  // Bug probe: `uomFamily` reads a plain object, so the name of an Object.prototype member finds a function,
-  // `UOMS_BY_FAMILY[function]` is undefined and `.includes` throws instead of answering false.
-  it.fails('answers false, and does not throw, for a type that names an Object.prototype member', () => {
-    expect(isValidQuantity('linear', { type: 'constructor', uom: 'LM' })).toBe(false);
+  it('answers false, and does not throw, for a type that names an Object.prototype member', () => {
+    for (const type of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      for (const kind of kinds) expect(isValidQuantity(kind, { type, uom: 'LM' }), `${kind} ${type}`).toBe(false);
+    }
+    expect(areValidQuantities('linear', [{ type: 'constructor', uom: 'LM' }])).toBe(false);
+    expect(uomFamily('linear', 'toString')).toBeNull();
   });
 });
 

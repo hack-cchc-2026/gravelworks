@@ -72,10 +72,10 @@ describe('errorMessage', () => {
     expect(errorMessage('texto')).toBe(generic);
   });
 
-  // Bug probe: the message table is a plain object, so a code that is the name of an Object.prototype
-  // member ("constructor", "toString") finds a function and `errorMessage` returns it instead of a text.
-  it.fails('returns a text, never a function, for a code that names an Object.prototype member', () => {
-    expect(typeof errorMessage(new ApiError(400, 'constructor', 'raw'))).toBe('string');
-    expect(errorMessage(new ApiError(400, 'toString', 'raw'))).toBe('Algo salió mal. Inténtalo de nuevo.');
+  it('returns a text, never a function, for a code that names an Object.prototype member', () => {
+    for (const code of ['constructor', 'toString', 'hasOwnProperty', '__proto__']) {
+      expect(errorMessage(new ApiError(400, code, 'raw')), code).toBe('Algo salió mal. Inténtalo de nuevo.');
+      expect(errorMessage(new ApiError(404, code, 'raw')), code).toBe('No encontramos lo que buscas.');
+    }
   });
 });
