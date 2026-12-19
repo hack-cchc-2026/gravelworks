@@ -67,7 +67,11 @@ export function FlujoScreen() {
 
   return (
     <div className="gw-flujo">
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', disabled: !ready, onSelect: download },
+        ]}
+      >
         <button type="button" className="gw-btn" onClick={download} disabled={!ready} title="Descargar el flujo de caja en CSV">
           <Download aria-hidden="true" />
           Descargar CSV

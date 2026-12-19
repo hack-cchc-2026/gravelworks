@@ -14,7 +14,7 @@ import { usePrices } from '../itemizado/prices';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
-import { OverflowMenu } from '../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import './comparar.css';
 import { ComparePlan } from './ComparePlan';
 import { buildChangesCsv, changesFileName } from './csv';
@@ -97,10 +97,20 @@ export function CompararScreen() {
   }
 
   const replaced = before !== undefined && superseded.isSuperseded(before.id);
+  const downloadItem: OverflowMenuItem = { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: download };
 
   return (
     <div className="gw-compare">
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          {
+            label: replaced ? 'Sumar ambas versiones' : 'Usar solo la versión nueva',
+            disabled: before === undefined || samePage,
+            onSelect: () => before && superseded.setSuperseded(before.id, !replaced),
+          },
+          downloadItem,
+        ]}
+      >
         <button
           type="button"
           className="gw-btn"
@@ -110,9 +120,7 @@ export function CompararScreen() {
         >
           {replaced ? 'Sumar ambas versiones' : 'Usar solo la versión nueva'}
         </button>
-        <OverflowMenu
-          items={[{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: download }]}
-        />
+        <OverflowMenu items={[downloadItem]} />
       </ProjectActions>
       {replaced && before && (
         <ProjectNote>
