@@ -95,7 +95,10 @@ function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[
     text: activeKind ? ACTIVE_CONDITION : `${lead} ${volume}`,
   };
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
-  const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
+  const undo: HelpSection = {
+    title: 'Deshacer',
+    text: 'Ctrl+Z deshace el último cambio. El clic derecho en el plano o en una forma abre sus acciones, con sus atajos.',
+  };
   const scale = scaleSection(hasScale);
   // Without a scale nothing is measured: that comes first.
   return hasScale === false ? [scale, conditions, measure, undo] : [conditions, measure, scale, undo];

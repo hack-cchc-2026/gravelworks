@@ -5,7 +5,7 @@ import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
-import { AreaMenu } from './tools/area/AreaMenu';
+import { CanvasContextMenu } from './tools/CanvasContextMenu';
 import { HistoryButtons } from './tools/HistoryButtons';
 import { MeasureButton } from './tools/MeasureButton';
 import { ShapesLayer } from './tools/ShapesLayer';
@@ -61,7 +61,13 @@ function PlanViewerFrame({ page, children }: Props) {
           imageHeight={size.height}
           label={`Plano ${page.name}`}
           wheelArea={frameRef}
-          overlay={toolbar}
+          overlay={
+            <>
+              {toolbar}
+              {/* The right-click menu: in the overlay, where it reaches the plan view and its zoom. */}
+              <CanvasContextMenu page={page} frame={frameRef} />
+            </>
+          }
         >
           <ShapesLayer page={page} />
           <TakeoffTools page={page} />
@@ -90,7 +96,6 @@ function PlanViewerFrame({ page, children }: Props) {
       )}
       {status !== 'ready' && toolbar}
       <TakeoffNotice />
-      <AreaMenu page={page} />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { useToolStore } from '../toolStore';
 import { isDrawingTool, useToolDisarming } from './arming';
 import { finishChain, keyOnPlan, type ToolContext } from './interaction';
 import { keysBelongElsewhere, shortcutOf } from './keys';
-import { closeAreaMenu, closeSheet, openSheet, setBackoutParent, setOutline, setSelection, useTakeoffStore } from './takeoffStore';
+import { closeContextMenu, closeSheet, openSheet, setBackoutParent, setOutline, setSelection, useTakeoffStore } from './takeoffStore';
 
 /*
  * What the measuring tools do around the canvas, apart from drawing: kept out of the Konva
@@ -52,7 +52,7 @@ export function useFinishChainOnLeave(latest: RefObject<ToolContext>): void {
 /**
  * The hole tool belongs to one area: once the tool is left the area is forgotten, and if the
  * area goes (undone, deleted) the tool goes back to Seleccionar. Another tool than Seleccionar
- * closes the menu of an area (the menu itself goes to Seleccionar when it opens).
+ * closes the menu of the plan (over a shape, the menu itself goes to Seleccionar when it opens).
  */
 export function useBackoutUpkeep(shapes: Shape[]): void {
   const tool = useToolStore((state) => state.tool);
@@ -64,14 +64,14 @@ export function useBackoutUpkeep(shapes: Shape[]): void {
     }
   }, [tool, parentId, shapes]);
   useEffect(() => {
-    if (tool !== 'select') closeAreaMenu();
+    if (tool !== 'select') closeContextMenu();
   }, [tool]);
 }
 
 /**
  * Another tool starts with nothing selected; shapes that are gone leave the selection. Back
- * in Seleccionar the selection is kept: it is empty, unless the hole tool or the menu of an
- * area left that area selected on purpose.
+ * in Seleccionar the selection is kept: it is empty, unless the hole tool or the menu of the
+ * plan left a shape selected on purpose.
  */
 export function useSelectionUpkeep(shapes: Shape[]): void {
   const tool = useToolStore((state) => state.tool);

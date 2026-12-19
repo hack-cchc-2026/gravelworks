@@ -19,6 +19,22 @@ export function shortcutOf(event: KeyLike): Shortcut | null {
   return null;
 }
 
+/** How each shortcut is written next to its action, as in the toolbar's tooltips. */
+export const SHORTCUT_LABEL: Record<Shortcut, string> = {
+  undo: 'Ctrl+Z',
+  redo: 'Ctrl+Shift+Z',
+  delete: 'Supr',
+  backspace: 'Retroceso',
+  escape: 'Esc',
+  hole: 'H',
+};
+
+/** The menu key, or Shift+F10: opens the menu of the plan from the keyboard. */
+export function isMenuKey(event: KeyLike): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey) return false;
+  return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
+}
+
 /**
  * The keys belong to someone else: a field being typed in, a dialog (open or focused) or a
  * floating panel such as the assistant. Undo in a text field must undo the text, not a shape,

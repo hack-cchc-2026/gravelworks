@@ -3,12 +3,18 @@
   cursor: crosshair;
 }
 
-/* The menu of an area (FE-08), at the pointer: left and top come from the right click. */
+/* The menu of the plan (CanvasContextMenu), at the pointer: left and top come from the right click. */
 .gw-menu-anchor.gw-takeoff-menu {
   position: fixed;
   z-index: var(--z-menu);
 }
 
-.gw-takeoff-menu .gw-kbd {
+/* The shortcut of an action, at the right end of its row, in a quieter colour. */
+.gw-takeoff-menu__key {
   margin-left: auto;
+  padding-left: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
 }
