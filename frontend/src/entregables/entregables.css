@@ -47,7 +47,7 @@
 /* Total, listos, vencidos */
 .gw-ent__figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
   gap: var(--space-3);
   margin: 0;
 }
@@ -55,7 +55,8 @@
 .gw-ent__figure {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+  padding: var(--space-3);
 }
 
 .gw-ent__figure dt {
