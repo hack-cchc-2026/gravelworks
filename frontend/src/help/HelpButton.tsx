@@ -116,6 +116,11 @@ function Sections({ sections }: { sections: HelpSection[] }) {
         <section key={section.title} className="gw-help__section">
           <h3>{section.title}</h3>
           <p>{section.text}</p>
+          {section.code && (
+            <pre className="gw-help__code" tabIndex={0} aria-label={`Configuración: ${section.title}`}>
+              <code>{section.code}</code>
+            </pre>
+          )}
         </section>
       ))}
     </div>

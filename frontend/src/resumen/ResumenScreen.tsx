@@ -11,6 +11,7 @@ import { LicitarCard, MedirCard, PresupuestarCard } from './StageCards';
 import { UpcomingCard } from './UpcomingCard';
 import { useOverview } from './useOverview';
 import { paths } from '../app/paths';
+import { EstudioSection } from '../estudios/EstudioSection';
 import './resumen.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useResumenView } from '../assistant/views/resumen';
@@ -24,6 +25,16 @@ import { useResumenView } from '../assistant/views/resumen';
 export function ResumenScreen() {
   const { projectId = '' } = useParams();
   useViewAgent(useResumenView(projectId));
+  // The study (type, state, cierre, permit documents) goes first; the progress of the work follows.
+  return (
+    <>
+      <EstudioSection projectId={projectId} />
+      <ResumenAvance projectId={projectId} />
+    </>
+  );
+}
+
+function ResumenAvance({ projectId }: { projectId: string }) {
   const { overview, isLoading, error, refetch } = useOverview(projectId);
   const today = todayDay();
 
