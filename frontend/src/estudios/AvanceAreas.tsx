@@ -11,7 +11,7 @@ export function AvanceAreas({ porArea }: { porArea: AvancePorArea }) {
     <ul className="gw-areas" aria-label="Avance por área">
       {AREA_IDS.map((area) => {
         const percent = porArea[area];
-        const shown = percent !== null && percent > 0;
+        const shown = typeof percent === 'number' && percent > 0;
         return (
           <li key={area} className="gw-areas__item" title={areaTexto(area, percent)} data-area={area}>
             <span
@@ -19,7 +19,7 @@ export function AvanceAreas({ porArea }: { porArea: AvancePorArea }) {
               aria-hidden="true"
               style={
                 {
-                  '--share': `${shown ? Math.min(100, Math.round(percent)) : 0}%`,
+                  '--share': `${shown ? Math.min(100, Math.round(percent as number)) : 0}%`,
                 } as CSSProperties
               }
             />

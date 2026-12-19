@@ -3,7 +3,7 @@ import type { Cartera, Estado } from '../cartera/store';
 import { DEFAULT_ESTADO } from '../cartera/store';
 import { diffDays, type Day } from '../gestion/dates';
 import { formatDayShort, relativeDay } from '../resumen/days';
-import { AREA_IDS, AREA_LABEL, type AreaId, type AvancePorArea } from './areas';
+import { AREA_IDS, AREA_LABEL, NO_APLICA, type AreaId, type AvancePorArea } from './areas';
 import type { AvanceEstudio } from './avance';
 import { avancePermiso, documentosDe } from './permisos';
 import type { Estudio } from './store';
@@ -123,7 +123,8 @@ export function formatAvance(percent: number | null): string {
 }
 
 /** What an area says to a screen reader and in its tooltip: «Legal: 40 %». */
-export function areaTexto(area: AreaId, percent: number | null): string {
+export function areaTexto(area: AreaId, percent: AvancePorArea[AreaId]): string {
+  if (percent === NO_APLICA) return `${AREA_LABEL[area]}: no aplica en estas bases`;
   return `${AREA_LABEL[area]}: ${percent === null || percent <= 0 ? 'sin iniciar' : `${Math.round(percent)} %`}`;
 }
 
