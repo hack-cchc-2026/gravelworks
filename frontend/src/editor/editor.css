@@ -214,6 +214,8 @@
   top: 0;
   right: calc(100% + var(--space-2));
   left: auto;
+  /* The canvas clips what overflows it: never wider than the canvas left of the rail. */
+  max-width: calc(100cqw - 2 * var(--editor-gap) - var(--editor-pill-height) - var(--space-2));
   max-height: 100%;
   overflow-y: auto;
 }

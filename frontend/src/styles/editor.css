@@ -61,7 +61,7 @@
 .gw-editor__nav strong {
   display: block;
   overflow: hidden;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
@@ -79,14 +79,15 @@
   max-width: var(--width-menu);
   height: var(--editor-pill-height);
   margin: var(--editor-gap);
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+  padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--shadow-float);
 }
 
-.gw-editor--side-hidden .gw-editor__bar > strong {
-  font-size: var(--text-md);
+/* The name keeps clear of the round end of the pill, as the back button does of the other end. */
+.gw-editor--side-hidden .gw-editor__nav strong {
+  padding-right: var(--space-2);
 }
 
 .gw-editor--side-hidden .gw-editor__bar > .gw-badge {

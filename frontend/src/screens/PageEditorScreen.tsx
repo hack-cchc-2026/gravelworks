@@ -38,7 +38,7 @@ export function PageEditorScreen() {
     <div className={frame}>
       <div className="gw-editor__bar">
         <BackNav className="gw-editor__nav" back={{ to: paths.project(projectId), label: 'Volver a las hojas' }}>
-          <strong>{page.data?.name}</strong>
+          <strong title={page.data?.name}>{page.data?.name}</strong>
         </BackNav>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
       </div>
