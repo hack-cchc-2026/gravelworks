@@ -26,7 +26,7 @@ const MURO_BAJO = makeCondition({
 });
 const PUERTAS = makeCondition({
   id: 'c-puertas',
-  name: 'Puertas',
+  name: 'Puerta de escape',
   kind: 'count',
   height_in: 78.7402,
   width_in: 35.4331,

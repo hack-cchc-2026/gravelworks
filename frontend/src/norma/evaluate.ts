@@ -84,7 +84,7 @@ const named = (conditions: readonly Condition[], pattern: RegExp, kind?: Conditi
  * Spaces and fixtures of a dwelling that no article of this catalog is about: a door «de clóset» or a ramp «salida a
  * balcón» is never the door or ramp of a rule, whatever else its name says.
  */
-const NO_ES_DE_LA_REGLA = /closet|bano|ducha|bodega|balcon|terraza|patio|logia/;
+const NO_ES_DE_LA_REGLA = /closet|bano|ducha|bodega|balcon|terraza|patio|logia|dormitorio|cocina|living|comedor|pieza|habitacion|lavadero|despensa/;
 
 /**
  * The name of a partida says it is of the kind of the rule. One word of a name is a clue, not proof, so it must not be
@@ -108,6 +108,8 @@ const MUROS = /\b(muro|muros|tabique|tabiques)\b/;
 /** Walls that do not enclose a room: their height says nothing about a ceiling. */
 const NO_ES_MURO_DE_RECINTO = /cierro|cierre|antepecho|contencion|pretil|baranda|medianer|sobrecimiento|fundacion/;
 const PASILLOS = /\bpasillos?\b|corredor|galeria/;
+/** A corridor of the rule is one named «atención de público» or «atención al público»; «público» alone is not. */
+const ATENCION_PUBLICO = /atencion (de|al) publico/;
 const ESCALERAS = /\bescaleras?\b/;
 const RAMPAS = /rampa/;
 const PUERTAS = /puerta/;
@@ -211,6 +213,8 @@ type PuertasOpts = {
   libre?: boolean;
   /** What the specific doors are called, to say it in the reason. */
   tipo: string;
+  /** How a partida has to be named to be the door of the rule: «puerta de escape». */
+  nombrada: string;
   /** What to say about a door between `limite` and `cumpleDesde`. */
   intermedio?: (name: string, valor: number, check: PuertaCheck) => string;
   /** Said when every door passes: what the partida is taken to be. */
@@ -286,12 +290,18 @@ function puertas(opts: PuertasOpts): Veredicto {
       medido,
     );
   }
-  return veredicto(
-    'cumple',
-    exigido,
-    `${objetivo.length > 0 ? `${lista(objetivo.map((p) => p.name))} cumple.` : `Todas las partidas de puertas lo cumplen, así que también ${opts.tipo}.`}${opts.nota ? ` ${opts.nota}` : ''}`,
-    medido,
-  );
+  // Every door of the plan meeting the limit is not proof that the door of the rule exists: it has to be named as such.
+  if (objetivo.length === 0) {
+    const pide = checks
+      .map((check) => `${formatMeters(check.cumpleDesde ?? check.limite)} de ${check.campo === 'alto' ? 'alto' : 'ancho'}`)
+      .join(' y ');
+    return noVerificable(
+      exigido,
+      `Ninguna partida se llama ${opts.nombrada}. Si las hay, cumplen: todas miden al menos ${pide}.`,
+      medido,
+    );
+  }
+  return veredicto('cumple', exigido, `${lista(objetivo.map((p) => p.name))} cumple.${opts.nota ? ` ${opts.nota}` : ''}`, medido);
 }
 
 /** Area measured by the backend for a partida, in m², or `null`. */
@@ -314,8 +324,11 @@ const murosDe = (conditions: readonly Condition[]): Condition[] =>
 
 const LINEAL = 'linear' as const;
 
-/** The doors the name of the partida points out as those of a classroom. */
-const DOCENTE = /sala|aula|docente|clase|taller|laboratorio/;
+/**
+ * The doors the name of the partida points out as those of a classroom. «Sala» alone is not: it is also «sala de calderas»,
+ * «sala de máquinas» or «sala de profesores», and «aula» must not match inside «jaula».
+ */
+const DOCENTE = /\b(sala de clases?|sala de actividades|sala cuna|aulas?|docentes?|taller(es)?|laboratorios?|biblioteca)\b/;
 
 const ALTURA_PARTIDA =
   'El alto de la partida es el del elemento, no la altura de piso a cielo del local en obra terminada (un muro puede pasar el cielo, y el cielo falso y el pavimento la bajan). Mídela en el corte.';
@@ -477,17 +490,9 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
     if (con.length === 0) return noVerificable(exigido, `Falta el ancho de ${lista(sin)}.`);
     const peor = con.reduce((a, b) => (b.valor < a.valor ? b : a));
     const medido = `${formatMeters(peor.valor)} en «${peor.condition.name}»`;
-    if (peor.valor >= 1.5) {
-      if (sin.length > 0) return noVerificable(exigido, `Falta el ancho de ${lista(sin)}; las demás sí lo cumplen.`, medido);
-      return veredicto(
-        'cumple',
-        exigido,
-        `Todos los pasillos miden ${formatMeters(peor.valor)} o más, así que también los que llevan a atención de público.`,
-        medido,
-      );
-    }
-    // «accesible» says the route is accessible, not that it leads to public service: only a name that says so is a certain failure.
-    const directo = con.find((m) => m.valor < 1.5 && senala(m.condition.name, /publico|atencion/));
+    // «accesible» or «público» alone say nothing: only a name that says «atención de público» is the corridor of the rule.
+    const propios = con.filter((m) => senala(m.condition.name, ATENCION_PUBLICO));
+    const directo = propios.find((m) => m.valor < 1.5);
     if (directo) {
       return veredicto(
         'no_cumple',
@@ -495,6 +500,26 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
         `Ancho de «${directo.condition.name}»: ${formatMeters(directo.valor)}.`,
         `${formatMeters(directo.valor)} en «${directo.condition.name}»`,
         `Ensancha el pasillo «${directo.condition.name}» a 1,50 m como mínimo.`,
+      );
+    }
+    const propiosSinAncho = sin.filter((name) => senala(name, ATENCION_PUBLICO));
+    if (propios.length > 0 && propiosSinAncho.length > 0) {
+      return noVerificable(exigido, `Falta el ancho de ${lista(propiosSinAncho)}; las demás sí lo cumplen.`, medido);
+    }
+    if (propios.length > 0) {
+      const mejor = propios.reduce((a, b) => (b.valor < a.valor ? b : a));
+      return veredicto(
+        'cumple',
+        exigido,
+        `${lista(propios.map((m) => m.condition.name))} mide ${formatMeters(mejor.valor)} o más.`,
+        `${formatMeters(mejor.valor)} en «${mejor.condition.name}»`,
+      );
+    }
+    if (peor.valor >= 1.5) {
+      return noVerificable(
+        exigido,
+        `Ninguna partida se llama pasillo de atención al público. Si los hay, cumplen: todos miden al menos 1,50 m de ancho.${sin.length > 0 ? ` Falta el ancho de ${lista(sin)}.` : ''}`,
+        medido,
       );
     }
     return noVerificable(
@@ -508,11 +533,14 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
     puertas({
       partidas: named(conditions, PUERTAS, 'count'),
       // Art. 4.1.7 n.4 gives the same measures to sliding and escape doors, but «corredera» alone says nothing: a closet door slides too.
-      especificas: new RegExp(`\\b(acceso|ingreso|entrada)\\b|puerta principal|${ESCAPE.source}`),
+      especificas: new RegExp(
+        `puerta principal|\\b(acceso|ingreso|entrada) (principal|al edificio|a (la )?(unidad|vivienda|departamento|local))\\b|${ESCAPE.source}`,
+      ),
       checks: [{ campo: 'ancho', limite: 0.9, nombre: 'Ancho' }],
       exigido: '0,90 m libre de paso',
       libre: true,
       tipo: 'las puertas de acceso o de escape',
+      nombrada: 'puerta de acceso ni de escape',
       arreglo: (name) => `Ensancha la puerta «${name}» a 0,90 m libre de paso como mínimo.`,
     }),
 
@@ -526,6 +554,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
       ],
       exigido: 'hoja de 0,85 m (0,90 m en la salida de la escalera) y alto de 2,00 m',
       tipo: 'las puertas de escape',
+      nombrada: 'puerta de escape',
       nota: 'Se toman el ancho y el alto de la partida como los de la hoja. El ancho libre de salida (mínimo 0,80 m) se confirma en el detalle de la puerta.',
       intermedio: (name, valor) =>
         `La partida «${name}» dice ${formatMeters(valor)}: basta para una puerta de escape (0,85 m), no para la puerta de salida de la escalera de evacuación en el piso de salida, que pide 0,90 m (art. 4.2.24, tercer inciso). El plano no dice cuál es.`,
@@ -542,6 +571,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
       checks: [{ campo: 'ancho', limite: 0.8, nombre: 'Ancho de la puerta', cumpleDesde: 1.2 }],
       exigido: 'hoja de 0,90 m (0,80 m en parvularios); en dos hojas, 0,60 m cada una',
       tipo: 'las puertas de los recintos docentes',
+      nombrada: 'puerta de sala de clases, aula, taller ni laboratorio',
       intermedio: (name, valor) =>
         `La partida «${name}» dice ${formatMeters(valor)}: sirve de una hoja en un parvulario desde 0,80 m y en básica, media o superior desde 0,90 m, pero de dos hojas pide 1,20 m en total (0,60 m cada una). El plano no dice el nivel ni cuántas hojas tiene.`,
       arreglo: (name) => `Ensancha la puerta «${name}» a 0,80 m como mínimo (0,90 m de hoja fuera de parvularios).`,
@@ -554,6 +584,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
       checks: [{ campo: 'alto', limite: 2, nombre: 'Alto del vano' }],
       exigido: 'vano de 2,00 m de alto',
       tipo: 'las puertas de los recintos docentes',
+      nombrada: 'puerta de sala de clases, aula, taller ni laboratorio',
       arreglo: (name) => `Sube el vano de la puerta «${name}» a 2,00 m de alto como mínimo.`,
     }),
 
