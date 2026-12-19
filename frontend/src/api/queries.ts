@@ -11,6 +11,10 @@ export const queryKeys = {
   quantities: (projectId: string) => ['projects', projectId, 'quantities'] as const,
   takeoff: (pageId: string) => ['pages', pageId, 'takeoff'] as const,
   upload: (sourceFileId: string) => ['uploads', sourceFileId] as const,
+  cubicacionSources: (projectId: string) => ['projects', projectId, 'cubicacion', 'sources'] as const,
+  cubicaciones: (projectId: string) => ['projects', projectId, 'cubicacion', 'revisions'] as const,
+  cubicacion: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId] as const,
+  cubicacionFeedback: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId, 'feedback'] as const,
 };
 
 export function useProjects() {

@@ -5,6 +5,7 @@
  */
 import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
 import { createMockAssistant } from './assistantMock';
+import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
@@ -48,6 +49,8 @@ export type MockOptions = {
   localPack?: LocalPack | null | Promise<LocalPack | null>;
   /** With `seed`, also two sample studies with no sheets: a building permit in process and a public tender already submitted. */
   studies?: boolean;
+  /** The simulated cubicación; with `seed`, every project starts with the Los Aromos revision. */
+  cubicacion?: MockCubicacionOptions;
 };
 
 type Upload = {
@@ -512,7 +515,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     return totals;
   }
 
-  const client: Omit<ApiClient, 'assistant'> = {
+  const client: Omit<ApiClient, 'assistant' | 'cubicacion'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -755,5 +758,6 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     exportPdfUrl: (pageId) =>
       textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
-  return { ...client, assistant: createMockAssistant(client, { stepMs: options.assistantStepMs, uuid, now }) };
+  const withCubicacion = { ...client, cubicacion: createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }) };
+  return { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) };
 }

@@ -1,5 +1,6 @@
 import type { ApiClient, UploadProgress } from './client';
 import { createHttpAssistant } from './assistantHttp';
+import { createHttpCubicacion } from './cubicacionHttp';
 import { ApiError, isApiErrorBody, networkError } from './errors';
 import type { CreateUploadResponse } from './types';
 
@@ -146,5 +147,6 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     exportPdfUrl: (pageId) => `${baseUrl}/pages/${id(pageId)}/export.pdf`,
 
     assistant: createHttpAssistant({ baseUrl, fetchFn }),
+    cubicacion: createHttpCubicacion({ baseUrl, fetchFn }),
   };
 }

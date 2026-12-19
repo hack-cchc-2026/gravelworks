@@ -1,4 +1,5 @@
 import type { AssistantApi } from './assistant';
+import type { CubicacionApi } from './cubicacion';
 import type {
   CompleteUploadResponse,
   Condition,
@@ -82,4 +83,7 @@ export interface ApiClient {
 
   /** Chat of the assistant (reference spec 006). */
   assistant: AssistantApi;
+
+  /** Cubicación by the agent (reference spec 009 §5). */
+  cubicacion: CubicacionApi;
 }

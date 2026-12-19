@@ -1,0 +1,53 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { CreateFeedbackInput, CreateRevisionInput } from './cubicacion';
+import { ApiError } from './errors';
+import { createHttpClient } from './http';
+
+const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+function client(response: () => Response = () => json(200, [])) {
+  const fetchFn = vi.fn(async (_url: string, _init?: RequestInit) => response());
+  return { api: createHttpClient({ fetchFn: fetchFn as unknown as typeof fetch }).cubicacion, fetchFn };
+}
+
+const call = (fetchFn: ReturnType<typeof client>['fetchFn'], n = 0) => {
+  const [url, init] = fetchFn.mock.calls[n];
+  return { url, method: init?.method, headers: init?.headers as Record<string, string>, body: init?.body ? JSON.parse(init.body as string) : undefined };
+};
+
+describe('http client: cubicación', () => {
+  it('reads the sources, the history, one revision and its feedback from the routes of spec 009', async () => {
+    const { api, fetchFn } = client();
+    await api.listSources('p 1');
+    await api.listRevisions('p1');
+    await api.getRevision('p1', 'r1');
+    await api.listFeedback('p1', 'r1');
+    expect(fetchFn.mock.calls.map(([url]) => url)).toEqual([
+      '/api/projects/p%201/cubicacion-sources',
+      '/api/projects/p1/cubicaciones',
+      '/api/projects/p1/cubicaciones/r1',
+      '/api/projects/p1/cubicaciones/r1/feedback',
+    ]);
+    expect(call(fetchFn).headers['Idempotency-Key']).toBeUndefined();
+  });
+
+  it('posts a revision and a feedback with their Idempotency-Key', async () => {
+    const { api, fetchFn } = client(() => json(201, {}));
+    const revision: CreateRevisionInput = { sources: [{ version_id: 'v1', role: 'drawing' }], scope: 'Todo' };
+    const feedback: CreateFeedbackInput = { target: { type: 'item', id: '1.2' }, action: 'edit_quantity', corrected_quantity: 166, corrected_unit: 'ml', rationale: 'Predio 35 × 48' };
+    await api.createRevision('p1', revision, 'key-1');
+    await api.createFeedback('p1', 'r1', feedback, 'key-2');
+
+    expect(call(fetchFn, 0)).toMatchObject({ url: '/api/projects/p1/cubicaciones', method: 'POST', body: revision });
+    expect(call(fetchFn, 0).headers).toMatchObject({ 'Idempotency-Key': 'key-1', 'Content-Type': 'application/json' });
+    expect(call(fetchFn, 1)).toMatchObject({ url: '/api/projects/p1/cubicaciones/r1/feedback', method: 'POST', body: feedback });
+    expect(call(fetchFn, 1).headers['Idempotency-Key']).toBe('key-2');
+  });
+
+  it('turns a 409 into an ApiError with its code', async () => {
+    const { api } = client(() => json(409, { code: 'cubicacion_busy', message: 'busy' }));
+    const error = await api.createRevision('p1', { sources: [{ version_id: 'v1', role: 'drawing' }] }, 'k').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ status: 409, code: 'cubicacion_busy' });
+  });
+});
