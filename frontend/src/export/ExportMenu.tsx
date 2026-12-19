@@ -3,18 +3,19 @@ import { Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useApi } from '../api/context';
 import { queryKeys, useProject } from '../api/queries';
+import { DxfMenuItem } from './DxfMenuItem';
 import { quantitiesFileName, sheetFileName } from './filenames';
 import './export.css';
 
 export type ExportMenuProps = {
   projectId: string;
-  /** In the editor: also offers the PDF of this sheet. */
+  /** In the editor: also offers the PDF and the DXF of this sheet. */
   pageId?: string;
 };
 
 /**
- * "Exportar" button with a short menu. Each option is a plain link with `download`:
- * the backend builds the file and, behind IAP, the cookies travel on their own.
+ * "Exportar" button with a short menu. The options the backend builds are plain links with
+ * `download`: behind IAP, the cookies travel on their own. The DXF is built in the browser.
  */
 export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
   const api = useApi();
@@ -158,6 +159,15 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
               <FileText aria-hidden="true" />
               PDF de la hoja
             </a>
+          )}
+          {pageId && (
+            <DxfMenuItem
+              projectId={projectId}
+              pageId={pageId}
+              page={page.data}
+              projectName={projectName}
+              onDone={() => setOpen(false)}
+            />
           )}
         </div>
       )}

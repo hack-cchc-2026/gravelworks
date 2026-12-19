@@ -1,10 +1,41 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { renderApp } from '../test/utils';
+
+const originalCreateObjectURL = URL.createObjectURL;
+const originalRevokeObjectURL = URL.revokeObjectURL;
+afterEach(() => {
+  vi.restoreAllMocks();
+  URL.createObjectURL = originalCreateObjectURL;
+  URL.revokeObjectURL = originalRevokeObjectURL;
+});
+
+function readText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+/** Catches the file the browser would download: its blob and its name. */
+function catchDownload() {
+  const caught: { blob?: Blob; fileName?: string } = {};
+  URL.createObjectURL = vi.fn((made: Blob) => {
+    caught.blob = made;
+    return 'blob:dxf';
+  });
+  URL.revokeObjectURL = vi.fn();
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    caught.fileName = this.download;
+  });
+  return caught;
+}
 
 /** The mock serves data: URLs; the real client serves these same-origin routes. */
 function clientWithRealUrls(): ApiClient {
@@ -25,8 +56,8 @@ async function openProject() {
   return { ...view, client, project };
 }
 
-async function openEditor() {
-  const client = clientWithRealUrls();
+async function openEditor(overrides: Partial<ApiClient> = {}) {
+  const client = { ...clientWithRealUrls(), ...overrides };
   const project = await client.getProject(MOCK_SEED.projectId);
   const [page] = await client.listPages(project.id);
   const view = renderApp(paths.page(project.id, page.id), { client });
@@ -69,6 +100,7 @@ describe('ExportMenu in the project', () => {
     expect(csv).toHaveAttribute('href', `/api/projects/${project.id}/export.csv`);
     expect(csv).toHaveAttribute('download', 'sede-vecinal-pudahuel-cantidades.csv');
     expect(screen.queryByRole('menuitem', { name: /PDF/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /DXF/ })).not.toBeInTheDocument();
   });
 
   it('Escape closes the menu and gives the focus back to the button', async () => {
@@ -137,12 +169,51 @@ describe('ExportMenu in the editor', () => {
     const { page, project } = await openEditor();
     await user.click(exportButton());
 
-    expect(screen.getAllByRole('menuitem')).toHaveLength(3);
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
     const pdf = screen.getByRole('menuitem', { name: 'PDF de la hoja' });
     expect(pdf).toHaveAttribute('title', 'Esta hoja con sus mediciones (PDF)');
     expect(pdf).toHaveAttribute('href', `/api/pages/${page.id}/export.pdf`);
     expect(pdf).toHaveAttribute('download', 'sede-vecinal-pudahuel-a-101-planta-general.pdf');
     expect(screen.getByRole('menuitem', { name: /Excel/ })).toHaveAttribute('href', `/api/projects/${project.id}/export.xlsx`);
+  });
+
+  it('builds the DXF of the sheet in metres and downloads it with its own file name', async () => {
+    const user = userEvent.setup();
+    await openEditor();
+    const caught = catchDownload();
+    await user.click(exportButton());
+
+    const dxf = screen.getByRole('menuitem', { name: 'DXF para AutoCAD' });
+    expect(dxf).not.toHaveAttribute('aria-disabled');
+    expect(dxf).toHaveAttribute('title', 'Las mediciones de esta hoja en metros, una capa por partida (DXF)');
+    await user.click(dxf);
+
+    await vi.waitFor(() => expect(caught.fileName).toBe('sede-vecinal-pudahuel-a-101-planta-general.dxf'));
+    const text = await readText(caught.blob as Blob);
+    expect(text).toContain('$ACADVER\r\n  1\r\nAC1009');
+    expect(text).toContain('unidades: metros, escala 1:100');
+    expect(text).toMatch(/\r\n  0\r\nPOLYLINE\r\n/);
+    expect(text.endsWith('  0\r\nEOF\r\n')).toBe(true);
+    await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await vi.waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:dxf'));
+  });
+
+  it('keeps the DXF disabled, with the reason, when the sheet has no scale', async () => {
+    const user = userEvent.setup();
+    const seeded = createMockClient({ seed: true });
+    await openEditor({ getPage: async (id) => ({ ...(await seeded.getPage(id)), scale: null }) });
+    const caught = catchDownload();
+    await user.click(exportButton());
+
+    const dxf = screen.getByRole('menuitem', { name: 'DXF para AutoCAD' });
+    await vi.waitFor(() => expect(dxf).toHaveAttribute('aria-disabled', 'true'));
+    expect(dxf).toHaveAttribute('title', 'La hoja no tiene escala. Fíjala para exportar en metros.');
+    await user.click(dxf);
+    expect(caught.fileName).toBeUndefined();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+    // The arrows still reach it.
+    await user.keyboard('{End}');
+    expect(dxf).toHaveFocus();
   });
 
   it('floats at the top-right corner of the canvas', async () => {
