@@ -17,6 +17,7 @@ import { formatDayShort } from '../resumen/days';
 import '../cartera/cartera.css';
 import './projects.css';
 import './screens.css';
+import { EmptyState } from '../ui/EmptyState';
 
 export function ProjectsScreen() {
   const { projects, cartera, rows, today } = useCarteraRows();
@@ -92,27 +93,21 @@ export function ProjectsScreen() {
       )}
 
       {projects.isSuccess && projects.data.length === 0 && !creating && (
-        <div className="gw-card gw-empty">
-          <FolderOpen aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay proyectos</h2>
-            <p className="gw-muted">Crea el primero para subir sus planos y empezar a cubicar.</p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden="true" />
-            Nuevo proyecto
-          </button>
-        </div>
+        <EmptyState
+          icon={<FolderOpen aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" />
+              Nuevo proyecto
+            </button>
+          }
+        >
+          Todavía no hay proyectos.
+        </EmptyState>
       )}
 
       {projects.isSuccess && projects.data.length > 0 && shown.length === 0 && (
-        <div className="gw-card gw-empty">
-          <FolderOpen aria-hidden="true" />
-          <div>
-            <h2>Ningún proyecto coincide</h2>
-            <p className="gw-muted">Cambia o quita los filtros para ver los demás.</p>
-          </div>
-        </div>
+        <EmptyState icon={<FolderOpen aria-hidden="true" />}>Ningún proyecto coincide con los filtros.</EmptyState>
       )}
 
       {projects.isSuccess && shown.length > 0 && (
