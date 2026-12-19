@@ -405,7 +405,7 @@ function Controls({
       // OrbitControls leaves the wheel to the page when zoom is off; the touch-action it sets would still hold a swipe.
       orbit.enableZoom = false;
       orbit.enablePan = false;
-      dom.style.touchAction = 'pan-y';
+      orbit.domElement?.style.setProperty('touch-action', 'pan-y');
     }
     const onChange = () => invalidate();
     orbit.addEventListener('change', onChange);
