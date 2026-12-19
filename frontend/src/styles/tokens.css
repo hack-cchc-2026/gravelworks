@@ -205,6 +205,10 @@
   --width-switcher: 240px; /* project switcher of the top bar: a longer name ends in an ellipsis */
   --height-switcher-list: 320px; /* its list of projects scrolls past this */
   --width-page-narrow: 560px;
+  --width-upload-dialog: 35rem; /* upload dialog: room for a long file name with its size */
+  --width-unit-input: 7rem; /* a dimension field of the partidas editor, with its unit inside */
+  --width-unit-input-half: 4.75rem; /* each of the two fields of feet and inches */
+  --width-uom-select: 4.5rem; /* the unit select of a quantity row in the partidas editor */
   --offset-page-narrow: 8vh;
 
   /* Motion */

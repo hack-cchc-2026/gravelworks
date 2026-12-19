@@ -5,6 +5,7 @@ import type { Page, Point, Shape } from '../../api/types';
 import { useActiveCondition, useConditions } from '../../conditions/queries';
 import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
+import { tokenColor } from '../tokenColor';
 import { useToolStore } from '../toolStore';
 import { usePlanPointer, usePlanView } from '../viewContext';
 import { contextMenuOnPlan } from './area/areaTool';
@@ -34,15 +35,6 @@ const NO_SHAPES: Shape[] = [];
 const SELECTION_WIDTH_PX = 2;
 const HANDLE_RADIUS_PX = 5;
 const RUBBER_DASH_PX = [6, 4];
-
-/**
- * Colours of the tools chrome, read from the design tokens at runtime. The fallbacks are
- * the token values, only for environments without the stylesheet (tests).
- */
-function tokenColor(name: string, fallback: string): string {
-  if (typeof window === 'undefined') return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
 
 /**
  * The measuring tools over the plan (child of the viewer's canvas): the tool is armed from

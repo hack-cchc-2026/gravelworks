@@ -22,26 +22,40 @@ const esc = (text: string) => text.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0
 const dataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 const comma = (value: number) => value.toFixed(2).replace('.', ',');
 
+/** Axis labels of the sheet border: about 12 px on screen when the whole sheet fits a 1280 px window. */
+const AXIS_FONT = 90;
+const AXIS_TICK = 40;
+const AXIS_LABEL_Y = 300 - AXIS_TICK - 16;
+const AXIS_LABEL_X = 300 - AXIS_TICK - 16;
+
 /** Metric grid: a light line every 1 m and a firmer one every 5 m, labelled every 10 m, over the sheet frame. */
 function metricGrid(): string {
   const { width: W, height: H } = MOCK_PLAN;
   const minor: string[] = [];
   const major: string[] = [];
   const labels: string[] = [];
+  const ticks: string[] = [];
   for (let k = 0; k * PX_PER_M < W; k += 1) {
     const x = Math.round(k * PX_PER_M * 10) / 10;
     if (x < 300 || x > W - 300) continue;
     (k % 5 === 0 ? major : minor).push(`M${x} 300V${H - 300}`);
-    if (k % 10 === 0) labels.push(`<text x="${x}" y="262" text-anchor="middle">${k} m</text>`);
+    if (k % 10 === 0) {
+      labels.push(`<text x="${x}" y="${AXIS_LABEL_Y}" text-anchor="middle">${k} m</text>`);
+      ticks.push(`M${x} ${300 - AXIS_TICK}V300`);
+    }
   }
   for (let k = 0; k * PX_PER_M < H; k += 1) {
     const y = Math.round(k * PX_PER_M * 10) / 10;
     if (y < 300 || y > H - 300) continue;
     (k % 5 === 0 ? major : minor).push(`M300 ${y}H${W - 300}`);
-    if (k % 10 === 0) labels.push(`<text x="262" y="${y + 12}" text-anchor="end">${k} m</text>`);
+    if (k % 10 === 0) {
+      labels.push(`<text x="${AXIS_LABEL_X}" y="${y + AXIS_FONT / 3}" text-anchor="end">${k} m</text>`);
+      ticks.push(`M${300 - AXIS_TICK} ${y}H300`);
+    }
   }
   return `<g fill="none"><path d="${minor.join('')}" stroke="#eceef1" stroke-width="2"/><path d="${major.join('')}" stroke="#d3d8df" stroke-width="3.5"/></g>
-<g font-family="Arial, Helvetica, sans-serif" font-size="34" fill="#9ca3af">${labels.join('')}</g>`;
+<path d="${ticks.join('')}" fill="none" stroke="#374151" stroke-width="8"/>
+<g font-family="Arial, Helvetica, sans-serif" font-size="${AXIS_FONT}" font-weight="700" fill="#374151">${labels.join('')}</g>`;
 }
 
 function titleBlock(lines: [string, string, string]): string {
