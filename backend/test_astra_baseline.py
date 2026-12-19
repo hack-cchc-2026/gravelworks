@@ -105,3 +105,20 @@ class ResponsesTransportTests(unittest.TestCase):
         with patch("astra_baseline.build_opener", return_value=opener):
             with self.assertRaisesRegex(ValueError, "^Responses API HTTP 401$"):
                 call_responses({}, "fake-for-local-test")
+
+    def test_429_reports_only_an_allowlisted_reason(self):
+        for body, suffix in (
+            (b'{"error":{"code":"credit_balance_exhausted","message":"private"}}',
+             " (credit_balance_exhausted)"),
+            (b'{"error":{"code":"unknown-secret","type":"rate_limit_error"}}',
+             " (rate_limit_error)"),
+            (b'{"error":{"code":"unknown-secret"}}', ""),
+            (b'{"error":null}', ""),
+            (b'invalid JSON', ""),
+        ):
+            opener = Mock()
+            opener.open.side_effect = HTTPError(API_URL, 429, "", None, io.BytesIO(body))
+            with patch("astra_baseline.build_opener", return_value=opener):
+                with self.assertRaises(ValueError) as cm:
+                    call_responses({}, "fake-for-local-test")
+            self.assertEqual(str(cm.exception), "Responses API HTTP 429" + suffix)

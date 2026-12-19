@@ -139,6 +139,27 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
+SAFE_429_CODES = frozenset({
+    "insufficient_quota", "credit_balance_exhausted", "usage_limit_reached",
+    "billing_hard_limit_reached", "rate_limit_exceeded", "rate_limit_error", "slow_down",
+})
+
+
+def _http_error_message(exc):
+    label = f"Responses API HTTP {exc.code}"
+    if exc.code != 429:
+        return label
+    try:
+        error = json.loads(exc.read(8192)).get("error", {})
+        for field in ("code", "type"):
+            raw = error.get(field)
+            if isinstance(raw, str) and raw in SAFE_429_CODES:
+                return f"{label} ({raw})"
+    except (OSError, ValueError, TypeError, AttributeError, UnicodeError):
+        pass
+    return label
+
+
 def call_responses(request, key):
     req = Request(API_URL, data=json.dumps(request).encode("utf-8"), method="POST",
                   headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
@@ -146,7 +167,7 @@ def call_responses(request, key):
         with build_opener(_NoRedirect).open(req, timeout=180) as response:
             value = json.load(response)
     except HTTPError as exc:
-        raise ValueError(f"Responses API HTTP {exc.code}") from None
+        raise ValueError(_http_error_message(exc)) from None
     except (URLError, TimeoutError):
         raise ValueError("OpenAI API connection failed") from None
     if value.get("status") != "completed":
