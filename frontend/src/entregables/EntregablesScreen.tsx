@@ -36,6 +36,8 @@ import { AVISO_SIMULADO, leerBasesSimulado } from './plantilla';
 import { useEntregables } from './store';
 import { ESTADOS_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL, type Entregable, type EstadoEntregable } from './types';
 import './entregables.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useEntregablesView } from '../assistant/views/entregables';
 
 /** What the notice says once the task exists; it must stay short. */
 const AVISO_TAREA = 'Tarea creada en Gestión';
@@ -48,6 +50,7 @@ type Dialog = { kind: 'form'; item: Entregable | null } | { kind: 'borrar'; item
  */
 export function EntregablesScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useEntregablesView(projectId));
   const { state, update } = useEntregables(projectId);
   const { state: gestion, update: updateGestion } = useGestion(projectId);
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);

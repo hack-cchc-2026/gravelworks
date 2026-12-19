@@ -40,6 +40,8 @@ import { useTareaDestacada } from './useTareaDestacada';
 import type { TareaActions } from './TareaRow';
 import { AREAS, type Clave, type Estado, type Persona, type Tarea } from './types';
 import { SIN_FILTRO, type Filtro } from './vistas';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useGestionView } from '../assistant/views/gestion';
 import './gestion.css';
 
 type Vista = 'lista' | 'persona' | 'cronograma';
@@ -77,6 +79,7 @@ export function GestionScreen() {
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  useViewAgent(useGestionView(projectId, { agregarTarea: () => setDialog({ kind: 'tarea', tarea: null }) }));
 
   // Read at every render: the screen is only alive while someone looks at it.
   const today: Day = todayDay();

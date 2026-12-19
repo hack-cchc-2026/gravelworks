@@ -25,6 +25,8 @@ import { proposePair } from './pairs';
 import { useSupersededPages } from './superseded';
 import { changedShapes, NO_CHANGES, type SheetChanges } from './changes';
 import { useTakeoffOf } from './useTakeoffOf';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useVersionesView } from '../assistant/views/versiones';
 
 const STATUS_BADGE: Record<DiffRow['status'], string> = {
   changed: 'gw-badge gw-badge--info',
@@ -41,6 +43,7 @@ const STATUS_BADGE: Record<DiffRow['status'], string> = {
  */
 export function CompararScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useVersionesView(projectId));
   const project = useProject(projectId);
   const pages = usePages(projectId);
   const conditions = useConditions(projectId);

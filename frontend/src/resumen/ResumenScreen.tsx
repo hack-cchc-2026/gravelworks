@@ -12,6 +12,8 @@ import { UpcomingCard } from './UpcomingCard';
 import { useOverview } from './useOverview';
 import { paths } from '../app/paths';
 import './resumen.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useResumenView } from '../assistant/views/resumen';
 
 /**
  * The first view of a project: progress by stage, the nearest dates and tasks, the alerts, the plans and the 3D model.
@@ -21,6 +23,7 @@ import './resumen.css';
  */
 export function ResumenScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useResumenView(projectId));
   const { overview, isLoading, error, refetch } = useOverview(projectId);
   const today = todayDay();
 

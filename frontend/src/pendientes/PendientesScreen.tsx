@@ -17,6 +17,8 @@ import { buildList, copyText, sendable, type Consulta } from './list';
 import './pendientes.css';
 import { usePendientesState, type UsePendientesState } from './store';
 import { usePendientes } from './usePendientes';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { usePendientesView } from '../assistant/views/pendientes';
 
 const KIND_BADGE: Record<Consulta['kind'], string> = {
   'sin-escala': 'Hoja sin escala',
@@ -34,6 +36,7 @@ type Notice = { tone: 'ok' | 'error'; text: string };
  */
 export function PendientesScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(usePendientesView(projectId));
   const project = useProject(projectId);
   const data = usePendientes(projectId);
   const saved = usePendientesState(projectId);

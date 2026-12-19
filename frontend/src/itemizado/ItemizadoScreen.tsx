@@ -19,6 +19,8 @@ import { usePrices } from './prices';
 import { subtotalOf, summarize, type ItemRow } from './rows';
 import { sheetChipLabel } from './sheetLabel';
 import { useItemizado } from './useItemizado';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useItemizadoView } from '../assistant/views/itemizado';
 
 /**
  * Itemizado of the project: one row per quantity of each condition, its unit price, its subtotal and, at the foot,
@@ -26,6 +28,7 @@ import { useItemizado } from './useItemizado';
  */
 export function ItemizadoScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useItemizadoView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const { prices, currency, setPrice, setCurrency } = usePrices(projectId);

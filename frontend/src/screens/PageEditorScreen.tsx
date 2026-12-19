@@ -18,6 +18,8 @@ import { SheetChip } from './SheetChip';
 import { SIDE_PANEL_ID, SidePanelToggle } from './SidePanelToggle';
 import { View3DLink } from './View3DLink';
 import './screens.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useEditorView } from '../assistant/views/editor';
 
 /**
  * Editor of one sheet: conditions on the left, the plan in the middle and,
@@ -28,6 +30,7 @@ import './screens.css';
  */
 export function PageEditorScreen() {
   const { projectId = '', pageId = '' } = useParams();
+  useViewAgent(useEditorView(projectId, pageId));
   const api = useApi();
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId) });
   useEvidenceCondition(projectId);
