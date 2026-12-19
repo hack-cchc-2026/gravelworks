@@ -113,9 +113,10 @@
 }
 
 /*
- * Phone (below 720px, COMPACT_BAR_QUERY in app/useMediaQuery.ts): two rows, same nodes.
+ * Phone (below 720px, COMPACT_BAR_QUERY in app/useMediaQuery.ts): rows of the same nodes.
  *   1. [back] [title, cut with an ellipsis] ... [⋮ with every action of the tab]
- *   2. [Resumen] [stages] [tabs of the stage], one line that scrolls sideways (its current tab is scrolled into view)
+ *   2. [Resumen] [stages], both always in sight (the stages drop under Resumen where the two do not fit)
+ *   3. [tabs of the stage], one line that scrolls sideways (its current tab is scrolled into view)
  * The note, when the tab has one, goes under them on one line. Nothing is wider than the page.
  */
 @media (width < 720px) {
@@ -139,34 +140,25 @@
     flex-wrap: nowrap;
   }
 
-  /*
-   * Room on every side, taken back by the margin, so the scroll box does not cut the shadow of the pills or the focus ring.
-   * Its margin box is the whole row, so it always goes under the title, also when the tab has no actions (Resumen).
-   */
+  /* A whole row, so it always goes under the title, also when the tab has no actions (Resumen). */
   .gw-project__nav {
     display: flex;
     order: 2;
-    flex: 0 0 calc(100% + 2 * var(--space-1));
+    flex: 0 0 100%;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    margin: calc(-1 * var(--space-1));
-    padding: var(--space-1);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
-  .gw-project__nav > * {
+  .gw-project__nav > .gw-project-overview {
     flex: none;
   }
 
-  .gw-project__nav > .gw-project-stages,
   .gw-project__nav > .gw-project-tabs {
-    max-width: none;
-  }
-
-  .gw-project__nav > .gw-project-tabs {
-    overflow: visible;
+    flex: 0 0 100%;
+    min-width: 0;
+    scrollbar-width: none;
   }
 
   .gw-project__note:not(:empty) {
