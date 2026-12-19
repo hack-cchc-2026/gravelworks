@@ -29,4 +29,4 @@ Para contribuir, saca una rama desde `dev` y abre el PR contra `dev`. Desde la r
 VITE_API_MOCK=1 bash scripts/qa.sh completo
 ```
 
-El backend de producción no está en este repo. Como el repo es público, no subas credenciales ni planos o presupuestos privados.
+Como el repo es público, no subas credenciales ni planos o presupuestos privados.
