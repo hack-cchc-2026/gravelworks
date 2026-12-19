@@ -84,13 +84,22 @@
   left: var(--editor-gap);
   z-index: var(--z-float);
   display: flex;
-  align-items: center;
-  gap: var(--space-0-5);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
   max-width: calc(100% - 2 * var(--editor-gap));
   padding: var(--space-1-5);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-float);
+}
+
+/* One line of the bar: the sheet and the floor on top, the views and the recording below. */
+.gw-vista3d__float-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0-5);
 }
 
 .gw-vista3d__sep {
@@ -100,6 +109,35 @@
   height: var(--size-sep);
   margin: 0 var(--space-2);
   background: var(--color-border);
+}
+
+/* A toggle of the bar that is on. */
+.gw-vista3d__float .gw-btn[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+/* "Grabando, 15 s" with its counter, in place of the record button. */
+.gw-vista3d__rec {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.gw-vista3d__rec-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+}
+
+.gw-vista3d__rec-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-soft);
 }
 
 /* Footer of the canvas: what the view is and how to move in it. */
