@@ -90,7 +90,7 @@ export function RevisionScreen() {
 
       <ProjectActions>
         <select
-          className="gw-select gw-input--sm"
+          className="gw-select gw-input--sm gw-rev__filter"
           aria-label="Filtrar por módulo"
           value={filtro.modulo}
           onChange={(event) => setFiltro({ ...filtro, modulo: event.target.value as Modulo | '' })}
@@ -103,7 +103,7 @@ export function RevisionScreen() {
           ))}
         </select>
         <select
-          className="gw-select gw-input--sm"
+          className="gw-select gw-input--sm gw-rev__filter"
           aria-label="Filtrar por gravedad"
           value={filtro.gravedad}
           onChange={(event) => setFiltro({ ...filtro, gravedad: event.target.value as Gravedad | '' })}
