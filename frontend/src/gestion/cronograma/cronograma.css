@@ -200,6 +200,15 @@
   -webkit-line-clamp: 2;
 }
 
+/* On a phone the column is narrow: smaller names, so the longest one still fits in two lines. */
+.gw-crono__labels.is-angosto .gw-crono__lane-label {
+  padding: 0 var(--space-2);
+}
+
+.gw-crono__labels.is-angosto .gw-crono__lane-name {
+  font-size: var(--text-xs);
+}
+
 .gw-crono__lane-sub {
   overflow: hidden;
   color: var(--color-text-muted);
