@@ -1,9 +1,12 @@
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
-from astra_baseline import allowed_pdfs, build_request, estimate
+from astra_baseline import API_URL, allowed_pdfs, build_request, call_responses, estimate
 
 
 WORK = {"scope": "test-rev1", "items": [{"id": "a", "unit": "m²", "quantity": 91},
@@ -51,3 +54,47 @@ class AstraBaselineTests(unittest.TestCase):
             for path in ("../offer.pdf", "symlink.pdf"):
                 with self.assertRaises(ValueError):
                     allowed_pdfs(root, [path])
+
+
+class ResponsesTransportTests(unittest.TestCase):
+    def simulate(self, payload):
+        opener = Mock()
+        opener.open.return_value = io.BytesIO(json.dumps(payload).encode())
+        return opener
+
+    @staticmethod
+    def response(*parts, status="completed"):
+        return {"status": status, "output": [
+            {"type": "reasoning", "summary": []},
+            {"type": "message", "content": list(parts)},
+        ]}
+
+    def test_extracts_structured_output_from_completed_response_without_network(self):
+        request = {"model": "gpt-6.3-astra", "store": False}
+        response = self.response({"type": "output_text", "text": json.dumps({"items": [ROW]})})
+        opener = self.simulate(response)
+        with patch("astra_baseline.build_opener", return_value=opener):
+            self.assertEqual(call_responses(request, "fake-for-local-test"), {"items": [ROW]})
+        sent = opener.open.call_args.args[0]
+        self.assertEqual(sent.full_url, API_URL)
+        self.assertEqual(sent.get_method(), "POST")
+        self.assertEqual(sent.get_header("Authorization"), "Bearer fake-for-local-test")
+        self.assertEqual(json.loads(sent.data), request)
+
+    def test_refusals_incomplete_and_ambiguous_outputs_are_not_estimates(self):
+        good = {"type": "output_text", "text": "{}"}
+        for response in (self.response(good, status="incomplete"),
+                         self.response({"type": "refusal", "refusal": "not available"}),
+                         self.response(good, good),
+                         self.response({"type": "output_text", "text": "not JSON"})):
+            with self.subTest(response=response):
+                with patch("astra_baseline.build_opener", return_value=self.simulate(response)):
+                    with self.assertRaises(ValueError):
+                        call_responses({}, "fake-for-local-test")
+
+    def test_http_error_does_not_print_body_or_credential(self):
+        opener = Mock()
+        opener.open.side_effect = HTTPError(API_URL, 401, "secret-looking body", None, None)
+        with patch("astra_baseline.build_opener", return_value=opener):
+            with self.assertRaisesRegex(ValueError, "^Responses API HTTP 401$"):
+                call_responses({}, "fake-for-local-test")
