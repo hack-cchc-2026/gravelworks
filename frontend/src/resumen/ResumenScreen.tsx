@@ -68,6 +68,10 @@ export function ResumenScreen() {
     );
   }
 
+  // Columns taken before the alerts, out of four: with whole rows used up, the alerts take a row of their own.
+  const small = [medir, presupuestar, licitar, has3d || null].filter(Boolean).length + 2;
+  const alertsFull = (small + (upcoming.length > 0 ? 2 : 0)) % 4 === 0;
+
   return (
     <div className="gw-resumen">
       {medir && <MedirCard projectId={projectId} medir={medir} />}
@@ -77,7 +81,7 @@ export function ResumenScreen() {
       <FlujoCard projectId={projectId} flujo={flujo} />
       {has3d && <Model3dCard projectId={projectId} />}
       {upcoming.length > 0 && <UpcomingCard items={upcoming} today={today} />}
-      {alertsKnown && <AlertsCard alerts={alerts} />}
+      {alertsKnown && <AlertsCard alerts={alerts} full={alertsFull} />}
       {readySheets.length > 0 && <SheetsCard projectId={projectId} sheets={readySheets} />}
     </div>
   );

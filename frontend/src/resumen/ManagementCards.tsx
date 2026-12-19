@@ -39,27 +39,31 @@ export function FlujoCard({ projectId, flujo }: { projectId: string; flujo: Fluj
     <section className="gw-card gw-card--pad gw-resumen__card" aria-label="Flujo de caja">
       <CardHead title="Flujo de caja" to={to} action={flujo ? 'Ver flujo' : 'Ir a flujo de caja'} />
       {flujo ? (
-        <>
-          <p className="gw-resumen__line">
-            <span className="gw-muted">Contrato, sin IVA</span>
-            <span className="gw-num gw-resumen__amount">{formatMoney(flujo.contract, flujo.currency)}</span>
-            {flujo.partial && <span className="gw-badge gw-badge--warning">parcial</span>}
-            {!flujo.fromBudget && <span className="gw-badge">escrito a mano</span>}
-          </p>
+        <dl className="gw-resumen__facts">
+          <div>
+            <dt className="gw-muted">Contrato, sin IVA</dt>
+            <dd className="gw-resumen__line">
+              <span className="gw-num gw-resumen__amount">{formatMoney(flujo.contract, flujo.currency)}</span>
+              {flujo.partial && <span className="gw-badge gw-badge--warning">parcial</span>}
+              {!flujo.fromBudget && <span className="gw-badge">escrito a mano</span>}
+            </dd>
+          </div>
           {flujo.next && (
-            <p className="gw-resumen__line">
-              <span className="gw-muted">Próximo estado de pago</span>
-              <span className="gw-resumen__amount">{flujo.next.label}</span>
-              <span className="gw-num">{formatMoney(flujo.next.net, flujo.currency)} neto</span>
-            </p>
+            <div>
+              <dt className="gw-muted">Próximo estado de pago, {flujo.next.label.toLowerCase()}</dt>
+              <dd className="gw-resumen__line">
+                <span className="gw-num gw-resumen__amount">{formatMoney(flujo.next.net, flujo.currency)}</span>
+                <span className="gw-muted">neto a recibir</span>
+              </dd>
+            </div>
           )}
           {flujo.half && (
-            <p className="gw-resumen__line">
-              <span className="gw-muted">El acumulado llega al 50 %</span>
-              <span className="gw-resumen__amount">{flujo.half}</span>
-            </p>
+            <div>
+              <dt className="gw-muted">El acumulado llega al 50 % del contrato</dt>
+              <dd className="gw-resumen__amount">{flujo.half}</dd>
+            </div>
           )}
-        </>
+        </dl>
       ) : (
         <p className="gw-muted">Falta el monto del contrato. Pon precio a las partidas o escríbelo en Flujo de caja.</p>
       )}

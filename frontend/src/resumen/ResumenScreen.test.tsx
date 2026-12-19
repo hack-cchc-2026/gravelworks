@@ -189,8 +189,8 @@ describe('ResumenScreen', () => {
     const half = plan.rows.find((row) => row.cumulative >= plan.contract / 2);
     expect(flujo).toHaveTextContent(formatMoney(plan.contract, 'CLP'));
     expect(within(flujo).getByText('escrito a mano')).toBeInTheDocument();
-    expect(within(flujo).getByText('Próximo estado de pago').closest('p')).toHaveTextContent(`Mes 1${formatMoney(first?.net ?? NaN, 'CLP')} neto`);
-    expect(within(flujo).getByText('El acumulado llega al 50 %').closest('p')).toHaveTextContent(`Mes ${half?.month}`);
+    expect(within(flujo).getByText('Próximo estado de pago, mes 1').closest('div')).toHaveTextContent(`${formatMoney(first?.net ?? NaN, 'CLP')}neto a recibir`);
+    expect(within(flujo).getByText('El acumulado llega al 50 % del contrato').closest('div')).toHaveTextContent(`Mes ${half?.month}`);
     expect(within(flujo).getByRole('link', { name: 'Ver flujo' })).toHaveAttribute('href', paths.flujo(PROJECT_ID));
   });
 
