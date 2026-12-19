@@ -416,11 +416,11 @@
 .gw-cond-unitbox {
   position: relative;
   display: block;
-  width: 7rem;
+  width: var(--width-unit-input);
 }
 
 .gw-cond-unitbox--half {
-  width: 4.75rem;
+  width: var(--width-unit-input-half);
 }
 
 .gw-cond-unitbox .gw-input {
@@ -444,7 +444,7 @@
 /* One quantity: type, unit and remove */
 .gw-cond-qty {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.5rem var(--gw-cond-iconbtn);
+  grid-template-columns: minmax(0, 1fr) var(--width-uom-select) var(--gw-cond-iconbtn);
   align-items: center;
   gap: var(--space-1);
 }

@@ -4,22 +4,12 @@
  * so shared dialog classes can replace these later.
  */
 
-/* Dialog */
-.gw-upload-dialog__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-dialog);
-  display: grid;
-  place-items: center;
-  padding: var(--space-5);
-  background: color-mix(in srgb, var(--gw-stone-900) 45%, transparent);
-}
-
+/* Dialog, inside the shared gw-dialog-backdrop. */
 /* Compound selectors: these must win over base.css whatever the order of the bundle. */
 .gw-card.gw-upload-dialog {
   display: flex;
   flex-direction: column;
-  width: min(35rem, 100%);
+  width: min(var(--width-upload-dialog), 100%);
   max-height: 100%;
   box-shadow: var(--shadow-lg);
 }

@@ -5,6 +5,7 @@ import { useConditions } from '../../conditions/queries';
 import { useActiveConditionId } from '../../conditions/store';
 import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
+import { tokenColor } from '../tokenColor';
 import { usePlanView } from '../viewContext';
 import {
   ACTIVE_LINE_WIDTH_PX,
@@ -23,9 +24,6 @@ import {
 } from './geometry';
 import { usePageShapes } from './queries';
 
-/** Outline of the count marks. The only colour of the layer that is not a partida colour. */
-const COUNT_OUTLINE = '#ffffff';
-
 /**
  * Every shape of the sheet, drawn with the colour of its partida over the plan image.
  * Rendered as a child of the viewer's canvas (see viewContext.ts): zoom and scroll come
@@ -37,6 +35,8 @@ export function ShapesLayer({ page }: { page: Page }) {
   const shapes = usePageShapes(page.id);
   const conditions = useConditions(page.project_id);
   const activeId = useActiveConditionId();
+  // Outline of the count marks: the only colour of the layer that is not a partida colour.
+  const outline = useMemo(() => tokenColor('--color-surface', '#ffffff'), []);
 
   const drawable = useMemo(
     () => drawableShapes(shapes.data ?? [], conditions.data ?? []),
@@ -52,15 +52,16 @@ export function ShapesLayer({ page }: { page: Page }) {
           fit={fit}
           zoom={zoom}
           active={item.shape.condition_id === activeId}
+          outline={outline}
         />
       ))}
     </Group>
   );
 }
 
-type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; active: boolean };
+type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; active: boolean; outline: string };
 
-const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps) {
+const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active, outline }: NodeProps) {
   const { shape, color } = item;
   const strokeWidth = screenPx(active ? ACTIVE_LINE_WIDTH_PX : LINE_WIDTH_PX, zoom);
 
@@ -109,7 +110,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps
           y={center.y}
           radius={screenPx(COUNT_RADIUS_PX + (active ? 1 : 0), zoom)}
           fill={color}
-          stroke={COUNT_OUTLINE}
+          stroke={outline}
           strokeWidth={screenPx(COUNT_OUTLINE_PX, zoom)}
           perfectDrawEnabled={false}
         />
