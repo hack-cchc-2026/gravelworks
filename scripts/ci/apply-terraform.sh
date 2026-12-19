@@ -20,6 +20,17 @@ run_private() {
   shift
   if ! "$@" >"${private_dir}/${name}.log" 2>&1; then
     echo "Terraform ${name} failed; run the plan locally with authorized credentials to inspect details." >&2
+    # Emit only permission identifiers and HTTP status codes, never plan values.
+    python3 - "${private_dir}/${name}.log" <<'PY_DIAGNOSTIC'
+import re, sys
+from pathlib import Path
+log = Path(sys.argv[1]).read_text(errors="replace")
+for permission in sorted(set(re.findall(r"\b[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*){2,}\b", log))):
+    if permission.startswith(("billing.", "resourcemanager.", "iam.", "storage.", "serviceusage.", "iap.")):
+        print("Permission mentioned:", permission, file=sys.stderr)
+for code in sorted(set(re.findall(r"(?:Error|error) (40[0134])\b", log))):
+    print("Google API HTTP status:", code, file=sys.stderr)
+PY_DIAGNOSTIC
     exit 1
   fi
 }
