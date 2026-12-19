@@ -76,7 +76,7 @@ describe('sincronizarEquipos with what is saved in the browser', () => {
   it('survives a reload: the link is read back from localStorage', () => {
     const gestion = createLocalStorageGestionStore(localStorage);
     const equipo = createLocalStorageEquipoStore(localStorage);
-    gestion.set('p1', { fechas: gestion.get('p1').fechas, tareas: [], equipo: [persona('a', 'Ana Pérez', 'Legal', { contacto: 'ana@x.cl' })] });
+    gestion.set('p1', { fechas: gestion.get('p1').fechas, boletas: [], tareas: [], equipo: [persona('a', 'Ana Pérez', 'Legal', { contacto: 'ana@x.cl' })] });
 
     sincronizarEquipos(equipo, gestion, ['p1'], { makeId });
 
@@ -94,7 +94,7 @@ describe('sincronizarEquipos with what is saved in the browser', () => {
   });
 
   it('does not write a project that has nothing saved (the sample keeps its relative dates)', () => {
-    const gestion = createLocalStorageGestionStore(localStorage, () => ({ fechas: { cierre: '2026-12-30', consultas: null, respuestas: null, visita: null, boleta: { monto: null, vigenciaExigida: null, emision: null, duracion: null } }, tareas: [], equipo: [persona('a', 'Ana', 'Legal')] }));
+    const gestion = createLocalStorageGestionStore(localStorage, () => ({ fechas: { cierre: '2026-12-30', consultas: null, respuestas: null, visita: null, boleta: { monto: null, vigenciaExigida: null, emision: null, duracion: null } }, boletas: [], tareas: [], equipo: [persona('a', 'Ana', 'Legal')] }));
     const equipo = createLocalStorageEquipoStore(localStorage);
     sincronizarEquipos(equipo, gestion, ['ejemplo'], { makeId });
     expect(localStorage.getItem('gw:gestion:ejemplo')).toBeNull();
