@@ -25,7 +25,6 @@ export function buildEditorView({ projectId, pages, page, takeoff, conditions }:
   return {
     id: 'editor',
     name: 'Editor',
-    place: 'el editor',
     subject: 'esta hoja',
     projectId,
     questions: [

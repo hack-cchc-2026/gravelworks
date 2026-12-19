@@ -6,12 +6,16 @@ import { ejemploGestion } from '../../gestion/ejemplo';
 import { exampleState } from '../../cotizaciones/example';
 import { ejemploEntregables } from '../../entregables/ejemplo';
 import { buildFlujo, DEFAULT_PARAMS } from '../../flujo/model';
+import { ejemploCadena } from '../../inmobiliaria/ejemplo';
+import { DEFAULT_STATE } from '../../estructura/store';
 import type { AgentAnswer, ViewAgentContext } from '../viewAgent/types';
 import { buildCotizacionesView } from './cotizaciones';
 import { buildEntregablesView } from './entregables';
+import { buildEstructuraView } from './estructura';
 import { buildFlujoView } from './flujo';
 import { buildGestionView } from './gestion';
 import { buildHojasView } from './hojas';
+import { buildInmobiliariaView } from './inmobiliaria';
 import { buildItemizadoView } from './itemizado';
 import { buildPresupuestoView } from './presupuesto';
 
@@ -204,5 +208,82 @@ describe('Flujo de caja', () => {
   it('asks for a contract amount when there is none', () => {
     const view = buildFlujoView({ ...data('scurve'), plan: buildFlujo(0, params, 'CLP') });
     expect(ask(view, 'peak').text).toContain('Todavía no hay monto de contrato');
+  });
+});
+
+describe('Cadena de valor', () => {
+  const cadena = ejemploCadena(TODAY);
+  const view = buildInmobiliariaView({ projectId: PROJECT_ID, cadena, today: TODAY });
+
+  it('has 3 to 5 questions', () => {
+    expect(view.questions.length).toBeGreaterThanOrEqual(3);
+    expect(view.questions.length).toBeLessThanOrEqual(5);
+  });
+
+  it('names the late milestones with their days of delay', () => {
+    const { text } = ask(view, 'hitos-atrasados');
+    expect(text).toContain('Seguro de la obra recibido');
+    expect(text).toContain('días de atraso');
+  });
+
+  it('gives cost, term and margin from the chain', () => {
+    const { text } = ask(view, 'costo-plazo');
+    expect(text).toContain('presupuestados');
+    expect(text).toContain('El margen proyectado');
+  });
+
+  it('counts the units that are still for sale', () => {
+    const { text } = ask(view, 'unidades-por-vender');
+    expect(text).toMatch(/Quedan \*\*\d+ unidades? disponibles?\*\* de 20/);
+  });
+
+  it('gives the legal guarantees with their dates, or says they have none yet', () => {
+    expect(ask(view, 'garantias').text).toContain('Estructura soportante');
+  });
+
+  it('asks to create the chain when the project has none, with a link', () => {
+    const empty = buildInmobiliariaView({ projectId: PROJECT_ID, cadena: null, today: TODAY });
+    for (const question of empty.questions) {
+      const answer = question.answer();
+      expect(answer.text).toContain('todavía no tiene una cadena de valor');
+      expect(answer.actions?.[0]).toMatchObject({ kind: 'link' });
+    }
+  });
+});
+
+describe('Estructura', () => {
+  const base = { projectId: PROJECT_ID, state: DEFAULT_STATE, measured: { slabArea: 480, wallLength: 220 }, buildingLevels: 4, buildingFloorHeight: null, taken: 0, loaded: true };
+
+  it('has 3 to 5 questions', () => {
+    const view = buildEstructuraView(base);
+    expect(view.questions.length).toBeGreaterThanOrEqual(3);
+    expect(view.questions.length).toBeLessThanOrEqual(5);
+  });
+
+  it('estimates concrete and steel from the measured totals, with the disclaimer', () => {
+    const { text } = ask(buildEstructuraView(base), 'cantidades');
+    expect(text).toMatch(/m³ de hormigón/);
+    expect(text).toContain('no reemplaza el cálculo del ingeniero estructural');
+  });
+
+  it('ranks the elements by concrete', () => {
+    expect(ask(buildEstructuraView(base), 'elemento-que-pesa').text).toContain('es el que más hormigón lleva');
+  });
+
+  it('asks for the data when nothing is measured, instead of showing zeros', () => {
+    const view = buildEstructuraView({ ...base, measured: { slabArea: null, wallLength: null } });
+    expect(ask(view, 'cantidades').text).toContain('Todavía no hay cantidades');
+  });
+
+  it('says where each input comes from', () => {
+    const { text } = ask(buildEstructuraView({ ...base, state: { ...DEFAULT_STATE, slabArea: 300 } }), 'de-donde-salen');
+    expect(text).toContain('los escribiste tú');
+    expect(text).toContain('medidos en el itemizado');
+    expect(text).toContain('tomados del edificio en 3D');
+  });
+
+  it('says whether the estimate was taken to Materiales', () => {
+    expect(ask(buildEstructuraView(base), 'en-materiales').text).toContain('Todavía no');
+    expect(ask(buildEstructuraView({ ...base, taken: 5 }), 'en-materiales').text).toContain('5 líneas');
   });
 });

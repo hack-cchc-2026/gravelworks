@@ -93,9 +93,9 @@ const ask = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
 };
 
 describe('the panel of a view', () => {
-  it('presents the subgerente of the view and offers its questions', async () => {
+  it('presents the agent of the view and offers its questions', async () => {
     renderPanel();
-    expect(await screen.findByRole('heading', { name: 'Tu subgerente en Cotizaciones' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
     expect(screen.getByText('Te ayudo con Cotizaciones')).toBeInTheDocument();
     const list = screen.getByRole('list', { name: 'Preguntas sobre Cotizaciones' });
     expect(within(list).getAllByRole('button')).toHaveLength(2);
@@ -126,7 +126,7 @@ describe('the panel of a view', () => {
     expect(await screen.findByText(/no tiene preguntas propias/)).toBeInTheDocument();
   });
 
-  it('shows up to three proposals of the subgerente above the questions, with their reason', async () => {
+  it('shows up to three proposals of the agent above the questions, with their reason', async () => {
     registrarProveedorAcciones(() => [1, 2, 3, 4].map((n) => ({ id: `a${n}`, titulo: `Propuesta ${n}`, porque: `Porque ${n}`, to: `/projects/p-1/gestion` })));
     renderPanel();
     const block = await screen.findByTestId('agent_proposals');
@@ -143,7 +143,7 @@ describe('the panel of a view', () => {
       throw new Error('boom');
     });
     renderPanel();
-    await screen.findByRole('heading', { name: 'Tu subgerente en Cotizaciones' });
+    await screen.findByRole('heading', { name: 'Agente' });
     expect(screen.queryByTestId('agent_proposals')).not.toBeInTheDocument();
   });
 });
@@ -233,7 +233,7 @@ describe('the panel of the editor (with a backend)', () => {
     </>
   );
   function WithBackend() {
-    useViewAgent({ ...context, id: 'editor', name: 'Editor', place: 'el editor', subject: 'esta hoja' });
+    useViewAgent({ ...context, id: 'editor', name: 'Editor', subject: 'esta hoja' });
     return <AssistantPanel projectId={SEEDED} pageId="" backend placement="column" />;
   }
 
@@ -242,7 +242,7 @@ describe('the panel of the editor (with a backend)', () => {
     const client = createMockClient({ seed: true });
     const send = vi.spyOn(client.assistant, 'sendMessage');
     renderPanel(withBackend(), client);
-    expect(await screen.findByRole('heading', { name: 'Tu subgerente en el editor' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
     expect(screen.getByText('Te ayudo con esta hoja')).toBeInTheDocument();
     // The conversation is loaded when its examples show.
     await screen.findByRole('list', { name: 'Preguntas sobre Editor' });

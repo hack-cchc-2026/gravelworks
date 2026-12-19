@@ -447,7 +447,7 @@ function Transcript({
   viewPrompts: { label: string; prompts: readonly string[] } | null;
   /** More questions of the view, under the answers. */
   followUps: readonly string[];
-  /** What the subgerente proposes in this project, at the top. */
+  /** What the agent proposes in this project, at the top. */
   proposals: readonly AccionPropuesta[];
   onLeave: () => void;
   /** A panel with no model and no question of its own to offer. */
@@ -538,7 +538,7 @@ function Transcript({
   );
 }
 
-/** «Lo que propongo aquí»: up to three things the subgerente would do now, each with its reason. */
+/** «Lo que propongo aquí»: up to three things the agent would do now, each with its reason. */
 function Proposals({ proposals, onLeave }: { proposals: readonly AccionPropuesta[]; onLeave: () => void }) {
   return (
     <section className="gw-assistant__proposals" aria-label={TEXTS.proposals} data-testid="agent_proposals">

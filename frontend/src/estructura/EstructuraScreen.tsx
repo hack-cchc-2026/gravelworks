@@ -2,6 +2,8 @@ import { Info, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useEstructuraView } from '../assistant/views/estructura';
 import { paths } from '../app/paths';
 import { ConfirmPrompt } from '../cotizaciones/ConfirmAction';
 import '../cotizaciones/cotizaciones.css';
@@ -54,6 +56,7 @@ const unitLabel = (unit: string) => (unit === 'x' ? '×' : unit);
  */
 export function EstructuraScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useEstructuraView(projectId));
   const itemizado = useItemizado(projectId);
   const materiales = useMateriales(projectId);
   const { state, update, setAssumption } = useStructure(projectId);

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { paths } from '../../app/paths';
 import { PROJECT_ID, fixtureClient } from '../../itemizado/testData';
 import { setPriceStore } from '../../itemizado/prices';
-import { OVERVIEW_TAB, STAGES, tabPath } from '../../project/stages';
+import { DESARROLLAR_STAGE, OVERVIEW_TAB, STAGES, tabPath } from '../../project/stages';
 import { renderApp } from '../../test/utils';
 import { resetAssistantStore } from '../store';
 import { resetViewAgent, useViewAgentStore } from '../viewAgent/registry';
@@ -25,9 +25,11 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   pendientes: { id: 'pendientes', name: 'Pendientes' },
   versiones: { id: 'versiones', name: 'Versiones' },
   cotizaciones: { id: 'cotizaciones', name: 'Cotizaciones' },
+  estructura: { id: 'estructura', name: 'Estructura' },
+  inmobiliaria: { id: 'inmobiliaria', name: 'Cadena de valor' },
 };
 
-const tabs = [OVERVIEW_TAB, ...STAGES.flatMap((stage) => stage.tabs)];
+const tabs = [OVERVIEW_TAB, ...STAGES.flatMap((stage) => stage.tabs), ...DESARROLLAR_STAGE.tabs];
 
 beforeEach(() => {
   localStorage.clear();
@@ -51,7 +53,7 @@ describe('the agent of each view of the project', () => {
     await waitFor(() => expect(useViewAgentStore.getState().view?.id).toBe(expected.id), { timeout: 8000 });
     const view = useViewAgentStore.getState().view;
     expect(view?.name).toBe(expected.name);
-    expect(view?.title).toBe(`Tu subgerente en ${expected.name}`);
+    expect(view?.title).toBe('Agente');
     expect(view?.labels.length).toBeGreaterThanOrEqual(3);
     expect(view?.labels.length).toBeLessThanOrEqual(5);
   });
@@ -59,7 +61,7 @@ describe('the agent of each view of the project', () => {
   it('registers the editor, and the button is in the top bar', async () => {
     renderApp(paths.page(PROJECT_ID, 'pg-101'), { client: fixtureClient() });
     await waitFor(() => expect(useViewAgentStore.getState().view?.id).toBe('editor'), { timeout: 8000 });
-    expect(useViewAgentStore.getState().view).toMatchObject({ title: 'Tu subgerente en el editor', heading: 'Te ayudo con esta hoja' });
+    expect(useViewAgentStore.getState().view).toMatchObject({ title: 'Agente', heading: 'Te ayudo con esta hoja' });
     expect(await screen.findByTestId('assistant_toggle')).toBeInTheDocument();
   });
 
@@ -69,7 +71,7 @@ describe('the agent of each view of the project', () => {
     await act(async () => {
       await user.click(await screen.findByTestId('assistant_toggle', {}, { timeout: 8000 }));
     });
-    expect(await screen.findByRole('heading', { name: 'Tu subgerente en Itemizado' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
     expect(screen.getByText('Te ayudo con Itemizado')).toBeInTheDocument();
   });
 

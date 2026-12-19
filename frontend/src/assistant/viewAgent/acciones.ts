@@ -1,5 +1,5 @@
 /**
- * What the subgerente proposes in a project. The proposals come from another module (src/subgerente); this one only
+ * What the agent proposes in a project. The proposals come from another module (src/subgerente); this one only
  * knows their shape and where to ask for them, so the panel works the same with none. The module registers itself
  * with `registrarProveedorAcciones`; until then the list is empty and the panel shows no «Lo que propongo aquí».
  */
