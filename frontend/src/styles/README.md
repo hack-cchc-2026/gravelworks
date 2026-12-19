@@ -167,8 +167,8 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 └──────────────────┴─────────────────────────────────────────┴───────────────┘
 ```
 
-- El panel izquierdo se oculta y se muestra con la pestaña del borde (`gw-editor__edge-tab`: medio círculo blanco pegado al borde izquierdo del lienzo, centrado en alto, con un chevrón) o con la tecla `[`. Oculto (`gw-editor--side-hidden`), el lienzo toma su ancho y la barra del editor queda como píldora flotante arriba a la izquierda: volver y el nombre de la hoja.
-- Pantalla completa (botón al pie del riel de zoom o la tecla `F`) pone todo `gw-editor` a pantalla completa (`.gw-editor:fullscreen`): se van la barra superior y las del navegador; el panel y el asistente siguen. Esc sale (lo maneja el navegador).
+- El panel izquierdo se oculta y se muestra con la pestaña del borde (`gw-editor__edge-tab`: medio círculo blanco pegado al borde izquierdo del lienzo, justo debajo de la píldora del título (a `--editor-float-offset` del borde de arriba), con un chevrón) o con la tecla `[`. Oculto (`gw-editor--side-hidden`), el lienzo toma su ancho y la barra del editor queda como píldora flotante arriba a la izquierda: volver y el nombre de la hoja.
+- Pantalla completa (último botón del riel del plano o la tecla `F`) pone todo `gw-editor` a pantalla completa (`.gw-editor:fullscreen`): se van la barra superior y las del navegador; el panel y el asistente siguen. Esc sale (lo maneja el navegador).
 - El asistente es una columna del marco (`gw-editor--assistant-open`, `.gw-editor__assistant`, ancho `--editor-assistant-width`), de alto completo, que empuja al lienzo. Lo abre «Preguntar» en la barra superior.
 
 - **Panel izquierdo** (partidas y hojas): dentro de `gw-editor__side`, con `gw-group-title` y `gw-list` (ahí ya se vuelve densa). Una fila por partida: `gw-swatch`, `gw-list__title`, `gw-chip` con la cantidad. La partida activa lleva `is-selected`, y su chip, `gw-chip--ink`.
@@ -176,17 +176,16 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 
   | Pieza | Clases |
   | --- | --- |
-  | Barra de herramientas (herramientas, deshacer, rehacer y el chip de escala) | `gw-viewer__toolbar` (arriba al centro), como `gw-toolbar` |
-  | Zoom y pantalla completa: +, porcentaje, −, Ajustar, pantalla completa | `gw-viewer__rail` (riel vertical en el borde derecho, centrado en alto) |
-  | Mostrar u ocultar partidas | `gw-editor__edge-tab` (borde izquierdo, centrado en alto) |
+  | Riel del plano, de arriba abajo: herramientas (Seleccionar, Mover, Medir), deshacer y rehacer, el chip de escala, zoom (+, porcentaje, −, Ajustar) y pantalla completa | `gw-viewer__rail` (borde derecho, centrado en alto) con dos `gw-viewer__pill` unidas; un solo botón, `gw-viewer__tool`, y un solo separador, `gw-viewer__sep` |
+  | Mostrar u ocultar partidas | `gw-editor__edge-tab` (borde izquierdo, bajo la píldora del título) |
   | Propiedades de la partida (320 px) | `gw-float gw-float--right gw-float--properties` + `gw-panel` |
   | Aviso dentro del lienzo | `gw-float gw-float--bottom` |
   | Exportar (redondo, solo icono) | `gw-float gw-float--top-right` |
 
-  Todas las piezas flotantes del lienzo tienen la misma altura, `--editor-pill-height` (40 px): botones de 32 px (`--control-height-sm`) con 4 px de relleno parejo, así que sus bordes de arriba y de abajo coinciden. El riel tiene ese mismo ancho y se corre solo a la izquierda de un panel acoplado a la derecha.
-- **Ajustar** (`fitPlan` en `src/editor/fit.ts`) usa el lienzo entero menos lo que flota en sus bordes: arriba la franja de la barra (16 + 40 + 8), a la derecha el riel (16 + 40 + 8), a la izquierda la pestaña del panel (20 + 8) y 16 abajo. Si el lienzo cambia de ancho (panel, asistente), una vista ajustada se ajusta de nuevo y una vista con zoom conserva el centro y el tamaño en pantalla.
+  Todas las piezas flotantes del lienzo tienen la misma altura, `--editor-pill-height` (40 px): botones de 32 px (`--control-height-sm`) con 4 px de relleno parejo, así que sus bordes de arriba y de abajo coinciden. El riel tiene ese mismo ancho y se corre solo a la izquierda de un panel acoplado a la derecha; el popover de la escala se abre a su izquierda. Con poca altura de ventana el riel suelta, en orden, el porcentaje (sigue en el grupo para lectores de pantalla), los separadores y, al final, el zoom pasa a una píldora propia abajo a la derecha. Los avisos pasajeros («Elige una partida para medir») van arriba al centro, a `--editor-float-offset` del borde del lienzo.
+- **Ajustar** (`fitPlan` en `src/editor/fit.ts`) usa el lienzo entero menos lo que flota en sus bordes: a la derecha el riel (16 + 40 + 8), a la izquierda la pestaña del panel (20 + 8) y 16 arriba y abajo (las esquinas tienen píldoras chicas: título y Exportar). Si el lienzo cambia de ancho (panel, asistente), una vista ajustada se ajusta de nuevo y una vista con zoom conserva el centro y el tamaño en pantalla.
 
-  Los paneles flotantes de la derecha (propiedades) **empiezan debajo de la barra de herramientas** (`--editor-float-offset`, 72 px desde el borde superior del lienzo: margen + píldora + margen) y llegan hasta el margen de abajo, así que nunca tapan la barra de herramientas; las esquinas de la derecha (`--top-right`, `--bottom-right`) y el riel de zoom se corren solos para no quedar debajo del panel. El asistente no flota: es una columna del marco y el lienzo se achica. Con el lienzo angosto (1100 px o menos) las herramientas de la barra del plano quedan solo con iconos (el chip de escala conserva su texto); ponle `aria-label` o `title` a cada botón.
+  Los paneles flotantes de la derecha (propiedades) **empiezan debajo de la fila de arriba** (`--editor-float-offset`, 72 px desde el borde superior del lienzo: margen + píldora + margen) y llegan hasta el margen de abajo, así que nunca tapan Exportar; las esquinas de la derecha (`--top-right`, `--bottom-right`) y el riel del plano se corren solos para no quedar debajo del panel. El asistente no flota: es una columna del marco y el lienzo se achica. Los botones del riel son solo icono: ponle `aria-label` y un `title` con el atajo a cada uno.
 - **Lo que se dibuja encima del plano** (selección, manijas, medidas) va en `z-index: var(--z-canvas-ui)`.
 - **Capas**, siempre como variable: `--z-canvas-ui` 10, `--z-float` 20, `--z-panel` 30, `--z-menu` 50, `--z-dialog` 70, `--z-toast` 90. Un menú que sale de un panel usa `--z-menu`; no se sube el número del panel.
 - **Medidas** del editor: `--editor-gap`, `--editor-pill-height`, `--editor-float-offset`, `--editor-edge-tab-width`, `--editor-side-width`, `--editor-bar-height`, `--editor-assistant-width`, `--editor-props-width`. Se usan, no se copian.
@@ -195,7 +194,7 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 ## No hagas
 
 - No escribas colores (`#…`, `rgb()`), medidas sueltas, sombras ni `z-index` numéricos fuera de `tokens.css`. Si falta un valor, se agrega al token, no a tu archivo.
-  - Excepción: el ancho de una `@media` o una `@container`, porque ahí no funcionan las variables. Se escribe el número y debe estar en la lista de puntos de quiebre de `tokens.css` (hoy 1100 px y 880 px).
+  - Excepción: el ancho de una `@media` o una `@container`, porque ahí no funcionan las variables. Se escribe el número y debe estar en la lista de puntos de quiebre de `tokens.css` (hoy 1100 px y 880 px de ancho, y 600, 560 y 520 px de alto).
 - No dupliques ni «versiones» de una clase (`gw-btn-big`, `my-card`). Si no alcanza, se pide un modificador aquí.
 - No pongas bordes a tarjetas ni a paneles: la separación es sombra, fondo o espacio. No anides tarjetas dentro de tarjetas.
 - No uses el ámbar como botón principal ni lo repartas en varios elementos de la misma zona: es para lo elegido y lo que merece atención.

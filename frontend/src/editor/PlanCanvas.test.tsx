@@ -8,7 +8,7 @@ import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
 import { wheelZoomFactor, zoomPercent } from './zoom';
-import { ZoomRail } from './ZoomControl';
+import { ToolbarZoom } from './ZoomControl';
 
 /**
  * Konva needs a real canvas, so the stage is replaced by plain elements and a stand-in
@@ -64,7 +64,7 @@ function Harness({ children }: { children?: ReactNode }) {
         imageHeight={4800}
         label="Plano A-101"
         wheelArea={frame}
-        overlay={<ZoomRail />}
+        overlay={<ToolbarZoom />}
       >
         {children}
       </PlanCanvas>

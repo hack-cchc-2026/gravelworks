@@ -209,10 +209,10 @@
 
   /* Editor frame */
   --editor-gap: 16px; /* margin of every floating piece to the canvas edge */
-  /* Every floating piece of the canvas (toolbar, zoom rail, Exportar, the floating title pill):
+  /* Every floating piece of the canvas (the plan rail, Exportar, the floating title pill):
      32 px buttons inside an even 4 px padding, so their tops and bottoms line up. */
   --editor-pill-height: calc(var(--control-height-sm) + 2 * var(--space-1));
-  /* Side panels start below the top toolbar: gap + toolbar + gap */
+  /* Below the top row of pills (title, Exportar): gap + pill + gap. Side panels and the panel tab start here. */
   --editor-float-offset: calc(2 * var(--editor-gap) + var(--editor-pill-height));
   /* Tab on the left edge of the canvas that hides and shows the side panel: a half circle */
   --editor-edge-tab-width: calc(var(--editor-pill-height) / 2);
@@ -230,10 +230,11 @@
   /*
    * Breakpoints. Custom properties do not work inside @media or @container, so the queries
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
-   *   1100px  viewport: smaller frame measures (below), plan toolbar to the left edge,
-   *           floating editor bar under the toolbar row
-   *   1100px  canvas (@container): the plan toolbar tools keep only their icons
+   *   1100px  viewport: smaller frame measures (below)
    *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
+   *    600px  viewport height: the plan rail hides the zoom percentage from sight (editor/editor.css)
+   *    560px  viewport height: the plan rail drops its separators
+   *    520px  viewport height: the zoom leaves the plan rail for its own pill at the bottom right
    */
 }
 

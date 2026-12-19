@@ -53,7 +53,7 @@ export function ScaleControl({ page }: { page: Page }) {
       <button
         ref={chipRef}
         type="button"
-        className={`gw-toolbar__btn gw-scale__chip${tone}`}
+        className={`gw-viewer__tool gw-scale__chip${tone}`}
         aria-label={label ? `Escala: ${label}` : 'Fija la escala'}
         aria-expanded={open}
         aria-haspopup="dialog"

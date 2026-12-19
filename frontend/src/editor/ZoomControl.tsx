@@ -37,6 +37,7 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
       >
         <Plus aria-hidden="true" />
       </button>
+      {/* Wraps at its space: the number over «%», so 2000 % fits the width of the rail. */}
       <span className="gw-viewer__zoom-value gw-num">{zoomPercent(zoom)} %</span>
       <button
         type="button"
@@ -49,7 +50,6 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
       >
         <Minus aria-hidden="true" />
       </button>
-      <span className="gw-viewer__sep" aria-hidden="true" />
       <button
         type="button"
         className="gw-viewer__tool gw-viewer__tool--icon"
@@ -95,14 +95,16 @@ export function FullscreenButton() {
 }
 
 /**
- * The zoom rail on the right edge of the canvas: the zoom and full screen. Renders nothing
- * outside the canvas (while the image loads or after it failed): there is nothing to zoom.
+ * The zoom and full screen, as the lower pill of the plan rail (Toolbar's `after`), joined to the
+ * tools above it behind a separator. Renders nothing outside the canvas (while the image loads or
+ * after it failed): there is nothing to zoom.
  */
-export function ZoomRail() {
+export function ToolbarZoom() {
   const zoom = useContext(PlanZoomContext);
   if (!zoom) return null;
   return (
-    <div className="gw-viewer__rail">
+    <div className="gw-viewer__pill gw-viewer__pill--zoom">
+      <span className="gw-viewer__sep gw-viewer__sep--join" aria-hidden="true" />
       <ZoomControl zoom={zoom.zoom} onZoomIn={zoom.zoomIn} onZoomOut={zoom.zoomOut} onFit={zoom.fit} />
       <FullscreenButton />
     </div>

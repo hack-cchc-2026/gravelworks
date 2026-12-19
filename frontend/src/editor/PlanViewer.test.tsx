@@ -60,13 +60,18 @@ describe('PlanViewer', () => {
     act(() => last().onload?.());
     // Without a layout there is no size, so the Konva stage itself is not mounted here.
     expect(screen.getByRole('img', { name: `Plano ${page.name}` })).toBeInTheDocument();
-    // The zoom is its own rail on the right edge, not part of the toolbar.
+    // The zoom is the lower pill of the plan rail, after the tools.
     const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
-    const zoom = screen.getByRole('group', { name: 'Zoom del plano' });
+    expect(toolbar).toHaveAttribute('aria-orientation', 'vertical');
+    const zoom = within(toolbar).getByRole('group', { name: 'Zoom del plano' });
     expect(zoom).toHaveTextContent('100 %');
-    expect(toolbar).not.toContainElement(zoom);
-    expect(zoom.closest('.gw-viewer__rail')).not.toBeNull();
     expect(within(zoom).getByRole('button', { name: 'Ajustar' })).toBeInTheDocument();
+    const names = within(toolbar)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names.slice(0, 2)).toEqual(['Seleccionar', 'Mover']);
+    expect(names.indexOf('Deshacer')).toBeLessThan(names.indexOf('Acercar'));
+    expect(names.indexOf('Acercar')).toBeLessThan(names.indexOf('Ajustar'));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 

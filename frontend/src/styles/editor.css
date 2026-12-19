@@ -90,11 +90,12 @@
   display: none;
 }
 
-/* Tab that hides and shows the side panel: a half circle on the left edge of the canvas,
-   vertically centred, flat side on the edge (so on the border with the panel when it shows). */
+/* Tab that hides and shows the side panel: a half circle on the left edge of the canvas, flat
+   side on the edge (so on the border with the panel when it shows), just below the title pill:
+   the pill's bottom plus the gap, which is --editor-float-offset from the top of the canvas. */
 .gw-editor__edge-tab {
   position: absolute;
-  top: 50%;
+  top: var(--editor-float-offset);
   left: 0;
   z-index: var(--z-float);
   display: grid;
@@ -108,7 +109,6 @@
   box-shadow: var(--shadow-float);
   color: var(--color-text-soft);
   cursor: pointer;
-  transform: translateY(-50%);
   transform-origin: left center;
   transition:
     background-color var(--dur) var(--ease-out),
@@ -122,7 +122,7 @@
 }
 
 .gw-editor__edge-tab:active {
-  transform: translateY(-50%) scale(var(--press-scale-icon));
+  transform: scale(var(--press-scale-icon));
 }
 
 /* The canvas clips what overflows it: the focus ring goes inside the tab. */
@@ -135,19 +135,11 @@
   height: var(--icon-size);
 }
 
-/* Full screen (the button at the bottom of the zoom rail, or F): the editor fills the screen
+/* Full screen (the last button of the plan rail, or F): the editor fills the screen
    on its own background, with the editor margin above it as well. */
 .gw-editor:fullscreen {
   padding-top: var(--editor-gap);
   background: var(--color-bg);
-}
-
-/* Below 1100 px (breakpoint listed in tokens.css) the plan toolbar leaves the centre for the left edge (src/editor/editor.css):
-   the title pill moves under the toolbar row so they never meet. */
-@media (max-width: 1100px) {
-  .gw-editor--side-hidden .gw-editor__bar {
-    margin-top: var(--editor-float-offset);
-  }
 }
 
 .gw-editor__side {
