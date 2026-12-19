@@ -30,6 +30,8 @@ import {
 export type MockOptions = {
   /** Start with a sample project, pages, conditions and shapes. */
   seed?: boolean;
+  /** With `seed`, also the sample condominium of the developer (Desarrollar). The app asks for it; tests that count projects do not. */
+  condominium?: boolean;
   /** Artificial latency per call, in ms. 0 in tests. */
   delayMs?: number;
   /** Pages created for an uploaded PDF. */
@@ -64,6 +66,8 @@ export const MOCK_SEED = {
   pageIds: ['5eed0000-0000-4000-8000-000000000101', '5eed0000-0000-4000-8000-000000000102'],
   /** Second sample project: a residential building. It is the newest, so it lists first. */
   buildingProjectId: '5eed0000-0000-4000-8000-000000000002',
+  /** Third sample project, for the value chain of the developer (Desarrollar): it has no sheets and lists last. */
+  condominiumProjectId: '5eed0000-0000-4000-8000-000000000003',
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
   /** Fixed ids of two partidas of the building (the same ids `conditionId` gives), for what is saved about them in the browser. */
@@ -221,8 +225,14 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   addLocalPack(options.localPack);
 
   function seed() {
+    if (options.condominium) seedCondominium();
     seedHall();
     seedBuilding();
+  }
+
+  /** The condominium of the developer sample: only the project; its chain lives in the browser (inmobiliaria/ejemplo.ts). */
+  function seedCondominium() {
+    projects.push({ id: MOCK_SEED.condominiumProjectId, name: 'Ejemplo: Condominio Los Robles', created_at: '2026-12-18T14:00:00Z' });
   }
 
   function seedHall() {

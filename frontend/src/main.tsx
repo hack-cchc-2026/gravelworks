@@ -10,6 +10,7 @@ import './styles/base.css';
 async function start() {
   // Read here directly, like in api/index.ts, so Vite drops the branch from a production bundle.
   if (import.meta.env.VITE_API_MOCK === '1') (await import('./pendientes/aclaraciones/ejemplo')).seedAclaracionesEjemplo();
+  if (import.meta.env.VITE_API_MOCK === '1') (await import('./inmobiliaria/ejemplo')).seedInmobiliariaEjemplo();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App client={createApiClient()} />

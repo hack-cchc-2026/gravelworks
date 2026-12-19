@@ -19,7 +19,7 @@ export function createApiClient(): ApiClient {
     // Dev server only: `npm run dev:mock:local` may hand out extra sample projects from a folder outside the repo.
     // The DEV check makes Vite drop the request (and its URL) from any build.
     const localPack = import.meta.env.DEV ? fetchLocalPack() : undefined;
-    return createMockClient({ seed: true, delayMs: 180, assistantStepMs: 250, localPack });
+    return createMockClient({ seed: true, condominium: true, delayMs: 180, assistantStepMs: 250, localPack });
   }
   return createHttpClient();
 }
