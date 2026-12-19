@@ -31,10 +31,10 @@ export function SheetsCard({ projectId, sheets }: { projectId: string; sheets: r
                   <img src={api.pageImageUrl(page)} alt="" loading="lazy" decoding="async" />
                 </span>
                 <span className="gw-resumen__sheet-name">
-                  <span className="gw-truncate">{code}</span>
+                  <span className="gw-wrap">{code}</span>
                   {revision && <span className="gw-chip">Rev. {revision}</span>}
                 </span>
-                <span className="gw-muted gw-truncate">{page.scale ? 'Con escala' : 'Sin escala'}</span>
+                <span className="gw-muted gw-wrap">{page.scale ? 'Con escala' : 'Sin escala'}</span>
               </Link>
             </li>
           );

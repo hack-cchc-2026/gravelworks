@@ -463,16 +463,9 @@
   align-items: center;
 }
 
-.gw-sub-mini__row .gw-truncate {
-  display: -webkit-box;
+.gw-sub-mini__row .gw-wrap {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
 }
 
 .gw-sub-mini__row .gw-sub-prio {
@@ -528,7 +521,7 @@
   min-width: 0;
 }
 
-.gw-sub-mini__text .gw-truncate {
+.gw-sub-mini__text .gw-wrap {
   flex: none;
 }
 

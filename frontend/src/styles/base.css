@@ -183,11 +183,10 @@ textarea {
   color: var(--color-text-soft);
 }
 
-.gw-truncate {
+.gw-wrap {
+  /* A text that does not fit wraps between words (a word longer than the line breaks); it never ends in an ellipsis. */
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .gw-sr-only {

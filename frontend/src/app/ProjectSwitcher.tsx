@@ -132,7 +132,7 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
         ref={button}
         type="button"
         className="gw-btn gw-btn--sm gw-switcher__button"
-        title={TITLE}
+        title={label ? `${label}\n${TITLE}` : TITLE}
         aria-label={label ?? 'Cargando proyecto'}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -142,7 +142,7 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
       >
         <FolderOpen className="gw-switcher__icon" aria-hidden="true" />
         {label ? (
-          <span className="gw-truncate gw-switcher__label">{label}</span>
+          <span className="gw-switcher__label">{label}</span>
         ) : (
           <span className="gw-skeleton gw-skeleton--text gw-switcher__skeleton" aria-label="Cargando proyecto" />
         )}

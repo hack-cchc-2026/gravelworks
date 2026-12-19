@@ -302,7 +302,7 @@ function PlanCard({
     <section className="gw-card gw-compare__plan-card" aria-label={`Plano ${title.toLowerCase()}`}>
       <header className="gw-compare__plan-head">
         <span className="gw-badge gw-badge--outline">{title}</span>
-        <span className="gw-truncate">{page.name}</span>
+        <span className="gw-wrap">{page.name}</span>
       </header>
       <div className="gw-compare__plan">
         <ComparePlan page={page} shapes={shapes ?? []} conditions={conditions ?? []} highlightId={highlightId} changes={changes} changedIds={changedIds} contentBox={contentBox} />

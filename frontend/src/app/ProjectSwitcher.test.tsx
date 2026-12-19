@@ -97,7 +97,7 @@ describe('project switcher of the top bar', () => {
     renderSwitcher(paths.projects());
     await user.click(screen.getByRole('button', { name: 'Proyectos' }));
     await waitFor(() => expect(options()).toHaveLength(3));
-    for (const option of options()) expect(option.querySelector('.gw-truncate')).toBeNull();
+    for (const option of options()) expect(option.querySelector('.gw-switcher__name')).not.toHaveClass('gw-switcher__label');
   });
 
   it.each([
