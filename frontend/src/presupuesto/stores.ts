@@ -3,7 +3,7 @@ import { APU_LINE_TYPES, type Apu, type ApuLine, type ApuMap } from './apu';
 import { DEFAULT_PERCENTAGES, type Percentages } from './summary';
 
 /** A value of one project kept in `localStorage` under `<prefix>:<projectId>`, with the same behaviour as the prices. */
-type KeyedStore<T> = {
+export type KeyedStore<T> = {
   get(projectId: string): T;
   set(projectId: string, value: T): void;
   subscribe(projectId: string, listener: () => void): () => void;
@@ -21,7 +21,7 @@ function safeLocalStorage(): Storage | null {
  * `get` returns the same object until the saved text changes (needed by `useSyncExternalStore`). If the browser refuses
  * to save, the change lives in memory until the page closes.
  */
-function createKeyedStore<T>(
+export function createKeyedStore<T>(
   prefix: string,
   parse: (raw: string | null) => T,
   toJson: (value: T) => unknown,
@@ -79,7 +79,7 @@ function createKeyedStore<T>(
   };
 }
 
-function parseJson(raw: string | null): unknown {
+export function parseJson(raw: string | null): unknown {
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -88,7 +88,7 @@ function parseJson(raw: string | null): unknown {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isAmount = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
 const EMPTY_APUS: ApuMap = {};
