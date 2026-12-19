@@ -154,9 +154,12 @@ describe('Portada del agente', () => {
   it('el resumen del día se puede bajar como .ics y como correo listo', async () => {
     seed();
     await abrir();
-    expect(screen.getByRole('link', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
-    expect(screen.getByRole('button', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Copiar el resumen/ })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Compartir el día' }));
+    const menu = screen.getByRole('menu', { name: 'Compartir el día' });
+    expect(within(menu).getByRole('menuitem', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
+    expect(within(menu).getByRole('menuitem', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: /Copiar el resumen/ })).toBeInTheDocument();
   });
 
   it('dice que Revit y AutoCAD se trabajan por el MCP y no inventa que esté conectado', async () => {

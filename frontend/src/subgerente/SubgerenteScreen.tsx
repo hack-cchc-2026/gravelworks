@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { OPEN_HELP_EVENT } from '../help/HelpButton';
 import { formatDay, relativeDay } from '../gestion/dates';
 import { plural } from '../lib/format';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { StatCard, StatGrid } from '../ui/StatGrid';
 import { AccionCard } from './AccionCard';
 import { mailtoUrl } from './ejecutar';
@@ -30,6 +31,9 @@ function descargar(nombre: string, tipo: string, contenido: string) {
 
 type Aviso = { texto: string; deshacer?: () => void };
 
+/** «Lo que viene» shows the next ones; the rest is one click away, so the widget stays short. */
+const VENIDEROS_A_LA_VISTA = 5;
+
 /** La portada: lo que hizo solo el agente, lo que necesita que apruebes y lo que viene. */
 export function SubgerenteScreen() {
   const [params, setParams] = useSearchParams();
@@ -38,6 +42,7 @@ export function SubgerenteScreen() {
   const areaParam = AREAS.find((area) => area === params.get('area'));
   const [area, setArea] = useState<Area | ''>(areaParam ?? '');
   const [todas, setTodas] = useState(false);
+  const [todosVenideros, setTodosVenideros] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const sub = useSubgerente({ filtros: { projectId: projectId || undefined, area: area || undefined } });
   const { portada, hoy, estado } = sub;
@@ -119,24 +124,22 @@ export function SubgerenteScreen() {
             ))}
           </select>
         </div>
-        <div className="gw-sub__share">
-          <a className="gw-btn" href={mailtoUrl({ asunto: asuntoResumen(hoy), cuerpo: textoResumen })}>
-            <Mail aria-hidden="true" />
-            Resumen del día por correo
-          </a>
-          <button type="button" className="gw-btn" onClick={() => void navigator.clipboard?.writeText(textoResumen).then(() => setAviso({ texto: 'Copié el resumen del día.' }))}>
-            <Copy aria-hidden="true" />
-            Copiar el resumen
-          </button>
-          <button
-            type="button"
-            className="gw-btn"
-            onClick={() => descargar(`agente-${hoy}.ics`, 'text/calendar;charset=utf-8', icsDelSubgerente({ eventos: sub.eventos, agenda: estado.agenda, pendientes: portada.pendientes, ahora: new Date() }))}
-          >
-            <CalendarPlus aria-hidden="true" />
-            Vencimientos en el calendario (.ics)
-          </button>
-        </div>
+        <OverflowMenu
+          label="Compartir el día"
+          items={[
+            { label: 'Resumen del día por correo', icon: <Mail aria-hidden="true" />, href: mailtoUrl({ asunto: asuntoResumen(hoy), cuerpo: textoResumen }) },
+            {
+              label: 'Copiar el resumen',
+              icon: <Copy aria-hidden="true" />,
+              onSelect: () => void navigator.clipboard?.writeText(textoResumen).then(() => setAviso({ texto: 'Copié el resumen del día.' })),
+            },
+            {
+              label: 'Vencimientos en el calendario (.ics)',
+              icon: <CalendarPlus aria-hidden="true" />,
+              onSelect: () => descargar(`agente-${hoy}.ics`, 'text/calendar;charset=utf-8', icsDelSubgerente({ eventos: sub.eventos, agenda: estado.agenda, pendientes: portada.pendientes, ahora: new Date() })),
+            },
+          ]}
+        />
       </div>
 
       {aviso && (
@@ -221,7 +224,7 @@ export function SubgerenteScreen() {
               <p className="gw-muted">Sin vencimientos en 7 días.</p>
             ) : (
               <ul className="gw-sub__rows">
-                {sub.venideros.map((item) => (
+                {(todosVenideros ? sub.venideros : sub.venideros.slice(0, VENIDEROS_A_LA_VISTA)).map((item) => (
                   <li key={`${item.id}`} className="gw-sub__row">
                     <span className="gw-sub__row-text">
                       {item.to ? <Link to={item.to}>{item.titulo}</Link> : <span>{item.titulo}</span>}
@@ -234,6 +237,12 @@ export function SubgerenteScreen() {
                   </li>
                 ))}
               </ul>
+            )}
+            {sub.venideros.length > VENIDEROS_A_LA_VISTA && (
+              <button type="button" className="gw-btn gw-btn--text gw-btn--sm gw-sub__widget-link" onClick={() => setTodosVenideros((actual) => !actual)} aria-expanded={todosVenideros}>
+                <ChevronDown aria-hidden="true" />
+                {todosVenideros ? 'Ver solo los próximos' : `Ver ${plural(sub.venideros.length - VENIDEROS_A_LA_VISTA, 'vencimiento más', 'vencimientos más')}`}
+              </button>
             )}
           </section>
 
