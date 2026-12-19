@@ -1,4 +1,5 @@
 import type { AssistantApi } from './assistant';
+import type { CubicacionApi } from './cubicacion';
 import type {
   CompleteUploadResponse,
   Condition,
@@ -17,6 +18,14 @@ import type {
   TakeoffResponse,
   UploadStatus,
 } from './types';
+
+/**
+ * Whose takeoff a condition or shape route works on (reference contract 03 §2). Omitted: the manual takeoff of the
+ * project, as always. With a revision: only the conditions of that cubicación revision, which must be a `draft` of
+ * the project (404 if it is not of the project, 409 `revision_not_draft` if it is not a draft). It travels as the
+ * query parameter `cubicacion_revision_id`, also when creating.
+ */
+export type TakeoffScope = { cubicacionRevisionId: string };
 
 /** Transfer progress of the file itself (step 2 of the upload). */
 export type UploadProgress = { loaded: number; total: number };
@@ -62,15 +71,19 @@ export interface ApiClient {
   clearPageScale(pageId: string): Promise<ScaleResponse>;
 
   /** Sorted by `sort_index`. */
-  listConditions(projectId: string): Promise<Condition[]>;
+  listConditions(projectId: string, scope?: TakeoffScope): Promise<Condition[]>;
   /** 409 `duplicate_condition` if name + kind exists; 422 if the quantity matrix is invalid. */
-  createCondition(projectId: string, input: ConditionInput): Promise<Condition>;
-  updateCondition(conditionId: string, patch: ConditionPatch): Promise<ConditionPatchResponse>;
-  deleteCondition(conditionId: string): Promise<void>;
+  createCondition(projectId: string, input: ConditionInput, scope?: TakeoffScope): Promise<Condition>;
+  /** A condition of another scope answers 404. */
+  updateCondition(conditionId: string, patch: ConditionPatch, scope?: TakeoffScope): Promise<ConditionPatchResponse>;
+  deleteCondition(conditionId: string, scope?: TakeoffScope): Promise<void>;
 
-  getTakeoff(pageId: string): Promise<TakeoffResponse>;
-  /** The only route that writes geometry. One user gesture = one call; it is transactional. */
-  shapesBatch(pageId: string, request: ShapesBatchRequest): Promise<ShapesBatchResponse>;
+  getTakeoff(pageId: string, scope?: TakeoffScope): Promise<TakeoffResponse>;
+  /**
+   * The only route that writes geometry. One user gesture = one call; it is transactional. A shape on a condition of
+   * another scope is 422 `invalid_shape`; deleting one is ignored.
+   */
+  shapesBatch(pageId: string, request: ShapesBatchRequest, scope?: TakeoffScope): Promise<ShapesBatchResponse>;
 
   listQuantities(projectId: string): Promise<QuantityTotal[]>;
   /** Same-origin URL of the CSV export of the project. */
@@ -82,4 +95,7 @@ export interface ApiClient {
 
   /** Chat of the assistant (reference spec 006). */
   assistant: AssistantApi;
+
+  /** Cubicación by the agent (reference spec 009 §5). */
+  cubicacion: CubicacionApi;
 }

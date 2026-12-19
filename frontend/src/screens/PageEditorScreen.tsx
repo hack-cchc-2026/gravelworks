@@ -20,6 +20,8 @@ import { View3DLink } from './View3DLink';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useEditorView } from '../assistant/views/editor';
+import { EdicionBar, RevisionScope } from '../cubicacion/Edicion';
+import { useEdicionRevisionId } from '../cubicacion/useEdicionRevisionId';
 
 /**
  * Editor of one sheet: conditions on the left, the plan in the middle and,
@@ -27,8 +29,23 @@ import { useEditorView } from '../assistant/views/editor';
  * This is the frame only. Each feature owns its folder and mounts here:
  * the plan in src/editor (FE-04, FE-05, FE-07, FE-08) and the panel in
  * src/conditions (FE-06). Features should not need to edit this file.
+ *
+ * With `?cubicacion=<revision>` the same editor works on the partidas of that draft cubicación revision (INI-047):
+ * a strip says so, the way back goes to the cubicación, and what would act on the manual takeoff of the project
+ * (assistant, exports, 3D) is not offered.
  */
 export function PageEditorScreen() {
+  const edicion = useEdicionRevisionId();
+  return edicion ? (
+    <RevisionScope key={edicion} revisionId={edicion}>
+      <PageEditor edicion={edicion} />
+    </RevisionScope>
+  ) : (
+    <PageEditor edicion={null} />
+  );
+}
+
+function PageEditor({ edicion }: { edicion: string | null }) {
   const { projectId = '', pageId = '' } = useParams();
   useViewAgent(useEditorView(projectId, pageId));
   const api = useApi();
@@ -40,15 +57,18 @@ export function PageEditorScreen() {
   const stage = useCurrentStage();
   useEditorFullscreen();
 
-  const frame = ['gw-editor', sideHidden && 'gw-editor--side-hidden', assistantOpen && 'gw-editor--assistant-open']
+  const frame = ['gw-editor', sideHidden && 'gw-editor--side-hidden', !edicion && assistantOpen && 'gw-editor--assistant-open']
     .filter(Boolean)
     .join(' ');
 
   return (
     <div className={frame}>
       <div className="gw-editor__bar">
-        <BackNav className="gw-editor__nav" back={{ to: paths.project(projectId), label: 'Volver a las hojas' }}>
-          <SheetChip page={page.data} />
+        <BackNav
+          className="gw-editor__nav"
+          back={edicion ? { to: paths.cubicacionRevision(projectId, edicion), label: 'Volver a la cubicación' } : { to: paths.project(projectId), label: 'Volver a las hojas' }}
+        >
+          <SheetChip page={page.data} editScale={!edicion} />
         </BackNav>
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
@@ -61,13 +81,19 @@ export function PageEditorScreen() {
             {errorMessage(page.error)}
           </div>
         )}
-        {page.isSuccess && <PlanViewer page={page.data} />}
-        <div className="gw-float gw-float--top-right gw-editor__corner">
-          <View3DLink projectId={projectId} pageId={pageId} />
-          <ExportMenu projectId={projectId} pageId={pageId} />
-        </div>
+        {page.isSuccess && <PlanViewer page={page.data} editScale={!edicion} />}
+        {edicion ? (
+          <div className="gw-float gw-float--top-right gw-editor__corner">
+            <EdicionBar projectId={projectId} revisionId={edicion} pageId={pageId} />
+          </div>
+        ) : (
+          <div className="gw-float gw-float--top-right gw-editor__corner">
+            <View3DLink projectId={projectId} pageId={pageId} />
+            <ExportMenu projectId={projectId} pageId={pageId} />
+          </div>
+        )}
       </section>
-      <AssistantPanel projectId={projectId} pageId={pageId} stage={stage?.id} />
+      {!edicion && <AssistantPanel projectId={projectId} pageId={pageId} stage={stage?.id} />}
     </div>
   );
 }

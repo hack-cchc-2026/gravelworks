@@ -6,10 +6,14 @@
  *
  * It writes a project named "Contrato <timestamp>" in that backend, so point it
  * at a local or test instance, never at shared demo data.
+ * Cubicación additionally requires VITE_LIVE_FIXTURE_CUBICACION=1 and a local backend
+ * started with GW_CUBICACION_RUNNER=fixture (never a model or a deployed project).
  */
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './errors';
 import { createHttpClient, type PutTransport } from './http';
+import { minimalPdf } from './mockDwgPdf';
+import { scopedClient } from './scope';
 import type { Condition, Page, Shape } from './types';
 
 const ORIGIN = String(import.meta.env.VITE_LIVE_API ?? '').replace(/\/$/, '');
@@ -210,4 +214,55 @@ describe.skipIf(!ORIGIN)('contract against a live backend', () => {
     expect((await api.listConditions(projectId)).map((c) => c.id)).not.toContain(lamp.id);
     await expect(api.getPage('00000000-0000-4000-8000-000000000000')).rejects.toMatchObject({ status: 404 });
   });
+});
+
+/** Independent of the ordinary live tests: these use an intentionally free runner on the local machine. */
+describe.skipIf(!/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(ORIGIN) || import.meta.env.VITE_LIVE_FIXTURE_CUBICACION !== '1')('cubicación contract against a local fixture backend (INI-047)', () => {
+  it('opens, scopes, edits and closes a manual draft without changing the mother or the manual takeoff', async () => {
+    const api = createHttpClient({ baseUrl: `${ORIGIN}/api`, putTransport: fetchPut });
+    const project = await api.createProject(`Contrato cubicación ${new Date().toISOString()}`);
+    const pid = project.id;
+    const bytes = minimalPdf();
+    const file = new Blob([new Uint8Array(bytes).buffer], { type: 'application/pdf' });
+    const target = await api.createUpload(pid, { name: 'A-101.pdf', mime: 'application/pdf', size: file.size });
+    await api.putFile(target, file);
+    await api.completeUpload(target.source_file_id);
+    let status = await api.getUpload(target.source_file_id);
+    for (let i = 0; i < 60 && status.status !== 'done' && status.status !== 'failed'; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      status = await api.getUpload(target.source_file_id);
+    }
+    expect(status.status).toBe('done');
+    const source = (await api.cubicacion.listSources(pid)).find((candidate) => candidate.status === 'ready')!;
+    const motherSummary = await api.cubicacion.createRevision(pid, { sources: [{ version_id: source.version_id, role: 'drawing' }] }, crypto.randomUUID());
+    const mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    expect(mother.status).toBe('completed');
+    if (mother.status !== 'completed') throw new Error('Expected the immediate fixture result; do not run this test with an agent backend');
+    expect(mother.result.items.find((item) => item.id === '1.2')?.quantity).toBe(164);
+    const page = (await api.listPages(pid))[0];
+    const manual = await api.createCondition(pid, { name: 'Manual', kind: 'count' });
+    const key = crypto.randomUUID();
+    const draft = await api.cubicacion.editRevision(pid, mother.id, key);
+    expect(draft).toMatchObject({ origin: 'manual', status: 'draft', based_on_revision_id: mother.id });
+    expect((await api.cubicacion.editRevision(pid, mother.id, key)).id).toBe(draft.id);
+    const scoped = scopedClient(api, { cubicacionRevisionId: draft.id });
+    expect((await api.cubicacion.getRevision(pid, draft.id)).result).toBeNull();
+    const c = await scoped.createCondition(pid, { name: 'Draft count', kind: 'count' });
+    const shape = { id: crypto.randomUUID(), page_id: page.id, condition_id: c.id, type: 'countItem' as const, points: [{ x: 0.5, y: 0.5 }], meta: {}, z_index: 0 };
+    await scoped.shapesBatch(page.id, { upserts: [shape], deletes: [] });
+    const takeoff = await scoped.getTakeoff(page.id);
+    expect(takeoff.measurements.find((m) => m.condition_id === c.id)?.value).toBe(1);
+    expect((await api.getTakeoff(page.id)).shapes).toEqual([]);
+    expect((await api.listConditions(pid)).map((x) => x.id)).toEqual([manual.id]);
+
+    const feedback = await api.cubicacion.createFeedback(pid, draft.id, { target: { type: 'item', id: '1.2' }, action: 'edit_quantity', corrected_quantity: 166, corrected_unit: 'ml', rationale: 'Predio de 35 × 48 m' }, crypto.randomUUID());
+    const closed = await api.cubicacion.closeRevision(pid, draft.id);
+    expect(closed.status).toBe('completed');
+    if (closed.status !== 'completed') throw new Error('not closed');
+    expect(closed.result.items.find((x) => x.id === '1.2')).toMatchObject({ quantity: 166, status: 'estimated' });
+    expect(closed.result.feedback_outcomes).toContainEqual(expect.objectContaining({ feedback_id: feedback.id, status: 'applied' }));
+    expect((await api.cubicacion.getRevision(pid, mother.id)).result).toEqual(mother.result);
+    expect((await api.listConditions(pid)).map((x) => x.id)).toEqual([manual.id]);
+    await expect(scoped.getTakeoff(page.id)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+  }, 30000);
 });

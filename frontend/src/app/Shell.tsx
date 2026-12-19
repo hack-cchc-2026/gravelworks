@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useMatches } from 'react-router-dom';
 import { AskButton } from '../assistant/AskButton';
+import { useEdicionRevisionId } from '../cubicacion/useEdicionRevisionId';
 import { EquipoNav } from '../equipo/EquipoNav';
 import { HelpButton } from '../help/HelpButton';
 import { PwaNotices } from '../pwa/PwaNotices';
@@ -23,7 +24,8 @@ export function Shell() {
   useEffect(() => conectarPanel(), []);
   const matches = useMatches();
   const fullBleed = matches.some((match) => (match.handle as RouteHandle | undefined)?.fullBleed);
-  const assistant = matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
+  const revisionEdit = useEdicionRevisionId();
+  const assistant = !(fullBleed && revisionEdit) && matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
   // Phone-wide: the bar keeps its one row by folding the search into an icon (the rest is CSS).
   const compact = useCompactBar();
 

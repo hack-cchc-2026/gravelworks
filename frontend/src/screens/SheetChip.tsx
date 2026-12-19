@@ -32,7 +32,7 @@ function shortScale(scale: Page['scale']): string | null {
  * scale with its change, and the status. Esc and a click outside close it; the focus goes back
  * to the chip.
  */
-export function SheetChip({ page }: { page: Page | undefined }) {
+export function SheetChip({ page, editScale = true }: { page: Page | undefined; editScale?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -105,9 +105,11 @@ export function SheetChip({ page }: { page: Page | undefined }) {
               <dd>{STATUS_LABEL[page.status]}</dd>
             </div>
           </dl>
-          <button type="button" className="gw-btn gw-btn--sm gw-sheet-chip__action" onClick={changeScale}>
-            {fullScale ? 'Cambiar escala' : 'Fijar escala'}
-          </button>
+          {editScale && (
+            <button type="button" className="gw-btn gw-btn--sm gw-sheet-chip__action" onClick={changeScale}>
+              {fullScale ? 'Cambiar escala' : 'Fijar escala'}
+            </button>
+          )}
         </div>
       )}
     </div>

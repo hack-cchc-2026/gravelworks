@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './errors';
 import { createHttpClient, type PutTransport } from './http';
+import { scopedClient } from './scope';
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -134,6 +135,39 @@ describe('http client', () => {
     await expect(
       api.putFile({ source_file_id: 's1', upload_url: 'https://storage.example/x', method: 'PUT', headers: {} }, new Blob(['x'])),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+
+  it('opens and closes a manual revision and binds only its takeoff routes to the query parameter', async () => {
+    const fetchFn = vi.fn(async () => jsonResponse(200, []));
+    const api = createHttpClient({ fetchFn });
+    const scoped = scopedClient(api, { cubicacionRevisionId: 'draft /1' });
+    await api.cubicacion.editRevision('p1', 'parent', 'once');
+    await scoped.listConditions('p1');
+    await scoped.createCondition('p1', { name: 'New', kind: 'count' });
+    await scoped.updateCondition('c1', { name: 'Changed' });
+    await scoped.deleteCondition('c1');
+    await scoped.getTakeoff('a/b');
+    await scoped.shapesBatch('a/b', { upserts: [], deletes: [] });
+    await api.listConditions('p1');
+    await api.cubicacion.closeRevision('p1', 'draft /1');
+    const query = '?cubicacion_revision_id=draft%20%2F1';
+    const calls = fetchFn.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([url]) => url)).toEqual([
+      '/api/projects/p1/cubicaciones/parent/edit',
+      '/api/projects/p1/conditions' + query,
+      '/api/projects/p1/conditions' + query,
+      '/api/conditions/c1' + query,
+      '/api/conditions/c1' + query,
+      '/api/pages/a%2Fb/takeoff' + query,
+      '/api/pages/a%2Fb/shapes:batch' + query,
+      '/api/projects/p1/conditions',
+      '/api/projects/p1/cubicaciones/draft%20%2F1/close',
+    ]);
+    expect(calls[0][1]).toMatchObject({ method: 'POST', headers: { 'Idempotency-Key': 'once' } });
+    expect(JSON.parse(String(calls[2][1].body))).toEqual({ name: 'New', kind: 'count' });
+    expect(calls[8][1]).toMatchObject({ method: 'POST', headers: { Accept: 'application/json' } });
+    expect((calls[8][1].headers as Record<string, string>)['Idempotency-Key']).toBeUndefined();
   });
 
   it('builds same-origin URLs for the image and the exports', () => {

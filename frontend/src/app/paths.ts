@@ -42,6 +42,15 @@ export const paths = {
   revision: (projectId: string) => `/projects/${projectId}/revision`,
   /** The value chain of the developer, from the award to the after-sale; with a view (cadena, pagos, ventas, postventa). */
   inmobiliaria: (projectId: string, vista?: string) => (vista ? `/projects/${projectId}/inmobiliaria?vista=${vista}` : `/projects/${projectId}/inmobiliaria`),
+  /** The cubicación by the agent: the latest revision, or the empty state when there is none. */
+  cubicacion: (projectId: string) => `/projects/${projectId}/cubicacion`,
+  /** The form to ask for a new cubicación. */
+  cubicacionNueva: (projectId: string) => `/projects/${projectId}/cubicacion/nueva`,
+  /** One revision of the cubicación, linkable. */
+  cubicacionRevision: (projectId: string, revisionId: string) => `/projects/${projectId}/cubicacion/${encodeURIComponent(revisionId)}`,
+  /** The editor of a sheet working on a draft cubicación revision (its own partidas, not the manual takeoff). */
+  pageEdicion: (projectId: string, pageId: string, revisionId: string) =>
+    `/projects/${projectId}/pages/${pageId}?cubicacion=${encodeURIComponent(revisionId)}`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>

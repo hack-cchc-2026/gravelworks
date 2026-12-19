@@ -1,5 +1,6 @@
-import type { ApiClient, UploadProgress } from './client';
+import type { ApiClient, TakeoffScope, UploadProgress } from './client';
 import { createHttpAssistant } from './assistantHttp';
+import { createHttpCubicacion } from './cubicacionHttp';
 import { ApiError, isApiErrorBody, networkError } from './errors';
 import type { CreateUploadResponse } from './types';
 
@@ -78,6 +79,9 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
   }
 
   const id = encodeURIComponent;
+  /** The scope of a takeoff route goes in the query, never in the body (contract 03 §2). */
+  const scoped = (path: string, scope?: TakeoffScope) =>
+    scope ? `${path}?cubicacion_revision_id=${id(scope.cubicacionRevisionId)}` : path;
 
   /** `upload_url` is absolute in the cloud and relative to the origin locally. */
   function resolveUploadUrl(target: CreateUploadResponse): string {
@@ -132,13 +136,13 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     setPageScale: (pageId, req) => request('PUT', `/pages/${id(pageId)}/scale`, req),
     clearPageScale: (pageId) => request('DELETE', `/pages/${id(pageId)}/scale`),
 
-    listConditions: (projectId) => request('GET', `/projects/${id(projectId)}/conditions`),
-    createCondition: (projectId, input) => request('POST', `/projects/${id(projectId)}/conditions`, input),
-    updateCondition: (conditionId, patch) => request('PATCH', `/conditions/${id(conditionId)}`, patch),
-    deleteCondition: (conditionId) => request('DELETE', `/conditions/${id(conditionId)}`),
+    listConditions: (projectId, scope) => request('GET', scoped(`/projects/${id(projectId)}/conditions`, scope)),
+    createCondition: (projectId, input, scope) => request('POST', scoped(`/projects/${id(projectId)}/conditions`, scope), input),
+    updateCondition: (conditionId, patch, scope) => request('PATCH', scoped(`/conditions/${id(conditionId)}`, scope), patch),
+    deleteCondition: (conditionId, scope) => request('DELETE', scoped(`/conditions/${id(conditionId)}`, scope)),
 
-    getTakeoff: (pageId) => request('GET', `/pages/${id(pageId)}/takeoff`),
-    shapesBatch: (pageId, req) => request('POST', `/pages/${id(pageId)}/shapes:batch`, req),
+    getTakeoff: (pageId, scope) => request('GET', scoped(`/pages/${id(pageId)}/takeoff`, scope)),
+    shapesBatch: (pageId, req, scope) => request('POST', scoped(`/pages/${id(pageId)}/shapes:batch`, scope), req),
 
     listQuantities: (projectId) => request('GET', `/projects/${id(projectId)}/quantities`),
     exportCsvUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.csv`,
@@ -146,5 +150,6 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     exportPdfUrl: (pageId) => `${baseUrl}/pages/${id(pageId)}/export.pdf`,
 
     assistant: createHttpAssistant({ baseUrl, fetchFn }),
+    cubicacion: createHttpCubicacion({ baseUrl, fetchFn }),
   };
 }

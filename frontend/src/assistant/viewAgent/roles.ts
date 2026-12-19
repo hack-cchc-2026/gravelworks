@@ -31,6 +31,7 @@ export const VIEW_ROLES = {
   itemizado: 'Especialista en itemizados',
   editor: 'Cubicador',
   vista3d: 'Cubicador',
+  cubicacion: 'Cubicador',
   estructura: 'Motor de cálculo',
   presupuesto: 'Especialista en presupuestos',
   materiales: 'Especialista en presupuestos',

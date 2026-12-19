@@ -25,6 +25,8 @@ import './editor.css';
 
 type Props = {
   page: Page;
+  /** A cubicación draft edits shapes only; the scale belongs to the whole sheet. */
+  editScale?: boolean;
   /** Konva nodes drawn over the sheet: the extension point described in viewContext.ts. */
   children?: ReactNode;
 };
@@ -34,16 +36,16 @@ type Props = {
  * rail on the right edge that ends with the zoom once the image is loaded. FE-05 adds the
  * scale to the toolbar; FE-07 and FE-08 draw their measuring tools over the image.
  */
-export function PlanViewer({ page, children }: Props) {
+export function PlanViewer({ page, editScale = true, children }: Props) {
   // Another sheet is another viewer: zoom and scroll start over.
   return (
-    <PlanViewerFrame key={page.id} page={page}>
+    <PlanViewerFrame key={page.id} page={page} editScale={editScale}>
       {children}
     </PlanViewerFrame>
   );
 }
 
-function PlanViewerFrame({ page, children }: Props) {
+function PlanViewerFrame({ page, editScale = true, children }: Props) {
   const api = useApi();
   const { state, retry } = useImage(api.pageImageUrl(page));
   const frameRef = useRef<HTMLDivElement>(null);
@@ -65,7 +67,7 @@ function PlanViewerFrame({ page, children }: Props) {
       <span className="gw-viewer__sep" aria-hidden="true" />
       <RoomsButtons />
       <span className="gw-viewer__sep" aria-hidden="true" />
-      <ScaleControl page={page} />
+      {editScale && <ScaleControl page={page} />}
       <LayersControl page={page} />
     </Toolbar>
   );
@@ -94,7 +96,7 @@ function PlanViewerFrame({ page, children }: Props) {
           <TakeoffTools page={page} />
           {children}
           <MarksLayer page={page} />
-          <CalibrationLayer />
+          {editScale && <CalibrationLayer />}
         </PlanCanvas>
       )}
       {status === 'loading' && (

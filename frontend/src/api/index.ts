@@ -3,7 +3,7 @@ import { createHttpClient } from './http';
 import { createMockClient } from './mock';
 import { fetchLocalPack } from './mockLocalPack';
 
-export type { ApiClient, UploadProgress } from './client';
+export type { ApiClient, TakeoffScope, UploadProgress } from './client';
 export { ApiError, errorMessage } from './errors';
 export * from './types';
 

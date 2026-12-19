@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 import { CompararScreen } from '../comparar/CompararScreen';
+import { CubicacionScreen } from '../cubicacion/CubicacionScreen';
 import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { FlujoScreen } from '../flujo/FlujoScreen';
 import { EstructuraScreen } from '../estructura/EstructuraScreen';
@@ -54,6 +55,10 @@ const projectChildren: RouteObject[] = [
   { path: 'versiones', element: <CompararScreen /> },
   { path: 'revision', element: <RevisionScreen /> },
   { path: '3d', element: <LazyVista3DScreen /> },
+  // The cubicación by the agent: the latest revision, the form for a new one and a link to each revision.
+  { path: 'cubicacion', element: <CubicacionScreen /> },
+  { path: 'cubicacion/nueva', element: <CubicacionScreen /> },
+  { path: 'cubicacion/:revisionId', element: <CubicacionScreen /> },
   { path: 'inmobiliaria', element: <InmobiliariaScreen /> },
 ];
 
