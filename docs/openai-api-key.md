@@ -9,13 +9,13 @@ This guide describes how to provision the OpenAI key for the **backend runtime**
 - The infrastructure change that creates `gravelworks-openai-api-key` is merged into `dev`.
 - An authorized operator can update the development Terraform configuration and add secret versions in the target Google Cloud project.
 - The operator knows the target `PROJECT_ID` and has `gcloud` configured for that project.
-- If Terraform is applied by GitHub Actions, the repository has `GCP_TF_APP_CONFIG` and `GCP_TF_AUTO_APPLY` configured as described in [the infrastructure guide](../infra/README.md#estrategia-de-entrega-y-modelo-de-confianza).
+- If Terraform is applied by GitHub Actions, the repository has the development **Actions variable** `GCP_TF_APP_CONFIG` and `GCP_TF_AUTO_APPLY` configured as described in [the infrastructure guide](../infra/README.md#estrategia-de-entrega-y-modelo-de-confianza).
 
 ## Procedure
 
 ### 1. Configure the flag as explicitly disabled
 
-The Terraform CI validator requires the app configuration JSON to include an explicit `enable_openai` boolean. Add `"enable_openai": false` to the existing `GCP_TF_APP_CONFIG` GitHub Actions secret. Preserve its other environment-specific fields. Do not put the API key in this JSON.
+The Terraform CI validator accepts an omitted `enable_openai` field and safely defaults it to `false`, so existing GitHub Actions configuration continues working with OpenAI disabled. You may add `"enable_openai": false` to `GCP_TF_APP_CONFIG` explicitly, but it is not required. Preserve the other environment-specific fields. Never put the API key in this JSON.
 
 If your team applies Terraform locally instead, ensure the private, ignored `infra/terraform/dev.tfvars` contains:
 
