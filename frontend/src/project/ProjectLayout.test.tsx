@@ -50,9 +50,8 @@ describe('ProjectLayout', () => {
     await goTo('Itemizado');
     await screen.findByRole('table', {}, { timeout: 5000 });
     expect(within(actions()).getByRole('group', { name: 'Moneda' })).toBeInTheDocument();
-    // Its only action stays visible, without a ⋮.
     expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
-    expect(within(actions()).queryByRole('button', { name: 'Más acciones' })).not.toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
     expect(within(actions()).queryByRole('button', { name: 'Subir planos' })).not.toBeInTheDocument();
 
     await goTo('Pendientes');

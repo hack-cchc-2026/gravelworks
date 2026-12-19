@@ -1,4 +1,4 @@
-import { Download, ListChecks } from 'lucide-react';
+import { ClipboardList, Download, ListChecks } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -8,6 +8,7 @@ import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
@@ -48,6 +49,16 @@ export function ItemizadoScreen() {
           <Download aria-hidden="true" />
           Descargar
         </button>
+        <OverflowMenu
+          items={[
+            {
+              label: 'Itemizado de la licitación',
+              icon: <ClipboardList aria-hidden="true" />,
+              title: 'Completar el itemizado que entrega el mandante',
+              to: paths.licitacion(projectId),
+            },
+          ]}
+        />
       </ProjectActions>
 
       {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (

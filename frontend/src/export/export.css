@@ -57,7 +57,7 @@ button.gw-export__item {
   font-size: var(--text-sm);
 }
 
-.gw-export__item:hover,
+.gw-export__item:hover:not([aria-disabled='true']),
 .gw-export__item:focus-visible {
   background: var(--color-surface-sunken);
   outline: 0;
@@ -75,26 +75,25 @@ button.gw-export__item {
 }
 
 /* In the editor the button floats at the top-right corner of the canvas (gw-float--top-right),
-   so it follows the canvas when the side panel hides or the assistant opens. */
+   so it follows the canvas when the side panel hides or the assistant opens. There it is round
+   and icon-only, at the height of the other floating pieces; the label stays for screen readers. */
 .gw-editor__canvas .gw-export > .gw-btn {
+  width: var(--editor-pill-height);
+  height: var(--editor-pill-height);
+  padding: 0;
   box-shadow: var(--shadow-float);
 }
 
-/* Narrow canvas: the export button keeps only its icon so it never meets the centred toolbar.
-   The label stays for screen readers. The canvas is a container, so this follows its real width.
-   1100px is a breakpoint listed in tokens.css (custom properties do not work in queries). */
-@container (max-width: 1100px) {
-  .gw-editor__canvas .gw-export__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+.gw-editor__canvas .gw-export > .gw-btn svg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
 
-  .gw-editor__canvas .gw-export > .gw-btn {
-    width: var(--control-height);
-    padding: 0;
-  }
+.gw-editor__canvas .gw-export__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

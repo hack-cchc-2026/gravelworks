@@ -18,6 +18,7 @@ import {
   returnUndoStep,
   takeRedoStep,
   takeUndoStep,
+  isDrawing,
   undoChainPoint,
   useTakeoffStore,
 } from './takeoffStore';
@@ -33,7 +34,7 @@ type Deps = { api: ApiClient; queryClient: QueryClient; pageId: string; projectI
 export type ShapeCommands = {
   /** A finished gesture: drawn at once, one `shapes:batch` call, one step of undo once saved. */
   commit: (change: Change) => Promise<void>;
-  /** The last point of the open line, or else the last saved gesture. */
+  /** The last point of the open line or outline, or else the last saved gesture. */
   undo: () => Promise<void>;
   redo: () => Promise<void>;
 };
@@ -100,8 +101,8 @@ export function createShapeCommands({ api, queryClient, pageId, projectId }: Dep
       );
     },
     redo: () => {
-      const { pending, chain } = useTakeoffStore.getState();
-      if (pending > 0 || chain) return Promise.resolve();
+      const state = useTakeoffStore.getState();
+      if (state.pending > 0 || isDrawing(state)) return Promise.resolve();
       const step = takeRedoStep(pageId);
       if (!step) return Promise.resolve();
       return send(
