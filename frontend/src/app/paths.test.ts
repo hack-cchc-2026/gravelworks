@@ -14,6 +14,7 @@ describe('paths', () => {
     expect(paths.entregables('p1')).toBe('/projects/p1/entregables');
     expect(paths.pendientes('p1')).toBe('/projects/p1/pendientes');
     expect(paths.vista3d('p1')).toBe('/projects/p1/3d');
+    expect(paths.vista3d('p1', 'pg 1')).toBe('/projects/p1/3d?hoja=pg%201');
   });
 
   it('puts the active partida in the query of the evidence link', () => {

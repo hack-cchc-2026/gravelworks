@@ -174,3 +174,16 @@
   justify-items: start;
   padding: var(--space-3) var(--space-2) var(--space-2);
 }
+
+
+/* On a phone the bar keeps the icon of «Abrir en el editor» only; the name stays for screen readers. */
+@media (width <= 720px) {
+  .gw-vista3d__wide-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
