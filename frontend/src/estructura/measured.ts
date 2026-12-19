@@ -1,6 +1,8 @@
 import type { ItemRow } from '../itemizado/rows';
 import { elementOf, type ElementKey } from '../materiales/elements';
 
+import type { Level } from '../vista3d/building/types';
+
 export type Measured = {
   /** m² of slab measured, or `null` when no slab has a measure. */
   slabArea: number | null;
@@ -29,4 +31,18 @@ export function measuredTotals(rows: readonly ItemRow[], elements: Readonly<Reco
     }
   }
   return { slabArea: slab, wallLength: wall };
+}
+
+/** The default floor height when the building has none (the cota by default of the app). */
+export const DEFAULT_FLOOR_HEIGHT = 2.34;
+
+/**
+ * What the levels of the building say: how many there are and the height of a floor (the rise of the highest floor
+ * over the lowest, shared among the floors in between). `null` where they do not say: with one level there is no height.
+ */
+export function buildingStoreys(levels: readonly Level[]): { count: number | null; floorHeight: number | null } {
+  if (levels.length === 0) return { count: null, floorHeight: null };
+  const elevations = levels.map((level) => level.elevation);
+  const rise = Math.max(...elevations) - Math.min(...elevations);
+  return { count: levels.length, floorHeight: levels.length > 1 && rise > 0 ? Math.round((rise / (levels.length - 1)) * 100) / 100 : null };
 }

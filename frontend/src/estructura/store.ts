@@ -8,8 +8,9 @@ import { SEISMIC_ZONES, SOIL_TYPES, type SeismicZone, type SoilType } from './pr
  * measured (or what the tributary area asks for); `assumptions` holds only the values that were changed.
  */
 export type StructureState = {
-  levels: number;
-  floorHeight: number;
+  /** `null` follows the levels of the building (Vista 3D); without them, 1 level and 2,34 m. */
+  levels: number | null;
+  floorHeight: number | null;
   slabArea: number | null;
   wallLength: number | null;
   span: number;
@@ -22,10 +23,10 @@ export type StructureState = {
   assumptions: AssumptionOverrides;
 };
 
-/** The cotas by default: 2,34 m a floor, one level, a 4 m span, 200 kPa of soil. */
+/** What there is while nothing is written: levels and floor height follow the building, a 4 m span, 200 kPa of soil. */
 export const DEFAULT_STATE: StructureState = {
-  levels: 1,
-  floorHeight: 2.34,
+  levels: null,
+  floorHeight: null,
   slabArea: null,
   wallLength: null,
   span: 4,
@@ -57,8 +58,8 @@ export function readStructureState(raw: string | null): StructureState {
       }
     }
     return {
-      levels: Math.round(positive(d.levels, DEFAULT_STATE.levels)),
-      floorHeight: positive(d.floorHeight, DEFAULT_STATE.floorHeight),
+      levels: typeof d.levels === 'number' && d.levels >= 1 ? Math.round(d.levels) : null,
+      floorHeight: typeof d.floorHeight === 'number' && d.floorHeight > 0 ? d.floorHeight : null,
       slabArea: orNull(d.slabArea),
       wallLength: orNull(d.wallLength),
       span: positive(d.span, DEFAULT_STATE.span),

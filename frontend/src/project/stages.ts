@@ -47,6 +47,8 @@ export const STAGES: readonly Stage[] = [
       { segment: 'materiales', label: 'Materiales' },
       { segment: 'estructura', label: 'Estructura' },
       { segment: 'flujo', label: 'Flujo de caja' },
+      { segment: 'gastos', label: 'Gastos generales' },
+      { segment: 'notas', label: 'Notas' },
     ],
   },
   {

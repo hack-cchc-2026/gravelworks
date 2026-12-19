@@ -26,7 +26,8 @@ import {
 import { ESTIMATE_SOURCE, estimateLines } from './estimates';
 import './estructura.css';
 import type { Use } from './formulas';
-import { measuredTotals } from './measured';
+import { useLevels } from '../vista3d/building/store';
+import { buildingStoreys, DEFAULT_FLOOR_HEIGHT, measuredTotals } from './measured';
 import { NumberField } from './NumberField';
 import { predesign, SEISMIC_ZONES, SOIL_TYPES, type SeismicZone, type SoilType } from './predesign';
 import { useStructure } from './store';
@@ -56,15 +57,18 @@ export function EstructuraScreen() {
   const itemizado = useItemizado(projectId);
   const materiales = useMateriales(projectId);
   const { state, update, setAssumption } = useStructure(projectId);
+  const building = buildingStoreys(useLevels(projectId).levels);
   const [asking, setAsking] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
 
   const loaded = !itemizado.isLoading && itemizado.error === null;
   const measured = measuredTotals(itemizado.rows, materiales.elements);
+  const levels = state.levels ?? building.count ?? 1;
+  const floorHeight = state.floorHeight ?? building.floorHeight ?? DEFAULT_FLOOR_HEIGHT;
   const slabArea = state.slabArea ?? measured.slabArea ?? 0;
   const wallLength = state.wallLength ?? measured.wallLength ?? 0;
   const assumptions = resolveAssumptions(state.assumptions);
-  const result = predesign({ ...state, slabArea, wallLength }, state.assumptions);
+  const result = predesign({ ...state, levels, floorHeight, slabArea, wallLength }, state.assumptions);
   const lines = estimateLines(result, state.grade);
   const previous = materiales.estimates.filter((estimate) => estimate.source === ESTIMATE_SOURCE).length;
   const empty = result.total.concrete <= 0;
@@ -98,12 +102,13 @@ export function EstructuraScreen() {
         <div className="gw-est__fields">
           <div className="gw-est__field">
             <span className="gw-label">Niveles</span>
-            <NumberField label="Niveles" value={state.levels} onChange={(value) => update({ levels: Math.round(value ?? 1) })} integer min={1} max={60} />
+            <NumberField label="Niveles" optional value={levels} onChange={(value) => update({ levels: value === null ? null : Math.round(value) })} integer min={1} max={60} />
+            <p className="gw-est__hint gw-muted">{state.levels !== null ? 'Lo escribiste tú.' : building.count !== null ? 'Tomados de los niveles del edificio en 3D.' : 'Por defecto 1 nivel: escribe cuántos tiene.'}</p>
           </div>
           <div className="gw-est__field">
             <span className="gw-label">Altura de piso</span>
-            <NumberField label="Altura de piso" value={state.floorHeight} onChange={(value) => update({ floorHeight: value ?? 2.34 })} min={0.5} max={10} suffix="m" />
-            <p className="gw-est__hint gw-muted">Por defecto 2,34 m (supuesto).</p>
+            <NumberField label="Altura de piso" optional value={floorHeight} onChange={(value) => update({ floorHeight: value })} min={0.5} max={10} suffix="m" />
+            <p className="gw-est__hint gw-muted">{state.floorHeight !== null ? 'Lo escribiste tú.' : building.floorHeight !== null ? 'Calculada con las cotas de los niveles del edificio.' : 'Por defecto 2,34 m (supuesto).'}</p>
           </div>
           <div className="gw-est__field">
             <span className="gw-label">m² de losa (todos los niveles)</span>

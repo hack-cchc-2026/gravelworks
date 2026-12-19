@@ -46,6 +46,14 @@ describe('EstructuraScreen', () => {
     expect(screen.getByRole('combobox', { name: 'Grado de hormigón' })).toHaveValue('G25');
   });
 
+  it('takes the levels and the height of a floor from the building in 3D', async () => {
+    const level = (elevation: number) => ({ id: `n${elevation}`, name: 'Nivel', pageId: 'pg-101', zone: null, refs: [], elevation, conditionIds: null });
+    localStorage.setItem(`gw:niveles:${PROJECT_ID}`, JSON.stringify({ levels: [level(0), level(2.5), level(5)] }));
+    await open();
+    expect(screen.getByRole('textbox', { name: 'Niveles' })).toHaveValue('3');
+    expect(screen.getByRole('textbox', { name: 'Altura de piso' })).toHaveValue('2,5');
+  });
+
   it('calculates the house of 2 levels of 70 m² and saves it for the project', async () => {
     const user = await open();
     await screen.findByRole('textbox', { name: 'Metros de muro' });

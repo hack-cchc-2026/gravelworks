@@ -20,14 +20,14 @@ describe('readStructureState', () => {
     expect(readStructureState(null)).toEqual(DEFAULT_STATE);
     expect(readStructureState('{nope')).toEqual(DEFAULT_STATE);
     expect(readStructureState('42')).toEqual(DEFAULT_STATE);
-    expect(DEFAULT_STATE).toMatchObject({ floorHeight: 2.34, grade: 'G25', soilStress: 200, slabArea: null, wallLength: null });
+    expect(DEFAULT_STATE).toMatchObject({ levels: null, floorHeight: null, grade: 'G25', soilStress: 200, slabArea: null, wallLength: null });
   });
 
   it('keeps what is valid and repairs the rest', () => {
     const state = readStructureState(
       JSON.stringify({ levels: 3.4, floorHeight: -2, slabArea: 120, wallLength: 'x', use: 'oficina', zone: 7, soil: 'E', grade: 'G99', columns: 2, assumptions: { wallMinThickness: 0.2, nope: 1, slabDivisor: -3 } }),
     );
-    expect(state).toMatchObject({ levels: 3, floorHeight: 2.34, slabArea: 120, wallLength: null, use: 'oficina', zone: 2, soil: 'E', grade: 'G25', columns: 2 });
+    expect(state).toMatchObject({ levels: 3, floorHeight: null, slabArea: 120, wallLength: null, use: 'oficina', zone: 2, soil: 'E', grade: 'G25', columns: 2 });
     expect(state.assumptions).toEqual({ wallMinThickness: 0.2 });
   });
 });

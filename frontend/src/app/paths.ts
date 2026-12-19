@@ -2,6 +2,8 @@
 export const paths = {
   projects: () => '/projects',
   publicos: () => '/publicos',
+  /** The board of every project: the tasks that are due and a calendar of dates. */
+  tablero: () => '/tablero',
   /** The sheets of the project: its index route. */
   project: (projectId: string) => `/projects/${projectId}`,
   /** The summary of the project: progress, dates, alerts, plans and 3D. */
@@ -19,6 +21,10 @@ export const paths = {
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   estructura: (projectId: string) => `/projects/${projectId}/estructura`,
+  /** The detail of the gastos generales of the offer. */
+  gastos: (projectId: string) => `/projects/${projectId}/gastos`,
+  /** The general and technical notes of the budget. */
+  notas: (projectId: string) => `/projects/${projectId}/notas`,
   /** The cash flow of the offer: what comes in each month. */
   flujo: (projectId: string) => `/projects/${projectId}/flujo`,
   cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,
