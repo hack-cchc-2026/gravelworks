@@ -6,6 +6,8 @@ import { createMockClient } from '../api/mock';
 import { simulateMeasurements } from '../api/mockQuantities';
 import type { Condition, Page, Shape, TakeoffResponse } from '../api/types';
 import { paths } from '../app/paths';
+import { COMPACT_BAR_QUERY } from '../app/useMediaQuery';
+import { openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, PROJECT_ID, RADIER_SHAPE, makeCondition, makePage, makeShape } from './fixtures';
 import type { PixelRect } from './compare';
@@ -720,5 +722,119 @@ describe('visual integration', () => {
     expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'true');
     expect(screen.getByRole('switch', { name: 'Comparar con el plano' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Maqueta imprimible (STL)' })).toHaveAttribute('aria-disabled', 'false');
+  });
+});
+
+/** A phone-wide viewport (below 720 px) for useCompactBar; jsdom has no matchMedia. */
+function stubViewport(compact: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: compact && query === COMPACT_BAR_QUERY,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
+describe('on a phone', () => {
+  const head = () => screen.getByTestId('project-actions');
+  const menuItems = (menu: HTMLElement) => within(menu).getAllByRole('menuitem').map((item) => item.textContent);
+
+  it('keeps one row of icon buttons over the canvas and moves every other control into the ⋮ of the head', async () => {
+    stubViewport(true);
+    const { user } = await open();
+    const centre = await screen.findByRole('button', { name: 'Centrar' });
+    const row = centre.parentElement as HTMLElement;
+    const buttons = within(row).getAllByRole('button');
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Centrar', 'Vista de pájaro', 'Comparar con el plano']);
+    for (const button of buttons) {
+      expect(button.textContent).toBe('');
+      expect(button).toHaveAttribute('title');
+    }
+    expect(within(row).getByRole('button', { name: 'Comparar con el plano' })).toHaveAttribute('aria-pressed', 'false');
+    expect(row.parentElement?.children).toHaveLength(1);
+    expect(screen.queryByRole('combobox', { name: 'Hoja' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Plano de piso' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Modo maqueta' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Abrir en el editor' })).not.toBeInTheDocument();
+
+    // The head keeps only the one ⋮, with the bar's controls before the printable model, and the sheets last.
+    expect(within(head()).getAllByRole('button')).toHaveLength(1);
+    const menu = await openMenu(user, 'Más acciones', head());
+    expect(menuItems(menu)).toEqual([
+      'Abrir en el editor',
+      'Ocultar el plano de piso',
+      'Activar el modo maqueta',
+      'Grabar recorrido',
+      'Maqueta imprimible (STL)',
+      'Maqueta imprimible (3MF)',
+      'Hoja A-101',
+      'Hoja A-102',
+      'Hoja A-103',
+      'Hoja A-104',
+    ]);
+    expect(within(menu).getByRole('menuitem', { name: 'Hoja A-101' })).toHaveAttribute('aria-disabled', 'true');
+    // jsdom cannot record the canvas: the reason goes in the title.
+    expect(within(menu).getByRole('menuitem', { name: 'Grabar recorrido' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: 'Abrir en el editor' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-ok'));
+  });
+
+  it('turns the floor, the maqueta and the comparison from the ⋮ and the icons', async () => {
+    stubViewport(true);
+    const { user } = await open();
+    await screen.findByRole('button', { name: 'Centrar' });
+
+    await user.click(within(await openMenu(user, 'Más acciones', head())).getByRole('menuitem', { name: 'Ocultar el plano de piso' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-floor', 'false');
+
+    await user.click(within(await openMenu(user, 'Más acciones', head())).getByRole('menuitem', { name: 'Activar el modo maqueta' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-diorama', 'true');
+    const menu = await openMenu(user, 'Más acciones', head());
+    expect(within(menu).getByRole('menuitem', { name: 'Mostrar el plano de piso' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(menu).getByRole('menuitem', { name: 'Apagar el modo maqueta' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'true');
+    expect(screen.getByRole('button', { name: 'Comparar con el plano' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Vista de pájaro' })).toBeDisabled();
+  });
+
+  it('changes the sheet from the ⋮', async () => {
+    stubViewport(true);
+    const { user, router } = await open();
+    await screen.findByRole('button', { name: 'Centrar' });
+    await user.click(within(await openMenu(user, 'Más acciones', head())).getByRole('menuitem', { name: 'Hoja A-104' }));
+    expect(router.state.location.search).toBe('?hoja=pg-pendiente');
+  });
+
+  it('records from the ⋮ and keeps the counter and the cancel in the one row', async () => {
+    stubViewport(true);
+    withMediaRecorder();
+    const { user } = await open();
+    const row = (await screen.findByRole('button', { name: 'Centrar' })).parentElement as HTMLElement;
+    await user.click(within(await openMenu(user, 'Más acciones', head())).getByRole('menuitem', { name: 'Grabar recorrido' }));
+
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'true');
+    expect(within(row).getByRole('status')).toHaveTextContent('Grabando, 15 s');
+    expect(within(row).getByRole('button', { name: 'Vista de pájaro' })).toBeDisabled();
+    expect(menuItems(await openMenu(user, 'Más acciones', head()))).not.toContain('Grabar recorrido');
+    await user.keyboard('{Escape}');
+
+    await user.click(within(row).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'false');
+    expect(downloads.names).toEqual([]);
+  });
+
+  it('keeps the wide bar from 720 px up', async () => {
+    stubViewport(false);
+    await open();
+    expect(await screen.findByRole('checkbox', { name: 'Plano de piso' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Hoja' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Comparar con el plano' })).toBeInTheDocument();
+    expect(within(head()).getByRole('button', { name: 'Maqueta imprimible (STL)' })).toBeInTheDocument();
   });
 });
