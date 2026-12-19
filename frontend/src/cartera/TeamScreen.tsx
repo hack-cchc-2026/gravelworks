@@ -2,6 +2,7 @@ import { Users } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { PageFilters } from '../app/PageActions';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { formatDayShort, relativeDay, type Day } from '../resumen/days';
@@ -59,7 +60,8 @@ export function TeamScreen() {
 
       {projects.isSuccess && hasTeam && (
         <div className="gw-equipo">
-          <div className="gw-equipo__controls">
+          <PageFilters>
+          <div className="gw-equipo__controls gw-filters">
             <div className="gw-field">
               <label className="gw-label" htmlFor={meId}>
                 Yo soy
@@ -90,6 +92,7 @@ export function TeamScreen() {
               </button>
             </div>
           </div>
+          </PageFilters>
 
           <div className="gw-equipo__people">
             {people.map((person) => (
