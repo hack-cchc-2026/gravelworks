@@ -12,6 +12,7 @@ import { isTipo, TIPO_LABEL, TIPOS } from './tipos';
 import { useFilasEstudios } from './useFilasEstudios';
 import './estudios.css';
 import '../screens/screens.css';
+import { EmptyState } from '../ui/EmptyState';
 
 /** Every study of the team in one list: what it is, who asked for it, where it stands, when it closes and how far it has got. */
 export function EstudiosScreen() {
@@ -58,23 +59,11 @@ export function EstudiosScreen() {
       )}
 
       {projects.isSuccess && filas.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay estudios</h2>
-            <p className="gw-muted">Cada proyecto que crees aparece aquí, con su tipo, su estado y su avance.</p>
-          </div>
-        </div>
+        <EmptyState icon={<ClipboardList aria-hidden="true" />}>Todavía no hay estudios.</EmptyState>
       )}
 
       {projects.isSuccess && filas.length > 0 && shown.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Ningún estudio coincide</h2>
-            <p className="gw-muted">Cambia o quita los filtros para ver los demás.</p>
-          </div>
-        </div>
+        <EmptyState icon={<ClipboardList aria-hidden="true" />}>Ningún estudio coincide con los filtros.</EmptyState>
       )}
 
       {shown.length > 0 && (
