@@ -43,6 +43,20 @@ describe('buildAlerts, entregables', () => {
   });
 });
 
+describe('buildAlerts, conditions of the quotes', () => {
+  it('adds one line with the count, red when any is serious, and leads to Cotizaciones', () => {
+    const [warning] = buildAlerts({ ...base, condiciones: { count: 3, danger: false } }, TODAY);
+    expect(warning).toMatchObject({ kind: 'condiciones', tone: 'warning', count: 3, text: '3 alertas en las condiciones de cotizaciones', to: '/projects/p-1/cotizaciones' });
+    expect(buildAlerts({ ...base, condiciones: { count: 1, danger: true } }, TODAY)[0]).toMatchObject({ tone: 'danger', text: '1 alerta en las condiciones de cotizaciones' });
+  });
+
+  it('has no line without alerts or without the data', () => {
+    expect(buildAlerts({ ...base, condiciones: null }, TODAY)).toEqual([]);
+    expect(buildAlerts({ ...base, condiciones: { count: 0, danger: false } }, TODAY)).toEqual([]);
+    expect(buildAlerts(base, TODAY)).toEqual([]);
+  });
+});
+
 describe('buildAlerts', () => {
   it('has none with nothing to say', () => {
     expect(buildAlerts(base, TODAY)).toEqual([]);

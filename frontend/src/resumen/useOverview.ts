@@ -5,9 +5,10 @@ import { flujoContractOf } from '../flujo/contract';
 import { useFlujoParams } from '../flujo/store';
 import { useBudgetTotal } from '../flujo/useContract';
 import { useLicitacion } from '../itemizado/licitacion/store';
+import { getAjustesStore, resumenDeCondiciones } from '../cotizaciones/condiciones/ajustes';
+import { getCotizacionesStore } from '../cotizaciones/store';
 import { usePrices } from '../itemizado/prices';
 import { useItemizado } from '../itemizado/useItemizado';
-import { getCotizacionesStore } from '../cotizaciones/store';
 import { buildMaterialLines } from '../materiales/materialLines';
 import { useMateriales } from '../materiales/store';
 import { respaldosDe } from './avance';
@@ -91,6 +92,7 @@ export function useOverview(projectId: string): UseOverview {
           estudio: { ...respaldosDe(projectId), consultas: consultasSource.read(projectId),
             materialLines: buildMaterialLines({ rows: itemizado.rows, items: materiales.items, losses: materiales.losses, elements: materiales.elements }),
             pedidos: getCotizacionesStore().get(projectId).requests.flatMap((request) => request.items), gastos: gastosSource.read(projectId), notas: notasSource.read(projectId) },
+          condiciones: resumenDeCondiciones(projectId, getCotizacionesStore().get(projectId), getAjustesStore().get(projectId), { hoy: today, preciosItemizado: prices, moneda: currency }),
         })
       : null;
 
