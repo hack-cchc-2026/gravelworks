@@ -5,6 +5,7 @@ import { useConditions } from '../../conditions/queries';
 import { useActiveConditionId } from '../../conditions/store';
 import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
+import { tokenColor } from '../tokenColor';
 import { usePlanPointer, usePlanView } from '../viewContext';
 import {
   ACTIVE_LINE_WIDTH_PX,
@@ -28,8 +29,6 @@ import { LABEL_FONT_PX, labelSize, measureLabelsFor, type MeasureLabel } from '.
 import { usePageShapes } from './queries';
 import { useTakeoffStore } from './takeoffStore';
 
-/** Outline of the count marks. The only colour of the layer that is not a partida colour. */
-const COUNT_OUTLINE = '#ffffff';
 const LABEL_BACKGROUND = 'rgba(255, 255, 255, 0.85)';
 const LABEL_TEXT = '#111827';
 const LABEL_FONT = 'Arial, Helvetica, sans-serif';
@@ -48,6 +47,8 @@ export function ShapesLayer({ page }: { page: Page }) {
   const activeId = useActiveConditionId();
   const selection = useTakeoffStore((state) => state.selection);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  // Outline of the count marks: the only colour of the layer that is not a partida colour.
+  const outline = useMemo(() => tokenColor('--color-surface', '#ffffff'), []);
 
   const drawable = useMemo(
     () => drawableShapes(shapes.data ?? [], conditions.data ?? []),
@@ -68,6 +69,7 @@ export function ShapesLayer({ page }: { page: Page }) {
           fit={fit}
           zoom={zoom}
           emphasis={emphasized(item) || item.shape.id === hoveredId}
+          outline={outline}
         />
       ))}
       {drawable.map((item) => (
@@ -77,9 +79,9 @@ export function ShapesLayer({ page }: { page: Page }) {
   );
 }
 
-type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; emphasis: boolean };
+type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; emphasis: boolean; outline: string };
 
-const ShapeNode = memo(function ShapeNode({ item, fit, zoom, emphasis }: NodeProps) {
+const ShapeNode = memo(function ShapeNode({ item, fit, zoom, emphasis, outline }: NodeProps) {
   const { shape, color } = item;
   const strokeWidth = screenPx(emphasis ? ACTIVE_LINE_WIDTH_PX : LINE_WIDTH_PX, zoom);
 
@@ -131,7 +133,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, emphasis }: NodePro
           y={center.y}
           radius={screenPx(countRadiusPx(emphasis), zoom)}
           fill={color}
-          stroke={COUNT_OUTLINE}
+          stroke={outline}
           strokeWidth={screenPx(COUNT_OUTLINE_PX, zoom)}
           perfectDrawEnabled={false}
         />

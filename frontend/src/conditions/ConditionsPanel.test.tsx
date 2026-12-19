@@ -290,9 +290,9 @@ describe('conditions panel: quantities of the editor', () => {
 
     // A volume without its dimensions warns, and does not block saving.
     const warning = screen.getByRole('alert');
-    expect(warning).toHaveTextContent('ingresa un valor mayor que cero en: Espesor y Alto');
+    expect(warning).toHaveTextContent('Faltan espesor y alto para el volumen');
     await user.type(screen.getByLabelText('Espesor'), '0,2');
-    expect(screen.getByRole('alert')).toHaveTextContent('mayor que cero en: Alto.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Falta alto para el volumen');
 
     await user.click(screen.getByRole('button', { name: 'Crear partida' }));
     await waitFor(() => expect(createCondition).toHaveBeenCalled());
@@ -352,7 +352,7 @@ describe('conditions panel: edit and delete', () => {
     await user.clear(within(form).getByLabelText('Nombre'));
     await user.type(within(form).getByLabelText('Nombre'), 'Muro norte');
     await user.selectOptions(within(form).getByLabelText('Unidad de la cantidad 2'), 'SF');
-    await user.click(within(form).getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
     expect(updateCondition).toHaveBeenCalledTimes(1);
@@ -372,7 +372,7 @@ describe('conditions panel: edit and delete', () => {
     const updateCondition = vi.spyOn(client, 'updateCondition');
     await list();
     await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(updateCondition).not.toHaveBeenCalled();
   });
@@ -388,7 +388,7 @@ describe('conditions panel: edit and delete', () => {
     await user.click(screen.getByRole('button', { name: 'Editar Tabique' }));
     await user.clear(screen.getByLabelText('Nombre'));
     await user.type(screen.getByLabelText('Nombre'), 'muro perimetral');
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe una partida de tipo lineal con ese nombre');
     expect(screen.getByLabelText('Nombre')).toHaveValue('muro perimetral');
   });
@@ -491,7 +491,7 @@ describe('conditions panel: focus', () => {
 
     await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
     await user.type(screen.getByLabelText('Nombre'), ' sur');
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Editar Radier sur' })).toHaveFocus();
   });
@@ -571,7 +571,7 @@ describe('conditions panel: discarding changes', () => {
     await user.type(screen.getByLabelText('Espesor'), '5');
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('alertdialog', { name: 'Descartar cambios' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Descartar' }));
     expect(screen.queryByRole('form')).not.toBeInTheDocument();

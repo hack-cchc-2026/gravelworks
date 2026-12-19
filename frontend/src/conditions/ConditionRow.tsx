@@ -20,7 +20,7 @@ type Chip = { key: string; text: string; title: string; loading: boolean };
 function chipOf(spec: QuantitySpec, measurement: Measurement | undefined, status: MeasurementsStatus, index: number): Chip {
   const label = quantityLabel(spec.type);
   const key = `${index}-${qkey(spec)}`;
-  if (status === 'loading') return { key, text: '…', title: `${label}: cargando`, loading: true };
+  if (status === 'loading') return { key, text: '', title: `${label}: cargando`, loading: true };
 
   let reason: string | null = null;
   if (status === 'error') reason = 'No se pudo cargar';
@@ -106,7 +106,7 @@ export function ConditionRow({
             </button>
             <button
               type="button"
-              className="gw-btn gw-cond-btn-danger"
+              className="gw-btn gw-btn--danger-solid"
               onClick={() => {
                 setConfirming(false);
                 onDeleteStart();
@@ -145,21 +145,22 @@ export function ConditionRow({
           <span className="gw-cond-row__name">{condition.name}</span>
         </span>
         <span className="gw-cond-row__chips">
-          {chips.map((chip) => (
-            <span
-              key={chip.key}
-              className={chip.loading ? 'gw-cond-chip gw-cond-chip--loading' : 'gw-cond-chip gw-num'}
-              title={chip.title}
-            >
-              {chip.text}
-            </span>
-          ))}
+          {chips.map((chip) =>
+            chip.loading ? (
+              // A skeleton the size of a chip; the button's name already says «cargando».
+              <span key={chip.key} className="gw-skeleton gw-cond-chip-skeleton" title={chip.title} />
+            ) : (
+              <span key={chip.key} className="gw-cond-chip gw-num" title={chip.title}>
+                {chip.text}
+              </span>
+            ),
+          )}
         </span>
       </button>
       <div className="gw-cond-row__actions">
         <button
           type="button"
-          className="gw-btn gw-btn--ghost gw-cond-iconbtn"
+          className="gw-icon-btn gw-icon-btn--sm"
           aria-label={`Editar ${condition.name}`}
           title="Editar"
           data-row-edit
@@ -170,7 +171,7 @@ export function ConditionRow({
         <button
           ref={deleteRef}
           type="button"
-          className="gw-btn gw-btn--ghost gw-cond-iconbtn"
+          className="gw-icon-btn gw-icon-btn--sm"
           aria-label={`Borrar ${condition.name}`}
           title="Borrar"
           onClick={() => {

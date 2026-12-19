@@ -21,7 +21,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 - Fondo cálido apenas teñido, tarjetas blancas **sin borde** y con sombra suave. La jerarquía sale del peso y del color del texto, no de líneas.
 - Radios grandes: 12 en campos y filas, 16 en tarjetas, 24 en paneles y lienzo, píldora en botones, chips y barras.
 - Acción principal: píldora de tinta (casi negra) con texto claro. Una sola por zona.
-- Ámbar: marca, herramienta o partida **seleccionada**, y el resaltado que merece atención. No es el color de los botones.
+- Ámbar: herramienta o partida **seleccionada**, y los avisos de advertencia (`gw-alert--warning`, `gw-badge--warning`). No es el color de los botones, de los iconos decorativos ni de un estado vacío.
 - Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
 - Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs` y `gw-toolbar` las ocultan del todo).
@@ -34,7 +34,6 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 <button class="gw-btn gw-btn--primary"><Plus /> Nuevo proyecto</button>  <!-- la acción principal -->
 <button class="gw-btn">Cancelar</button>                                  <!-- secundario -->
 <button class="gw-btn gw-btn--text">Ver detalle</button>                  <!-- texto (alias: gw-btn--ghost) -->
-<button class="gw-btn gw-btn--accent">Aplicar escala</button>             <!-- resaltado, muy de vez en cuando -->
 <button class="gw-btn gw-btn--danger">Eliminar</button>                   <!-- peligro suave -->
 <button class="gw-btn gw-btn--danger-solid">Sí, eliminar</button>         <!-- peligro confirmado, solo en diálogos -->
 <button class="gw-btn gw-btn--sm">Chico</button>                          <!-- 32 px; también gw-btn--block -->
@@ -43,7 +42,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 <button class="gw-btn" aria-busy="true"><span class="gw-spinner"></span> Guardando</button>
 ```
 
-Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave). Un `<a>` o `<Link>` también puede llevar `gw-btn`.
+Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave): solo para una herramienta o una opción encendida, no para un menú o un popover abierto. Un `<a>` o `<Link>` también puede llevar `gw-btn`.
 
 **Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila.
 
@@ -105,7 +104,6 @@ El estado de error sale de `aria-invalid="true"`. Para cifras, agrega `gw-input-
 ```html
 <span class="gw-chip"><span class="gw-chip__value">186</span><span class="gw-chip__unit">m</span></span>   <!-- cantidad -->
 <span class="gw-chip gw-chip--ink">…</span>      <!-- la partida elegida -->
-<span class="gw-chip gw-chip--accent"><span class="gw-chip__value">1:100</span></span>  <!-- la escala -->
 <button class="gw-chip">…</button>               <!-- clicable -->
 
 <span class="gw-swatch" style="--swatch: #e11d48"></span>   <!-- color de la partida; único estilo en línea permitido, porque es un dato -->
@@ -133,7 +131,7 @@ El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m,
   <button class="gw-toolbar__btn" aria-pressed="true" aria-label="Seleccionar"><MousePointer2 /></button>
   <span class="gw-toolbar__sep"></span>
   <button class="gw-toolbar__btn"><Ruler /><span class="gw-toolbar__label">Medir</span></button>
-  <button class="gw-chip gw-chip--accent"><span class="gw-chip__value">1:100</span></button>
+  <button class="gw-chip"><span class="gw-chip__value">1:100</span></button>   <!-- la escala: chip neutro -->
 </div>
 
 <section class="gw-panel">

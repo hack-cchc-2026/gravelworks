@@ -1,4 +1,11 @@
 /* Help popover of the top bar: short sections under the menu head. */
+
+/* Open: a neutral sunken fill. Amber is for the active tool or selection, not for an open popover. */
+.gw-icon-btn.gw-help__toggle[aria-expanded='true'] {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
 .gw-help__sections {
   display: grid;
   gap: var(--space-3);
