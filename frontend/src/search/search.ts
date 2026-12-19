@@ -16,9 +16,9 @@ export type SearchSources = {
 
 export const MAX_PER_GROUP = 5;
 
-/** Lower case and without accents: «Área» and «area» are the same word. */
+/** Lower case and without accents: «Área» and «area» are the same word, and so are «2º» and «2o». */
 export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/º/g, 'o').replace(/ª/g, 'a').toLowerCase();
 }
 
 /** Every word of the query appears in the text, in any order. */

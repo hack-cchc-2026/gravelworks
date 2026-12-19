@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRows, pendingNotice, subtotalOf, summarize } from './rows';
+import { buildRows, pendingNotice, pendingText, subtotalOf, summarize } from './rows';
 import { CIELO, CONDITIONS, MURO_LM, MURO_SM, PAGES, RADIER, TAKEOFFS, TOTALS } from './testData';
 
 const takeoffs = new Map(Object.entries(TAKEOFFS));
@@ -102,5 +102,32 @@ describe('subtotal and direct cost', () => {
   it('words the notice for one and for many', () => {
     expect(pendingNotice(1)).toBe('El costo directo no incluye 1 fila pendiente.');
     expect(pendingNotice(3)).toBe('El costo directo no incluye 3 filas pendientes.');
+  });
+});
+
+describe('pendingText', () => {
+  it('says the reason in Spanish with the sheets', () => {
+    expect(pendingText(new Map([['missing_scale', ['A-102', 'A-103']]]))).toBe('Falta fijar la escala en A-102, A-103');
+  });
+
+  it('joins several reasons with a period', () => {
+    expect(
+      pendingText(
+        new Map([
+          ['missing_scale', ['A-102']],
+          ['missing_dimension', ['A-101']],
+        ]),
+      ),
+    ).toBe('Falta fijar la escala en A-102. Falta una dimensión en A-101');
+  });
+
+  it('without sheets it is the reason alone, and an empty reason is "Sin medir"', () => {
+    expect(pendingText(new Map([['missing_dimension', []]]))).toBe('Falta una dimensión');
+    expect(pendingText(new Map([['', []]]))).toBe('Sin medir');
+    expect(pendingText(new Map([['', ['A-101']]]))).toBe('Sin medir en A-101');
+  });
+
+  it('is empty when there is no reason', () => {
+    expect(pendingText(new Map())).toBe('');
   });
 });

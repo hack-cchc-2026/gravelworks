@@ -57,3 +57,45 @@ describe('viewOf', () => {
     expect(viewOf('/nada')).toEqual({ name: 'other' });
   });
 });
+
+describe('helpFor, edges', () => {
+  const full = (sections: { title: string; text: string }[]) => sections.every((s) => s.title.trim() !== '' && s.text.trim() !== '');
+
+  it('every section of every screen has a title and a text', () => {
+    for (const view of ['projects', 'project', 'itemizado', 'other'] as const) expect(full(helpFor(view)), view).toBe(true);
+    for (const hasScale of [true, false, null]) {
+      for (const activeKind of [null, 'linear', 'area', 'count'] as const) {
+        expect(full(helpFor('editor', { hasScale, activeKind })), `${hasScale} ${activeKind}`).toBe(true);
+      }
+    }
+  });
+
+  it('an unknown screen gets the help of the projects list', () => {
+    expect(helpFor('other')).toEqual(helpFor('projects'));
+  });
+
+  it('the editor without state reads as a sheet that is still loading', () => {
+    expect(helpFor('editor')).toEqual(helpFor('editor', { hasScale: null, activeKind: null }));
+    expect(textOf(helpFor('editor'), 'Escala')).toMatch(/^La escala se fija con el chip/);
+    expect(titles(helpFor('editor'))[0]).toBe('Partidas');
+  });
+
+  it('puts the scale first only when the sheet is known to have none', () => {
+    expect(titles(helpFor('editor', { hasScale: false, activeKind: 'linear' }))).toEqual(['Escala', 'Partidas', 'Medir', 'Deshacer']);
+    expect(titles(helpFor('editor', { hasScale: null, activeKind: 'linear' }))[0]).toBe('Partidas');
+    expect(titles(helpFor('editor', { hasScale: true, activeKind: 'linear' }))[0]).toBe('Partidas');
+  });
+
+  it('mentions the active partida only when there is one', () => {
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: 'count' }), 'Partidas')).toContain('La resaltada es la activa');
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Partidas')).not.toContain('resaltada');
+  });
+
+  it('with no active partida «Medir» says lines and counts only', () => {
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Medir')).toContain('Por ahora se miden líneas y conteos');
+  });
+
+  it('does not depend on the editor state outside the editor', () => {
+    expect(helpFor('project', { hasScale: false, activeKind: 'area' })).toEqual(helpFor('project'));
+  });
+});
