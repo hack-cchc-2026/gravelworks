@@ -85,3 +85,33 @@ Si una especialidad llegó al límite de salida, guarda su corrida original y
 usa `zsh backend/run_rio_negro_live.zsh --boldos-resume RUTA`: reejecuta solo
 los códigos que fallaron en lotes acotados. No envía cantidades previas a la
 API. Los intentos fallidos y su consumo se conservan aparte del resultado.
+
+## Resultado de la prueba real y versión recomendada
+
+Base preservada: `parque-los-boldos-v2-astra-live.wlYHl5`. El enrutamiento por
+especialidad no mejoró el conjunto: después de reintentar solo arquitectura
+por un límite de salida, produjo 5 verificadas y 28 aprovechables, frente a
+12 y 31. Las cinco verificadas comunes, excluyendo el radier por diferencia
+de alcance, estuvieron dentro de 1 % en ambas ejecuciones frente a la planilla
+sintética. Esto no demuestra mayor precisión. El contraste DXF confirma
+12 instancias de puertas y 206,4 m² de áreas húmedas rotuladas. No demuestra
+el alcance del cielo neto. El radier, 270 m² entre ejes, queda parcial y no
+valorizable en la revisión de demo.
+
+```sh
+NEW=data/_eval/parque-los-boldos-resumed-astra-live.i88J1P
+python3 -B backend/prepare_demo_takeoff.py \
+  data/_eval/parque-los-boldos-v2-astra-live.wlYHl5 "$NEW" \
+  data/_eval/los-boldos-geometry-preflight.json > data/_eval/los-boldos-demo-takeoff.json
+python3 -B backend/demo_api.py --takeoff data/_eval/los-boldos-demo-takeoff.json \
+  --prices data/_eval/pu-candidatos-demo.json \
+  --audit data/_eval/los-boldos-geometry-preflight.json
+```
+
+El archivo del demo es un **montaje local trazable de dos ejecuciones reales** y
+un contraste DXF, no una tercera inferencia ni una aprobación profesional. Los
+originales se preservan. Revisar 4.11 (identidades DXF), 4.3 (alcance neto) y 3.6
+(límites del radier) antes de valorizar. El borrador XLSX no elige un PU para
+demostrar un total definitivo. Se verificó la carga seca de 472 candidatos, no
+un servidor PostgreSQL real. El adaptador HTTP no está integrado al frontend
+ni desplegado.
