@@ -110,7 +110,7 @@ describe('Cadena', () => {
     await open();
     const line = await screen.findByRole('list', { name: 'Etapas de la cadena' });
     expect(within(line).getAllByRole('listitem')).toHaveLength(7);
-    const alerts = screen.getByRole('region', { name: 'Alertas de la cadena' });
+    const alerts = within(screen.getByRole('region', { name: 'Alertas de la cadena' })).getByRole('list');
     expect(within(alerts).getByText(/«Seguro de la obra recibido» lleva 18 días de atraso/)).toBeInTheDocument();
     const inicio = screen.getByRole('region', { name: 'Adjudicación y contrato' });
     expect(within(inicio).getAllByText('Atrasado').length).toBeGreaterThan(0);

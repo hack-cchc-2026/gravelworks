@@ -147,35 +147,17 @@
 }
 
 /* Alerts */
-.gw-inm__alerts {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .gw-inm__alert-list {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
+  gap: var(--space-1);
+  margin-bottom: 0;
+  padding-right: 0;
   list-style: none;
+  font-weight: var(--weight-regular);
 }
 
-.gw-inm__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-soft);
-  color: var(--color-on-warning-soft);
-  font-size: var(--text-md);
-}
-
-.gw-inm__alert > svg {
-  flex: none;
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
-  margin-top: var(--space-0-5);
+.gw-inm__alert-stage {
+  opacity: 0.75;
 }
 
 /* A stage or a section: head, table, foot */
