@@ -43,12 +43,18 @@ async function addMaterial(user: ReturnType<typeof userEvent.setup>, partida: st
   const which = `${partida}, material ${index}`;
   const name = screen.getByRole('textbox', { name: `Material de ${which}` });
   expect(name).toHaveFocus();
-  await user.type(name, material.name);
-  if (material.grade) await user.type(screen.getByRole('textbox', { name: `Grado de ${which}` }), material.grade);
+  // Pasted, not typed key by key: each key re-renders the whole list, which is slow under a loaded CI.
+  await user.paste(material.name);
+  if (material.grade) await fill(user, screen.getByRole('textbox', { name: `Grado de ${which}` }), material.grade);
   if (material.base) await user.selectOptions(screen.getByRole('combobox', { name: `Base de ${which}` }), material.base);
   if (material.unit) await user.selectOptions(screen.getByRole('combobox', { name: `Unidad de ${which}` }), material.unit);
-  await user.type(screen.getByRole('textbox', { name: `Rendimiento de ${which}` }), material.rate);
+  await fill(user, screen.getByRole('textbox', { name: `Rendimiento de ${which}` }), material.rate);
   return which;
+}
+
+async function fill(user: ReturnType<typeof userEvent.setup>, field: HTMLElement, text: string) {
+  await user.click(field);
+  await user.paste(text);
 }
 
 describe('MaterialesScreen', () => {
