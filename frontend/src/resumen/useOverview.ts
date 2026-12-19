@@ -18,7 +18,7 @@ import { buildOverview, type Overview } from './overview';
 import { saveSnapshot } from './snapshot';
 import { aclaracionesSource } from './sources/aclaraciones';
 import { consultasSource } from './sources/consultas';
-import { gastosSource, notasSource } from './sources/pluggable';
+import { gastosSource, notasSource } from './sources/modulos';
 import { cotizacionesSource } from './sources/cotizaciones';
 import { entregablesCifras, entregablesSource } from './sources/entregables';
 import { gestionSource } from './sources/gestion';

@@ -17,7 +17,7 @@ import { cotizacionesConPrecio, cotizacionesSource, inviteesSinRespuesta, quoted
 import { entregablesSource, type EntregablesData } from './sources/entregables';
 import { gestionSource, isEntregada, type GestionData } from './sources/gestion';
 import { apuKeysOf } from './sources/presupuesto';
-import { gastosSource, notasSource, similaresSource, type FrenteData } from './sources/pluggable';
+import { gastosSource, notasSource, similaresSource, type FrenteData } from './sources/modulos';
 import { makeBar, percentOf, type Bar } from './types';
 
 // «Avance del estudio»: how far each front of the study of the tender is, and how far each area of the proposal is.

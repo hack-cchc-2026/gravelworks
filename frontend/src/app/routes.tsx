@@ -2,10 +2,12 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { CompararScreen } from '../comparar/CompararScreen';
 import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { FlujoScreen } from '../flujo/FlujoScreen';
+import { EstructuraScreen } from '../estructura/EstructuraScreen';
 import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
 import { EquipoScreen } from '../equipo/EquipoScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
+import { InmobiliariaScreen } from '../inmobiliaria/InmobiliariaScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { TeamScreen } from '../cartera/TeamScreen';
@@ -41,6 +43,7 @@ const projectChildren: RouteObject[] = [
   { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
   { path: 'presupuesto', element: <PresupuestoScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
+  { path: 'estructura', element: <EstructuraScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },
   { path: 'gastos', element: <GastosScreen /> },
   { path: 'notas', element: <NotasScreen /> },
@@ -49,6 +52,7 @@ const projectChildren: RouteObject[] = [
   { path: 'versiones', element: <CompararScreen /> },
   { path: 'revision', element: <RevisionScreen /> },
   { path: '3d', element: <LazyVista3DScreen /> },
+  { path: 'inmobiliaria', element: <InmobiliariaScreen /> },
 ];
 
 export const routes: RouteObject[] = [

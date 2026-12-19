@@ -11,7 +11,7 @@ import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
 import { renderApp } from '../test/utils';
 import css from './project.css?raw';
 import { ProjectLayout } from './ProjectLayout';
-import { availableStages, projectRouteHandle, STAGES, stageOfPath, tabOfPath, tabPath } from './stages';
+import { availableStages, DESARROLLAR_STAGE, projectRouteHandle, STAGES, stageOfPath, tabOfPath, tabPath } from './stages';
 
 beforeEach(() => {
   localStorage.clear();
@@ -45,7 +45,7 @@ describe('stages data', () => {
   it('lists the three stages with the tabs of each, in order', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
       ['Medir', ['Hojas', '3D']],
-      ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja', 'Gastos generales', 'Notas']],
+      ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
       ['Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     ]);
   });
@@ -89,15 +89,34 @@ describe('stages data', () => {
   });
 });
 
+describe('the stage of the developer', () => {
+  it('is not one of the three stages: it joins only a project in «modo inmobiliaria»', () => {
+    expect(STAGES.map((stage) => stage.id)).not.toContain('desarrollar');
+    expect(DESARROLLAR_STAGE.label).toBe('Desarrollar');
+    // One tab, so the head does not grow: the views are a segmented control inside the screen.
+    expect(DESARROLLAR_STAGE.tabs.map((tab) => tab.label)).toEqual(['Cadena de valor']);
+    expect(tabPath('p1', DESARROLLAR_STAGE.tabs[0])).toBe(paths.inmobiliaria('p1').replace(/\?.*/, ''));
+  });
+
+  it('owns its path, with or without a view', () => {
+    const stages = [...STAGES, DESARROLLAR_STAGE];
+    expect(stageOfPath(paths.inmobiliaria('p1'), stages)?.id).toBe('desarrollar');
+    expect(stageOfPath('/projects/p1/inmobiliaria/', stages)?.id).toBe('desarrollar');
+    expect(stageOfPath(paths.inmobiliaria('p1'))).toBeNull();
+    expect(availableStages(['', 'inmobiliaria'], stages).map((stage) => stage.id)).toEqual(['medir', 'desarrollar']);
+    expect(availableStages([''], stages).map((stage) => stage.id)).toEqual(['medir']);
+  });
+});
+
 describe('the stages in the head of the project', () => {
   it.each([
     [paths.project(PROJECT_ID), 'Medir', ['Hojas', '3D']],
     [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', '3D']],
-    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
     [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
   ])('on %s marks %s and lists only its tabs', async (path, stage, names) => {
@@ -224,8 +243,8 @@ describe('the head of the project', () => {
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
     expect(rule('.gw-project__bar')).toMatch(/'title note actions'\s*'nav nav nav'/);
     // The whole name: it wraps to a second line before it is cut.
-    expect(rule('.gw-project__title > h1')).toMatch(/line-clamp:\s*2/);
-    expect(rule('.gw-project__title > h1')).toMatch(/white-space:\s*normal/);
+    expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/line-clamp:\s*2/);
+    expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/white-space:\s*normal/);
     expect(rule('.gw-project__note')).toMatch(/grid-area:\s*note/);
     expect(rule('.gw-project__actions')).toMatch(/grid-area:\s*actions/);
     expect(rule('.gw-project__nav')).toMatch(/grid-area:\s*nav/);

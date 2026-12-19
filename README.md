@@ -4,7 +4,7 @@
 
 App para cubicar planos de edificación. Proyecto del equipo GravelWorks para el **Hack 2026 CChC**, track de desarrollo de proyectos.
 
-[Ver la demo](docs/demo.md) · [Cómo se estudia una licitación](docs/licitacion.md) · [Arquitectura](docs/architecture.md)
+[Ver la demo](docs/demo.md) · [Cómo se estudia una licitación](docs/licitacion.md) · [Arquitectura](docs/architecture.md) · [Configurar la API key de OpenAI](docs/openai-api-key.md)
 
 ## Qué hacemos
 
