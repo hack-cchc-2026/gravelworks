@@ -884,6 +884,21 @@ describe('on a phone', () => {
     expect(screen.getByRole('button', { name: 'Vista de pájaro' })).toBeDisabled();
   });
 
+  it('compares on the whole model with the rise held, as the wide bar does', async () => {
+    stubViewport(true);
+    const { user } = await open();
+    await screen.findByRole('button', { name: 'Comparar con el plano' });
+    await user.click(screen.getByRole('radio', { name: /Muros/ }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'walls');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'false');
+  });
+
   it('changes the sheet from the ⋮', async () => {
     stubViewport(true);
     const { user, router } = await open();

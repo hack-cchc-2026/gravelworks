@@ -353,7 +353,11 @@ export function Vista3DScreen() {
                         aria-label="Comparar con el plano"
                         aria-pressed={comparing}
                         disabled={compareReason !== null || isRecording}
-                        onClick={() => setCompare((on) => !on)}
+                        onClick={() => {
+                          // As in the wide bar: the plan is compared with the whole model.
+                          if (!comparing) chooseStage(LAST_STAGE);
+                          setCompare(!comparing);
+                        }}
                         title={compareTitle}
                       >
                         <Columns2 aria-hidden="true" />
