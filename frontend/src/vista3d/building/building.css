@@ -177,3 +177,21 @@
   font-weight: var(--weight-semibold);
   color: var(--color-danger);
 }
+
+/* Edificio without anything to stand: the message in the middle of the stage, clear of the floating bar. */
+.gw-vista3d__canvas--empty {
+  display: grid;
+  place-items: center;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+  cursor: default;
+}
+
+.gw-vista3d__canvas--empty:active {
+  cursor: default;
+}
+
+.gw-vista3d__canvas--empty p {
+  max-width: 44ch;
+  margin: 0;
+}

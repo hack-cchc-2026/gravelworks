@@ -26,6 +26,15 @@ const parseM = (text: string): number | null => {
 };
 const textOf = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(Math.round(value * 1000) / 1000).replace('.', ','));
 
+const FULL: Zone = { x0: 0, y0: 0, x1: 1, y1: 1 };
+/** The zone with a margin of 3 % of the sheet, inside the sheet. */
+const padded = (zone: Zone): Zone => ({
+  x0: Math.max(0, zone.x0 - 0.03),
+  y0: Math.max(0, zone.y0 - 0.03),
+  x1: Math.min(1, zone.x1 + 0.03),
+  y1: Math.min(1, zone.y1 + 0.03),
+});
+
 type Props = {
   level: Level;
   /** Position of the level in the list: the first one defines the system. */
@@ -85,18 +94,25 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
 
   const w = page?.width_px ?? 1414;
   const h = page?.height_px ?? 1000;
+  // While the points are marked, a level with a zone shows only its zone (a little wider), larger, to click closer.
+  const view: Zone = tool !== 'zone' && zone ? padded(zone) : FULL;
+  const vw = (view.x1 - view.x0) * w;
+  const vh = (view.y1 - view.y0) * h;
+  const mark = Math.max(vw, vh);
 
   /** The pointer on the sheet, normalized; snapped to a measured vertex when one is close, for the points. */
   function pointOf(event: ReactPointerEvent, snap: boolean): Point | null {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box || box.width === 0 || box.height === 0) return null;
     const clamp = (value: number) => Math.min(1, Math.max(0, value));
-    const p = { x: clamp((event.clientX - box.left) / box.width), y: clamp((event.clientY - box.top) / box.height) };
+    const spanX = view.x1 - view.x0;
+    const spanY = view.y1 - view.y0;
+    const p = { x: clamp(view.x0 + ((event.clientX - box.left) / box.width) * spanX), y: clamp(view.y0 + ((event.clientY - box.top) / box.height) * spanY) };
     if (!snap) return p;
     let best: Point | null = null;
     let bestDistance = SNAP_PX;
     for (const v of vertices) {
-      const distance = Math.hypot((v.x - p.x) * box.width, (v.y - p.y) * box.height);
+      const distance = Math.hypot(((v.x - p.x) * box.width) / spanX, ((v.y - p.y) * box.height) / spanY);
       if (distance <= bestDistance) {
         best = v;
         bestDistance = distance;
@@ -127,7 +143,7 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
       next[at] = current[at] ?? ['', ''];
       return next;
     });
-    if (tool === 'p1' && refs.length < 2) setTool('p2');
+    if (tool === 'p1') setTool('p2');
   }
 
   function onPointerMove(event: ReactPointerEvent<SVGSVGElement>) {
@@ -136,9 +152,11 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
     if (p) setDrag({ start: drag.start, end: p });
   }
 
-  function onPointerUp() {
+  function onPointerUp(event: ReactPointerEvent<SVGSVGElement>) {
     if (!drag) return;
-    const next = { x0: Math.min(drag.start.x, drag.end.x), y0: Math.min(drag.start.y, drag.end.y), x1: Math.max(drag.start.x, drag.end.x), y1: Math.max(drag.start.y, drag.end.y) };
+    // The end is where the pointer is let go: a fast drag may end before the last move was drawn.
+    const end = pointOf(event, false) ?? drag.end;
+    const next = { x0: Math.min(drag.start.x, end.x), y0: Math.min(drag.start.y, end.y), x1: Math.max(drag.start.x, end.x), y1: Math.max(drag.start.y, end.y) };
     if (next.x1 - next.x0 >= MIN_ZONE && next.y1 - next.y0 >= MIN_ZONE) setZone(next);
     setDrag(null);
   }
@@ -184,7 +202,7 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
   }
 
   const shown = drag ? { x0: Math.min(drag.start.x, drag.end.x), y0: Math.min(drag.start.y, drag.end.y), x1: Math.max(drag.start.x, drag.end.x), y1: Math.max(drag.start.y, drag.end.y) } : zone;
-  const sheetWidth = `min(100%, calc(${SHEET_MAX_VH}dvh * ${w} / ${h}))`;
+  const sheetWidth = `min(100%, calc(${SHEET_MAX_VH}dvh * ${vw} / ${vh}))`;
   const pointHelp =
     index === 0
       ? 'Vacías: su lugar en esta hoja. El primer nivel define el sistema del edificio.'
@@ -215,13 +233,12 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
             <p className="gw-hint gw-niveles__tool-help">
               {tool === 'zone'
                 ? 'Arrastra sobre la hoja para marcar la planta de este nivel.'
-                : 'Haz clic en el cruce de dos ejes que esté en todas las plantas. Se pega a la esquina medida más cercana.'}
+                : `Haz clic en el cruce de dos ejes que esté en todas las plantas. Se pega a la esquina medida más cercana.${zone ? ' Se ve solo la zona.' : ''}`}
             </p>
-            <div className="gw-niveles__sheet" style={{ width: sheetWidth, aspectRatio: `${w} / ${h}` }}>
-              {page && <img src={api.pageImageUrl(page)} alt={`Hoja ${page.name}`} draggable={false} />}
+            <div className="gw-niveles__sheet" style={{ width: sheetWidth, aspectRatio: `${vw} / ${vh}` }} role="img" aria-label={page ? `Hoja ${page.name}` : 'Hoja'}>
               <svg
                 ref={svgRef}
-                viewBox={`0 0 ${w} ${h}`}
+                viewBox={`${view.x0 * w} ${view.y0 * h} ${vw} ${vh}`}
                 preserveAspectRatio="none"
                 className={tool === 'zone' ? 'gw-niveles__overlay is-zone' : 'gw-niveles__overlay'}
                 onPointerDown={onPointerDown}
@@ -230,6 +247,7 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
                 onPointerCancel={() => setDrag(null)}
                 aria-hidden="true"
               >
+                {page && <image href={api.pageImageUrl(page)} x={0} y={0} width={w} height={h} preserveAspectRatio="none" />}
                 {shapes.map((shape) => (
                   <polyline
                     key={shape.id}
@@ -241,7 +259,7 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
                     opacity={0.75}
                   />
                 ))}
-                {shown && (
+                {shown && tool === 'zone' && (
                   <rect
                     className="gw-niveles__zone"
                     x={shown.x0 * w}
@@ -253,8 +271,8 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
                 )}
                 {refs.map((item, at) => (
                   <g key={at} className="gw-niveles__ref" transform={`translate(${item.image.x * w} ${item.image.y * h})`}>
-                    <circle r={Math.max(w, h) / 160} vectorEffect="non-scaling-stroke" />
-                    <text x={Math.max(w, h) / 110} y={-Math.max(w, h) / 160} fontSize={Math.max(w, h) / 70}>
+                    <circle r={mark / 160} vectorEffect="non-scaling-stroke" />
+                    <text x={mark / 110} y={-mark / 160} fontSize={mark / 70}>
                       {at + 1}
                     </text>
                   </g>
