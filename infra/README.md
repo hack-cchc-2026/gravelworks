@@ -102,3 +102,9 @@ Los trabajos de Terraform e imagen usan la misma cola por entorno para no modifi
 Con el backend GCS de `infra/billing` inicializado en el bucket privado de desarrollo y un archivo local de variables, importar la API de presupuestos, la API Pub/Sub, el topic `google_pubsub_topic.budget`, la suscripción `google_pubsub_subscription.budget_worker`, el binding `google_pubsub_topic_iam_member.billing_publisher` y `google_billing_budget.combined` usando sus IDs existentes. Los recursos existentes ya se importaron en el proyecto de desarrollo; no crear duplicados. El presupuesto está en CLP y el guard local usa umbrales fijos en CLP: cualquier cambio de monto requiere actualizar y probar el guard antes de aplicar.
 
 El guard solicitado corre como automatización local de Codex, no como recurso GCP: depende de este computador y credenciales `gcloud`. Los avisos de facturación llegan con retraso; ni el guard ni el presupuesto garantizan un tope exacto. Desvincular facturación puede borrar recursos y requiere reactivación manual.
+
+### OAuth de IAP en desarrollo
+
+El proyecto `gravelworks-dev` no pertenece a una organización, por lo que IAP usa un cliente OAuth personalizado creado en Google Auth Platform. El consentimiento está en modo de pruebas; además del rol IAP, cada persona necesita estar en la lista de usuarios de prueba. El proveedor OAuth y su consentimiento requieren configuración en Google Cloud Console.
+
+`infra/terraform/iap-oauth.tf` administra la configuración IAP de Cloud Run y protege el recurso contra eliminación. El secreto del cliente se configura por separado en IAP y no se escribe en el estado de Terraform; la configuración ignora cambios en ese campo. Para rotarlo, actualizar el secreto en IAP de forma segura y conservarlo fuera del repositorio. Terraform no puede restaurar automáticamente el secreto si se pierde.
