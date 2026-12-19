@@ -17,7 +17,7 @@ async function openEditor(wrap: (client: ApiClient) => ApiClient = (client) => c
   const client = wrap(createMockClient({ seed: true }));
   const user = userEvent.setup();
   const view = renderApp(paths.page(MOCK_SEED.buildingProjectId, MOCK_SEED.buildingPageIds[0]), { client });
-  await screen.findByText('A-101 Planta piso tipo (rev. A)');
+  await screen.findByRole('button', { name: (name) => name.startsWith('A-101 Planta piso tipo (rev. A)') });
   await user.click(screen.getByRole('button', { name: 'Exportar' }));
   return { ...view, user };
 }

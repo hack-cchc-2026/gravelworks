@@ -1,4 +1,5 @@
-import type { FitRect, ScreenPoint, Size } from './fit';
+import type { NormRect } from './contentBox';
+import { FIT_BOTTOM, FIT_LEFT, FIT_RIGHT, FIT_TOP, type FitRect, type ScreenPoint, type Size } from './fit';
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 20;
@@ -50,9 +51,29 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
+type Range = { min: number; max: number };
+
+/**
+ * The range of the scroll on each axis. Without `fit`, the scrollable range of the content
+ * (`container` × zoom inside `visible`). With it, a drag's range: an edge of the sheet can come
+ * as far as the middle of the visible area, no further. Panning always works, at the fitted
+ * zoom too, and at any zoom part of the sheet stays on screen (zoomed far in, the margin
+ * around the sheet is wider than that, so this range is not the content's).
+ */
+export function scrollRange(container: Size, visible: Size, zoom: number, fit?: FitRect): { x: Range; y: Range } {
+  const axis = (size: number, shown: number, offset: number, sheet: number): Range =>
+    fit
+      ? { min: offset * zoom - shown / 2, max: (offset + sheet) * zoom - shown / 2 }
+      : { min: 0, max: Math.max(size * zoom - shown, 0) };
+  return {
+    x: axis(container.width, visible.width, fit?.offset.x ?? 0, fit?.width ?? 0),
+    y: axis(container.height, visible.height, fit?.offset.y ?? 0, fit?.height ?? 0),
+  };
+}
+
 /**
  * Changes the zoom keeping the plan point under `pointer` (container pixels) where it is:
- * o' = (o + p) * s'/s - p on each axis, clamped to the scrollable range.
+ * o' = (o + p) * s'/s - p on each axis, clamped to the scrollable range (a drag's, with `fit`).
  * The content measures `container` × zoom; `visible` is the container minus its scrollbars.
  * At the minimum zoom the scroll returns to the origin.
  */
@@ -62,16 +83,18 @@ export function zoomAt(
   nextZoom: number,
   container: Size,
   visible: Size = container,
+  fit?: FitRect,
 ): ViewState {
   const zoom = clampZoom(nextZoom);
   if (zoom === view.zoom) return view;
   if (zoom === ZOOM_MIN) return { zoom, scroll: { x: 0, y: 0 } };
   const ratio = zoom / view.zoom;
+  const range = scrollRange(container, visible, zoom, fit);
   return {
     zoom,
     scroll: {
-      x: clamp((view.scroll.x + pointer.x) * ratio - pointer.x, 0, container.width * zoom - visible.width),
-      y: clamp((view.scroll.y + pointer.y) * ratio - pointer.y, 0, container.height * zoom - visible.height),
+      x: clamp((view.scroll.x + pointer.x) * ratio - pointer.x, range.x.min, range.x.max),
+      y: clamp((view.scroll.y + pointer.y) * ratio - pointer.y, range.y.min, range.y.max),
     },
   };
 }
@@ -88,29 +111,54 @@ export function refitZoom(zoom: number, before: FitRect, after: FitRect): number
 
 /**
  * Scroll after that change: the plan point that was at the centre of the visible area goes
- * back to its centre, clamped to the new content. At the minimum zoom, the origin.
+ * back to its centre, clamped to the new content (a drag's range with `pan`). At the minimum zoom, the origin.
  */
 export function refitScroll(
   view: ViewState,
   before: { fit: FitRect; visible: Size },
   nextZoom: number,
   after: { fit: FitRect; container: Size; visible: Size },
+  pan = false,
 ): ScreenPoint {
   if (nextZoom <= ZOOM_MIN || !(before.fit.width > 0 && before.fit.height > 0)) return { x: 0, y: 0 };
   // The centre as a fraction of the sheet, which does not change when the sheet is refitted.
   const u = ((view.scroll.x + before.visible.width / 2) / view.zoom - before.fit.offset.x) / before.fit.width;
   const v = ((view.scroll.y + before.visible.height / 2) / view.zoom - before.fit.offset.y) / before.fit.height;
+  const range = scrollRange(after.container, after.visible, nextZoom, pan ? after.fit : undefined);
   return {
-    x: clamp(
-      (u * after.fit.width + after.fit.offset.x) * nextZoom - after.visible.width / 2,
-      0,
-      after.container.width * nextZoom - after.visible.width,
-    ),
-    y: clamp(
-      (v * after.fit.height + after.fit.offset.y) * nextZoom - after.visible.height / 2,
-      0,
-      after.container.height * nextZoom - after.visible.height,
-    ),
+    x: clamp((u * after.fit.width + after.fit.offset.x) * nextZoom - after.visible.width / 2, range.x.min, range.x.max),
+    y: clamp((v * after.fit.height + after.fit.offset.y) * nextZoom - after.visible.height / 2, range.y.min, range.y.max),
+  };
+}
+
+/** The part of the visible area the content is framed in: clear of the rail and the edge tab. */
+function freeArea(visible: Size) {
+  return {
+    x: FIT_LEFT,
+    y: FIT_TOP,
+    width: Math.max(visible.width - FIT_LEFT - FIT_RIGHT, 1),
+    height: Math.max(visible.height - FIT_TOP - FIT_BOTTOM, 1),
+  };
+}
+
+/**
+ * Zoom that frames `rect` (normalized, on the sheet) in the free area of the visible area,
+ * whichever side limits, within the range: 1 when the rectangle is (nearly) the whole sheet.
+ */
+export function rectZoom(rect: NormRect, fit: FitRect, visible: Size): number {
+  if (!(rect.width > 0 && rect.height > 0 && fit.width > 0 && fit.height > 0)) return ZOOM_MIN;
+  const free = freeArea(visible);
+  return clampZoom(Math.min(free.width / (rect.width * fit.width), free.height / (rect.height * fit.height)));
+}
+
+/** Scroll that puts the centre of `rect` at the centre of the free area, clamped to the content. */
+export function rectScroll(rect: NormRect, fit: FitRect, zoom: number, container: Size, visible: Size): ScreenPoint {
+  if (zoom <= ZOOM_MIN) return { x: 0, y: 0 };
+  const free = freeArea(visible);
+  const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  return {
+    x: clamp((fit.offset.x + centre.x * fit.width) * zoom - (free.x + free.width / 2), 0, container.width * zoom - visible.width),
+    y: clamp((fit.offset.y + centre.y * fit.height) * zoom - (free.y + free.height / 2), 0, container.height * zoom - visible.height),
   };
 }
 

@@ -20,7 +20,7 @@ describe('helpFor', () => {
     expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
     expect(titles(helpFor('pendientes'))).toEqual(['Pendientes', 'Consultas', 'Copiar y descargar']);
     expect(titles(helpFor('3d'))).toEqual(['Vista 3D', 'Sin alto o espesor', 'Mover la vista']);
-    expect(titles(helpFor('editor', { hasScale: true, activeKind: null }))).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
+    expect(titles(helpFor('editor', { hasScale: true, activeKind: null }))).toEqual(['Partidas', 'Medir', 'Escala', 'Vista y deshacer']);
   });
 
   it('explains what used to sit inline: staying while uploading, and a volume without its dimensions', () => {
@@ -37,7 +37,7 @@ describe('helpFor', () => {
   });
 
   it('in the editor, «Deshacer» also points to the right-click menu', () => {
-    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Deshacer')).toContain('clic derecho');
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Vista y deshacer')).toContain('clic derecho');
   });
 
   it('in the editor, a sheet without scale puts the scale first and says there are no measures', () => {
@@ -111,7 +111,7 @@ describe('helpFor, edges', () => {
   });
 
   it('puts the scale first only when the sheet is known to have none', () => {
-    expect(titles(helpFor('editor', { hasScale: false, activeKind: 'linear' }))).toEqual(['Escala', 'Partidas', 'Medir', 'Deshacer']);
+    expect(titles(helpFor('editor', { hasScale: false, activeKind: 'linear' }))).toEqual(['Escala', 'Partidas', 'Medir', 'Vista y deshacer']);
     expect(titles(helpFor('editor', { hasScale: null, activeKind: 'linear' }))[0]).toBe('Partidas');
     expect(titles(helpFor('editor', { hasScale: true, activeKind: 'linear' }))[0]).toBe('Partidas');
   });

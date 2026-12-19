@@ -42,7 +42,7 @@ async function setup(zoomLevel = 1) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   queryClient.setQueryData(queryKeys.takeoff(pageId), takeoff);
   queryClient.setQueryData(queryKeys.conditions(page.project_id), conditions);
-  const zoom: PlanZoom = { zoom: zoomLevel, zoomIn: vi.fn(), zoomOut: vi.fn(), fit: vi.fn() };
+  const zoom: PlanZoom = { zoom: zoomLevel, zoomIn: vi.fn(), zoomOut: vi.fn(), fit: vi.fn(), fitSheet: vi.fn() };
 
   function Harness({ children }: { children?: ReactNode }) {
     const frame = useRef<HTMLDivElement>(null);
