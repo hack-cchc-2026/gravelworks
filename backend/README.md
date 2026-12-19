@@ -62,3 +62,19 @@ Separamos la escala impresa de las etiquetas de longitud, rechazamos
 unidades desconocidas o separadores ambiguos y nunca usamos la caja de
 texto como los extremos de la cota. Solo pasa una unidad de vista si está
 verificada por otra fuente; la revisión de extremos sigue siendo necesaria.
+
+## Línea base Astra para PDF (sin usar OCR ni marcas)
+
+Desde la raíz del worktree, con los expedientes públicos en data/:
+
+    OWNER=data/Rio-Negro_y_Chaiten/GravelWorks-MercadoPublico/656-33-O125_Rio-Negro/mandante
+    python3 -B backend/astra_baseline.py backend/fixtures/rio_negro_astra_work.json --owner-root "$OWNER" --offline-response backend/fixtures/rio_negro_astra_simulated.json > /tmp/gw-astra-estimate.json
+    python3 -B backend/evaluate_takeoff.py /tmp/gw-astra-estimate.json backend/fixtures/rio_negro_takeoff_benchmark.json
+
+La corrida anterior solo valida el contrato y pipeline; las respuestas son
+simuladas. El comando no instala dependencias ni usa red. Para una corrida
+real, usar --live en lugar de --offline-response únicamente en un entorno
+autorizado para enviar los PDFs públicos a OpenAI, con
+GRAVELWORKS_OPENAI_API_KEY de un proyecto autorizado. Nunca usar credenciales
+corporativas. No se adjuntan ofertas, bases ni otros archivos al modelo.
+La simulación se etiqueta y no es un resultado de precisión o completitud del modelo.

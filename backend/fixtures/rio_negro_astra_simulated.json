@@ -1,0 +1,27 @@
+{
+  "items": [
+    {
+      "id": "3.8.1.1",
+      "unit": "un",
+      "status": "measured",
+      "quantity": 1,
+      "reason": null,
+      "evidence": [
+        {
+          "file": "ARQ-VIV-01.pdf",
+          "page": 1,
+          "location": "planta vivienda izquierda, acceso",
+          "basis": "respuesta simulada para probar el contrato; no proviene de Astra"
+        }
+      ]
+    },
+    {
+      "id": "2.2.10",
+      "unit": "m²",
+      "status": "pending",
+      "quantity": null,
+      "reason": "No se verificó la huella del radier",
+      "evidence": []
+    }
+  ]
+}
