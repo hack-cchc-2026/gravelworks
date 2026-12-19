@@ -604,20 +604,20 @@ describe('on a phone', () => {
     expect(screen.queryByRole('switch', { name: 'Modo maqueta' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Abrir en el editor' })).not.toBeInTheDocument();
 
-    // The head keeps only the one ⋮, with the bar's controls before the printable model.
+    // The head keeps only the one ⋮, with the bar's controls before the printable model, and the sheets last.
     expect(within(head()).getAllByRole('button')).toHaveLength(1);
     const menu = await openMenu(user, 'Más acciones', head());
     expect(menuItems(menu)).toEqual([
-      'Hoja A-101',
-      'Hoja A-102',
-      'Hoja A-103',
-      'Hoja A-104',
       'Abrir en el editor',
       'Ocultar el plano de piso',
       'Activar el modo maqueta',
       'Grabar recorrido',
       'Maqueta imprimible (STL)',
       'Maqueta imprimible (3MF)',
+      'Hoja A-101',
+      'Hoja A-102',
+      'Hoja A-103',
+      'Hoja A-104',
     ]);
     expect(within(menu).getByRole('menuitem', { name: 'Hoja A-101' })).toHaveAttribute('aria-disabled', 'true');
     // jsdom cannot record the canvas: the reason goes in the title.

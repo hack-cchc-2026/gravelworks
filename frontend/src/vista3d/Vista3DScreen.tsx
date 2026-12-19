@@ -1,4 +1,4 @@
-import { Bird, Box, Columns2, File, Focus, Layers, PenLine, Trees, Video, X } from 'lucide-react';
+import { Bird, Box, Columns2, File as FileIcon, Focus, Layers, PenLine, Trees, Video, X } from 'lucide-react';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -142,18 +142,11 @@ export function Vista3DScreen() {
     : canRecord
     ? `Gira la cámara alrededor del modelo durante ${RECORD_SECONDS} segundos y descarga el video`
     : 'Este navegador no puede grabar video del lienzo. Prueba con Chrome, Edge o Firefox.';
-  // On a phone the floating bar keeps one row of icons; the rest of its controls go into the ⋮ of the project head.
+  // On a phone the floating bar keeps one row of icons; the rest of its controls go into the ⋮ of the project head:
+  // these before the printable model, the sheets after it (the shown one disabled), so many sheets push nothing out.
   const barItems: OverflowMenuItem[] =
     page && lift && lift.solids.length > 0
       ? [
-          ...view.pages.map((sheet) => ({
-            key: sheet.id,
-            label: `Hoja ${sheet.name}`,
-            icon: <File aria-hidden="true" />,
-            title: sheet.id === page.id ? 'Es la hoja que estás viendo' : `Ver la hoja ${sheet.name} en 3D`,
-            disabled: sheet.id === page.id,
-            onSelect: () => selectPage(sheet.id),
-          })),
           { label: 'Abrir en el editor', icon: <PenLine aria-hidden="true" />, title: `Medir ${page.name} en el editor`, to: paths.page(projectId, page.id) },
           {
             label: showFloor ? 'Ocultar el plano de piso' : 'Mostrar el plano de piso',
@@ -174,6 +167,17 @@ export function Vista3DScreen() {
             : [{ label: 'Grabar recorrido', icon: <Video aria-hidden="true" />, title: recordTitle, disabled: !canRecord || comparing, onSelect: startRecording }]),
         ]
       : [];
+  const sheetItems: OverflowMenuItem[] =
+    page && lift && lift.solids.length > 0
+      ? view.pages.map((sheet) => ({
+          key: sheet.id,
+          label: `Hoja ${sheet.name}`,
+          icon: <FileIcon aria-hidden="true" />,
+          title: sheet.id === page.id ? 'Es la hoja que estás viendo' : `Ver la hoja ${sheet.name} en 3D`,
+          disabled: sheet.id === page.id,
+          onSelect: () => selectPage(sheet.id),
+        }))
+      : [];
 
   if (project.isError) {
     return (
@@ -190,7 +194,7 @@ export function Vista3DScreen() {
 
   return (
     <div className="gw-vista3d">
-      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} barItems={barItems} />}
+      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} barItems={barItems} sheetItems={sheetItems} />}
       {view.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(view.error)}</span>

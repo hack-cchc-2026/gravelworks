@@ -16,13 +16,15 @@ export type MaquetaActionsProps = {
   sheetName: string;
   /** Controls of the floating bar of the view that, on a phone, go into this same ⋮ before the two formats. */
   barItems?: readonly (OverflowMenuItem | false | null | undefined)[];
+  /** The sheets of the view, at the end of that ⋮ (it does not scroll): many sheets never push the actions out. */
+  sheetItems?: readonly OverflowMenuItem[];
 };
 
 /**
  * "Maqueta imprimible" of the 3D view, in the head of the project: STL in the button, 3MF in the ⋮. The model is
  * built from the same solids the scene and the IFC export use, so it follows them when the modeling changes.
  */
-export function MaquetaActions({ lift, hidden, projectName, sheetName, barItems = [] }: MaquetaActionsProps) {
+export function MaquetaActions({ lift, hidden, projectName, sheetName, barItems = [], sheetItems = [] }: MaquetaActionsProps) {
   const state = useMemo(() => prepareMaqueta(lift, (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId))), [lift, hidden]);
   const [notice, setNotice] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -64,6 +66,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName, barItems 
         ...barItems,
         { label: 'Maqueta imprimible (STL)', icon: <Printer aria-hidden="true" />, title: hint, disabled: maqueta === null, onSelect: () => download('stl') },
         threeMf,
+        ...sheetItems,
       ]}
     >
       <button type="button" className="gw-btn" aria-disabled={maqueta === null} title={hint} onClick={() => download('stl')}>
