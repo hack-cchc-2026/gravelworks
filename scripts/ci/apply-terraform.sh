@@ -30,6 +30,10 @@ for permission in sorted(set(re.findall(r"\b[a-z][a-z0-9]*(?:\.[A-Za-z][A-Za-z0-
         print("Permission mentioned:", permission, file=sys.stderr)
 for code in sorted(set(re.findall(r"(?:Error|error) (40[0134])\b", log))):
     print("Google API HTTP status:", code, file=sys.stderr)
+# Terraform reports the configuration address after each resource error.
+# Emit only static resource types, not keys, principals, or resource values.
+for kind in sorted(set(re.findall(r"(?m)^\s+with (?:module\.[A-Za-z0-9_-]+\.)*(google_[a-z0-9_]+)\.", log))):
+    print("Terraform resource type:", kind, file=sys.stderr)
 PY_DIAGNOSTIC
     exit 1
   fi
