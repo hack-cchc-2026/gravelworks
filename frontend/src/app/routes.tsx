@@ -7,6 +7,7 @@ import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
 import { EquipoScreen } from '../equipo/EquipoScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
+import { InmobiliariaScreen } from '../inmobiliaria/InmobiliariaScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { TeamScreen } from '../cartera/TeamScreen';
@@ -49,6 +50,7 @@ const projectChildren: RouteObject[] = [
   { path: 'pendientes', element: <PendientesScreen /> },
   { path: 'versiones', element: <CompararScreen /> },
   { path: '3d', element: <LazyVista3DScreen /> },
+  { path: 'inmobiliaria', element: <InmobiliariaScreen /> },
 ];
 
 export const routes: RouteObject[] = [

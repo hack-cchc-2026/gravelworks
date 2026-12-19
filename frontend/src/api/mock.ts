@@ -30,6 +30,8 @@ import {
 export type MockOptions = {
   /** Start with a sample project, pages, conditions and shapes. */
   seed?: boolean;
+  /** With `seed`, also the sample condominium of the developer (Desarrollar). The app asks for it; tests that count projects do not. */
+  condominium?: boolean;
   /** Artificial latency per call, in ms. 0 in tests. */
   delayMs?: number;
   /** Pages created for an uploaded PDF. */
@@ -69,6 +71,8 @@ export const MOCK_SEED = {
   /** Two sample studies with no sheets (a building permit and a public tender), only with `studies: true`. They are the oldest, so they list last. */
   permitProjectId: '5eed0000-0000-4000-8000-000000000003',
   tenderProjectId: '5eed0000-0000-4000-8000-000000000004',
+  /** Sample condominium for the value chain of the developer (Desarrollar), only with `condominium: true`: no sheets, and it lists last. */
+  condominiumProjectId: '5eed0000-0000-4000-8000-000000000005',
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
   /** Fixed ids of two partidas of the building (the same ids `conditionId` gives), for what is saved about them in the browser. */
@@ -226,6 +230,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   addLocalPack(options.localPack);
 
   function seed() {
+    if (options.condominium) seedCondominium();
     seedHall();
     seedBuilding();
     if (options.studies) seedStudies();
@@ -237,6 +242,11 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       { id: MOCK_SEED.permitProjectId, name: 'Ejemplo: Casa Los Aromos (permiso de edificación)', created_at: '2026-12-16T15:00:00Z' },
       { id: MOCK_SEED.tenderProjectId, name: 'Ejemplo: Escuela Villa Alegre (licitación pública)', created_at: '2026-12-15T15:00:00Z' },
     );
+  }
+
+  /** The condominium of the developer sample: only the project; its chain lives in the browser (inmobiliaria/ejemplo.ts). */
+  function seedCondominium() {
+    projects.push({ id: MOCK_SEED.condominiumProjectId, name: 'Ejemplo: Condominio Los Robles', created_at: '2026-12-14T15:00:00Z' });
   }
 
   function seedHall() {

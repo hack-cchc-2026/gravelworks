@@ -11,7 +11,7 @@ import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
 import { renderApp } from '../test/utils';
 import css from './project.css?raw';
 import { ProjectLayout } from './ProjectLayout';
-import { availableStages, projectRouteHandle, STAGES, stageOfPath, tabOfPath, tabPath } from './stages';
+import { availableStages, DESARROLLAR_STAGE, projectRouteHandle, STAGES, stageOfPath, tabOfPath, tabPath } from './stages';
 
 beforeEach(() => {
   localStorage.clear();
@@ -86,6 +86,25 @@ describe('stages data', () => {
     expect(stage(paths.projects())).toBeNull();
     expect(stage(`${paths.project('p1')}/algo-que-no-existe`)).toBeNull();
     expect(tabOfPath(paths.licitacion('p1'), STAGES[1])?.label).toBe('Itemizado');
+  });
+});
+
+describe('the stage of the developer', () => {
+  it('is not one of the three stages: it joins only a project in «modo inmobiliaria»', () => {
+    expect(STAGES.map((stage) => stage.id)).not.toContain('desarrollar');
+    expect(DESARROLLAR_STAGE.label).toBe('Desarrollar');
+    // One tab, so the head does not grow: the views are a segmented control inside the screen.
+    expect(DESARROLLAR_STAGE.tabs.map((tab) => tab.label)).toEqual(['Cadena de valor']);
+    expect(tabPath('p1', DESARROLLAR_STAGE.tabs[0])).toBe(paths.inmobiliaria('p1').replace(/\?.*/, ''));
+  });
+
+  it('owns its path, with or without a view', () => {
+    const stages = [...STAGES, DESARROLLAR_STAGE];
+    expect(stageOfPath(paths.inmobiliaria('p1'), stages)?.id).toBe('desarrollar');
+    expect(stageOfPath('/projects/p1/inmobiliaria/', stages)?.id).toBe('desarrollar');
+    expect(stageOfPath(paths.inmobiliaria('p1'))).toBeNull();
+    expect(availableStages(['', 'inmobiliaria'], stages).map((stage) => stage.id)).toEqual(['medir', 'desarrollar']);
+    expect(availableStages([''], stages).map((stage) => stage.id)).toEqual(['medir']);
   });
 });
 
