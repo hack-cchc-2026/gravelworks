@@ -215,7 +215,7 @@
 }
 
 .gw-por-hacer__link:hover {
-  text-decoration: underline;
+  color: var(--color-ink);
 }
 
 .gw-por-hacer__sub {

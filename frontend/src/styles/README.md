@@ -248,4 +248,5 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 - No quites el anillo de foco (`:focus-visible`). En campos y botones ya está resuelto.
 - No cambies `gw-editor`, `gw-shell` ni `gw-page` desde una función: son del marco. Pide el cambio.
 - No agregues modo oscuro ni paquetes de estilos.
+- No subrayes nada (`text-decoration: underline`), ni enlaces ni al pasar el mouse: un enlace se reconoce por su peso, su color o su ícono.
 - No expliques en la vista lo que va en la ayuda, ni pongas filtros en una fila propia, ni pintes filas de tabla con un fondo (ver «Densidad»).
