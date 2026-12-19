@@ -77,6 +77,13 @@ export const MATERIALES: HelpSection[] = [
   { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
 ];
 
+/** Help of the cash flow tab. Exported for its test. */
+export const FLUJO: HelpSection[] = [
+  { title: 'Flujo de caja', text: 'Cuánta plata entra y cuándo. El monto es la oferta de Presupuesto sin IVA; si no tiene total, escribe uno a mano.' },
+  { title: 'Pagos', text: 'El mandante paga cada mes según el avance. Descuenta el anticipo en proporción al avance y retiene un porcentaje, hasta el tope, que devuelve en el mes que indiques.' },
+  { title: 'Curva', text: 'La curva S avanza lento al inicio y al final; la lineal, igual cada mes. El último mes cierra el contrato al peso.' },
+];
+
 const COTIZACIONES: HelpSection[] = [
   { title: 'Cotizaciones', text: 'Pide materiales a adquisiciones y especialidades completas a contratistas, y sigue quién respondió y qué falta.' },
   { title: 'Tablero', text: 'Muestra cuántos ítems tienen precio, cuáles faltan, quién no respondió y cuántos días quedan. Lo que falta no se cuenta como cero.' },
@@ -159,6 +166,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return ITEMIZADO;
     case 'materiales':
       return MATERIALES;
+    case 'flujo':
+      return FLUJO;
     case 'cotizaciones':
       return COTIZACIONES;
     case 'pendientes':
