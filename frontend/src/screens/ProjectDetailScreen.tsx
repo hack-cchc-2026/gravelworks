@@ -229,7 +229,7 @@ function SheetRow({ projectId, page }: { projectId: string; page: Page }) {
         <div className="gw-list__row gw-sheet__main">
           <span className="gw-muted gw-num">{page.page_number}</span>
           <span className="gw-list__title gw-muted">{page.name}</span>
-          <span className={page.status === 'failed' ? 'gw-badge gw-badge--danger' : 'gw-badge gw-badge--warning'}>{STATUS_LABEL[page.status]}</span>
+          <span className={page.status === 'failed' ? 'gw-badge gw-badge--danger' : 'gw-badge'}>{STATUS_LABEL[page.status]}</span>
           <span className="gw-sheet__no-link" aria-hidden="true" />
         </div>
       )}

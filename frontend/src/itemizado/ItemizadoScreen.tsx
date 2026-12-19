@@ -44,9 +44,9 @@ export function ItemizadoScreen() {
             </button>
           ))}
         </div>
-        <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
+        <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0} title="Descargar el itemizado en CSV">
           <Download aria-hidden="true" />
-          Descargar CSV
+          Descargar
         </button>
       </ProjectActions>
 
@@ -90,7 +90,7 @@ export function ItemizadoScreen() {
             <p className="gw-muted">Crea partidas y mide en el plano: aquí aparecen con su cantidad para ponerles precio.</p>
           </div>
           <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
+            Ver hojas
           </Link>
         </div>
       )}

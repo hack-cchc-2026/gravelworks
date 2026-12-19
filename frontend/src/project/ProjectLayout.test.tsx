@@ -49,13 +49,13 @@ describe('ProjectLayout', () => {
     await goTo('Itemizado');
     await screen.findByRole('table', {}, { timeout: 5000 });
     expect(within(actions()).getByRole('group', { name: 'Moneda' })).toBeInTheDocument();
-    expect(within(actions()).getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
     expect(within(actions()).queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
 
     await goTo('Pendientes');
     await screen.findByRole('list', { name: 'Pendientes' });
     expect(within(actions()).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
-    expect(within(actions()).getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
     expect(within(actions()).queryByRole('group', { name: 'Moneda' })).not.toBeInTheDocument();
   });
 
