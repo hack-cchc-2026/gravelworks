@@ -344,3 +344,50 @@
     padding-bottom: 0;
   }
 }
+
+/* The notes of the budget: after the summary, before the signatures. A note is never cut in two. */
+.gw-print__notas {
+  margin-top: var(--space-5);
+  font-size: 9pt;
+}
+
+.gw-print__notas h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 11pt;
+  break-after: avoid;
+}
+
+.gw-print__notas h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: 10pt;
+  break-after: avoid;
+}
+
+.gw-print__notas ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-print__notas li {
+  display: grid;
+  grid-template-columns: 9mm 1fr;
+  break-inside: avoid;
+  padding: 1mm 0;
+}
+
+.gw-print__notas p {
+  margin: 0;
+}
+
+.gw-print__notas-code {
+  color: #555;
+}
+
+.gw-print__notas-ref {
+  color: #555;
+}
+
+.gw-print__signatures {
+  break-inside: avoid;
+}

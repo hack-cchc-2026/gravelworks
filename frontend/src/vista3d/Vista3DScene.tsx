@@ -225,7 +225,7 @@ function Walls({ solid, color, edge, shadows, stage, opacity = 1 }: SolidProps &
   const center = flat ? FLAT_LIFT / 2 : solid.height / 2;
   // The outer group stands on the base and turns; `rise` is what grows from there; the inner one centers the box.
   return (
-    <group position={[middle.x, flat ? 0 : solid.base, middle.z]} rotation={[0, turn, 0]}>
+    <group position={[middle.x, solid.base, middle.z]} rotation={[0, turn, 0]}>
       <group ref={rise}>
         <group position={[0, center, 0]}>
           <mesh geometry={geometry} castShadow={shadows && !glass} receiveShadow={shadows && !glass}>

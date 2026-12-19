@@ -8,6 +8,7 @@ import type { Prices } from '../itemizado/prices';
 import { subtotalOf, type ItemRow } from '../itemizado/rows';
 import { formatDate } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
+import type { NotasImprimibles } from '../notas/print';
 import { rowTitle } from './csv';
 import { useCompanyName } from './company';
 import { groupSubtotal, startNumbers, subtotalLabel, type BudgetGroup } from './groups';
@@ -25,6 +26,10 @@ export type BudgetPrintViewProps = {
   prices: Prices;
   currency: Currency;
   percentages: Percentages;
+  /** Percentage of gastos generales taken from the detail of the Gastos tab; nothing when the flat one is used. */
+  ggPercent?: number | null;
+  /** The notes of the budget (`notasParaImprimir`). They go after the summary, before the signatures. */
+  notas?: NotasImprimibles;
   offer: OfferSummary;
   /** Rows left out of the total (pending or without price). */
   missing: number;
@@ -36,7 +41,7 @@ export type BudgetPrintViewProps = {
  * the signature lines. It opens over the screen as a preview and prints on its own (`window.print()`, so the person
  * saves it as PDF): `print.css` hides the rest of the page and sets Letter size, 15 mm margins and repeated headings.
  */
-export function BudgetPrintView({ projectName, groups, prices, currency, percentages, offer, missing, onClose }: BudgetPrintViewProps) {
+export function BudgetPrintView({ projectName, groups, prices, currency, percentages, ggPercent = null, notas = [], offer, missing, onClose }: BudgetPrintViewProps) {
   const [company, setCompany] = useCompanyName();
   // The day the document is made: it does not change while the view is open.
   const [today] = useState(() => formatDate(new Date().toISOString()));
@@ -189,7 +194,7 @@ export function BudgetPrintView({ projectName, groups, prices, currency, percent
               <table className="gw-print__summary" aria-label="Resumen de la oferta">
                 <tbody>
                   <SummaryLine label="Costo directo" amount={money(offer.directCost)} />
-                  <SummaryLine label={`Gastos generales (${percent(percentages.gg)} %)`} amount={money(offer.gg)} />
+                  <SummaryLine label={ggPercent === null ? `Gastos generales (${percent(percentages.gg)} %)` : `Gastos generales (GG detallado: ${percent(ggPercent)} %)`} amount={money(offer.gg)} />
                   <SummaryLine label={`Utilidades (${percent(percentages.utilidades)} %)`} amount={money(offer.utilidades)} />
                   <SummaryLine label={`Imprevistos (${percent(percentages.imprevistos)} %)`} amount={money(offer.imprevistos)} />
                   <SummaryLine label="Neto" amount={money(offer.neto)} strong />
@@ -198,16 +203,38 @@ export function BudgetPrintView({ projectName, groups, prices, currency, percent
                 </tbody>
               </table>
               {partial && <p className="gw-print__note">{missingText(missing)} Un precio que falta no se cuenta como cero.</p>}
+            </div>
 
-              <div className="gw-print__signatures">
-                <div>
-                  <span className="gw-print__line" aria-hidden="true" />
-                  <p>Preparado por</p>
-                </div>
-                <div>
-                  <span className="gw-print__line" aria-hidden="true" />
-                  <p>Revisado por</p>
-                </div>
+            {notas.length > 0 && (
+              <section className="gw-print__notas" aria-label="Notas al presupuesto">
+                <h2>Notas al presupuesto</h2>
+                {notas.map((section) => (
+                  <div key={section.heading}>
+                    <h3>{section.heading}</h3>
+                    <ol>
+                      {section.items.map((nota) => (
+                        <li key={nota.code}>
+                          <span className="gw-print__notas-code">{nota.code}</span>
+                          <p>
+                            <strong>{nota.title}.</strong> {nota.text}
+                            {nota.reference && <span className="gw-print__notas-ref"> Ver: {nota.reference}.</span>}
+                          </p>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            <div className="gw-print__signatures">
+              <div>
+                <span className="gw-print__line" aria-hidden="true" />
+                <p>Preparado por</p>
+              </div>
+              <div>
+                <span className="gw-print__line" aria-hidden="true" />
+                <p>Revisado por</p>
               </div>
             </div>
           </section>
