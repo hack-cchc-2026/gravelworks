@@ -1,0 +1,21 @@
+/* Notices of the PWA: no network and a new version. They reuse .gw-toast; here only where they sit. */
+
+/* Bottom left, so they do not cover the toasts of the editor (bottom centre). */
+.gw-toast-region.gw-pwa-region {
+  left: var(--space-4);
+  justify-items: start;
+  transform: none;
+  max-width: calc(100vw - 2 * var(--space-4));
+}
+
+/* A phone is narrower than the sentence: it wraps instead of leaving the screen. */
+.gw-pwa-toast {
+  height: auto;
+  min-height: var(--size-toast);
+  padding-block: var(--space-1-5);
+  white-space: normal;
+}
+
+.gw-pwa-install {
+  padding: var(--space-1) var(--space-2-5) var(--space-2);
+}

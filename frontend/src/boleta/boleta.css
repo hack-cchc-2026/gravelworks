@@ -29,16 +29,32 @@
 }
 
 .gw-boletas__title {
-  flex: 1 1 220px;
+  flex: 1 1 14rem;
   min-width: 0;
   margin: 0;
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
 }
 
-.gw-boletas__estado {
+/* Badge, compact state selector and menu stay on one line, at the right of the title. The selector is narrower than
+   the full-width default of .gw-select: the rule needs the two classes to win it whatever the order of the sheets. */
+.gw-boletas__controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.gw-boletas .gw-select.gw-boletas__estado {
   width: auto;
+  min-width: 0;
   max-width: 100%;
+}
+
+/* Dates and amounts in the figures of the text, not in tabular ones: with this font the tabular figures open gaps. */
+.gw-boletas__facts dd {
+  font-variant-numeric: normal;
 }
 
 .gw-boletas__facts {
@@ -124,7 +140,7 @@
 
 .gw-boletas__row-main {
   display: grid;
-  flex: 1 1 220px;
+  flex: 1 1 14rem;
   min-width: 0;
 }
 

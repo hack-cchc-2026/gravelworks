@@ -4,7 +4,6 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { useCompactBar } from '../app/useMediaQuery';
 import { CompararPanel } from '../comparables/CompararPanel';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { useDetailedGg } from '../gastos/useDetailedGg';
@@ -17,6 +16,7 @@ import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { useNotasImprimibles } from '../notas/useNotasImprimibles';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { useActionsCollapsed } from '../project/slots';
 import { formatQuantityValue } from '../lib/quantities';
 import { useMateriales } from '../materiales/store';
 import { OverflowMenu } from '../ui/OverflowMenu';
@@ -160,7 +160,7 @@ export function PresupuestoScreen() {
   }
 
   const unit = CURRENCY_LABEL[currency];
-  const compact = useCompactBar();
+  const compact = useActionsCollapsed();
   // With a single element the subtotal would only repeat the direct cost: the groups show up when there are two or more.
   const grouped = groups.length > 1;
   const starts = startNumbers(groups);
