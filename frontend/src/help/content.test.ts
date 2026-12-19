@@ -92,8 +92,8 @@ describe('helpFor, edges', () => {
     expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Partidas')).not.toContain('resaltada');
   });
 
-  it('with no active partida «Medir» says lines and counts only', () => {
-    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Medir')).toContain('Por ahora se miden líneas y conteos');
+  it('with no active partida «Medir» says lines, areas and counts', () => {
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Medir')).toContain('Se miden líneas, áreas y conteos');
   });
 
   it('does not depend on the editor state outside the editor', () => {

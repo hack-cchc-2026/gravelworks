@@ -36,6 +36,6 @@ describe('viewOf', () => {
 
   it('gives other for a route it does not know', () => {
     expect(viewOf('/nada')).toEqual({ name: 'other' });
-    expect(viewOf('/projects/p1/3d')).toEqual({ name: 'other' });
+    expect(viewOf('/projects/p1/otra')).toEqual({ name: 'other' });
   });
 });
