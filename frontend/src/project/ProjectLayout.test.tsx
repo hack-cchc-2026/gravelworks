@@ -241,7 +241,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
 
     expect(within(actions()).getAllByRole('button')).toHaveLength(1);
     const menu = await openMenu(user, 'Más acciones', actions());
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Descargar CSV']);
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Descargar CSV', 'Ver Presupuesto', 'Restablecer parámetros']);
   });
 
   it('leaves the head of a wide screen as it was: visible buttons and no scrolling', async () => {
