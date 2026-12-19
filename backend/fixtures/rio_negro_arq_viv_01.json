@@ -1,0 +1,49 @@
+{
+  "source": {
+    "document": "ARQ-VIV-01.pdf",
+    "page": 1,
+    "render_id": "arq-viv-01-p1-planta-4500-395-365-1080-1400",
+    "tender": "656-33-O125",
+    "evidence_type": "manual"
+  },
+  "primary": {
+    "view_id": "ARQ-VIV-01:1:planta",
+    "start": [
+      29,
+      49
+    ],
+    "end": [
+      518,
+      49
+    ],
+    "value": 4.91,
+    "unit": "m"
+  },
+  "control": {
+    "view_id": "ARQ-VIV-01:1:planta",
+    "start": [
+      641,
+      552
+    ],
+    "end": [
+      641,
+      874
+    ],
+    "value": 3.2,
+    "unit": "m"
+  },
+  "lengths": [
+    {
+      "id": "V01 ancho",
+      "view_id": "ARQ-VIV-01:1:planta",
+      "start": [
+        38,
+        496
+      ],
+      "end": [
+        218,
+        496
+      ]
+    }
+  ]
+}
