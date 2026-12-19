@@ -53,11 +53,11 @@ describe('RevisionScreen', () => {
   it('filters by module and by severity', async () => {
     const { user } = await open();
     const total = within(screen.getByRole('list', { name: 'Inconsistencias' })).getAllByRole('listitem').length;
-    await user.selectOptions(screen.getByLabelText('Módulo'), 'versiones');
+    await user.selectOptions(screen.getByLabelText('Filtrar por módulo'), 'versiones');
     const list = screen.getByRole('list', { name: 'Inconsistencias' });
     expect(within(list).getAllByRole('listitem').length).toBeLessThan(total);
     expect(within(list).queryByText(/sin precio/)).toBeNull();
-    await user.selectOptions(screen.getByLabelText('Gravedad'), 'baja');
+    await user.selectOptions(screen.getByLabelText('Filtrar por gravedad'), 'baja');
     expect(screen.getByRole('heading', { name: 'Ninguna con estos filtros' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(within(screen.getByRole('list', { name: 'Inconsistencias' })).getAllByRole('listitem')).toHaveLength(total);
@@ -132,7 +132,7 @@ describe('RevisionScreen', () => {
       const { user } = await open();
       const item = card('La cota del patio no calza con el pavimento');
       expect(within(item).getByRole('link', { name: /Ver el origen/ })).toHaveAttribute('href', `${paths.page(P, MOCK_SEED.buildingPageIds[0]!)}?x=0.2&y=0.4`);
-      await user.selectOptions(screen.getByLabelText('Módulo'), 'capas');
+      await user.selectOptions(screen.getByLabelText('Filtrar por módulo'), 'capas');
       expect(within(screen.getByRole('list', { name: 'Inconsistencias' })).getAllByRole('listitem')).toHaveLength(1);
     } finally {
       stop();

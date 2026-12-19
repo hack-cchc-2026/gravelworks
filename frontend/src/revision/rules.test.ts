@@ -120,13 +120,18 @@ describe('inconsistencias: fechas de Gestión', () => {
     const state = gestion();
     state.fechas.consultas = addDays(TODAY, 20);
     state.fechas.respuestas = addDays(TODAY, 25);
+    state.boletas = [];
     expect(fechasImposibles(cleanInput({ gestion: state })).map((item) => item.id)).toEqual(['inc:fecha:consultas', 'inc:fecha:respuestas']);
   });
   it('flags a boleta that expires before the minimum validity, and not one that fits', () => {
     const state = gestion();
     state.boletas = [{ ...state.boletas[0]!, vigenciaExigida: 60, vigenciaMinima: null, emision: addDays(TODAY, 0), duracion: 30, vencimiento: null, extensiones: [] }];
     expect(fechasImposibles(cleanInput({ gestion: state })).map((item) => item.id)).toEqual([`inc:fecha:boleta:${state.boletas[0]!.id}`]);
-    expect(fechasImposibles(cleanInput({ gestion: gestion() }))).toEqual([]);
+    // The sample boleta expires 55 days after the close and the bases ask 60: it is the same finding.
+    expect(fechasImposibles(cleanInput({ gestion: gestion() })).map((item) => item.id)).toEqual(['inc:fecha:boleta:ej-boleta-1']);
+    const fits = gestion();
+    fits.boletas = [{ ...fits.boletas[0]!, vencimiento: addDays(TODAY, 90) }];
+    expect(fechasImposibles(cleanInput({ gestion: fits }))).toEqual([]);
     expect(fechasImposibles(cleanInput())).toEqual([]);
   });
 });

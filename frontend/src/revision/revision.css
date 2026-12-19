@@ -2,15 +2,10 @@
 
 .gw-rev {
   display: grid;
+  width: 100%;
+  justify-self: stretch;
   gap: var(--space-5);
   min-width: 0;
-}
-
-.gw-rev__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3) var(--space-4);
 }
 
 .gw-rev__section {
