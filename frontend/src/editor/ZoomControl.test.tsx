@@ -25,7 +25,7 @@ describe('ZoomControl', () => {
       (el) => el.getAttribute('aria-label') ?? el.textContent,
     );
     expect(order).toEqual(['Acercar', '121%', 'Alejar', 'Ajustar']);
-    expect(screen.getByRole('button', { name: 'Ajustar' })).toHaveAttribute('title', 'Ajustar el plano a la ventana');
+    expect(screen.getByRole('button', { name: 'Ajustar' })).toHaveAttribute('title', 'Ajustar al contenido de la hoja');
   });
 
   it('zooms in, zooms out and fits', async () => {

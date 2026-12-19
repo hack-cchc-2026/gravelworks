@@ -1,4 +1,5 @@
-import type { FitRect, ScreenPoint, Size } from './fit';
+import type { NormRect } from './contentBox';
+import { FIT_BOTTOM, FIT_LEFT, FIT_RIGHT, FIT_TOP, type FitRect, type ScreenPoint, type Size } from './fit';
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 20;
@@ -111,6 +112,37 @@ export function refitScroll(
       0,
       after.container.height * nextZoom - after.visible.height,
     ),
+  };
+}
+
+/** The part of the visible area the content is framed in: clear of the rail and the edge tab. */
+function freeArea(visible: Size) {
+  return {
+    x: FIT_LEFT,
+    y: FIT_TOP,
+    width: Math.max(visible.width - FIT_LEFT - FIT_RIGHT, 1),
+    height: Math.max(visible.height - FIT_TOP - FIT_BOTTOM, 1),
+  };
+}
+
+/**
+ * Zoom that frames `rect` (normalized, on the sheet) in the free area of the visible area,
+ * whichever side limits, within the range: 1 when the rectangle is (nearly) the whole sheet.
+ */
+export function rectZoom(rect: NormRect, fit: FitRect, visible: Size): number {
+  if (!(rect.width > 0 && rect.height > 0 && fit.width > 0 && fit.height > 0)) return ZOOM_MIN;
+  const free = freeArea(visible);
+  return clampZoom(Math.min(free.width / (rect.width * fit.width), free.height / (rect.height * fit.height)));
+}
+
+/** Scroll that puts the centre of `rect` at the centre of the free area, clamped to the content. */
+export function rectScroll(rect: NormRect, fit: FitRect, zoom: number, container: Size, visible: Size): ScreenPoint {
+  if (zoom <= ZOOM_MIN) return { x: 0, y: 0 };
+  const free = freeArea(visible);
+  const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+  return {
+    x: clamp((fit.offset.x + centre.x * fit.width) * zoom - (free.x + free.width / 2), 0, container.width * zoom - visible.width),
+    y: clamp((fit.offset.y + centre.y * fit.height) * zoom - (free.y + free.height / 2), 0, container.height * zoom - visible.height),
   };
 }
 

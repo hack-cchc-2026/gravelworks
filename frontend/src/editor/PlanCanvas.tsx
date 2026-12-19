@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { Group, Image as KonvaImage, Layer, Stage } from 'react-konva';
 import type { Point } from '../api/types';
+import type { NormRect } from './contentBox';
 import { planToScreen, screenToPlan } from './coords';
 import { fitPlan, type ScreenPoint, type Size } from './fit';
 import { createScrollTracker } from './scrollTracker';
@@ -21,6 +22,8 @@ import { useViewerKeys } from './useViewerKeys';
 import { PlanViewContext, type PlanPointerHandlers, type PlanView } from './viewContext';
 import {
   clampZoom,
+  rectScroll,
+  rectZoom,
   refitScroll,
   refitZoom,
   wheelDeltaPx,
@@ -42,9 +45,21 @@ type Props = {
   wheelArea: RefObject<HTMLElement | null>;
   /** DOM rendered over the canvas, inside the view and zoom contexts: the toolbar (its zoom pill is ToolbarZoom) and what it opens. */
   overlay?: ReactNode;
+  /**
+   * What «Ajustar» and the first view frame, with its margin (contentBox.ts): the measurements
+   * or the ink of the sheet. Null frames the whole sheet; undefined while it is not known yet
+   * (the measurements are loading), and the first view waits for it.
+   */
+  contentBox?: NormRect | null;
   /** Konva nodes drawn over the image, in pixels of the fitted plan (see viewContext.ts). */
   children?: ReactNode;
 };
+
+/**
+ * What the view follows when the canvas changes size: the content («Ajustar» and the first
+ * view), the whole sheet («Ver hoja completa»), or the person's own zoom and scroll.
+ */
+type ViewMode = 'content' | 'sheet' | 'free';
 
 const EMPTY: Size = { width: 0, height: 0 };
 const sameSize = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
@@ -75,7 +90,7 @@ function toContainer(el: HTMLElement, clientX: number, clientY: number): ScreenP
  * That transform and the size of the box are written directly, not through React state,
  * so the box, the scroll offset and the canvas change in the same frame.
  */
-export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, overlay, children }: Props) {
+export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, overlay, contentBox, children }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const groupRef = useRef<KonvaGroup | null>(null);
@@ -99,13 +114,24 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
   // What the event handlers read: they act between renders. `scroll` is the last offset seen
   // while the canvas still had the size of `container`: once it grows, the browser clamps the
   // offset to the old box before the refit runs, and that clamped offset is not the person's view.
-  const live = useRef({ zoom: ZOOM_MIN, container: EMPTY, fit, panMode, scroll: { x: 0, y: 0 } as ScreenPoint });
+  const live = useRef({
+    zoom: ZOOM_MIN,
+    container: EMPTY,
+    fit,
+    panMode,
+    scroll: { x: 0, y: 0 } as ScreenPoint,
+    mode: 'content' as ViewMode,
+    content: contentBox,
+  });
+  /** The first view frames the content once it is known; later changes of it do not move the view. */
+  const framedFirst = useRef(false);
   const [tracker] = useState(createScrollTracker);
   const [listeners] = useState(() => new Set<PlanPointerHandlers>());
 
   useLayoutEffect(() => {
     live.current.fit = fit;
     live.current.panMode = panMode;
+    live.current.content = contentBox;
   });
 
   /** Moves the Konva group to the current scroll and zoom. */
@@ -155,6 +181,32 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [syncStage, tracker],
   );
 
+  /**
+   * Frames a rectangle of the sheet (normalized) in the free area, or the whole sheet without one.
+   * Written like zoomTo: the box first, then the scroll, so the browser does not clamp it.
+   */
+  const frameRect = useCallback(
+    (rect: NormRect | null | undefined, size: Size) => {
+      const el = scrollRef.current;
+      const box = boxRef.current;
+      if (!el || !box || size.width <= 0 || size.height <= 0) return;
+      const fitted = fitPlan(size, { width: imageWidth, height: imageHeight });
+      const nextZoom = rect ? rectZoom(rect, fitted, size) : ZOOM_MIN;
+      box.style.width = `${size.width * nextZoom}px`;
+      box.style.height = `${size.height * nextZoom}px`;
+      const area = { width: el.clientWidth, height: el.clientHeight };
+      const scroll = rect ? rectScroll(rect, fitted, nextZoom, size, area) : { x: 0, y: 0 };
+      live.current.zoom = nextZoom;
+      tracker.write(el, scroll);
+      live.current.scroll = tracker.read(el);
+      syncStage();
+      setZoom(nextZoom);
+      const inner = stageSize(el, size);
+      setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
+    },
+    [imageWidth, imageHeight, syncStage, tracker],
+  );
+
   // A new container size (window, side panel, assistant) refits the sheet. At «Ajustar» the
   // view stays fitted; zoomed in, the person's view is kept: same size on screen, same centre.
   useLayoutEffect(() => {
@@ -163,6 +215,12 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const el = scrollRef.current;
     const box = boxRef.current;
     if (!el || !box) return;
+    // Framing the content, and the content is known: frame it again in the new size.
+    if (live.current.mode === 'content' && live.current.content !== undefined && container.width > 0) {
+      framedFirst.current = true;
+      frameRect(live.current.content, container);
+      return;
+    }
     const image = { width: imageWidth, height: imageHeight };
     const zoomed = live.current.zoom > ZOOM_MIN && previous.width > 0 && previous.height > 0;
     const before = zoomed ? fitPlan(previous, image) : null;
@@ -190,7 +248,14 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       setVisible((current) => (sameSize(current, inner) ? current : inner));
     }
     syncStage();
-  }, [container, imageWidth, imageHeight, syncStage, tracker]);
+  }, [container, imageWidth, imageHeight, syncStage, tracker, frameRect]);
+
+  // The first view: the content as soon as it is known, unless the person moved the view already.
+  useLayoutEffect(() => {
+    if (contentBox === undefined || framedFirst.current) return;
+    framedFirst.current = true;
+    if (live.current.mode === 'content') frameRect(contentBox, live.current.container);
+  }, [contentBox, frameRect]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -217,6 +282,8 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const area = wheelArea.current;
     if (!area) return undefined;
     const onWheel = (event: WheelEvent) => {
+      // Any wheel, zoom or scroll, makes the view the person's own.
+      live.current.mode = 'free';
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const el = scrollRef.current;
@@ -294,6 +361,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     clickWasDrag.current = false;
     if (!panMode || event.button !== 0 || !el) return;
     clickWasDrag.current = true;
+    live.current.mode = 'free';
     drag.current = { client: { x: event.clientX, y: event.clientY }, scroll: { ...tracker.read(el) } };
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragging(true);
@@ -330,11 +398,24 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
   const zoomControls = useMemo<PlanZoom>(
     () => ({
       zoom,
-      zoomIn: () => zoomTo(live.current.zoom * ZOOM_BUTTON_STEP),
-      zoomOut: () => zoomTo(live.current.zoom / ZOOM_BUTTON_STEP),
-      fit: () => zoomTo(ZOOM_MIN),
+      zoomIn: () => {
+        live.current.mode = 'free';
+        zoomTo(live.current.zoom * ZOOM_BUTTON_STEP);
+      },
+      zoomOut: () => {
+        live.current.mode = 'free';
+        zoomTo(live.current.zoom / ZOOM_BUTTON_STEP);
+      },
+      fit: () => {
+        live.current.mode = 'content';
+        frameRect(live.current.content, live.current.container);
+      },
+      fitSheet: () => {
+        live.current.mode = 'sheet';
+        frameRect(null, live.current.container);
+      },
     }),
-    [zoom, zoomTo],
+    [zoom, zoomTo, frameRect],
   );
 
   // No stage without a size: Konva needs a real canvas, and a test environment has neither.

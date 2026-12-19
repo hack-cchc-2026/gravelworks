@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Point } from '../api/types';
-import { fitPlan } from './fit';
+import type { NormRect } from './contentBox';
+import { FIT_BOTTOM, FIT_LEFT, FIT_RIGHT, FIT_TOP, fitPlan } from './fit';
 import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
@@ -54,7 +55,7 @@ function visibleSize(scroller: HTMLElement, dimension: 'width' | 'height'): numb
   return AREA[dimension] - (overflows ? scrollbar : 0);
 }
 
-function Harness({ children }: { children?: ReactNode }) {
+function Harness({ children, contentBox }: { children?: ReactNode; contentBox?: NormRect | null }) {
   const frame = useRef<HTMLDivElement>(null);
   return (
     <div ref={frame} data-testid="frame">
@@ -65,6 +66,7 @@ function Harness({ children }: { children?: ReactNode }) {
         label="Plano A-101"
         wheelArea={frame}
         overlay={<ToolbarZoom />}
+        contentBox={contentBox}
       >
         {children}
       </PlanCanvas>
@@ -73,8 +75,8 @@ function Harness({ children }: { children?: ReactNode }) {
 }
 
 /** Renders the canvas and gives the scroll container the clamping of a browser. */
-function setup(children?: ReactNode) {
-  const view = render(<Harness>{children}</Harness>);
+function setup(children?: ReactNode, contentBox?: NormRect | null) {
+  const view = render(<Harness contentBox={contentBox}>{children}</Harness>);
   const scroller = view.container.querySelector<HTMLElement>('.gw-viewer__scroll')!;
   const box = scroller.firstElementChild as HTMLElement;
   const offset = { left: 0, top: 0 };
@@ -92,7 +94,8 @@ function setup(children?: ReactNode) {
       offset.top = limit(value, box.style.height, scroller.clientHeight);
     },
   });
-  return { scroller, box, frame: screen.getByTestId('frame'), stage: screen.getByRole('img', { name: 'Plano A-101' }) };
+  const setContent = (next: NormRect | null | undefined) => view.rerender(<Harness contentBox={next}>{children}</Harness>);
+  return { scroller, box, setContent, frame: screen.getByTestId('frame'), stage: screen.getByRole('img', { name: 'Plano A-101' }) };
 }
 
 /** Ctrl + wheel with the pointer at a position of the visible area. Returns false when the default was prevented. */
@@ -439,7 +442,8 @@ describe('PlanCanvas', () => {
     // The canvas grows before the refit: the browser clamps the offset to the old box and says so.
     const before = scroller.scrollLeft;
     AREA.width = 1336;
-    scroller.scrollLeft = scroller.scrollLeft;
+    const clamped = scroller.scrollLeft; // what the browser shows now, kept as the offset
+    scroller.scrollLeft = clamped;
     expect(scroller.scrollLeft).toBeLessThan(before);
     fireEvent.scroll(scroller);
     act(() => resized.forEach((callback) => callback()));
@@ -447,6 +451,64 @@ describe('PlanCanvas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'centro' }));
     expect(centres[1].x).toBeCloseTo(centres[0].x, 6);
     expect(centres[1].y).toBeCloseTo(centres[0].y, 6);
+  });
+
+  it('frames the content at first and at «Ajustar», and the whole sheet at «Ver hoja completa»', async () => {
+    const user = userEvent.setup();
+    const centres: Point[] = [];
+    // The centre of the free area: clear of the edge tab on the left and of the rail on the right.
+    const freeCentre = () => ({
+      x: AREA.left + FIT_LEFT + (AREA.width - FIT_LEFT - FIT_RIGHT) / 2,
+      y: AREA.top + FIT_TOP + (AREA.height - FIT_TOP - FIT_BOTTOM) / 2,
+    });
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button type="button" onClick={() => centres.push(view.clientToPlan(freeCentre().x, freeCentre().y))}>
+          centro
+        </button>
+      );
+    }
+    const content = { x: 0.5, y: 0.5, width: 0.2, height: 0.1 };
+    const { box, setContent } = setup(<Probe />, undefined);
+    // The measurements are still loading: the whole sheet, waiting.
+    expect(screen.getByText('100%')).toBeInTheDocument();
+
+    setContent(content);
+    const framed = parseFloat(box.style.width) / AREA.width;
+    expect(framed).toBeGreaterThan(2);
+    expect(screen.getByText(`${zoomPercent(framed)}%`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[0].x).toBeCloseTo(0.6, 6);
+    expect(centres[0].y).toBeCloseTo(0.55, 6);
+
+    // A new measurement does not move the view; only «Ajustar» frames again.
+    setContent({ x: 0.1, y: 0.1, width: 0.8, height: 0.8 });
+    expect(parseFloat(box.style.width) / AREA.width).toBeCloseTo(framed, 9);
+
+    await user.click(screen.getByRole('button', { name: 'Ver hoja completa' }));
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(box.style.width).toBe(`${AREA.width}px`);
+
+    setContent(content);
+    await user.click(screen.getByRole('button', { name: 'Ajustar' }));
+    expect(parseFloat(box.style.width) / AREA.width).toBeCloseTo(framed, 9);
+
+    // Framed, a wider canvas frames the content again, centred in the new free area.
+    resizeArea(1336);
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[1].x).toBeCloseTo(0.6, 6);
+    expect(centres[1].y).toBeCloseTo(0.55, 6);
+  });
+
+  it('frames the whole sheet at «Ajustar» when there is no content to frame', async () => {
+    const user = userEvent.setup();
+    const { box } = setup(undefined, null);
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Acercar' }));
+    await user.click(screen.getByRole('button', { name: 'Ajustar' }));
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(box.style.width).toBe(`${AREA.width}px`);
   });
 
   it('gives the tools clicks and movement as normalized points, except while panning', async () => {
