@@ -242,7 +242,7 @@
   /* Where toasts centre in the editor: the canvas runs between these insets of the viewport.
      These are the defaults (side panel shown, assistant closed); styles/editor.css switches them
      with the state of the frame, always to other tokens. */
-  --editor-toast-left: calc(var(--editor-side-width) + var(--editor-gap));
+  --editor-toast-left: var(--editor-side-width);
   --editor-toast-right: var(--space-0);
 
   /*

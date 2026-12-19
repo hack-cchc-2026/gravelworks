@@ -61,7 +61,7 @@ async function openEditor(overrides: Partial<ApiClient> = {}) {
   const project = await client.getProject(MOCK_SEED.projectId);
   const [page] = await client.listPages(project.id);
   const view = renderApp(paths.page(project.id, page.id), { client });
-  await screen.findByText(page.name);
+  await screen.findByRole('button', { name: (name) => name.startsWith(page.name) });
   return { ...view, client, project, page };
 }
 

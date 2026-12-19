@@ -544,8 +544,8 @@ describe('back buttons', () => {
     await user.click(within(screen.getByRole('list', { name: 'Hojas' })).getAllByRole('link')[0]);
     const toSheets = await screen.findByRole('link', { name: 'Volver a las hojas' });
     expect(toSheets).toHaveTextContent('');
-    // On the same line as the sheet's name.
-    expect(toSheets.parentElement).toHaveTextContent('A-101 Planta general');
+    // On the same line as the sheet, in its chip.
+    expect(within(toSheets.parentElement!).getByRole('button', { name: 'A-101 Planta general · 1:100' })).toBeInTheDocument();
 
     await user.click(toSheets);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/projects/${project.id}`));
