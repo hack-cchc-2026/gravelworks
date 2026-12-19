@@ -40,8 +40,15 @@ class TerraformInputTest(unittest.TestCase):
         del self.app['enable_service']
         self.assertNotEqual(self.run_validation().returncode, 0)
 
-    def test_rejects_missing_explicit_openai_state(self):
+    def test_defaults_missing_openai_flag_to_false(self):
         del self.app['enable_openai']
+        result = self.run_validation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((self.root / 'private' / 'app.tfvars.json').read_text())
+        self.assertIs(config['enable_openai'], False)
+
+    def test_rejects_non_boolean_openai_flag(self):
+        self.app['enable_openai'] = 'true'
         self.assertNotEqual(self.run_validation().returncode, 0)
 
     def test_rejects_cloud_run_without_iap_members(self):
