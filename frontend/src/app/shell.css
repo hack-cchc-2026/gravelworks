@@ -1,5 +1,6 @@
 .gw-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the window, whatever is inside */
   grid-template-rows: var(--header-height) minmax(0, 1fr);
   height: 100%;
 }
@@ -101,7 +102,8 @@
  */
 .gw-shell__main {
   position: relative;
-  overflow: auto;
+  /* Down only: a page is never wider than the window; what is wider (a table) scrolls sideways in its own box. */
+  overflow: hidden auto;
   padding: var(--space-3) var(--header-gutter) var(--space-5);
 }
 
