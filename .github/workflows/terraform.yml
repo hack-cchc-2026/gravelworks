@@ -14,7 +14,18 @@ on:
 permissions: {}
 
 jobs:
+  frontend-ci:
+    if: github.ref == 'refs/heads/dev' && vars.GCP_TF_AUTO_APPLY == 'true'
+    uses: ./.github/workflows/qa.yml
+    permissions:
+      contents: read
+  backend-infra-ci:
+    if: github.ref == 'refs/heads/dev' && vars.GCP_TF_AUTO_APPLY == 'true'
+    uses: ./.github/workflows/backend-infra.yml
+    permissions:
+      contents: read
   terraform:
+    needs: [frontend-ci, backend-infra-ci]
     if: github.ref == 'refs/heads/dev' && vars.GCP_TF_AUTO_APPLY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
