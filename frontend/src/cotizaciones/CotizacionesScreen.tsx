@@ -34,6 +34,8 @@ import {
   type QuoteRequest,
 } from './model';
 import { useCotizaciones } from './store';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useCotizacionesView } from '../assistant/views/cotizaciones';
 
 type Section = 'tablero' | 'items' | 'invitados' | 'precios' | 'comparativo';
 type Mode = { name: 'view' } | { name: 'new' } | { name: 'edit'; requestId: string };
@@ -54,6 +56,7 @@ export function CotizacionesScreen() {
   const [section, setSection] = useState<Section>('tablero');
   const [mode, setMode] = useState<Mode>({ name: 'view' });
   const [notice, setNotice] = useState<string | null>(null);
+  useViewAgent(useCotizacionesView(projectId, { crearSolicitud: () => setMode({ name: 'new' }) }));
 
   const today = todayOf();
   const selected = requests.find((request) => request.id === selectedId) ?? requests[0] ?? null;

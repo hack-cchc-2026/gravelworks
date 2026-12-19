@@ -16,6 +16,8 @@ import { isComplete, linkExists, NOTA_SECTIONS, notasOf, notasProgress, type Lin
 import { useNotas } from './store';
 import { templateNotas } from './template';
 import './notas.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useNotasView } from '../assistant/views/notas';
 
 const makeId = () => crypto.randomUUID();
 
@@ -30,6 +32,7 @@ const valueOf = (link: NotaLink) => (link.kind === 'aclaracion' ? `acl:${link.id
  */
 export function NotasScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useNotasView(projectId));
   const itemizado = useItemizado(projectId);
   const aclaraciones = useAclaraciones(projectId);
   const { state, update } = useNotas(projectId);

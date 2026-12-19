@@ -1,6 +1,8 @@
 import { Building2, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useInmobiliariaView } from '../assistant/views/inmobiliaria';
 import { useCartera, ESTADO_LABEL } from '../cartera/store';
 import { flujoContractOf } from '../flujo/contract';
 import { useFlujoParams } from '../flujo/store';
@@ -29,6 +31,7 @@ import './inmobiliaria.css';
  */
 export function InmobiliariaScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useInmobiliariaView(projectId));
   const { cadena, set, update, remove } = useCadena(projectId);
   const [params, setParams] = useSearchParams();
   const [dialog, setDialog] = useState<'crear' | 'supuestos' | 'quitar' | null>(null);

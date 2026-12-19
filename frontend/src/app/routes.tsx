@@ -16,7 +16,7 @@ import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { NotasScreen } from '../notas/NotasScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
-import { ProjectLayout } from '../project/ProjectLayout';
+import { ProjectWithAgent } from '../assistant/viewAgent/ProjectWithAgent';
 import { ProyectosLayout } from '../cartera/ProyectosLayout';
 import { projectRouteHandle } from '../project/stages';
 import { RevisionScreen } from '../revision/RevisionScreen';
@@ -79,8 +79,9 @@ export const routes: RouteObject[] = [
       {
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',
-        element: <ProjectLayout />,
-        handle: projectRouteHandle(projectChildren),
+        element: <ProjectWithAgent />,
+        // «assistant»: the top bar offers «Preguntar» on every tab; the agent of each tab registers itself.
+        handle: { ...projectRouteHandle(projectChildren), assistant: true },
         children: projectChildren,
       },
       { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true, assistant: true } },

@@ -22,6 +22,8 @@ import './materiales.css';
 import { NumberInput } from './NumberInput';
 import { baseChange, buildMateriales, defaultUnit, formatAmount } from './rows';
 import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useMaterialesView } from '../assistant/views/materiales';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
 
@@ -47,6 +49,7 @@ function groupPartidas(partidas: readonly PartidaUses[]): PartidaGroup[] {
  */
 export function MaterialesScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useMaterialesView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const saved = useMateriales(projectId);

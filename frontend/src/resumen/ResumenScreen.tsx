@@ -14,6 +14,8 @@ import { useOverview } from './useOverview';
 import { paths } from '../app/paths';
 import { EstudioSection } from '../estudios/EstudioSection';
 import './resumen.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useResumenView } from '../assistant/views/resumen';
 
 /**
  * The first view of a project: progress by stage, the nearest dates and tasks, the alerts, the plans and the 3D model.
@@ -23,6 +25,7 @@ import './resumen.css';
  */
 export function ResumenScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useResumenView(projectId));
   // The study (type, state, cierre, permit documents) goes first; the progress of the work follows.
   return (
     <>

@@ -34,6 +34,8 @@ import {
 import { useFlujoParams } from './store';
 import { useBudgetTotal } from './useContract';
 import './flujo.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useFlujoView } from '../assistant/views/flujo';
 
 const parseMonths = (text: string): ParsedNumber => parseWhole(text, 1, MAX_MONTHS);
 const parseReturnAfter = (text: string): ParsedNumber => parseWhole(text, 0, MAX_RETURN_AFTER);
@@ -51,6 +53,7 @@ const manualText = (value: number) => (value > 0 ? priceToText(value) : '');
  */
 export function FlujoScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useFlujoView(projectId));
   const project = useProject(projectId);
   const { itemizado, currency, offer, missing } = useBudgetTotal(projectId);
   const { params, update } = useFlujoParams(projectId);

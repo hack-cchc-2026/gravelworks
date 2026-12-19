@@ -27,6 +27,8 @@ import {
 import { useGastos } from './store';
 import { EXAMPLE_LABEL, TEMPLATE_MONTHS, templateRows } from './template';
 import './gastos.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useGastosView } from '../assistant/views/gastos';
 
 const makeId = () => crypto.randomUUID();
 
@@ -53,6 +55,7 @@ const PRICE_LABEL: Record<GastoUnit, string> = { mes: 'Precio por mes', gl: 'Pre
  */
 export function GastosScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useGastosView(projectId));
   const itemizado = useItemizado(projectId);
   const { prices, currency, setCurrency } = usePrices(projectId);
   const { state, update } = useGastos(projectId);

@@ -33,6 +33,8 @@ import { flattenGroups, groupRows, groupSubtotal, startNumbers, subtotalLabel, t
 import { useLatestAreas } from './useLatestAreas';
 import { useApus, usePresupuestoSettings } from './stores';
 import './presupuesto.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { usePresupuestoView } from '../assistant/views/presupuesto';
 
 const makeId = () => crypto.randomUUID();
 
@@ -62,6 +64,7 @@ const PERCENT_HINT: Record<keyof Percentages, string> = {
  */
 export function PresupuestoScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(usePresupuestoView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const { prices, currency, setPrice, setCurrency } = usePrices(projectId);

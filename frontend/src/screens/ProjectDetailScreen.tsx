@@ -15,6 +15,8 @@ import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
 import './projects.css';
 import './screens.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useHojasView } from '../assistant/views/hojas';
 
 const STATUS_LABEL: Record<Page['status'], string> = {
   pending: 'Procesando',
@@ -41,6 +43,7 @@ function useSheets(projectId: string) {
 /** Project with its sheets: upload plans, follow their progress, rename a sheet and open the editor. */
 export function ProjectDetailScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useHojasView(projectId));
   const api = useApi();
   const project = useProject(projectId);
   const pages = useSheets(projectId);

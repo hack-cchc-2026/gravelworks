@@ -32,6 +32,8 @@ import { useLevels } from './building/store';
 import { buildingMeasurements, useBuilding } from './building/useBuilding';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useVista3DView } from '../assistant/views/vista3d';
 
 /** The stage state is kept per sheet; the building is one more key. */
 const BUILDING_STAGE_KEY = 'edificio';
@@ -86,6 +88,7 @@ function totalOf(condition: Condition, measurements: Measurement[]): { value: st
  */
 export function Vista3DScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useVista3DView(projectId));
   const project = useProject(projectId);
   const api = useApi();
   const view = useVista3D(projectId);
