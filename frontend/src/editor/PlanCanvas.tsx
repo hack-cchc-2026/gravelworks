@@ -22,10 +22,12 @@ import { useViewerKeys } from './useViewerKeys';
 import { PlanViewContext, type PlanPointerHandlers, type PlanView } from './viewContext';
 import {
   clampZoom,
+  panPlay,
   rectScroll,
   rectZoom,
   refitScroll,
   refitZoom,
+  scrollRange,
   wheelDeltaPx,
   wheelZoomFactor,
   ZOOM_BUTTON_STEP,
@@ -65,6 +67,7 @@ const EMPTY: Size = { width: 0, height: 0 };
 /** A drag from an empty spot pans once the pointer has moved this far; less is a click. */
 const PAN_THRESHOLD_PX = 4;
 const sameSize = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
 /**
  * Size of the stage: the visible area in whole pixels, never more than the container.
@@ -91,6 +94,10 @@ function toContainer(el: HTMLElement, clientX: number, clientY: number): ScreenP
  * (sticky); what moves is the group inside, placed at -scroll and scaled by the zoom.
  * That transform and the size of the box are written directly, not through React state,
  * so the box, the scroll offset and the canvas change in the same frame.
+ *
+ * The view's scroll goes past the native one: a drag can take it up to half the visible area
+ * beyond the edges of the content (panPlay), so panning works at the fitted zoom too. The part
+ * the scroll container cannot hold is kept in `over` and added wherever the scroll is read.
  */
 export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, overlay, contentBox, children }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -129,6 +136,33 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
   const framedFirst = useRef(false);
   const [tracker] = useState(createScrollTracker);
   const [listeners] = useState(() => new Set<PlanPointerHandlers>());
+  /** The part of the view's scroll beyond the native range: see panPlay. */
+  const over = useRef<ScreenPoint>({ x: 0, y: 0 });
+
+  /** The view's scroll: the native offset plus what lies beyond it. */
+  const readView = useCallback(
+    (el: HTMLElement): ScreenPoint => {
+      const native = tracker.read(el);
+      return { x: native.x + over.current.x, y: native.y + over.current.y };
+    },
+    [tracker],
+  );
+
+  /**
+   * Sets the view's scroll, clamped to the content plus the play of a drag: the scroll
+   * container takes what it can and `over` keeps the rest. Returns the scroll that took effect.
+   */
+  const writeView = useCallback(
+    (el: HTMLElement, target: ScreenPoint): ScreenPoint => {
+      const visible = { width: el.clientWidth, height: el.clientHeight };
+      const range = scrollRange(live.current.container, visible, live.current.zoom, panPlay(visible));
+      const want = { x: clamp(target.x, range.x.min, range.x.max), y: clamp(target.y, range.y.min, range.y.max) };
+      const native = tracker.write(el, want);
+      over.current = { x: want.x - native.x, y: want.y - native.y };
+      return want;
+    },
+    [tracker],
+  );
 
   useLayoutEffect(() => {
     live.current.fit = fit;
@@ -141,12 +175,12 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const el = scrollRef.current;
     const group = groupRef.current;
     if (!el || !group) return;
-    const scroll = tracker.read(el);
+    const scroll = readView(el);
     const rect = el.getBoundingClientRect();
     if (sameSize({ width: rect.width, height: rect.height }, live.current.container)) live.current.scroll = scroll;
     group.setAttrs({ x: -scroll.x, y: -scroll.y, scaleX: live.current.zoom, scaleY: live.current.zoom });
     group.getLayer()?.batchDraw();
-  }, [tracker]);
+  }, [readView]);
 
   const attachGroup = useCallback(
     (node: KonvaGroup | null) => {
@@ -163,7 +197,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       const box = boxRef.current;
       const size = live.current.container;
       if (!el || !box || size.width <= 0 || size.height <= 0) return;
-      const current = { zoom: live.current.zoom, scroll: tracker.read(el) };
+      const current = { zoom: live.current.zoom, scroll: readView(el) };
       const nextZoom = clampZoom(target);
       if (nextZoom === current.zoom) return;
       // The box changes first: otherwise the browser clamps the new scroll to the old range.
@@ -171,16 +205,17 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       box.style.height = `${size.height * nextZoom}px`;
       // Reading the client size lays out the new content, with or without scrollbars.
       const area = { width: el.clientWidth, height: el.clientHeight };
-      const next = zoomAt(current, anchor ?? { x: area.width / 2, y: area.height / 2 }, nextZoom, size, area);
+      const pointer = anchor ?? { x: area.width / 2, y: area.height / 2 };
+      const next = zoomAt(current, pointer, nextZoom, size, area, panPlay(area));
       live.current.zoom = next.zoom;
-      tracker.write(el, next.scroll);
+      writeView(el, next.scroll);
       syncStage();
       setZoom(next.zoom);
       // Scrollbars may have appeared or gone: the stage follows without waiting for the observer.
       const inner = stageSize(el, size);
       setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
     },
-    [syncStage, tracker],
+    [syncStage, readView, writeView],
   );
 
   /**
@@ -199,14 +234,13 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       const area = { width: el.clientWidth, height: el.clientHeight };
       const scroll = rect ? rectScroll(rect, fitted, nextZoom, size, area) : { x: 0, y: 0 };
       live.current.zoom = nextZoom;
-      tracker.write(el, scroll);
-      live.current.scroll = tracker.read(el);
+      live.current.scroll = writeView(el, scroll);
       syncStage();
       setZoom(nextZoom);
       const inner = stageSize(el, size);
       setVisible((previous) => (sameSize(previous, inner) ? previous : inner));
     },
-    [imageWidth, imageHeight, syncStage, tracker],
+    [imageWidth, imageHeight, syncStage, writeView],
   );
 
   // A new container size (window, side panel, assistant) refits the sheet. At «Ajustar» the
@@ -242,15 +276,19 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
         { fit: before, visible: { width: previous.width - bars.width, height: previous.height - bars.height } },
         nextZoom,
         { fit: after, container, visible },
+        panPlay(visible),
       );
       live.current.zoom = nextZoom;
-      tracker.write(el, scroll);
+      writeView(el, scroll);
       setZoom(nextZoom);
       const inner = stageSize(el, container);
       setVisible((current) => (sameSize(current, inner) ? current : inner));
+    } else if (over.current.x !== 0 || over.current.y !== 0) {
+      // Panned past the edges: the same view, within the play of the new size.
+      writeView(el, readView(el));
     }
     syncStage();
-  }, [container, imageWidth, imageHeight, syncStage, tracker, frameRect]);
+  }, [container, imageWidth, imageHeight, syncStage, readView, writeView, frameRect]);
 
   // The first view: the content as soon as it is known, unless the person moved the view already.
   useLayoutEffect(() => {
@@ -305,24 +343,24 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     (clientX: number, clientY: number): Point => {
       const el = scrollRef.current;
       if (!el) return { x: Number.NaN, y: Number.NaN };
-      const scroll = tracker.read(el);
+      const scroll = readView(el);
       const stagePos = { x: -scroll.x, y: -scroll.y };
       return screenToPlan(toContainer(el, clientX, clientY), stagePos, live.current.zoom, live.current.fit);
     },
-    [tracker],
+    [readView],
   );
 
   const planToClient = useCallback(
     (point: Point): ScreenPoint => {
       const el = scrollRef.current;
       if (!el) return { x: Number.NaN, y: Number.NaN };
-      const scroll = tracker.read(el);
+      const scroll = readView(el);
       const stagePos = { x: -scroll.x, y: -scroll.y };
       const inside = planToScreen(point, stagePos, live.current.zoom, live.current.fit);
       const rect = el.getBoundingClientRect();
       return { x: inside.x + rect.left + el.clientLeft, y: inside.y + rect.top + el.clientTop };
     },
-    [tracker],
+    [readView],
   );
 
   const subscribePointer = useCallback(
@@ -362,8 +400,8 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       }
     }
     if (drag.current?.moving) {
-      // Panning writes the scroll offset, so the browser keeps it inside the limits.
-      tracker.write(el, {
+      // Panning writes the view's scroll, which keeps it inside the content plus the play.
+      writeView(el, {
         x: drag.current.scroll.x - (event.clientX - drag.current.client.x),
         y: drag.current.scroll.y - (event.clientY - drag.current.client.y),
       });
@@ -372,7 +410,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       const point = clientToPlan(event.clientX, event.clientY);
       listeners.forEach((handlers) => handlers.onMove?.(point, event));
     }
-  }, [clientToPlan, listeners, syncStage, tracker]);
+  }, [clientToPlan, listeners, syncStage, writeView]);
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
@@ -391,7 +429,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       tool === 'select' &&
       ![...listeners].some((handlers) => handlers.holds?.(clientToPlan(event.clientX, event.clientY)));
     if (!held && !fromEmptySpot) return;
-    drag.current = { client: { x: event.clientX, y: event.clientY }, scroll: { ...tracker.read(el) }, moving: held };
+    drag.current = { client: { x: event.clientX, y: event.clientY }, scroll: readView(el), moving: held };
     // Capture keeps the drag when the pointer leaves the stage. The browser may refuse it (a
     // pointer it no longer counts as active): the drag still works while over the stage.
     try {
