@@ -21,7 +21,7 @@ const PROJECTS: HelpSection[] = [
     title: 'Proyectos',
     text: 'Cada proyecto reúne sus planos, sus partidas y sus cantidades. Ábrelo para ver sus hojas.',
   },
-  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG o PNG.' },
+  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG, PNG o DWG.' },
   SEARCH,
 ];
 
@@ -30,7 +30,7 @@ const PROJECT: HelpSection[] = [
     title: 'Hojas',
     text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
   },
-  { title: 'Subir planos', text: 'PDF, JPG o PNG. Cada hoja pasa por «Procesando» y queda lista sola.' },
+  { title: 'Subir planos', text: 'PDF, JPG, PNG o DWG de AutoCAD. Un DWG se convierte a PDF antes de subirse. Cada hoja pasa por «Procesando» y queda lista sola.' },
   {
     title: 'Escala',
     text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',

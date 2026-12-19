@@ -1,12 +1,13 @@
 import type { ApiClient } from '../api/client';
 import { ApiError, errorMessage } from '../api/errors';
 
-export type UploadPhase = 'queued' | 'sending' | 'processing' | 'done' | 'failed';
+export type UploadPhase = 'queued' | 'converting' | 'sending' | 'processing' | 'done' | 'failed';
 
 /** One file of the progress panel. */
 export type UploadItem = {
   /** Local id; the server id only exists after step 1. */
   id: string;
+  /** For a DWG it becomes the name of the PDF once the conversion is done. */
   name: string;
   size: number;
   phase: UploadPhase;
@@ -23,7 +24,12 @@ export type UploadItem = {
 };
 
 /** A file that passed `validateFile`, with the MIME to declare. */
-export type UploadEntry = { file: File; mime: string };
+export type UploadEntry = {
+  file: File;
+  mime: string;
+  /** An AutoCAD DWG: it is converted to PDF (phase «converting») before the usual upload. `mime` is then the PDF's. */
+  dwg?: boolean;
+};
 
 export type UploadQueueOptions = {
   api: ApiClient;
@@ -64,10 +70,14 @@ const MAX_FAILED_POLLS = 30;
 type Tracked = UploadEntry & {
   /** Set once the bytes are on the server (step 2 done): a retry resumes this upload instead of creating another. */
   sourceFileId: string | null;
+  /** The PDF a DWG became. Kept so a retry after the conversion does not convert again. */
+  converted: File | null;
 };
 
 export function isActive(items: readonly UploadItem[]): boolean {
-  return items.some((item) => item.phase === 'queued' || item.phase === 'sending' || item.phase === 'processing');
+  return items.some(
+    (item) => item.phase === 'queued' || item.phase === 'converting' || item.phase === 'sending' || item.phase === 'processing',
+  );
 }
 
 function isFinished(item: UploadItem): boolean {
@@ -196,9 +206,18 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
   async function upload(id: string, signal: AbortSignal) {
     const entry = entries.get(id);
     if (!entry) return;
-    const { file, mime } = entry;
+    const { mime } = entry;
     const fresh = { pageCount: null, pagesReady: 0, progressUnavailable: false, error: null, canRetry: false };
     try {
+      if (entry.dwg && entry.converted === null) {
+        patch(id, { ...fresh, phase: 'converting', sent: 0 });
+        const pdf = await api.convertDwg(entry.file, signal);
+        if (signal.aborted) return;
+        entry.converted = new File([pdf], entry.file.name.replace(/\.dwg$/i, '.pdf'), { type: 'application/pdf' });
+        // From here on the upload is the one of the PDF: same name, new extension and size.
+        patch(id, { name: entry.converted.name, size: entry.converted.size });
+      }
+      const file = entry.converted ?? entry.file;
       let sourceFileId = entry.sourceFileId;
       if (sourceFileId === null) {
         patch(id, { ...fresh, phase: 'sending', sent: 0 });
@@ -261,7 +280,7 @@ export function createUploadQueue(options: UploadQueueOptions): UploadQueue {
       const created = added.map((entry): UploadItem => {
         const id = `upload-${nextId}`;
         nextId += 1;
-        entries.set(id, { ...entry, sourceFileId: null });
+        entries.set(id, { ...entry, sourceFileId: null, converted: null });
         return {
           id,
           name: entry.file.name,
