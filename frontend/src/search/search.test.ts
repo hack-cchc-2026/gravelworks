@@ -68,3 +68,50 @@ describe('search', () => {
     expect(group.items[0]).toMatchObject({ type: 'page', ready: false, projectId: 'p' });
   });
 });
+
+describe('normalize, edges', () => {
+  it('reads a decomposed accent (n + combining tilde) the same as the composed letter', () => {
+    expect(normalize('Nu\u0303n\u0303oa')).toBe('nunoa');
+    expect(normalize('')).toBe('');
+  });
+
+  it('leaves digits, dashes and symbols alone', () => {
+    expect(normalize('A-101 (2º piso)')).toBe('a-101 (2º piso)');
+  });
+});
+
+describe('search, edges', () => {
+  it('finds a sheet by its number and by part of a word', () => {
+    expect(search('a-101', { pages: [page('A-101 Planta'), page('A-102 Planta')] })[0].items.map((i) => i.label)).toEqual(['A-101 Planta']);
+    expect(search('plan', { pages: [page('Planta')] })[0].items).toHaveLength(1);
+  });
+
+  it('ignores extra spaces around and between the words', () => {
+    expect(search('   planta    general  ', { pages: [page('Planta general')] })[0].items).toHaveLength(1);
+  });
+
+  it('gives nothing when the sources are empty or missing', () => {
+    expect(search('muro', {})).toEqual([]);
+    expect(search('muro', { projects: [], pages: [], conditions: [] })).toEqual([]);
+  });
+
+  it('gives nothing when no word matches, and every word has to', () => {
+    expect(search('losa', { conditions: [condition('Muro perimetral')] })).toEqual([]);
+    expect(search('muro losa', { conditions: [condition('Muro perimetral')] })).toEqual([]);
+  });
+
+  it('keeps the first five in the order they come, not the best five', () => {
+    const projects = Array.from({ length: 7 }, (_, i) => project(`Sede ${i}`));
+    expect(search('sede', { projects })[0].items.map((i) => i.label)).toEqual(['Sede 0', 'Sede 1', 'Sede 2', 'Sede 3', 'Sede 4']);
+  });
+
+  it('only a ready sheet is marked ready, and a condition carries its color and project', () => {
+    const groups = search('x', { pages: [page('x1', 'failed'), page('x2', 'pending')], conditions: [condition('x3')] });
+    expect(groups[0].items).toMatchObject([{ ready: false }, { ready: false }]);
+    expect(groups[1].items[0]).toMatchObject({ type: 'condition', color: '#1C7ED6', projectId: 'p' });
+  });
+
+  it('is not case or accent sensitive for the word typed with the accent', () => {
+    expect(search('ÁREA', { conditions: [condition('area techo')] })[0].items).toHaveLength(1);
+  });
+});
