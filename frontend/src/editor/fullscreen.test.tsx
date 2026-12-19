@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useLeaveFullscreenOnUnmount } from './fullscreen';
+import { useEditorFullscreen } from './fullscreen';
 import { FullscreenButton } from './ZoomControl';
 
 /** jsdom has no Fullscreen API: this one keeps the element and fires fullscreenchange like a browser. */
@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 function Editor() {
-  useLeaveFullscreenOnUnmount();
+  useEditorFullscreen();
   return (
     <div className="gw-editor">
       <FullscreenButton />
@@ -121,6 +121,20 @@ describe('FullscreenButton', () => {
     expect(error).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument();
     error.mockRestore();
+  });
+
+  it('takes F while the plan is still loading, with no button on screen yet', () => {
+    function Loading() {
+      useEditorFullscreen();
+      return null;
+    }
+    const view = render(<Loading />);
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request.mock.contexts[0]).toBe(document.documentElement);
+    fireEvent.keyDown(window, { key: 'f' });
+    expect(exit).toHaveBeenCalledTimes(1);
+    view.unmount();
   });
 
   it('leaves full screen when the editor goes away, only if the editor put the page there', async () => {

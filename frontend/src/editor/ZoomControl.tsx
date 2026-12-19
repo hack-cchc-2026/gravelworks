@@ -1,6 +1,6 @@
 import { Focus, Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import { useContext } from 'react';
-import { fullscreenAvailable, useFullscreen } from './fullscreen';
+import { fullscreenAvailable, toggleFullscreen, useFullscreenActive } from './fullscreen';
 import { keepFocus } from './keepFocus';
 import { ZOOM_MAX, ZOOM_MIN, zoomPercent } from './zoom';
 import { PlanZoomContext } from './zoomContext';
@@ -70,8 +70,8 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
  * browser does not allow it. Esc leaves full screen on its own.
  */
 export function FullscreenButton() {
+  const active = useFullscreenActive();
   const enabled = fullscreenAvailable();
-  const { active, toggle } = useFullscreen(enabled);
   if (!enabled) return null;
   const label = active ? 'Salir de pantalla completa' : 'Pantalla completa';
   return (
@@ -83,7 +83,7 @@ export function FullscreenButton() {
         aria-label={label}
         title={`${label} (F)`}
         onMouseDown={keepFocus}
-        onClick={toggle}
+        onClick={toggleFullscreen}
       >
         {active ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
       </button>
@@ -101,7 +101,7 @@ export function ToolbarZoom() {
   if (!zoom) return null;
   return (
     <div className="gw-viewer__pill gw-viewer__pill--zoom">
-      <span className="gw-viewer__sep gw-viewer__sep--join" aria-hidden="true" />
+      <span className="gw-viewer__sep" aria-hidden="true" />
       <ZoomControl zoom={zoom.zoom} onZoomIn={zoom.zoomIn} onZoomOut={zoom.zoomOut} onFit={zoom.fit} />
       <FullscreenButton />
     </div>

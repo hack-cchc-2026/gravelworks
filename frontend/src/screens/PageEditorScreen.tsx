@@ -9,7 +9,7 @@ import { AssistantPanel } from '../assistant/AssistantPanel';
 import { useAssistantStore } from '../assistant/store';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
 import { ExportMenu } from '../export/ExportMenu';
-import { useLeaveFullscreenOnUnmount } from '../editor/fullscreen';
+import { useEditorFullscreen } from '../editor/fullscreen';
 import { PlanViewer } from '../editor/PlanViewer';
 import { useEvidenceCondition } from '../itemizado/useEvidenceCondition';
 import { useEditorLayoutStore } from './editorLayout';
@@ -30,7 +30,7 @@ export function PageEditorScreen() {
   useEvidenceCondition(projectId);
   const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
   const assistantOpen = useAssistantStore((state) => state.isOpen);
-  useLeaveFullscreenOnUnmount();
+  useEditorFullscreen();
 
   const frame = ['gw-editor', sideHidden && 'gw-editor--side-hidden', assistantOpen && 'gw-editor--assistant-open']
     .filter(Boolean)
