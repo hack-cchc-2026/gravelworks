@@ -1,5 +1,5 @@
 import { Bird, Box, Focus, Video, X } from 'lucide-react';
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
@@ -84,6 +84,8 @@ export function Vista3DScreen() {
   const { page } = view;
   // What the scene shows: the chosen sheet, or every level of the building.
   const lift = isBuilding ? building.lift : view.lift;
+  // The maqueta reads the building without the levels left out; kept between renders so it is built once per change.
+  const maquetaLift = useMemo(() => building.lift && maquetaLiftOf(building.lift), [building.lift]);
   const warnings = isBuilding && building.lift ? buildingWarnings(building.lift) : [];
   const measurements = isBuilding ? buildingMeasurements(view.conditions, levelsApi.levels, building.takeoffs) : view.measurements;
   const canRecord = canRecordCanvas();
@@ -152,7 +154,7 @@ export function Vista3DScreen() {
     <div className="gw-vista3d">
       {page && (
         <MaquetaActions
-          lift={isBuilding ? building.lift && maquetaLiftOf(building.lift) : lift}
+          lift={isBuilding ? maquetaLift : lift}
           hidden={hidden}
           projectName={projectName}
           sheetName={isBuilding ? 'Edificio' : page.name}

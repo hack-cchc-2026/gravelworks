@@ -99,20 +99,23 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
   const vw = (view.x1 - view.x0) * w;
   const vh = (view.y1 - view.y0) * h;
   const mark = Math.max(vw, vh);
+  // The zoom moves and scales the whole sheet with CSS: redrawing a 6600 px image in an SVG froze the page.
+  const spanX = view.x1 - view.x0;
+  const spanY = view.y1 - view.y0;
+  const planeStyle = { left: `${(-view.x0 / spanX) * 100}%`, top: `${(-view.y0 / spanY) * 100}%`, width: `${100 / spanX}%`, height: `${100 / spanY}%` };
 
   /** The pointer on the sheet, normalized; snapped to a measured vertex when one is close, for the points. */
   function pointOf(event: ReactPointerEvent, snap: boolean): Point | null {
     const box = svgRef.current?.getBoundingClientRect();
     if (!box || box.width === 0 || box.height === 0) return null;
     const clamp = (value: number) => Math.min(1, Math.max(0, value));
-    const spanX = view.x1 - view.x0;
-    const spanY = view.y1 - view.y0;
-    const p = { x: clamp(view.x0 + ((event.clientX - box.left) / box.width) * spanX), y: clamp(view.y0 + ((event.clientY - box.top) / box.height) * spanY) };
+    // The overlay covers the whole sheet, also the part cut off by the zoom: its box is the sheet.
+    const p = { x: clamp((event.clientX - box.left) / box.width), y: clamp((event.clientY - box.top) / box.height) };
     if (!snap) return p;
     let best: Point | null = null;
     let bestDistance = SNAP_PX;
     for (const v of vertices) {
-      const distance = Math.hypot(((v.x - p.x) * box.width) / spanX, ((v.y - p.y) * box.height) / spanY);
+      const distance = Math.hypot((v.x - p.x) * box.width, (v.y - p.y) * box.height);
       if (distance <= bestDistance) {
         best = v;
         bestDistance = distance;
@@ -236,9 +239,11 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
                 : `Haz clic en el cruce de dos ejes que esté en todas las plantas. Se pega a la esquina medida más cercana.${zone ? ' Se ve solo la zona.' : ''}`}
             </p>
             <div className="gw-niveles__sheet" style={{ width: sheetWidth, aspectRatio: `${vw} / ${vh}` }} role="img" aria-label={page ? `Hoja ${page.name}` : 'Hoja'}>
+              <div className="gw-niveles__plane" style={planeStyle}>
+              {page && <img src={api.pageImageUrl(page)} alt="" draggable={false} />}
               <svg
                 ref={svgRef}
-                viewBox={`${view.x0 * w} ${view.y0 * h} ${vw} ${vh}`}
+                viewBox={`0 0 ${w} ${h}`}
                 preserveAspectRatio="none"
                 className={tool === 'zone' ? 'gw-niveles__overlay is-zone' : 'gw-niveles__overlay'}
                 onPointerDown={onPointerDown}
@@ -247,7 +252,6 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
                 onPointerCancel={() => setDrag(null)}
                 aria-hidden="true"
               >
-                {page && <image href={api.pageImageUrl(page)} x={0} y={0} width={w} height={h} preserveAspectRatio="none" />}
                 {shapes.map((shape) => (
                   <polyline
                     key={shape.id}
@@ -278,6 +282,7 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
                   </g>
                 ))}
               </svg>
+              </div>
             </div>
           </div>
 

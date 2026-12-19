@@ -195,3 +195,8 @@
   max-width: 44ch;
   margin: 0;
 }
+
+/* The whole sheet, moved and scaled so the view (the zone, while marking points) fills the frame. */
+.gw-niveles__plane {
+  position: absolute;
+}
