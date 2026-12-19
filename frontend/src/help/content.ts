@@ -25,17 +25,40 @@ const PROJECTS: HelpSection[] = [
   SEARCH,
 ];
 
+const RESUMEN: HelpSection[] = [
+  { title: 'Resumen', text: 'El avance del proyecto en una pantalla: lo medido, lo presupuestado y lo que falta para licitar.' },
+  { title: 'Alertas', text: 'Cada alerta lleva a la pestaña donde se resuelve. Lo que no aparece es porque ese módulo aún no tiene datos.' },
+  SEARCH,
+];
+
 const PROJECT: HelpSection[] = [
   {
     title: 'Hojas',
-    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
+    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; para cambiarle el nombre, usa «Más acciones» (⋮) de su fila.',
   },
-  { title: 'Subir planos', text: 'PDF, JPG, PNG o DWG de AutoCAD. Un DWG se convierte a PDF antes de subirse. Cada hoja pasa por «Procesando» y queda lista sola.' },
+  {
+    title: 'Subir planos',
+    text: 'PDF, JPG, PNG o DWG de AutoCAD; un DWG se convierte a PDF antes de subirse. Quédate en la pantalla hasta que termine la transferencia; cada hoja aparece cuando queda lista.',
+  },
   {
     title: 'Escala',
     text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
   },
-  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
+  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV, desde «Más acciones» (⋮).' },
+];
+
+const GESTION: HelpSection[] = [
+  { title: 'Gestión', text: 'El estudio de la propuesta como un proyecto: cada tarea tiene responsable, sobre y fecha límite, contadas hacia atrás desde el cierre.' },
+  { title: 'Estados', text: 'Acusó recibo no es entregada: la tarea sigue abierta hasta que llega el documento. Al entregarla se anota el documento o el enlace.' },
+  { title: 'Tareas típicas', text: 'Propone las tareas de siempre con fechas calculadas desde el cierre. Quedan como propuesta hasta que las aceptes.' },
+  { title: 'Copiar solicitud', text: 'Arma el correo para pedirle el documento a quien corresponde y lo copia. No envía nada y la tarea pasa a Solicitada.' },
+];
+
+const ENTREGABLES: HelpSection[] = [
+  { title: 'Entregables', text: 'Lo que las bases piden entregar en cada sobre: administrativo, técnico y económico. Cada uno tiene responsable, vencimiento y estado.' },
+  { title: 'Cargar desde las bases', text: 'Arma una lista típica de licitación de obra. Es una lectura simulada para la demo: no lee tus bases, así que revisa cada fuente. Si ya hay entregables, pide confirmación antes de reemplazarlos.' },
+  { title: 'Responsables y fechas', text: 'Los responsables son el equipo de Gestión. Cada entregable vence, por defecto, dos días antes del cierre que anotaste en Gestión.' },
+  { title: 'Vencidos', text: 'Un entregable vence cuando pasa su fecha y no está Listo ni Entregado. Los vencidos también salen como alerta en el Resumen.' },
 ];
 
 const ITEMIZADO: HelpSection[] = [
@@ -44,10 +67,30 @@ const ITEMIZADO: HelpSection[] = [
   { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
 ];
 
+/** Help of the materials tab. Exported for its test. */
+export const MATERIALES: HelpSection[] = [
+  {
+    title: 'Materiales',
+    text: 'Cada partida declara sus materiales: cuánto lleva por unidad de una de sus cantidades, con su grado, o marca, modelo y color.',
+  },
+  { title: 'Total', text: 'Se suma el mismo material, especificación y unidad, desglosado por elemento. La pérdida se aplica a cada material.' },
+  { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
+];
+
+const COTIZACIONES: HelpSection[] = [
+  { title: 'Cotizaciones', text: 'Pide materiales a adquisiciones y especialidades completas a contratistas, y sigue quién respondió y qué falta.' },
+  { title: 'Tablero', text: 'Muestra cuántos ítems tienen precio, cuáles faltan, quién no respondió y cuántos días quedan. Lo que falta no se cuenta como cero.' },
+  { title: 'Comparativo', text: 'Ítems por invitados, con el menor precio marcado. «Usar este precio» lo escribe en el itemizado, solo si lo confirmas.' },
+];
+
 const PENDIENTES: HelpSection[] = [
   { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
   { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
-  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; Descargar las baja en un CSV.' },
+  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; «Descargar CSV», en «Más acciones» (⋮), las baja en un CSV.' },
+  {
+    title: 'Aclaraciones',
+    text: 'Cambia a Aclaraciones para registrar la respuesta oficial del mandante y las partidas que cambia. Ves la cantidad antes y después y el efecto en el costo directo; Aplicar cambio actualiza la partida solo cuando lo confirmas. Una consulta propia respondida queda Respondida. Se guardan en este navegador.',
+  },
 ];
 
 const VISTA_3D: HelpSection[] = [
@@ -81,18 +124,24 @@ const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
   area: `${ARM} haz clic en cada esquina y cierra en el primer punto o con doble clic. Para un hueco: clic derecho en el área y «Agregar hueco», o H. Esc descarta.`,
 };
 
+/** With a partida active, two short sentences: which one it is, and the volume without dimensions. */
+const ACTIVE_CONDITION = 'La resaltada es la activa y su total sale al lado. Si no le das dimensiones, su volumen se ve «—».';
+
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
+  const lead = 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.';
+  const volume = 'El volumen sale de sus dimensiones: sin ellas se guarda igual, pero se ve «—».';
   const conditions: HelpSection = {
     title: 'Partidas',
-    text: activeKind
-      ? 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado. La resaltada es la activa.'
-      : 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.',
+    text: activeKind ? ACTIVE_CONDITION : `${lead} ${volume}`,
   };
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
-  const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
+  const view: HelpSection = {
+    title: 'Vista y deshacer',
+    text: 'La rueda acerca y aleja donde está el mouse. Para moverte, arrastra un lugar vacío del plano, o con la barra espaciadora o el botón del medio. Ctrl+Z deshace y el clic derecho abre las acciones, con sus atajos.',
+  };
   const scale = scaleSection(hasScale);
   // Without a scale nothing is measured: that comes first.
-  return hasScale === false ? [scale, conditions, measure, undo] : [conditions, measure, scale, undo];
+  return hasScale === false ? [scale, conditions, measure, view] : [conditions, measure, scale, view];
 }
 
 /** Help of the screen that is open; in the editor it also follows the sheet and the active condition. */
@@ -100,8 +149,18 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
   switch (view) {
     case 'project':
       return PROJECT;
+    case 'gestion':
+      return GESTION;
+    case 'entregables':
+      return ENTREGABLES;
+    case 'resumen':
+      return RESUMEN;
     case 'itemizado':
       return ITEMIZADO;
+    case 'materiales':
+      return MATERIALES;
+    case 'cotizaciones':
+      return COTIZACIONES;
     case 'pendientes':
       return PENDIENTES;
     case '3d':

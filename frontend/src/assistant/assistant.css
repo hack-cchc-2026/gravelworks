@@ -20,7 +20,7 @@
   width: var(--icon-size);
   height: var(--icon-size);
   flex: none;
-  color: var(--color-accent-hover);
+  color: var(--color-text-muted);
 }
 
 .gw-assistant__head .gw-panel__title {
@@ -101,7 +101,7 @@
 }
 
 .gw-assistant__suggestion:hover {
-  background: var(--color-selected);
+  background: var(--color-surface-hover);
 }
 
 .gw-assistant__user {
@@ -136,21 +136,20 @@
   font-size: var(--text-sm);
 }
 
-/* Confirmation waiting for a decision: the one thing that deserves attention */
+/* Confirmation waiting for a decision: a warning, so the warning tone (there is no warning ring token) */
 .gw-assistant__card {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--color-selected);
-  box-shadow: var(--ring-selected);
+  background: var(--color-warning-soft);
 }
 
 .gw-assistant__card-label {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--color-on-accent-soft);
+  color: var(--color-on-warning-soft);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
@@ -261,7 +260,7 @@
   width: var(--icon-size-sm);
   height: var(--icon-size-sm);
   border: var(--stroke) solid var(--color-border-strong);
-  border-top-color: var(--color-accent-hover);
+  border-top-color: var(--color-text-muted);
   border-radius: 50%;
   animation: gw-spin 0.8s linear infinite;
 }
@@ -344,6 +343,6 @@
 }
 
 .gw-assistant__usage--high {
-  color: var(--color-on-accent-soft);
+  color: var(--color-on-warning-soft);
   font-weight: var(--weight-semibold);
 }

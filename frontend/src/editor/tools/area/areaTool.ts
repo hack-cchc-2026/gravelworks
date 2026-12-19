@@ -1,13 +1,11 @@
 import type { Point, Shape } from '../../../api/types';
 import { useToolStore } from '../../toolStore';
-import { hitTest, sameScreenSpot } from '../hitTest';
+import { sameScreenSpot } from '../hitTest';
 import type { ToolContext } from '../interaction';
 import { nextZIndex } from '../lineChain';
 import {
-  closeAreaMenu,
-  isDrawing,
+  closeContextMenu,
   notify,
-  openAreaMenu,
   setBackoutParent,
   setOutline,
   setSelection,
@@ -40,7 +38,6 @@ export const HOLE_TOO_FEW = 'Un hueco necesita al menos 3 puntos';
 export const HOLE_OUTSIDE = 'El hueco tiene que quedar dentro del área';
 export const HOLE_OVERLAP = 'El hueco no puede cruzar otro hueco';
 export const HOLE_HINT = 'Dibuja el hueco dentro del área y ciérralo en el primer punto o con doble clic';
-export const NO_MENU_WHILE_DRAWING = 'Termina el dibujo antes de abrir el menú';
 
 type OutlineContext = Pick<ToolContext, 'pageId' | 'condition' | 'shapes' | 'fit' | 'zoom' | 'commands' | 'newId'>;
 
@@ -126,7 +123,7 @@ export function closeOutline(ctx: OutlineContext): void {
 /** The hole tool on, for `area`. */
 export function startBackout(area: Shape): void {
   if (area.type !== 'polygon') return;
-  closeAreaMenu();
+  closeContextMenu();
   setBackoutParent(area.id);
   useToolStore.getState().setTool('backout');
   notify(HOLE_HINT);
@@ -152,28 +149,5 @@ export function toggleBackout(ctx: Pick<ToolContext, 'tool' | 'shapes'>): boolea
   const area = ctx.shapes.find((shape) => shape.id === selection[0] && shape.type === 'polygon');
   if (!area) return false;
   startBackout(area);
-  return true;
-}
-
-/**
- * Right button over the plan: over an area it goes to Seleccionar, selects the area and opens
- * its menu (the browser's menu stays everywhere else). Not while a line or an outline is open.
- * Returns whether the event was used.
- */
-export function contextMenuOnPlan(
-  ctx: Pick<ToolContext, 'shapes' | 'drawables' | 'fit' | 'zoom'>,
-  point: Point,
-  client: { clientX: number; clientY: number },
-): boolean {
-  const id = hitTest(point, ctx.drawables, ctx.fit, ctx.zoom);
-  const area = id ? ctx.shapes.find((shape) => shape.id === id && shape.type === 'polygon') : undefined;
-  if (!area) return false;
-  if (isDrawing()) {
-    notify(NO_MENU_WHILE_DRAWING);
-    return true;
-  }
-  useToolStore.getState().setTool('select');
-  setSelection([area.id]);
-  openAreaMenu({ shapeId: area.id, clientX: client.clientX, clientY: client.clientY });
   return true;
 }

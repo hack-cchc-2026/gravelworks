@@ -1,11 +1,26 @@
 /** Paths in one place, so links never spell a route by hand. */
 export const paths = {
   projects: () => '/projects',
+  publicos: () => '/publicos',
+  /** The sheets of the project: its index route. */
   project: (projectId: string) => `/projects/${projectId}`,
+  /** The summary of the project: progress, dates, alerts, plans and 3D. */
+  resumen: (projectId: string) => `/projects/${projectId}/resumen`,
+  /** The team of every project (tasks by person). */
+  equipo: () => '/projects/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
+  gestion: (projectId: string) => `/projects/${projectId}/gestion`,
+  /** What the bases ask to deliver in each envelope, and who prepares it. */
+  entregables: (projectId: string) => `/projects/${projectId}/entregables`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
+  presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
+  materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
+  /** The history of aclaraciones of the project, with one of them in focus. */
+  aclaracion: (projectId: string, aclaracionId: string) =>
+    `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   vista3d: (projectId: string) => `/projects/${projectId}/3d`,
   /** The editor of a sheet with a condition already active: the evidence of an itemizado row. */

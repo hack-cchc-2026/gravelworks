@@ -67,6 +67,12 @@ describe('help of the top bar', () => {
     expect(sectionTitles()).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
   });
 
+  it('follows the screen: the summary of the project explains itself', async () => {
+    renderApp(paths.resumen(MOCK_SEED.projectId));
+    await openHelp();
+    expect(sectionTitles()).toEqual(['Resumen', 'Alertas', 'Buscar']);
+  });
+
   it('in the editor follows the scale of the sheet', async () => {
     renderApp(paths.page(MOCK_SEED.projectId, SHEET_WITHOUT_SCALE));
     await screen.findByRole('list', { name: 'Partidas del proyecto' });
@@ -84,7 +90,7 @@ describe('help of the top bar', () => {
 
     const user = await openHelp();
     expect(within(popover()).getByText(/^Elige la partida en el panel, o con el botón «Medir» de la barra/)).toBeInTheDocument();
-    expect(sectionTitles()).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
+    expect(sectionTitles()).toEqual(['Partidas', 'Medir', 'Escala', 'Vista y deshacer']);
 
     act(() => useConditionsStore.getState().setActiveCondition(radier?.id ?? null));
     expect(await within(popover()).findByText(/cada esquina y cierra en el primer punto o con doble clic/)).toBeInTheDocument();

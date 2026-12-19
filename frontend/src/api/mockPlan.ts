@@ -22,43 +22,47 @@ const esc = (text: string) => text.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0
 const dataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 const comma = (value: number) => value.toFixed(2).replace('.', ',');
 
+/** Axis labels of the sheet border: about 12 px on screen when the whole sheet fits a 1280 px window. */
+const AXIS_FONT = 90;
+const AXIS_TICK = 40;
+const AXIS_LABEL_Y = 300 - AXIS_TICK - 16;
+const AXIS_LABEL_X = 300 - AXIS_TICK - 16;
+
 /** Metric grid: a light line every 1 m and a firmer one every 5 m, labelled every 10 m, over the sheet frame. */
 function metricGrid(): string {
   const { width: W, height: H } = MOCK_PLAN;
   const minor: string[] = [];
   const major: string[] = [];
   const labels: string[] = [];
+  const ticks: string[] = [];
   for (let k = 0; k * PX_PER_M < W; k += 1) {
     const x = Math.round(k * PX_PER_M * 10) / 10;
     if (x < 300 || x > W - 300) continue;
     (k % 5 === 0 ? major : minor).push(`M${x} 300V${H - 300}`);
-    if (k % 10 === 0) labels.push(`<text x="${x}" y="262" text-anchor="middle">${k} m</text>`);
+    if (k % 10 === 0) {
+      labels.push(`<text x="${x}" y="${AXIS_LABEL_Y}" text-anchor="middle">${k} m</text>`);
+      ticks.push(`M${x} ${300 - AXIS_TICK}V300`);
+    }
   }
   for (let k = 0; k * PX_PER_M < H; k += 1) {
     const y = Math.round(k * PX_PER_M * 10) / 10;
     if (y < 300 || y > H - 300) continue;
     (k % 5 === 0 ? major : minor).push(`M300 ${y}H${W - 300}`);
-    if (k % 10 === 0) labels.push(`<text x="262" y="${y + 12}" text-anchor="end">${k} m</text>`);
+    if (k % 10 === 0) {
+      labels.push(`<text x="${AXIS_LABEL_X}" y="${y + AXIS_FONT / 3}" text-anchor="end">${k} m</text>`);
+      ticks.push(`M${300 - AXIS_TICK} ${y}H300`);
+    }
   }
   return `<g fill="none"><path d="${minor.join('')}" stroke="#eceef1" stroke-width="2"/><path d="${major.join('')}" stroke="#d3d8df" stroke-width="3.5"/></g>
-<g font-family="Arial, Helvetica, sans-serif" font-size="34" fill="#9ca3af">${labels.join('')}</g>`;
+<path d="${ticks.join('')}" fill="none" stroke="#374151" stroke-width="8"/>
+<g font-family="Arial, Helvetica, sans-serif" font-size="${AXIS_FONT}" font-weight="700" fill="#374151">${labels.join('')}</g>`;
 }
 
-function titleBlock(lines: [string, string, string]): string {
-  const { width: W, height: H } = MOCK_PLAN;
-  return `<g>
-  <rect x="${W - 2300}" y="${H - 1100}" width="2000" height="800" fill="#fff" stroke="#1f2937" stroke-width="8"/>
-  <path d="M${W - 2300} ${H - 800} H${W - 300} M${W - 2300} ${H - 550} H${W - 300}" stroke="#1f2937" stroke-width="5"/>
-  <g font-family="Arial, Helvetica, sans-serif" fill="#111827">
-    <text x="${W - 2240}" y="${H - 890}" font-size="110" font-weight="700">${esc(lines[0])}</text>
-    <text x="${W - 2240}" y="${H - 640}" font-size="80">${esc(lines[1])}</text>
-    <text x="${W - 2240}" y="${H - 400}" font-size="80">${esc(lines[2])}</text>
-  </g>
-</g>`;
-}
-
-/** Plan of the neighbourhood hall: the original sample sheet. */
-export function syntheticPlanDataUrl(title: string, sheet: string): string {
+/**
+ * Plan of the neighbourhood hall: the original sample sheet. No title block: the sheet's name
+ * and scale are in the editor's sheet chip. The title and sheet name are kept in the signature.
+ */
+export function syntheticPlanDataUrl(_title: string, _sheet: string): string {
   const { width: W, height: H } = MOCK_PLAN;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="#fdfdfb"/>
@@ -82,7 +86,6 @@ ${metricGrid()}
   <text x="3900" y="1650" font-size="80" text-anchor="middle" dy="220">SALA 2</text>
   <text x="2300" y="3350" font-size="80" text-anchor="middle">BODEGA</text>
 </g>
-${titleBlock([title, `PLANTA GENERAL · ${sheet}`, 'ESCALA 1:100 · PLANO DE EJEMPLO'])}
 </svg>`;
   return dataUrl(svg);
 }
@@ -171,8 +174,8 @@ const REVISIONS: Record<BuildingSheet, string[]> = {
   foundations: ['Radier e=10 cm bajo el edificio, con 0,50 m de vuelo'],
 };
 
-/** Plan of the sample residential building: typical floor (rev. A or B) or foundations. */
-export function buildingPlanDataUrl(title: string, sheet: string, kind: BuildingSheet): string {
+/** Plan of the sample residential building: typical floor (rev. A or B) or foundations. No title block, as above. */
+export function buildingPlanDataUrl(_title: string, _sheet: string, kind: BuildingSheet): string {
   const { width: W, height: H } = MOCK_PLAN;
   const { ox, oy, width, depth } = BUILDING;
   const layout = buildingLayout(kind);
@@ -218,7 +221,6 @@ ${metricGrid()}
 <rect x="300" y="300" width="${W - 600}" height="${H - 600}" fill="none" stroke="#1f2937" stroke-width="12"/>
 <g font-family="Arial, Helvetica, sans-serif" font-size="46" fill="#374151">${kind === 'foundations' ? foundations : floor}</g>
 <g font-family="Arial, Helvetica, sans-serif" fill="#374151">${notes}</g>
-${titleBlock([title, sheet, 'ESCALA 1:100 · PLANO DE EJEMPLO'])}
 </svg>`;
   return dataUrl(svg);
 }

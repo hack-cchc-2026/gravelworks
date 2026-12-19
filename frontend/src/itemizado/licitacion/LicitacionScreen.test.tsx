@@ -1,7 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IS_MOCK } from '../../api';
 import { paths } from '../../app/paths';
+import { chooseFromMenu } from '../../test/menus';
 import { renderApp } from '../../test/utils';
 import { setPriceStore } from '../prices';
 import { PROJECT_ID, fixtureClient } from '../testData';
@@ -56,6 +58,18 @@ describe('LicitacionScreen', () => {
     await user.selectOptions(screen.getByLabelText('Columna 3'), '');
     expect(screen.getByText('Falta elegir la descripción y la unidad.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar itemizado' })).toBeDisabled();
+  });
+
+  it('keeps «Descargar CSV» visible and offers «Cargar otro itemizado» from the ⋮, which can be cancelled', async () => {
+    const { user } = await open();
+    await pasteAndLoad(user);
+    expect(screen.getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cargar otro/ })).not.toBeInTheDocument();
+
+    await chooseFromMenu(user, 'Más acciones', 'Cargar otro itemizado');
+    expect(screen.getByLabelText('Pega las celdas desde Excel')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(rowOf(/1\.1/)).toBeInTheDocument();
   });
 
   it('keeps the title, proposes links by name and unit, and flags what is left', async () => {
@@ -139,9 +153,12 @@ describe('LicitacionScreen', () => {
     expect(await screen.findByText('OBRA GRUESA')).toBeInTheDocument();
   });
 
-  it('offers no example outside the simulated app', async () => {
+  // CI runs the tests with VITE_API_MOCK=1, so this checks whichever side the build is on.
+  it('offers the example only in the simulated app', async () => {
     await open();
-    expect(screen.queryByRole('button', { name: 'Cargar ejemplo' })).not.toBeInTheDocument();
+    const example = screen.queryByRole('button', { name: 'Cargar ejemplo' });
+    if (IS_MOCK) expect(example).toBeInTheDocument();
+    else expect(example).not.toBeInTheDocument();
   });
 });
 
@@ -158,7 +175,8 @@ describe('LicitacionScreen in the project layout', () => {
     await pasteAndLoad(user);
     const actions = screen.getByTestId('project-actions');
     expect(within(actions).getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
-    expect(within(actions).getByRole('button', { name: 'Cargar otro' })).toBeInTheDocument();
+    expect(within(actions).queryByRole('button', { name: /Cargar otro/ })).not.toBeInTheDocument();
+    expect(within(actions).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
     // One of the three rows has no link, and the note says so.
     expect(within(screen.getByTestId('project-note')).getByText('1 fila sin enlazar')).toBeInTheDocument();
   });
@@ -167,7 +185,7 @@ describe('LicitacionScreen in the project layout', () => {
     const view = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     const user = userEvent.setup();
     await screen.findByRole('table');
-    await user.click(within(screen.getByTestId('project-actions')).getByRole('link', { name: 'Itemizado de la licitación' }));
+    await chooseFromMenu(user, 'Más acciones', 'Itemizado de la licitación', screen.getByTestId('project-actions'));
     expect(view.router.state.location.pathname).toBe(paths.licitacion(PROJECT_ID));
   });
 });

@@ -6,8 +6,12 @@ describe('paths', () => {
   it('spells every route from the ids', () => {
     expect(paths.projects()).toBe('/projects');
     expect(paths.project('p1')).toBe('/projects/p1');
+    expect(paths.resumen('p1')).toBe('/projects/p1/resumen');
+    expect(paths.equipo()).toBe('/projects/equipo');
     expect(paths.page('p1', 'pg1')).toBe('/projects/p1/pages/pg1');
     expect(paths.itemizado('p1')).toBe('/projects/p1/itemizado');
+    expect(paths.gestion('p1')).toBe('/projects/p1/gestion');
+    expect(paths.entregables('p1')).toBe('/projects/p1/entregables');
     expect(paths.pendientes('p1')).toBe('/projects/p1/pendientes');
     expect(paths.vista3d('p1')).toBe('/projects/p1/3d');
   });
@@ -24,6 +28,8 @@ describe('paths', () => {
   it('builds paths that viewOf reads back to the same screen and ids', () => {
     expect(viewOf(paths.projects())).toEqual({ name: 'projects' });
     expect(viewOf(paths.project('p1'))).toEqual({ name: 'project', projectId: 'p1' });
+    expect(viewOf(paths.resumen('p1'))).toEqual({ name: 'resumen', projectId: 'p1' });
+    expect(viewOf(paths.equipo())).toEqual({ name: 'projects' });
     expect(viewOf(paths.itemizado('p1'))).toEqual({ name: 'itemizado', projectId: 'p1' });
     expect(viewOf(paths.page('p1', 'pg1'))).toEqual({ name: 'editor', projectId: 'p1', pageId: 'pg1' });
   });

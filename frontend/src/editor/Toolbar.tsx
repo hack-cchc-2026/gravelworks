@@ -1,15 +1,14 @@
-import { Hand, MousePointer2, type LucideIcon } from 'lucide-react';
+import { MousePointer2, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { keepFocus } from './keepFocus';
 import { useToolStore, type Tool } from './toolStore';
 
 const TOOLS: { tool: Tool; label: string; hint: string; Icon: LucideIcon }[] = [
   { tool: 'select', label: 'Seleccionar', hint: 'Seleccionar (Esc)', Icon: MousePointer2 },
-  { tool: 'pan', label: 'Mover', hint: 'Mover la vista (también con la barra espaciadora apretada)', Icon: Hand },
 ];
 
 type Props = {
-  /** Right after Seleccionar and Mover: FE-07's measure button. */
+  /** Right after Seleccionar: FE-07's measure button. The plan pans by dragging, not with a tool. */
   tools?: ReactNode;
   /** After the tools, behind a separator: undo and redo, then the scale button of FE-05. */
   children?: ReactNode;

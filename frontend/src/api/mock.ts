@@ -11,6 +11,7 @@ import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEI
 import { minimalPdf } from './mockDwgPdf';
 import { buildingPlanDataUrl, MOCK_PLAN, PX_PER_M, syntheticPlanDataUrl } from './mockPlan';
 import { quantitiesCsv, textDataUrl } from './mockExports';
+import { localPackImageUrl, type LocalPack } from './mockLocalPack';
 import { simulateMeasurements } from './mockQuantities';
 import {
   ACCEPTED_UPLOAD_MIMES,
@@ -37,6 +38,11 @@ export type MockOptions = {
   uuid?: () => string;
   /** Pause between the events of the simulated assistant, in ms. 0 in tests. */
   assistantStepMs?: number;
+  /**
+   * Extra sample projects from a local pack (see mockLocalPack.ts), or a promise of them: calls
+   * wait for it. `null` / failed = no pack. Never part of the repo; only the dev server gives one.
+   */
+  localPack?: LocalPack | null | Promise<LocalPack | null>;
 };
 
 type Upload = {
@@ -60,6 +66,8 @@ export const MOCK_SEED = {
   buildingProjectId: '5eed0000-0000-4000-8000-000000000002',
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
+  /** Fixed ids of two partidas of the building (the same ids `conditionId` gives), for what is saved about them in the browser. */
+  buildingConditionIds: { tabique: '5eed0000-0000-4000-8000-000000000402', losa: '5eed0000-0000-4000-8000-000000000404' },
 } as const;
 
 /** Fixed id of a seeded condition, so what a screen saves about it (links, prices) survives a reload of the simulated app. */
@@ -90,19 +98,29 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   const conditions: Condition[] = [];
   const shapes: Shape[] = [];
   const uploads = new Map<string, Upload>();
+  /** Pages of a local pack: their image is a file the dev server hands out. */
+  const packImages = new Map<string, string>();
+  /** Measurements and totals the pack brings; dropped (and simulated from then on) once the project is edited. */
+  const packMeasurements = new Map<string, Measurement[]>();
+  const packQuantities = new Map<string, QuantityTotal[]>();
+  /** Set while a pack that arrives later is still loading; it never rejects. */
+  let loading: Promise<void> | null = null;
 
-  const wait = <T>(value: () => T): Promise<T> =>
-    new Promise((resolve, reject) => {
-      const run = () => {
-        try {
-          resolve(structuredClone(value()));
-        } catch (error) {
-          reject(error);
-        }
-      };
-      if (delayMs > 0) setTimeout(run, delayMs);
-      else queueMicrotask(run);
-    });
+  const wait = <T>(value: () => T): Promise<T> => {
+    const go = () =>
+      new Promise<T>((resolve, reject) => {
+        const run = () => {
+          try {
+            resolve(structuredClone(value()));
+          } catch (error) {
+            reject(error);
+          }
+        };
+        if (delayMs > 0) setTimeout(run, delayMs);
+        else queueMicrotask(run);
+      });
+    return loading ? loading.then(go) : go();
+  };
 
   const notFound = (what: string) => new ApiError(404, 'not_found', `${what} not found`);
   const invalid = (code: string, message: string, details: Record<string, unknown> = {}) =>
@@ -195,6 +213,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   }
 
   if (options.seed) seed();
+  addLocalPack(options.localPack);
 
   function seed() {
     seedHall();
@@ -267,7 +286,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
   /** Residential building: two revisions of the typical floor, measured on the drawn layout, and the foundations. */
   function seedBuilding() {
-    const project: Project = { id: MOCK_SEED.buildingProjectId, name: 'Edificio Los Aromos', created_at: '2026-12-18T16:00:00Z' };
+    const project: Project = { id: MOCK_SEED.buildingProjectId, name: 'Edificio Las Araucarias', created_at: '2026-12-18T16:00:00Z' };
     projects.push(project);
     const sheets: [string, BuildingSheet][] = [
       ['A-101 Planta piso tipo (rev. A)', 'floorA'],
@@ -295,7 +314,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const tabique = addCondition(project.id, {
-      id: conditionId(402),
+      id: MOCK_SEED.buildingConditionIds.tabique,
       name: 'Tabique e=10 cm',
       kind: 'linear',
       color: '#AE3EC9',
@@ -321,7 +340,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     });
     // Like the sample raft, an area condition takes its thickness from `height_in` for the volume.
     const losa = addCondition(project.id, {
-      id: conditionId(404),
+      id: MOCK_SEED.buildingConditionIds.losa,
       name: 'Losa e=15 cm',
       kind: 'area',
       color: '#1C7ED6',
@@ -369,8 +388,43 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     add(foundations, radier, 'polygon', buildingLayout('foundations').raft);
   }
 
+  /** A project edit makes the totals the pack brought stale: from here on they are simulated like any other project's. */
+  function dropPackTotals(projectId: string) {
+    packQuantities.delete(projectId);
+    for (const page of projectPages(projectId)) packMeasurements.delete(page.id);
+  }
+
+  /** Adds the pack's projects as they come (same ids); one whose id is already taken, the seed's for instance, is skipped. */
+  function addLocalPack(pack: MockOptions['localPack']) {
+    const apply = (value: LocalPack | null) => {
+      for (const entry of value?.projects ?? []) {
+        if (projects.some((p) => p.id === entry.project.id)) continue;
+        projects.push({ ...entry.project });
+        for (const { page, image_file, takeoff } of entry.pages) {
+          if (pages.some((p) => p.id === page.id)) continue;
+          const image_url = localPackImageUrl(image_file);
+          pages.push({ ...page, image_url });
+          packImages.set(page.id, image_url);
+          shapes.push(...takeoff.shapes.filter((s) => !shapes.some((x) => x.id === s.id)));
+          packMeasurements.set(page.id, takeoff.measurements);
+        }
+        conditions.push(...entry.conditions.filter((c) => !conditions.some((x) => x.id === c.id)));
+        packQuantities.set(entry.project.id, entry.quantities);
+      }
+    };
+    if (pack && 'then' in pack) {
+      loading = pack.then(apply, () => undefined).then(() => {
+        loading = null;
+      });
+    } else {
+      apply(pack ?? null);
+    }
+  }
+
   /** Totals of the project on the spot: shared by `listQuantities` and the simulated exports. */
   function computeTotals(projectId: string): QuantityTotal[] {
+    const packed = packQuantities.get(projectId);
+    if (packed) return packed;
     const readyPages = projectPages(projectId).filter((p) => p.status === 'ready');
     const totals: QuantityTotal[] = [];
     for (const condition of projectConditions(projectId)) {
@@ -521,6 +575,8 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       }),
     pageImageUrl: (page) => {
       const project = projects.find((p) => p.id === page.project_id);
+      const packed = packImages.get(page.id);
+      if (packed) return packed;
       const title = pageTitles.get(page.id) ?? project?.name ?? 'GravelWorks';
       const building = buildingSheets.get(page.id);
       return building ? buildingPlanDataUrl(title, page.name, building) : syntheticPlanDataUrl(title, page.name);
@@ -530,12 +586,14 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       wait(() => {
         const page = findPage(pageId);
         if (!(request.value > 0) || !Number.isFinite(request.value)) throw invalid('validation_error', 'value must be > 0');
+        dropPackTotals(page.project_id);
         page.scale = { value: request.value, custom_value: request.custom_value ?? null, source: request.source };
         return { page, measurements: measure(page) };
       }),
     clearPageScale: (pageId) =>
       wait(() => {
         const page = findPage(pageId);
+        dropPackTotals(page.project_id);
         page.scale = null;
         return { page, measurements: measure(page) };
       }),
@@ -555,6 +613,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         if (!areValidQuantities(input.kind, quantities, input.slope_pct ?? 0)) {
           throw invalid('invalid_quantities', 'Invalid quantity matrix');
         }
+        dropPackTotals(projectId);
         return addCondition(projectId, { ...input, name, quantities });
       }),
     updateCondition: (conditionId, patch) =>
@@ -567,6 +626,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         if (!areValidQuantities(next.kind, next.quantities, next.slope_pct)) {
           throw invalid('invalid_quantities', 'Invalid quantity matrix');
         }
+        dropPackTotals(condition.project_id);
         Object.assign(condition, next);
         const measurements = projectPages(condition.project_id).flatMap((page) => measure(page, new Set([condition.id])));
         return { condition, measurements };
@@ -574,6 +634,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     deleteCondition: (conditionId) =>
       wait(() => {
         const condition = findCondition(conditionId);
+        dropPackTotals(condition.project_id);
         conditions.splice(conditions.indexOf(condition), 1);
         for (let i = shapes.length - 1; i >= 0; i -= 1) {
           if (shapes[i].condition_id === conditionId) shapes.splice(i, 1);
@@ -584,7 +645,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     getTakeoff: (pageId) =>
       wait(() => {
         const page = findPage(pageId);
-        return { page, shapes: shapes.filter((s) => s.page_id === pageId), measurements: measure(page) };
+        return { page, shapes: shapes.filter((s) => s.page_id === pageId), measurements: packMeasurements.get(pageId) ?? measure(page) };
       }),
     shapesBatch: (pageId, request) =>
       wait(() => {
@@ -603,6 +664,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
           if (existing && existing.page_id !== pageId) throw new ApiError(409, 'id_conflict', 'Shape id belongs to another page', { index });
         });
 
+        dropPackTotals(page.project_id);
         const affected = new Set<string>();
         for (const id of request.deletes) {
           const i = shapes.findIndex((s) => s.id === id && s.page_id === pageId);

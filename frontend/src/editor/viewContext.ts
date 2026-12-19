@@ -25,6 +25,11 @@ export type PlanPointerHandlers = {
   onClick?: (point: Point, event: MouseEvent) => void;
   /** The pointer moving over the canvas: at most once per frame, never while panning. */
   onMove?: (point: Point, event: PointerEvent) => void;
+  /**
+   * Whether a press at this point belongs to the tool (a shape is under it with Seleccionar):
+   * then a drag from it does not pan the plan.
+   */
+  holds?: (point: Point) => boolean;
 };
 
 export type PlanView = {
@@ -60,6 +65,7 @@ export function usePlanPointer(handlers: PlanPointerHandlers, enabled = true): v
     return subscribePointer({
       onClick: (point, event) => latest.current.onClick?.(point, event),
       onMove: (point, event) => latest.current.onMove?.(point, event),
+      holds: (point) => latest.current.holds?.(point) ?? false,
     });
   }, [enabled, subscribePointer]);
 }

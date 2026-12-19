@@ -1,16 +1,32 @@
 import { ChevronRight, FolderOpen, Plus } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
-import { useCreateProject, useProjects } from '../api/queries';
+import { useCreateProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { formatDate } from '../lib/format';
+import { ProjectsViewTabs } from '../publicos/ViewTabs';
+import { MiniProgress } from '../cartera/MiniProgress';
+import { filterRows, NO_FILTERS, portfolioFigures, responsables, type Filters, type PortfolioRow } from '../cartera/portfolio';
+import { PortfolioFigures } from '../cartera/PortfolioFigures';
+import { RowMenu } from '../cartera/RowMenu';
+import { ESTADO_LABEL, ESTADOS, isEstado, type Estado } from '../cartera/store';
+import { useCarteraRows } from '../cartera/useCarteraRows';
+import { formatDate, plural } from '../lib/format';
+import { formatDayShort } from '../resumen/days';
+import '../cartera/cartera.css';
 import './projects.css';
 import './screens.css';
 
 export function ProjectsScreen() {
-  const projects = useProjects();
+  const { projects, cartera, rows, today } = useCarteraRows();
   const [creating, setCreating] = useState(false);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const people = responsables(rows);
+  const shown = filterRows(rows, filters, today);
+  const figures = portfolioFigures(rows, today);
+  const hasTeam = rows.some((row) => row.figures.gestion !== null && (row.figures.gestion.tareas.length > 0 || row.figures.gestion.equipo.length > 0));
+  const filtering = filters.estado !== null || filters.responsable !== null || filters.cierraPronto || filters.conAlertas;
+  const toggle = (patch: Partial<Filters>, on: boolean) => setFilters(on ? { ...filters, ...patch } : { ...filters, ...Object.fromEntries(Object.keys(patch).map((key) => [key, NO_FILTERS[key as keyof Filters]])) });
 
   return (
     <div className="gw-page">
@@ -24,7 +40,24 @@ export function ProjectsScreen() {
         )}
       </div>
 
+      <ProjectsViewTabs showEquipo={hasTeam} />
+
       {creating && <NewProjectForm onClose={() => setCreating(false)} />}
+
+      {projects.isSuccess && projects.data.length > 0 && (
+        <>
+          <PortfolioFigures
+            figures={figures}
+            active={{ estudio: filters.estado === 'estudio', cierres: filters.cierraPronto, alertas: filters.conAlertas }}
+            onEstudio={() => toggle({ estado: 'estudio' }, filters.estado !== 'estudio')}
+            onCierres={() => toggle({ cierraPronto: true }, !filters.cierraPronto)}
+            onAlertas={() => toggle({ conAlertas: true }, !filters.conAlertas)}
+          />
+          {projects.data.length > 1 && (
+            <FilterBar filters={filters} people={people} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} showClear={filtering} />
+          )}
+        </>
+      )}
 
       {projects.isPending && (
         <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando proyectos">
@@ -59,16 +92,26 @@ export function ProjectsScreen() {
         </div>
       )}
 
-      {projects.isSuccess && projects.data.length > 0 && (
+      {projects.isSuccess && projects.data.length > 0 && shown.length === 0 && (
+        <div className="gw-card gw-empty">
+          <FolderOpen aria-hidden="true" />
+          <div>
+            <h2>Ningún proyecto coincide</h2>
+            <p className="gw-muted">Cambia o quita los filtros para ver los demás.</p>
+          </div>
+        </div>
+      )}
+
+      {projects.isSuccess && shown.length > 0 && (
         <ul className="gw-card gw-list" aria-label="Proyectos">
-          {projects.data.map((project) => (
-            <li key={project.id}>
-              <Link to={paths.project(project.id)} className="gw-list__row gw-list__row--link">
-                <span className="gw-list__title">{project.name}</span>
-                <span className="gw-muted gw-num">{formatDate(project.created_at)}</span>
-                <ChevronRight aria-hidden="true" />
-              </Link>
-            </li>
+          {shown.map((row) => (
+            <ProjectRow
+              key={row.project.id}
+              row={row}
+              suggestions={people}
+              onEstado={(estado) => cartera.setEstado(row.project.id, estado)}
+              onResponsable={(name) => cartera.setResponsable(row.project.id, name)}
+            />
           ))}
         </ul>
       )}
@@ -119,5 +162,122 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
         </button>
       </div>
     </form>
+  );
+}
+
+/** The pieces of the second line of a row, each only when it exists, joined by a dot. */
+function meta(parts: (ReactNode | null)[]): ReactNode[] {
+  return parts
+    .filter((part): part is ReactNode => part !== null)
+    .flatMap((part, index) => (index === 0 ? [part] : [<span key={`dot-${index}`} aria-hidden="true">·</span>, part]));
+}
+
+function ProjectRow({
+  row,
+  suggestions,
+  onEstado,
+  onResponsable,
+}: {
+  row: PortfolioRow;
+  suggestions: readonly string[];
+  onEstado: (estado: Estado) => void;
+  onResponsable: (responsable: string | null) => void;
+}) {
+  const { project, estado, responsable, figures } = row;
+  const id = useId();
+  const second = meta([
+    <span key="estado" className={estado === 'adjudicada' ? 'gw-badge gw-badge--success' : 'gw-badge'}>
+      {ESTADO_LABEL[estado]}
+    </span>,
+    responsable ? <span key="responsable">{responsable}</span> : null,
+    figures.sheets !== null ? <span key="hojas">{plural(figures.sheets, 'hoja', 'hojas')}</span> : null,
+    figures.next ? (
+      <span key="next" className="gw-num">
+        {figures.next.label} {formatDayShort(figures.next.day)}
+      </span>
+    ) : null,
+  ]);
+  return (
+    <li className="gw-project-row">
+      <Link to={paths.resumen(project.id)} className="gw-list__row gw-list__row--link gw-project-row__link" aria-labelledby={`${id}-name`} aria-describedby={`${id}-meta`}>
+        <span className="gw-project-row__main">
+          <span id={`${id}-name`} className="gw-list__title">
+            {project.name}
+          </span>
+          <span id={`${id}-meta`} className="gw-project-row__meta gw-muted">
+            {second}
+          </span>
+        </span>
+        <span className="gw-project-row__progress">
+          <MiniProgress bars={figures.bars} />
+        </span>
+        <span className="gw-muted gw-num gw-project-row__date">{formatDate(project.created_at)}</span>
+        <ChevronRight aria-hidden="true" />
+      </Link>
+      <RowMenu projectName={project.name} estado={estado} responsable={responsable} suggestions={suggestions} onEstado={onEstado} onResponsable={onResponsable} />
+    </li>
+  );
+}
+
+function FilterBar({
+  filters,
+  people,
+  showClear,
+  onChange,
+  onClear,
+}: {
+  filters: Filters;
+  people: readonly string[];
+  showClear: boolean;
+  onChange: (filters: Filters) => void;
+  onClear: () => void;
+}) {
+  const id = useId();
+  return (
+    <div className="gw-cartera__filters" role="group" aria-label="Filtros de proyectos">
+      <div className="gw-field">
+        <label className="gw-label" htmlFor={`${id}-estado`}>
+          Estado
+        </label>
+        <select
+          id={`${id}-estado`}
+          className="gw-select"
+          value={filters.estado ?? ''}
+          onChange={(event) => onChange({ ...filters, estado: isEstado(event.target.value) ? event.target.value : null })}
+        >
+          <option value="">Todos</option>
+          {ESTADOS.map((option) => (
+            <option key={option} value={option}>
+              {ESTADO_LABEL[option]}
+            </option>
+          ))}
+        </select>
+      </div>
+      {people.length > 0 && (
+        <div className="gw-field">
+          <label className="gw-label" htmlFor={`${id}-responsable`}>
+            Responsable
+          </label>
+          <select
+            id={`${id}-responsable`}
+            className="gw-select"
+            value={filters.responsable ?? ''}
+            onChange={(event) => onChange({ ...filters, responsable: event.target.value === '' ? null : event.target.value })}
+          >
+            <option value="">Todos</option>
+            {people.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+      {showClear && (
+        <button type="button" className="gw-btn gw-btn--text" onClick={onClear}>
+          Quitar filtros
+        </button>
+      )}
+    </div>
   );
 }

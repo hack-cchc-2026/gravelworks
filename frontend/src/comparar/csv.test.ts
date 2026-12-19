@@ -45,7 +45,7 @@ describe('buildChangesCsv', () => {
   });
 
   it('names the file after the project', () => {
-    expect(changesFileName('Edificio Los Aromos')).toBe('edificio-los-aromos-cambios.csv');
+    expect(changesFileName('Edificio Las Araucarias')).toBe('edificio-las-araucarias-cambios.csv');
     expect(changesFileName(undefined)).toBe('proyecto-cambios.csv');
   });
 });

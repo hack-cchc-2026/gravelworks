@@ -5,9 +5,9 @@ import type { Page, Point, Shape } from '../../api/types';
 import { useActiveCondition, useConditions } from '../../conditions/queries';
 import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
+import { tokenColor } from '../tokenColor';
 import { useToolStore } from '../toolStore';
 import { usePlanPointer, usePlanView } from '../viewContext';
-import { contextMenuOnPlan } from './area/areaTool';
 import { OutlinePreview } from './area/OutlinePreview';
 import { isDrawingTool } from './arming';
 import { useTakeoffBehaviour } from './behaviour';
@@ -23,6 +23,7 @@ import {
   screenPx,
   type DrawableShape,
 } from './geometry';
+import { hitTest } from './hitTest';
 import { clickOnPlan, type ToolContext } from './interaction';
 import { usePageShapes } from './queries';
 import { useTakeoffStore } from './takeoffStore';
@@ -36,21 +37,12 @@ const HANDLE_RADIUS_PX = 5;
 const RUBBER_DASH_PX = [6, 4];
 
 /**
- * Colours of the tools chrome, read from the design tokens at runtime. The fallbacks are
- * the token values, only for environments without the stylesheet (tests).
- */
-function tokenColor(name: string, fallback: string): string {
-  if (typeof window === 'undefined') return fallback;
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
-}
-
-/**
  * The measuring tools over the plan (child of the viewer's canvas): the tool is armed from
  * the conditions panel (arming.ts), this turns clicks and keys into gestures (see interaction.ts) and draws the
  * line being drawn and the selection. The shapes themselves are drawn by ShapesLayer.
  */
 export function TakeoffTools({ page }: { page: Page }) {
-  const { fit, zoom, clientToPlan } = usePlanView();
+  const { fit, zoom } = usePlanView();
   const tool = useToolStore((state) => state.tool);
   const condition = useActiveCondition(page.project_id);
   const shapes = usePageShapes(page.id).data ?? NO_SHAPES;
@@ -82,19 +74,12 @@ export function TakeoffTools({ page }: { page: Page }) {
       const { chain: open, outline: drawing } = useTakeoffStore.getState();
       if (open || drawing) setPointer(point);
     },
+    // With Seleccionar, a press over a shape is the shape's: the plan does not pan from it.
+    holds: (point) => {
+      const current = latest.current;
+      return current.tool === 'select' && hitTest(point, current.drawables, current.fit, current.zoom) !== null;
+    },
   });
-
-  // The right button over an area opens its menu (area/AreaMenu.tsx).
-  useEffect(() => {
-    const container = groupRef.current?.getStage()?.container();
-    if (!container) return undefined;
-    const onContextMenu = (event: MouseEvent) => {
-      const point = clientToPlan(event.clientX, event.clientY);
-      if (contextMenuOnPlan(latest.current, point, event)) event.preventDefault();
-    };
-    container.addEventListener('contextmenu', onContextMenu);
-    return () => container.removeEventListener('contextmenu', onContextMenu);
-  }, [clientToPlan]);
 
   // Crosshair while a drawing tool is armed (the viewer keeps its own cursor while panning).
   useEffect(() => {

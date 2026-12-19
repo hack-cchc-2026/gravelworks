@@ -108,7 +108,7 @@ describe('search of the top bar', () => {
     await waitFor(() => expect(options()).toHaveLength(1));
     expect(field()).toHaveAttribute('aria-activedescendant', options()[0].id);
     await user.keyboard('{Enter}');
-    expect(router.state.location.pathname).toBe(paths.project(MOCK_SEED.projectId));
+    expect(router.state.location.pathname).toBe(paths.resumen(MOCK_SEED.projectId));
     expect(field()).toHaveValue('');
   });
 
