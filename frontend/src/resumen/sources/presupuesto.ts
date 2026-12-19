@@ -22,3 +22,8 @@ export const presupuestoSource: ResumenSource<PresupuestoData> = {
     return { apuRows: Object.keys(readApus(apus)).length, settings: readSettings(settings) };
   },
 };
+
+/** Keys of the rows (`priceKey`) that have an APU written. */
+export function apuKeysOf(projectId: string): Set<string> {
+  return new Set(Object.keys(readApus(raw('gw:apu', projectId))));
+}

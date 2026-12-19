@@ -2,6 +2,7 @@ import { LayoutDashboard } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { AlertsCard } from './AlertsCard';
+import { AvanceEstudioCard } from './AvanceEstudioCard';
 import { todayDay } from './days';
 import { Model3dCard } from './Model3dCard';
 import { SheetsCard } from './SheetsCard';
@@ -85,6 +86,7 @@ function ResumenAvance({ projectId }: { projectId: string }) {
 
   return (
     <div className="gw-resumen">
+      <AvanceEstudioCard avance={overview.avance} />
       {medir && <MedirCard projectId={projectId} medir={medir} />}
       {presupuestar && <PresupuestarCard projectId={projectId} presupuestar={presupuestar} />}
       {licitar && <LicitarCard projectId={projectId} licitar={licitar} />}
