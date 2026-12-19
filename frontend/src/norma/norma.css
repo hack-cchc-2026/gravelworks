@@ -1,0 +1,192 @@
+/* Pestaña Norma de la etapa Licitar. Todo con el prefijo gw-norma__. */
+
+.gw-norma__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.gw-norma__controls .gw-field {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 360px;
+}
+
+/* The marker: «X de Y cumplen», and apart what fails and what cannot be checked. */
+.gw-norma__score {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.gw-norma__headline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gw-norma__headline > svg {
+  flex: none;
+  width: var(--icon-size-lg, 28px);
+  height: var(--icon-size-lg, 28px);
+  color: var(--color-on-success-soft);
+}
+
+.gw-norma__verdict {
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.gw-norma__verdict strong {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-norma__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-norma__count {
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+
+.gw-norma__count .gw-num {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.gw-norma__count.is-fail,
+.gw-norma__count.is-fail .gw-num {
+  color: var(--color-on-danger-soft);
+}
+
+.gw-norma__count.is-soft {
+  opacity: 0.8;
+}
+
+.gw-norma__hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-norma__aviso {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-norma__group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-norma__group-title {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+/* One rule: state at the left, then title, article, what the plan says and how to fix it. */
+.gw-list__row.gw-norma__row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-4);
+}
+
+.gw-norma__main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gw-norma__main p {
+  margin: 0;
+}
+
+.gw-norma__title {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-norma__article {
+  font-size: var(--text-sm);
+}
+
+.gw-norma__article a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+.gw-norma__article a svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+
+.gw-norma__measured,
+.gw-norma__detail {
+  font-size: var(--text-sm);
+}
+
+.gw-norma__detail.is-reason {
+  color: var(--color-on-warning-soft);
+}
+
+.gw-norma__fix {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-norma__quote {
+  font-size: var(--text-sm);
+}
+
+.gw-norma__quote summary {
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+.gw-norma__quote blockquote {
+  margin: var(--space-1) 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-border);
+  font-style: italic;
+}
+
+.gw-norma__skipped summary {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.gw-norma__skipped .gw-norma__list {
+  margin-top: var(--space-2);
+}
+
+.gw-norma__row.is-no-aplica {
+  opacity: 0.75;
+}
+
+.gw-norma__fuente {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+@media (width <= 720px) {
+  .gw-list__row.gw-norma__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

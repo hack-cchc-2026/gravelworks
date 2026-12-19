@@ -12,6 +12,7 @@ describe('paths', () => {
     expect(paths.itemizado('p1')).toBe('/projects/p1/itemizado');
     expect(paths.gestion('p1')).toBe('/projects/p1/gestion');
     expect(paths.entregables('p1')).toBe('/projects/p1/entregables');
+    expect(paths.norma('p1')).toBe('/projects/p1/norma');
     expect(paths.pendientes('p1')).toBe('/projects/p1/pendientes');
     expect(paths.vista3d('p1')).toBe('/projects/p1/3d');
   });
