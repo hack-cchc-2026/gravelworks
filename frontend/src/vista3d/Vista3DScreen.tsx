@@ -1,14 +1,14 @@
-import { Box, ChevronLeft } from 'lucide-react';
+import { Box, Focus } from 'lucide-react';
 import { useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { useApi } from '../api/context';
 import { useProject } from '../api/queries';
 import type { Condition, Measurement, Page } from '../api/types';
 import { paths } from '../app/paths';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
-import { ProjectTabs } from '../screens/ProjectTabs';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { useVista3D } from './useVista3D';
 import { Vista3DScene } from './Vista3DScene';
@@ -60,9 +60,11 @@ function totalOf(condition: Condition, measurements: Measurement[]): { value: st
 export function Vista3DScreen() {
   const { projectId = '' } = useParams();
   const project = useProject(projectId);
+  const api = useApi();
   const view = useVista3D(projectId);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [showFloor, setShowFloor] = useState(true);
+  const [recenter, setRecenter] = useState(0);
   const { page, lift } = view;
 
   const conditionById = new Map(view.conditions.map((condition) => [condition.id, condition]));
@@ -96,23 +98,7 @@ export function Vista3DScreen() {
   }
 
   return (
-    <div className="gw-page">
-      <div className="gw-page__head">
-        <div>
-          <Link
-            to={paths.projects()}
-            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
-            aria-label="Volver a proyectos"
-            title="Volver a proyectos"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Link>
-          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-        </div>
-      </div>
-
-      <ProjectTabs projectId={projectId} />
-
+    <div className="gw-vista3d">
       {view.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(view.error)}</span>
@@ -143,37 +129,45 @@ export function Vista3DScreen() {
 
       {page && (
         <>
-          <div className="gw-vista3d__bar">
-            <div className="gw-field">
-              <label className="gw-label" htmlFor="vista3d-hoja">
-                Hoja
-              </label>
-              <select id="vista3d-hoja" className="gw-select" value={page.id} onChange={(event) => view.selectPage(event.target.value)}>
-                {view.pages.map((sheet) => (
-                  <option key={sheet.id} value={sheet.id}>
-                    {sheet.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <label className="gw-vista3d__check">
-              <input type="checkbox" checked={showFloor} onChange={(event) => setShowFloor(event.target.checked)} />
-              Mostrar el plano de piso
-            </label>
-            <p className="gw-hint gw-vista3d__note">Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano.</p>
-          </div>
-
           {lift && lift.solids.length === 0 && !view.isLoading && (
-            <NothingToLift page={page} projectId={projectId} pending={lift.pending} shapeCount={view.shapeCount} />
+            <>
+              <div className="gw-vista3d__bar">
+                <SheetSelect pages={view.pages} pageId={page.id} onSelect={view.selectPage} />
+              </div>
+              <NothingToLift page={page} projectId={projectId} pending={lift.pending} shapeCount={view.shapeCount} />
+            </>
           )}
 
           {lift && lift.solids.length > 0 && (
             <div className="gw-vista3d__layout">
               <div className="gw-card gw-vista3d__stage">
                 <div className="gw-vista3d__canvas" role="img" aria-label={`Vista 3D de la hoja ${page.name}`}>
-                  <Vista3DScene solids={visibleSolids} colors={colors} sheet={lift.sheet} bounds={lift.bounds} showFloor={showFloor} />
+                  <Vista3DScene
+                    solids={visibleSolids}
+                    colors={colors}
+                    sheet={lift.sheet}
+                    bounds={lift.bounds}
+                    showFloor={showFloor}
+                    floorImage={api.pageImageUrl(page)}
+                    recenter={recenter}
+                  />
                 </div>
-                <p className="gw-hint gw-vista3d__help">Arrastra para girar, usa la rueda para acercar y arrastra con el botón derecho para desplazar.</p>
+                <div className="gw-vista3d__float">
+                  <SheetSelect pages={view.pages} pageId={page.id} onSelect={view.selectPage} />
+                  <span className="gw-vista3d__sep" aria-hidden="true" />
+                  <label className="gw-vista3d__check">
+                    <input type="checkbox" checked={showFloor} onChange={(event) => setShowFloor(event.target.checked)} />
+                    Plano de piso
+                  </label>
+                  <span className="gw-vista3d__sep" aria-hidden="true" />
+                  <button type="button" className="gw-btn gw-btn--sm" onClick={() => setRecenter((count) => count + 1)} title="Volver al encuadre inicial">
+                    <Focus aria-hidden="true" />
+                    Centrar
+                  </button>
+                </div>
+                <p className="gw-hint gw-vista3d__help">
+                  Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano. Arrastra para girar, rueda para acercar, botón derecho para desplazar.
+                </p>
               </div>
 
               <aside className="gw-card gw-vista3d__side" aria-label="Partidas de la hoja">
@@ -217,6 +211,18 @@ export function Vista3DScreen() {
         </>
       )}
     </div>
+  );
+}
+
+function SheetSelect({ pages, pageId, onSelect }: { pages: Page[]; pageId: string; onSelect: (pageId: string) => void }) {
+  return (
+    <select className="gw-select gw-vista3d__select" aria-label="Hoja" title="Hoja" value={pageId} onChange={(event) => onSelect(event.target.value)}>
+      {pages.map((sheet) => (
+        <option key={sheet.id} value={sheet.id}>
+          {sheet.name}
+        </option>
+      ))}
+    </select>
   );
 }
 
