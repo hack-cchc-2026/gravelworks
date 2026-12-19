@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { paths } from '../app/paths';
 import { ESTADO_LABEL, ESTADOS, isEstado } from '../cartera/store';
-import { ProjectsViewTabs } from '../publicos/ViewTabs';
 import { AvanceAreas, LeyendaAreas } from './AvanceAreas';
 import { cierreTexto, cifras, estaAbierto, filtrar, formatAvance, ordenar, SIN_FILTROS, SIN_INICIAR, type FilaEstudio, type Filtros } from './estudios';
 import { isTipo, TIPO_LABEL, TIPOS } from './tipos';
@@ -22,11 +21,6 @@ export function EstudiosScreen() {
 
   return (
     <div className="gw-page">
-      <div className="gw-page__head">
-        <h1>Proyectos</h1>
-      </div>
-
-      <ProjectsViewTabs />
 
       {projects.isSuccess && filas.length > 0 && (
         <>

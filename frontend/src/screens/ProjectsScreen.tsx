@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useCreateProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { ProjectsViewTabs } from '../publicos/ViewTabs';
+import { PageActions } from '../app/PageActions';
 import { MiniProgress } from '../cartera/MiniProgress';
 import { filterRows, NO_FILTERS, portfolioFigures, responsables, type Filters, type PortfolioRow } from '../cartera/portfolio';
 import { PortfolioFigures } from '../cartera/PortfolioFigures';
@@ -27,23 +27,19 @@ export function ProjectsScreen() {
   const people = responsables(rows);
   const shown = filterRows(rows, filters, today);
   const figures = portfolioFigures(rows, today);
-  const hasTeam = rows.some((row) => row.figures.gestion !== null && (row.figures.gestion.tareas.length > 0 || row.figures.gestion.equipo.length > 0));
   const filtering = filters.estado !== null || filters.responsable !== null || filters.cierraPronto || filters.conAlertas;
   const toggle = (patch: Partial<Filters>, on: boolean) => setFilters(on ? { ...filters, ...patch } : { ...filters, ...Object.fromEntries(Object.keys(patch).map((key) => [key, NO_FILTERS[key as keyof Filters]])) });
 
   return (
     <div className="gw-page">
-      <div className="gw-page__head">
-        <h1>Proyectos</h1>
+      <PageActions>
         {!creating && (
           <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
             Nuevo proyecto
           </button>
         )}
-      </div>
-
-      <ProjectsViewTabs showEquipo={hasTeam} />
+      </PageActions>
 
       {awarded && (
         <div className="gw-alert gw-alert--info" role="status">
