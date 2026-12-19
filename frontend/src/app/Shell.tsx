@@ -1,9 +1,9 @@
-import { Link, NavLink, Outlet, useMatches } from 'react-router-dom';
-import { IS_MOCK } from '../api';
+import { Link, Outlet, useMatches } from 'react-router-dom';
 import { AskButton } from '../assistant/AskButton';
 import { HelpButton } from '../help/HelpButton';
 import { SearchBox } from '../search/SearchBox';
 import { paths } from './paths';
+import { ProjectSwitcher } from './ProjectSwitcher';
 import './shell.css';
 
 /** `assistant`: the screen mounts the assistant, so the header offers «Preguntar». */
@@ -25,14 +25,8 @@ export function Shell() {
           </svg>
           <span>GravelWorks</span>
         </Link>
-        <nav className="gw-shell__nav" aria-label="Principal">
-          <NavLink to={paths.projects()}>Proyectos</NavLink>
-        </nav>
-        {IS_MOCK && (
-          <span className="gw-shell__mock" title="La app usa datos de ejemplo en memoria; nada se guarda.">
-            Datos de ejemplo
-          </span>
-        )}
+        {/* Sample projects carry their «Ejemplo» tag inside the switcher, not in the bar. */}
+        <ProjectSwitcher />
         <div className="gw-shell__tools">
           {/* «Preguntar» only on the views that mount the assistant; elsewhere nothing takes its place. */}
           {assistant && <AskButton />}
