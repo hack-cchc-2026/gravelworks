@@ -33,6 +33,8 @@ import { PlantillaDialog } from './PlantillaDialog';
 import { crearDesdePlantilla } from './plantilla';
 import { textoSolicitud } from './solicitud';
 import { useGestion } from './store';
+import { CalendarioProyecto } from '../tablero/CalendarioProyecto';
+import { KanbanView } from '../tablero/KanbanView';
 import { useTareaDestacada } from './useTareaDestacada';
 import type { TareaActions } from './TareaRow';
 import { AREAS, type Clave, type Estado, type Persona, type Tarea } from './types';
@@ -41,8 +43,13 @@ import './gestion.css';
 
 type Vista = 'lista' | 'persona' | 'cronograma';
 
-const VISTAS: { id: Vista; label: string }[] = [
+/** The views that come from the board: the kanban by state and the calendar of the project. */
+type VistaTablero = 'tablero' | 'calendario';
+
+const VISTAS: { id: Vista | VistaTablero; label: string }[] = [
   { id: 'lista', label: 'Lista' },
+  { id: 'tablero', label: 'Tablero' },
+  { id: 'calendario', label: 'Calendario' },
   { id: 'persona', label: 'Por persona' },
   { id: 'cronograma', label: 'Cronograma' },
 ];
@@ -65,7 +72,7 @@ export function GestionScreen() {
   const { projectId = '' } = useParams();
   const project = useProject(projectId);
   const { state, update } = useGestion(projectId);
-  const [vista, setVista] = useState<Vista>('lista');
+  const [vista, setVista] = useState<Vista | VistaTablero>('lista');
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -200,6 +207,10 @@ export function GestionScreen() {
               Crear tareas típicas
             </button>
           </div>
+        ) : vista === 'tablero' ? (
+          <KanbanView tareas={state.tareas} equipo={state.equipo} today={today} actions={actions} />
+        ) : vista === 'calendario' ? (
+          <CalendarioProyecto projectId={projectId} projectName={project.data?.name ?? ''} state={state} today={today} />
         ) : vista === 'lista' ? (
           <ListaView state={state} today={today} areas={areas} filtro={filtro} onFiltro={setFiltro} actions={actions} />
         ) : vista === 'persona' ? (

@@ -4,9 +4,10 @@ import { csvField } from '../itemizado/csv';
 import { CURRENCY_DECIMALS, CURRENCY_LABEL, type Currency } from '../itemizado/money';
 import type { Prices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
+import type { NotasImprimibles } from '../notas/print';
 import { roundQuantity } from '../lib/quantities';
 import { APU_TYPE_LABEL, apuTotal, lineSubtotal, type ApuMap } from './apu';
-import { incidence, IVA_PERCENT, missingRows, missingText, summarizeOffer, totalLabel, type Percentages } from './summary';
+import { formatPercent, incidence, IVA_PERCENT, missingRows, missingText, summarizeOffer, totalLabel, type Percentages } from './summary';
 
 /** Excel in Spanish reads `;` as the separator and needs the BOM to read UTF-8. */
 const SEPARATOR = ';';
@@ -46,14 +47,18 @@ export type PresupuestoCsvInput = {
   prices: Prices;
   currency: Currency;
   percentages: Percentages;
+  /** Percentage of gastos generales taken from the detail of the Gastos tab, or nothing to use `percentages.gg`. */
+  ggPercent?: number | null;
+  /** The notes of the budget, from `notasParaImprimir`. They go after the summary; without them the file is the same as before. */
+  notas?: NotasImprimibles | null;
 };
 
-/** The presupuesto as the table shows it, with the summary of the offer at the foot. */
-export function buildPresupuestoCsv({ rows, prices, currency, percentages }: PresupuestoCsvInput): string {
+/** The presupuesto as the table shows it, with the summary of the offer at the foot and, if there are, its notes. */
+export function buildPresupuestoCsv({ rows, prices, currency, percentages, ggPercent = null, notas = null }: PresupuestoCsvInput): string {
   const unit = CURRENCY_LABEL[currency];
   const decimals = CURRENCY_DECIMALS[currency];
   const { directCost: rawDirectCost, pendingRows, unpricedRows } = summarize(rows, prices);
-  const offer = summarizeOffer(rawDirectCost, percentages, currency);
+  const offer = summarizeOffer(rawDirectCost, percentages, currency, ggPercent);
   const lines: string[][] = [['Ítem', 'Partida', 'Unidad', 'Cantidad', `Precio unitario (${unit})`, `Subtotal (${unit})`, 'Incidencia (%)']];
 
   rows.forEach((row, index) => {
@@ -73,7 +78,7 @@ export function buildPresupuestoCsv({ rows, prices, currency, percentages }: Pre
 
   const foot = (label: string, amount: number) => lines.push(['', label, '', '', '', csvNumber(amount, decimals), '']);
   foot('Costo directo', offer.directCost);
-  foot(`Gastos generales (${csvPlain(percentages.gg)} %)`, offer.gg);
+  foot(ggPercent === null ? `Gastos generales (${csvPlain(percentages.gg)} %)` : `Gastos generales (GG detallado: ${formatPercent(ggPercent)})`, offer.gg);
   foot(`Utilidades (${csvPlain(percentages.utilidades)} %)`, offer.utilidades);
   foot(`Imprevistos (${csvPlain(percentages.imprevistos)} %)`, offer.imprevistos);
   foot('Neto', offer.neto);
@@ -84,6 +89,14 @@ export function buildPresupuestoCsv({ rows, prices, currency, percentages }: Pre
   if (missing > 0) lines.push([`${missingText(missing)} Un precio que falta no se cuenta como cero.`]);
   if (pendingRows > 0) lines.push([pendingNotice(pendingRows)]);
   if (unpricedRows > 0) lines.push([`${unpricedRows} ${unpricedRows === 1 ? 'fila no tiene precio' : 'filas no tienen precio'} y tampoco suma.`]);
+  if (notas && notas.length > 0) {
+    lines.push([]);
+    lines.push(['Notas al presupuesto']);
+    for (const section of notas) {
+      lines.push([section.heading]);
+      for (const nota of section.items) lines.push([nota.code, nota.title, nota.reference ? `${nota.text} (Ver: ${nota.reference})` : nota.text]);
+    }
+  }
   return toText(lines);
 }
 

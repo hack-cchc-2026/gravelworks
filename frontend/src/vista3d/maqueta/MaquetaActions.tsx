@@ -18,13 +18,15 @@ export type MaquetaActionsProps = {
   barItems?: readonly (OverflowMenuItem | false | null | undefined)[];
   /** The sheets of the view, at the end of that ⋮ (it does not scroll): many sheets never push the actions out. */
   sheetItems?: readonly OverflowMenuItem[];
+  /** What to know before printing (no roof, a level that floats): a few words after the notice, the detail in the tooltip. */
+  warning?: { short: string; detail: string } | null;
 };
 
 /**
  * "Maqueta imprimible" of the 3D view, in the head of the project: STL in the button, 3MF in the ⋮. The model is
  * built from the same solids the scene and the IFC export use, so it follows them when the modeling changes.
  */
-export function MaquetaActions({ lift, hidden, projectName, sheetName, barItems = [], sheetItems = [] }: MaquetaActionsProps) {
+export function MaquetaActions({ lift, hidden, projectName, sheetName, warning, barItems = [], sheetItems = [] }: MaquetaActionsProps) {
   const state = useMemo(() => prepareMaqueta(lift, (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId))), [lift, hidden]);
   const [notice, setNotice] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -51,7 +53,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName, barItems 
     }
   }
 
-  const hint = maqueta ? maquetaTitle(maqueta) : (reason ?? '');
+  const hint = maqueta ? [maquetaTitle(maqueta), warning?.detail].filter(Boolean).join(' ') : (reason ?? '');
   const threeMf = {
     label: 'Maqueta imprimible (3MF)',
     icon: <Box aria-hidden="true" />,
@@ -77,6 +79,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName, barItems 
       {notice && (
         <span className="gw-hint" role="status">
           {notice}
+          {warning ? ` ${warning.short}` : ''}
         </span>
       )}
       {failed && (
