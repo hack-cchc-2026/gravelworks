@@ -15,4 +15,5 @@ module "app" {
   enable_openai        = var.enable_openai
   enable_database      = var.enable_database
   enable_gcs_uploads   = var.enable_gcs_uploads
+  takeoff_backend_url  = var.takeoff_backend_url
 }

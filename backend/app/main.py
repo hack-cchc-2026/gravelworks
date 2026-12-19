@@ -1,15 +1,31 @@
 """A read-only placeholder API and same-origin frontend server.
 
+With GW_BACKEND_URL set, /api and /cad go to the real takeoff API instead (see app/upstream.py).
+
 IAP is enforced by Cloud Run. This application does not implement its own
 identity boundary and must not be deployed with public invocation enabled.
 """
 from pathlib import Path
 import os
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
+from app import upstream
+
 app = FastAPI(title="GravelWorks placeholder API", docs_url=None, redoc_url=None, openapi_url=None)
+METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
+
+
+@app.middleware("http")
+async def real_backend(request: Request, call_next):  # type: ignore[no-untyped-def]
+    base = upstream.backend_url()
+    parts = request.url.path.split("/", 2)
+    if base and len(parts) > 1 and parts[1] in {"api", "cad"} and request.method in METHODS:
+        return await upstream.forward(request, base)
+    return await call_next(request)
+
+
 FRONTEND_DIST = Path(os.environ.get("FRONTEND_DIST", Path(__file__).resolve().parents[2] / "frontend" / "dist"))
 
 

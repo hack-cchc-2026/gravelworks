@@ -101,3 +101,13 @@ variable "enable_gcs_uploads" {
   description = "Grant bucket access and signing only when uploads are implemented."
   default     = false
 }
+
+variable "takeoff_backend_url" {
+  description = "URL of the private Cloud Run service with the real takeoff API. When set, /api and /cad are forwarded there with this service's ID token. Empty keeps the placeholder."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.takeoff_backend_url == "" || can(regex("^https://[a-z0-9.-]+\\.run\\.app$", var.takeoff_backend_url))
+    error_message = "takeoff_backend_url must be empty or an https://….run.app URL without a path."
+  }
+}
