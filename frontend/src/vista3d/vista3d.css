@@ -113,7 +113,7 @@
 
 .gw-vista3d__toolbar .gw-vista3d__select {
   min-width: 0;
-  width: 9rem;
+  width: 10rem;
 }
 
 /* «Opciones» goes to the end of the row. */
@@ -153,7 +153,7 @@
 }
 
 /* Narrow bar: icons only. */
-@container vista3d-bar (width < 760px) {
+@container vista3d-bar (width < 920px) {
   .gw-vista3d__btn-label {
     position: absolute;
     width: 1px;
