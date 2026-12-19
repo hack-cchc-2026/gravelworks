@@ -9,6 +9,7 @@ import {
   type Change,
   type History,
 } from './change';
+import { dropLastOutlinePoint, type OutlineDraft } from './area/draft';
 import { dropLastPoint, type LineChain } from './lineChain';
 
 /*
@@ -19,12 +20,19 @@ import { dropLastPoint, type LineChain } from './lineChain';
 
 export type NoticeTone = 'info' | 'error';
 export type Notice = { id: number; text: string; tone: NoticeTone };
+/** The menu of an area opened with the right button, at viewport coordinates. */
+export type AreaMenu = { shapeId: string; clientX: number; clientY: number };
 
 type TakeoffState = {
   pageId: string | null;
   /** The partida the drawing tool was armed for in the panel (see arming.ts). */
   armedConditionId: string | null;
   chain: LineChain | null;
+  /** The area or hole being drawn (FE-08). */
+  outline: OutlineDraft | null;
+  /** The area that gets the hole while the hole tool is on. */
+  backoutParentId: string | null;
+  areaMenu: AreaMenu | null;
   selection: string[];
   history: History;
   /** `shapes:batch` calls not answered yet: undo and redo wait for them. */
@@ -38,6 +46,9 @@ const INITIAL: TakeoffState = {
   pageId: null,
   armedConditionId: null,
   chain: null,
+  outline: null,
+  backoutParentId: null,
+  areaMenu: null,
   selection: [],
   history: EMPTY_HISTORY,
   pending: 0,
@@ -58,6 +69,9 @@ export function resetTakeoffStore(): void {
 /** A visit to a sheet starts clean: no line, selection, history or message of another sheet. */
 const CLEAN_SHEET = {
   chain: null,
+  outline: null,
+  backoutParentId: null,
+  areaMenu: null,
   selection: [],
   history: EMPTY_HISTORY,
   notice: null,
@@ -90,6 +104,27 @@ export function setArmedCondition(conditionId: string | null): void {
 
 export function setChain(chain: LineChain | null): void {
   set({ chain });
+}
+
+export function setOutline(outline: OutlineDraft | null): void {
+  set({ outline });
+}
+
+export function setBackoutParent(backoutParentId: string | null): void {
+  set({ backoutParentId });
+}
+
+export function openAreaMenu(menu: AreaMenu): void {
+  set({ areaMenu: menu });
+}
+
+export function closeAreaMenu(): void {
+  if (get().areaMenu) set({ areaMenu: null });
+}
+
+/** A line or an outline is open: undo takes its points, redo waits. */
+export function isDrawing(state: Pick<TakeoffState, 'chain' | 'outline'> = get()): boolean {
+  return state.chain !== null || state.outline !== null;
 }
 
 export function setSelection(selection: string[]): void {
@@ -170,22 +205,26 @@ export function returnRedoStep(pageId: string, change: Change): void {
   finishUndoStep(pageId, change);
 }
 
-/** Backspace or undo while a line is open: its last point goes, nothing is sent. */
+/** Backspace or undo while a line or an outline is open: its last point goes, nothing is sent. */
 export function undoChainPoint(): boolean {
-  const { chain } = get();
+  const { chain, outline } = get();
+  if (outline) {
+    set({ outline: dropLastOutlinePoint(outline) });
+    return true;
+  }
   if (!chain) return false;
   set({ chain: dropLastPoint(chain) });
   return true;
 }
 
-/** Undo can act now on `pageId`: a point of the open line, or a saved step once no call is pending. */
+/** Undo can act now on `pageId`: a point of the open line or outline, or a saved step once no call is pending. */
 export function canUndo(state: TakeoffState, pageId: string): boolean {
   if (state.pageId !== pageId) return false;
-  return state.chain !== null || (state.pending === 0 && state.history.undo.length > 0);
+  return isDrawing(state) || (state.pending === 0 && state.history.undo.length > 0);
 }
 
-/** Redo waits for pending calls and is off while a line is open. */
+/** Redo waits for pending calls and is off while a line or an outline is open. */
 export function canRedo(state: TakeoffState, pageId: string): boolean {
   if (state.pageId !== pageId) return false;
-  return state.chain === null && state.pending === 0 && state.history.redo.length > 0;
+  return !isDrawing(state) && state.pending === 0 && state.history.redo.length > 0;
 }

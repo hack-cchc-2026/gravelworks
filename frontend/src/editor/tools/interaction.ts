@@ -2,6 +2,7 @@ import type { Condition, Point, Shape } from '../../api/types';
 import { isInsidePlan } from '../coords';
 import type { FitRect } from '../fit';
 import type { Tool } from '../toolStore';
+import { areaClick, backoutClick, closeOutline, toggleBackout } from './area/areaTool';
 import type { ShapeCommands } from './commands';
 import type { DrawableShape } from './geometry';
 import { hitTest, sameScreenSpot } from './hitTest';
@@ -12,7 +13,7 @@ import { notify, notifyOncePerSheet, selectShape, setChain, setSelection, undoCh
 /*
  * What a click or a key does on the plan, as plain functions over the tools store and the
  * shape commands: the Konva component only forwards events here (Konva does not draw under
- * jsdom, so this is what the tests drive). FE-08 adds its polygon tool as another case.
+ * jsdom, so this is what the tests drive). The area and hole tools live in area/areaTool.ts.
  */
 
 export const OUTSIDE_SHEET = 'Ese punto está fuera de la hoja';
@@ -45,8 +46,19 @@ export function clickOnPlan(ctx: ToolContext, point: Point, click: ClickInfo): v
       return lineClick(ctx, point, click);
     case 'count':
       return countClick(ctx, point, click);
+    case 'area':
+    case 'backout':
+      return outlineClick(ctx, point, click);
     default:
   }
+}
+
+function outlineClick(ctx: ToolContext, point: Point, click: ClickInfo): void {
+  // The first click of a double click already placed the last point: the second one closes.
+  if (click.clicks >= 2) return closeOutline(ctx);
+  if (!isInsidePlan(point)) return notify(OUTSIDE_SHEET);
+  if (ctx.tool === 'area') areaClick(ctx, point);
+  else backoutClick(ctx, point);
 }
 
 function selectClick(ctx: ToolContext, point: Point, click: ClickInfo): void {
@@ -119,9 +131,12 @@ export function keyOnPlan(ctx: ToolContext, shortcut: Shortcut): boolean {
     case 'delete':
       return deleteSelection(ctx);
     case 'escape':
-      // The viewer already goes back to Seleccionar (useViewerKeys); here the selection goes.
+      // The viewer already goes back to Seleccionar (useViewerKeys), which drops an open
+      // outline (behaviour.ts); here the selection goes.
       setSelection([]);
       return false;
+    case 'hole':
+      return toggleBackout(ctx);
     default:
       return false;
   }
