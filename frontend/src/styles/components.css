@@ -625,6 +625,14 @@ button.gw-chip:hover {
   flex: none;
 }
 
+/* A heading that carries a badge keeps it one step away from its text, on its line. */
+:is(h1, h2, h3, h4):has(> .gw-badge) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 .gw-badge--dot::before {
   content: '';
   width: var(--size-dot);
