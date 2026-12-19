@@ -69,30 +69,34 @@ describe('Estudios view', () => {
 
   it('says «Sin iniciar» instead of 0 %, and measures a permit by its documents', async () => {
     render(paths.estudios());
-    const araucarias = await rowOf('Edificio Las Araucarias');
-    expect(araucarias).toHaveTextContent('Sin iniciar');
-    expect(araucarias).not.toHaveTextContent(/\b0 %/);
+    const sede = await rowOf('Sede vecinal Pudahuel');
+    expect(sede).toHaveTextContent('Sin iniciar');
+    expect(sede).not.toHaveTextContent(/\b0 %/);
     expect(await rowOf(/Casa Los Aromos/)).toHaveTextContent('55 %');
   });
 
   it('shows the nine areas of each study with their names for a screen reader and for the tooltip', async () => {
     render(paths.estudios());
     const row = await rowOf('Edificio Las Araucarias');
+    // The total and the areas come from the progress of the study (resumen/avance.ts): the sample tender has some.
+    expect(row).not.toHaveTextContent('Sin iniciar');
     const areas = within(row).getByRole('list', { name: 'Avance por área' });
     const items = within(areas).getAllByRole('listitem');
     expect(items).toHaveLength(9);
-    expect(items.map((item) => item.getAttribute('title'))).toEqual([
-      'Estudios y presupuesto: sin iniciar',
-      'Oficina técnica: sin iniciar',
-      'Adquisiciones: sin iniciar',
-      'Finanzas: sin iniciar',
-      'Legal: sin iniciar',
-      'Prevención: sin iniciar',
-      'Calidad: sin iniciar',
-      'Terreno: sin iniciar',
-      'Especialidades: sin iniciar',
+    expect(items.map((item) => item.getAttribute('title')?.split(':')[0])).toEqual([
+      'Estudios y presupuesto',
+      'Oficina técnica',
+      'Adquisiciones',
+      'Finanzas',
+      'Legal',
+      'Prevención',
+      'Calidad',
+      'Terreno',
+      'Especialidades',
     ]);
-    expect(items[4]).toHaveTextContent('Legal: sin iniciar');
+    // An area is a percent, «sin iniciar» or «no aplica», never a 0 %.
+    for (const item of items) expect(item.getAttribute('title')).toMatch(/: (\d+ %|sin iniciar|no aplica en estas bases)$/);
+    expect(items[4]).toHaveTextContent(/Legal: \d+ %/);
   });
 
   it('shows the numbers of the whole list', async () => {
