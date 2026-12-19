@@ -171,11 +171,12 @@
   --control-height-sm: 32px;
   --icon-size: 16px;
   --icon-size-sm: 14px;
+  --icon-size-xs: 12px; /* inside a badge */
   --icon-size-lg: 20px;
   --size-icon-btn: 36px;
   --size-icon-btn-compact: 34px;
   --size-chip: 24px;
-  --size-badge: 22px;
+  --size-badge: 20px;
   --size-kbd: 20px;
   --size-swatch: 12px;
   --size-swatch-lg: 20px;

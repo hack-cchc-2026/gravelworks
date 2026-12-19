@@ -130,7 +130,7 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
       <button
         ref={button}
         type="button"
-        className="gw-btn gw-switcher__button"
+        className="gw-btn gw-btn--sm gw-switcher__button"
         title={TITLE}
         aria-haspopup="dialog"
         aria-expanded={open}
