@@ -63,7 +63,7 @@ describe('MaterialesScreen', () => {
     expect(screen.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
   });
 
-  it('declares a material and shows base quantity × rate, and its total', async () => {
+  it('declares a material and shows base quantity × rate, its total and its element', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
     const which = await addMaterial(user, 'Radier', { name: 'Hormigón', grade: 'G25', rate: '0,1', unit: 'm³' });
@@ -72,12 +72,13 @@ describe('MaterialesScreen', () => {
     expect(within(card('Radier')).getByText('m³/m²')).toBeInTheDocument();
     const row = totalRow(/Hormigón/);
     expect(within(row).getByText('G25')).toBeInTheDocument();
-    expect(within(row).getAllByText('4,05')).toHaveLength(2);
-    expect(within(row).getByText('Radier')).toBeInTheDocument();
+    // Fundaciones 4,05, the quantity and the total.
+    expect(within(row).getAllByText('4,05')).toHaveLength(3);
+    expect(within(within(row).getByRole('list', { name: 'Por elemento de Hormigón G25' })).getByText('Fundaciones')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: `Rendimiento de ${which}` })).toHaveValue('0,1');
   });
 
-  it('adds the same material and grade across conditions, and keeps another grade apart', async () => {
+  it('adds the same material and grade across conditions by element, and keeps another grade apart', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
     await addMaterial(user, 'Radier', { name: 'Malla', grade: 'C139', rate: '1', unit: 'm²' });
@@ -88,41 +89,68 @@ describe('MaterialesScreen', () => {
     expect(rows).toHaveLength(2);
     const c139 = totalRow(/C139/i);
     expect(within(c139).getAllByText('290,50')).toHaveLength(2);
-    expect(within(c139).getByText('Muro perimetral, Radier')).toBeInTheDocument();
-    expect(within(totalRow(/C188/)).getAllByText('250,00')).toHaveLength(2);
+    const byElement = within(within(c139).getByRole('list', { name: /^Por elemento/ }));
+    expect(byElement.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Fundaciones 40,50', 'Muros 250,00']);
+    expect(within(totalRow(/C188/)).getAllByText('250,00')).toHaveLength(3);
+  });
+
+  it('moves a condition to another element', async () => {
+    const user = open();
+    await screen.findByRole('heading', { name: 'Radier', level: 3 });
+    await addMaterial(user, 'Radier', { name: 'Hormigón', grade: 'G20', rate: '0,1', unit: 'm³' });
+    expect(screen.getByRole('combobox', { name: 'Elemento de Radier' })).toHaveValue('fundaciones');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Elemento de Radier' }), 'losas');
+    const list = within(totalRow(/Hormigón/)).getByRole('list', { name: /^Por elemento/ });
+    expect(list).toHaveTextContent('Losas 4,05');
+    expect(list).not.toHaveTextContent('Fundaciones');
+  });
+
+  it('says «Falta especificar» without a grade, and specifies a finish by brand, model and colour', async () => {
+    const user = open();
+    await screen.findByRole('heading', { name: 'Radier', level: 3 });
+    const which = await addMaterial(user, 'Radier', { name: 'Cerámica', rate: '1', unit: 'm²' });
+    expect(within(totalRow(/Cerámica/)).getByText('Falta especificar')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByRole('combobox', { name: `Tipo de ${which}` }), 'terminacion');
+    await user.type(screen.getByRole('textbox', { name: `Marca de ${which}` }), 'Cordillera');
+    await user.type(screen.getByRole('textbox', { name: `Modelo de ${which}` }), 'Atenas');
+    expect(within(totalRow(/Cerámica/)).getByText('Falta especificar')).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: `Color de ${which}` }), 'Gris');
+    expect(within(totalRow(/Cerámica/)).getByText('Cordillera · Atenas · Gris')).toBeInTheDocument();
+    expect(screen.queryByText('Falta especificar')).not.toBeInTheDocument();
   });
 
   it('applies the waste of a material to its total', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
-    await addMaterial(user, 'Radier', { name: 'Cerámica', rate: '1', unit: 'm²' });
-    await user.type(screen.getByRole('textbox', { name: 'Pérdida de Cerámica en m²' }), '10');
-    const row = totalRow(/Cerámica/);
-    expect(within(row).getByText('40,50')).toBeInTheDocument();
+    await addMaterial(user, 'Radier', { name: 'Arena', grade: 'Gruesa', rate: '1', unit: 'm²' });
+    await user.type(screen.getByRole('textbox', { name: 'Pérdida de Arena Gruesa en m²' }), '10');
+    const row = totalRow(/Arena/);
+    expect(within(row).getAllByText('40,50')).toHaveLength(2);
     expect(within(row).getByText('44,55')).toBeInTheDocument();
-    expect(within(row).getByText('Sin grado')).toBeInTheDocument();
   });
 
   it('refuses a waste over 100 % and keeps the total as it was', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
     await addMaterial(user, 'Radier', { name: 'Cerámica', rate: '1', unit: 'm²' });
-    await user.type(screen.getByRole('textbox', { name: 'Pérdida de Cerámica en m²' }), '1000');
+    await user.type(screen.getByRole('textbox', { name: 'Pérdida de Cerámica sin especificar en m²' }), '1000');
     expect(screen.getByRole('alert')).toHaveTextContent('Escribe un número entre 0 y 100.');
     // "100" was valid on the way, so it was kept; "1000" was not saved.
     expect(within(totalRow(/Cerámica/)).getByText('81,00')).toBeInTheDocument();
   });
 
-  it('shows «—» and the reason when the base is not measured, never a partial sum', async () => {
+  it('shows «—» and the reason when a base is not measured, never a partial sum', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Cielo', level: 3 });
-    await addMaterial(user, 'Radier', { name: 'Yeso', rate: '1', unit: 'm²' });
-    await addMaterial(user, 'Cielo', { name: 'Yeso', rate: '1', unit: 'm²' });
+    await addMaterial(user, 'Radier', { name: 'Yeso', grade: 'ST', rate: '1', unit: 'm²' });
+    await addMaterial(user, 'Cielo', { name: 'Yeso', grade: 'ST', rate: '1', unit: 'm²' });
 
     expect(within(card('Cielo')).getByText('Falta fijar la escala en A-102')).toHaveClass('gw-badge--warning');
     const row = totalRow(/Yeso/);
-    expect(within(row).getAllByText('—')).toHaveLength(2);
-    expect(within(row).queryByText('40,50')).not.toBeInTheDocument();
+    // Otros (Cielo), the quantity and the total are «—»; Fundaciones (Radier) is measured and keeps its own.
+    expect(within(row).getAllByText('—')).toHaveLength(3);
+    expect(within(row).getAllByText('40,50')).toHaveLength(1);
     expect(within(row).getByText('Cielo: Falta fijar la escala en A-102')).toBeInTheDocument();
   });
 

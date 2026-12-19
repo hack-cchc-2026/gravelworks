@@ -105,9 +105,19 @@
   text-align: left;
 }
 
-.gw-mat__muted-cell {
-  color: var(--color-text-soft);
+/* The quantity of a material per element: one short row each, numbers aligned. */
+.gw-mat__elements {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
   font-size: var(--text-sm);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.gw-mat__amount {
+  font-variant-numeric: tabular-nums;
 }
 
 .gw-mat__note {
@@ -165,8 +175,14 @@
   min-width: 160px;
 }
 
-.gw-mat .gw-mat__grade {
-  width: 120px;
+.gw-mat .gw-mat__spec {
+  width: 112px;
+}
+
+.gw-mat__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
 }
 
 .gw-mat .gw-mat__select {

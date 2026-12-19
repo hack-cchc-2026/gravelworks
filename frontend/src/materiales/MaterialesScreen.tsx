@@ -11,17 +11,20 @@ import { plural } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { buildCsv, materialesFileName } from './csv';
+import { ELEMENT_LABEL, ELEMENTS, elementFromName, isElement } from './elements';
+import { MISSING_SPEC, MISSING_TEXT, type MaterialListLine, type MaterialUse, type PartidaUses } from './materialLines';
 import './materiales.css';
 import { NumberInput } from './NumberInput';
-import { baseChange, buildMateriales, defaultUnit, formatAmount, MISSING_TEXT, type MaterialLine, type MaterialTotal, type PartidaMaterials } from './rows';
-import { MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
+import { baseChange, buildMateriales, defaultUnit, formatAmount } from './rows';
+import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
 
 /**
- * Materials of the project, the body of its tab: each condition declares its materials (name, grade, unit and
- * how much per unit of one of its quantities), and the table on top adds the same material across conditions,
- * with its waste. A total whose base is not measured is «—»; nothing is ever guessed.
+ * Materials of the project, the body of its tab: each condition declares its materials (name, specification, unit
+ * and how much per unit of one of its quantities), and the list on top adds the same material and specification
+ * across conditions, broken down by element, with its waste. No prices. A quantity whose base is not measured is «—»
+ * and a missing specification says «Falta especificar»: nothing is ever guessed.
  */
 export function MaterialesScreen() {
   const { projectId = '' } = useParams();
@@ -31,8 +34,8 @@ export function MaterialesScreen() {
   // The material just added: its first field takes the focus.
   const [added, setAdded] = useState<string | null>(null);
 
-  const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, losses: saved.losses });
-  const { partidas, totals, incomplete } = materiales;
+  const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, losses: saved.losses, elements: saved.elements });
+  const { partidas, lines, incomplete } = materiales;
   const loaded = !itemizado.isLoading && itemizado.error === null;
 
   function download() {
@@ -42,12 +45,12 @@ export function MaterialesScreen() {
   return (
     <div className="gw-mat">
       <ProjectActions>
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || totals.length === 0} title="Descargar los materiales en CSV">
+        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || lines.length === 0} title="Descargar los materiales en CSV">
           <Download aria-hidden="true" />
           Descargar CSV
         </button>
       </ProjectActions>
-      {loaded && totals.length > 0 && <ProjectNote>{plural(totals.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
+      {loaded && lines.length > 0 && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -83,7 +86,7 @@ export function MaterialesScreen() {
             <div className="gw-card__head">
               <h2 id="gw-mat-totals-title">Materiales</h2>
             </div>
-            {totals.length === 0 ? (
+            {lines.length === 0 ? (
               <div className="gw-empty gw-empty--compact gw-mat__empty">
                 <Layers aria-hidden="true" />
                 <div>
@@ -92,7 +95,7 @@ export function MaterialesScreen() {
                 </div>
               </div>
             ) : (
-              <TotalsTable totals={totals} onLoss={saved.setLoss} />
+              <ListTable lines={lines} onLoss={saved.setLoss} />
             )}
             <p className="gw-mat__note gw-muted" aria-live="polite">
               {incomplete > 0 && `${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}
@@ -122,15 +125,16 @@ export function MaterialesScreen() {
   );
 }
 
-function TotalsTable({ totals, onLoss }: { totals: MaterialTotal[]; onLoss: UseMateriales['setLoss'] }) {
+function ListTable({ lines, onLoss }: { lines: MaterialListLine[]; onLoss: UseMateriales['setLoss'] }) {
   return (
     <div className="gw-mat__scroll" role="region" aria-label="Tabla de materiales" tabIndex={0}>
       <table className="gw-mat__table">
         <thead>
           <tr>
             <th scope="col">Material</th>
-            <th scope="col">Grado</th>
+            <th scope="col">Especificación</th>
             <th scope="col">Unidad</th>
+            <th scope="col">Por elemento</th>
             <th scope="col" className="gw-mat__num">
               Cantidad
             </th>
@@ -140,33 +144,35 @@ function TotalsTable({ totals, onLoss }: { totals: MaterialTotal[]; onLoss: UseM
             <th scope="col" className="gw-mat__num">
               Total
             </th>
-            <th scope="col">Partidas</th>
           </tr>
         </thead>
         <tbody>
-          {totals.map((total) => {
-            const label = [total.name, total.grade].filter(Boolean).join(' ');
+          {lines.map((line) => {
+            const label = line.specified ? `${line.material} ${line.specification}` : `${line.material} sin especificar`;
             return (
-              <tr key={total.key} className={total.pending === null ? undefined : 'is-pending'}>
+              <tr key={line.key} className={line.pending === null ? undefined : 'is-pending'}>
                 <th scope="row">
                   <div className="gw-mat__cell">
-                    <span>{total.name}</span>
-                    {total.pending !== null && <span className="gw-badge gw-badge--warning gw-mat__badge">{total.pending}</span>}
+                    <span>{line.material}</span>
+                    {line.pending !== null && <span className="gw-badge gw-badge--warning gw-mat__badge">{line.pending}</span>}
                   </div>
                 </th>
-                <td>{total.grade === '' ? <span className="gw-muted">Sin grado</span> : total.grade}</td>
-                <td>{total.unit}</td>
-                <td className="gw-mat__num">{formatAmount(total.subtotal, total.unit)}</td>
-                <td className="gw-mat__num">
-                  <NumberInput
-                    label={`Pérdida de ${label} en ${total.unit}`}
-                    value={total.loss === 0 ? null : total.loss}
-                    max={100}
-                    onChange={(value) => onLoss(total.key, value)}
-                  />
+                <td>{line.specified ? line.specification : <span className="gw-badge gw-badge--warning">{MISSING_SPEC}</span>}</td>
+                <td>{line.unit}</td>
+                <td>
+                  <ul className="gw-mat__elements" aria-label={`Por elemento de ${label}`}>
+                    {line.byElement.map((part) => (
+                      <li key={part.element}>
+                        <span className="gw-muted">{ELEMENT_LABEL[part.element]}</span> <span className="gw-mat__amount">{formatAmount(part.quantity, line.unit)}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </td>
-                <td className="gw-mat__num gw-mat__total">{formatAmount(total.total, total.unit)}</td>
-                <td className="gw-mat__muted-cell">{total.partidas.join(', ')}</td>
+                <td className="gw-mat__num">{formatAmount(line.quantity, line.unit)}</td>
+                <td className="gw-mat__num">
+                  <NumberInput label={`Pérdida de ${label} en ${line.unit}`} value={line.loss === 0 ? null : line.loss} max={100} onChange={(value) => onLoss(line.key, value)} />
+                </td>
+                <td className="gw-mat__num gw-mat__total">{formatAmount(line.total, line.unit)}</td>
               </tr>
             );
           })}
@@ -177,7 +183,7 @@ function TotalsTable({ totals, onLoss }: { totals: MaterialTotal[]; onLoss: UseM
 }
 
 type PartidaCardProps = {
-  partida: PartidaMaterials;
+  partida: PartidaUses;
   saved: UseMateriales;
   focusId: string | null;
   onAdd: () => void;
@@ -190,6 +196,23 @@ function PartidaCard({ partida, saved, focusId, onAdd }: PartidaCardProps) {
       <div className="gw-mat__partida-head">
         <span className="gw-swatch" style={{ '--swatch': partida.color } as CSSProperties} aria-hidden="true" />
         <h3 id={titleId}>{partida.name}</h3>
+        <select
+          className="gw-select gw-input--sm gw-mat__select"
+          aria-label={`Elemento de ${partida.name}`}
+          value={partida.element}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (!isElement(value)) return;
+            // Back to what the name says is not a choice to keep: the condition follows its name again.
+            saved.setElement(partida.conditionId, value === elementFromName(partida.name) ? null : value);
+          }}
+        >
+          {ELEMENTS.map((element) => (
+            <option key={element} value={element}>
+              {ELEMENT_LABEL[element]}
+            </option>
+          ))}
+        </select>
         <span className="gw-mat__bases">
           {partida.bases.map((base) => (
             <span key={base.qkey} className="gw-chip" title={base.quantityName}>
@@ -200,13 +223,14 @@ function PartidaCard({ partida, saved, focusId, onAdd }: PartidaCardProps) {
         </span>
       </div>
 
-      {partida.lines.length > 0 && (
+      {partida.uses.length > 0 && (
         <div className="gw-mat__scroll">
           <table className="gw-mat__table gw-mat__table--dense">
             <thead>
               <tr>
                 <th scope="col">Material</th>
-                <th scope="col">Grado</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Especificación</th>
                 <th scope="col">Base</th>
                 <th scope="col" className="gw-mat__num">
                   Rendimiento
@@ -221,8 +245,8 @@ function PartidaCard({ partida, saved, focusId, onAdd }: PartidaCardProps) {
               </tr>
             </thead>
             <tbody>
-              {partida.lines.map((line, index) => (
-                <LineRow key={line.item.id} line={line} index={index + 1} partida={partida} saved={saved} autoFocus={line.item.id === focusId} />
+              {partida.uses.map((use, index) => (
+                <UseRow key={use.item.id} use={use} index={index + 1} partida={partida} saved={saved} autoFocus={use.item.id === focusId} />
               ))}
             </tbody>
           </table>
@@ -239,17 +263,17 @@ function PartidaCard({ partida, saved, focusId, onAdd }: PartidaCardProps) {
   );
 }
 
-type LineRowProps = {
-  line: MaterialLine;
+type UseRowProps = {
+  use: MaterialUse;
   /** 1-based position in its condition, for the names of its fields. */
   index: number;
-  partida: PartidaMaterials;
+  partida: PartidaUses;
   saved: UseMateriales;
   autoFocus: boolean;
 };
 
-function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
-  const { item, base } = line;
+function UseRow({ use, index, partida, saved, autoFocus }: UseRowProps) {
+  const { item, base } = use;
   const nameRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
@@ -270,9 +294,20 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
   }, [confirming]);
 
   const update = saved.update.bind(null, item.id);
+  const textField = (field: 'grade' | 'brand' | 'model' | 'color', label: string) => (
+    <input
+      type="text"
+      autoComplete="off"
+      className="gw-input gw-input--sm gw-mat__spec"
+      aria-label={`${label} de ${which}`}
+      title={label}
+      value={item[field]}
+      onChange={(event) => update({ [field]: event.target.value })}
+    />
+  );
 
   return (
-    <tr className={line.missing !== null ? 'is-incomplete' : undefined}>
+    <tr className={use.missing !== null ? 'is-incomplete' : undefined}>
       <td>
         <input
           ref={nameRef}
@@ -285,14 +320,33 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
         />
       </td>
       <td>
-        <input
-          type="text"
-          autoComplete="off"
-          className="gw-input gw-input--sm gw-mat__grade"
-          aria-label={`Grado de ${which}`}
-          value={item.grade}
-          onChange={(event) => update({ grade: event.target.value })}
-        />
+        <select
+          className="gw-select gw-input--sm gw-mat__select"
+          aria-label={`Tipo de ${which}`}
+          value={item.kind}
+          onChange={(event) => {
+            if (isMaterialKind(event.target.value)) update({ kind: event.target.value });
+          }}
+        >
+          {MATERIAL_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {MATERIAL_KIND_LABEL[kind]}
+            </option>
+          ))}
+        </select>
+      </td>
+      <td>
+        <div className="gw-mat__specs">
+          {item.kind === 'terminacion' ? (
+            <>
+              {textField('brand', 'Marca')}
+              {textField('model', 'Modelo')}
+              {textField('color', 'Color')}
+            </>
+          ) : (
+            textField('grade', 'Grado')
+          )}
+        </div>
       </td>
       <td>
         <select
@@ -326,7 +380,9 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
           className="gw-select gw-input--sm gw-mat__select"
           aria-label={`Unidad de ${which}`}
           value={item.unit}
-          onChange={(event) => update({ unit: event.target.value as (typeof MATERIAL_UNITS)[number] })}
+          onChange={(event) => {
+            if (isMaterialUnit(event.target.value)) update({ unit: event.target.value });
+          }}
         >
           {MATERIAL_UNITS.map((unit) => (
             <option key={unit} value={unit}>
@@ -336,16 +392,16 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
         </select>
       </td>
       <td className="gw-mat__num">
-        {line.missing !== null ? (
-          <span className="gw-badge gw-mat__badge">{MISSING_TEXT[line.missing]}</span>
-        ) : line.pending !== null ? (
+        {use.missing !== null ? (
+          <span className="gw-badge gw-mat__badge">{MISSING_TEXT[use.missing]}</span>
+        ) : use.pending !== null ? (
           <div className="gw-mat__cell gw-mat__cell--end">
             <span className="gw-muted">—</span>
-            <span className="gw-badge gw-badge--warning gw-mat__badge">{line.pending}</span>
+            <span className="gw-badge gw-badge--warning gw-mat__badge">{use.pending}</span>
           </div>
         ) : (
           <span>
-            {formatAmount(line.quantity, item.unit)} <span className="gw-muted">{item.unit}</span>
+            {formatAmount(use.quantity, item.unit)} <span className="gw-muted">{item.unit}</span>
           </span>
         )}
       </td>
@@ -369,13 +425,7 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
             </button>
           </div>
         ) : (
-          <button
-            ref={removeRef}
-            type="button"
-            className="gw-icon-btn gw-icon-btn--sm"
-            aria-label={`Quitar ${which}`}
-            onClick={() => setConfirming(true)}
-          >
+          <button ref={removeRef} type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Quitar ${which}`} onClick={() => setConfirming(true)}>
             <Trash2 aria-hidden="true" />
           </button>
         )}

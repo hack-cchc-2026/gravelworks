@@ -1,7 +1,10 @@
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { slug } from '../export/filenames';
 import { CSV_BOM, CSV_SEPARATOR, csvField } from '../itemizado/csv';
-import { MISSING_TEXT, type Materiales } from './rows';
+import { ELEMENT_LABEL, ELEMENTS } from './elements';
+import { MISSING_SPEC, MISSING_TEXT, specificationOf } from './materialLines';
+import type { Materiales } from './rows';
+import { MATERIAL_KIND_LABEL } from './store';
 
 const EOL = '\r\n';
 
@@ -20,48 +23,54 @@ function csvPlain(value: number | null): string {
 }
 
 /**
- * The materials as the screen shows them: first the total of each material, then what each condition declares.
- * A total that cannot be added up is left empty with its reason, never a partial sum.
+ * The materials list as the tab shows it, without prices: first each material with its specification, its total
+ * and its quantity per element, then what each condition declares. A quantity that cannot be added up is left empty
+ * with its reason, never a partial sum.
  */
-export function buildCsv({ partidas, totals }: Materiales): string {
-  const lines: string[][] = [['Material', 'Grado', 'Unidad', 'Cantidad', 'Pérdida (%)', 'Total', 'Partidas', 'Estado']];
-  for (const total of totals) {
-    lines.push([
-      total.name,
-      total.grade,
-      total.unit,
-      csvNumber(total.subtotal),
-      csvPlain(total.loss),
-      csvNumber(total.total),
-      total.partidas.join(', '),
-      total.pending === null ? '' : `Pendiente: ${total.pending}`,
+export function buildCsv({ lines, partidas }: Materiales): string {
+  const rows: string[][] = [
+    ['Material', 'Especificación', 'Unidad', 'Cantidad', 'Pérdida (%)', 'Total', ...ELEMENTS.map((element) => ELEMENT_LABEL[element]), 'Partidas', 'Estado'],
+  ];
+  for (const line of lines) {
+    rows.push([
+      line.material,
+      line.specification,
+      line.unit,
+      csvNumber(line.quantity),
+      csvPlain(line.loss),
+      csvNumber(line.total),
+      ...ELEMENTS.map((element) => csvNumber(line.byElement.find((part) => part.element === element)?.quantity ?? null)),
+      line.partidas.join(', '),
+      line.pending === null ? '' : `Pendiente: ${line.pending}`,
     ]);
   }
 
-  lines.push([]);
-  lines.push(['Partida', 'Base', 'Cantidad base', 'Unidad base', 'Material', 'Grado', 'Rendimiento', 'Unidad', 'Cantidad', 'Estado']);
+  rows.push([]);
+  rows.push(['Partida', 'Elemento', 'Base', 'Cantidad base', 'Unidad base', 'Material', 'Tipo', 'Especificación', 'Rendimiento', 'Unidad', 'Cantidad', 'Estado']);
   for (const partida of partidas) {
-    for (const line of partida.lines) {
-      const { item, base } = line;
+    for (const use of partida.uses) {
+      const { item, base } = use;
       let status = '';
-      if (line.missing !== null) status = MISSING_TEXT[line.missing];
-      else if (line.pending !== null) status = `Pendiente: ${line.pending}`;
-      lines.push([
+      if (use.missing !== null) status = MISSING_TEXT[use.missing];
+      else if (use.pending !== null) status = `Pendiente: ${use.pending}`;
+      rows.push([
         partida.name,
+        ELEMENT_LABEL[partida.element],
         base?.quantityName ?? '',
         base && base.pending === null ? csvNumber(base.value) : '',
         base ? (UOM_LABEL[base.uom] ?? base.uom) : '',
         item.name.trim(),
-        item.grade.trim(),
+        MATERIAL_KIND_LABEL[item.kind],
+        specificationOf(item) ?? MISSING_SPEC,
         csvPlain(item.rate),
         item.unit,
-        csvNumber(line.quantity),
+        csvNumber(use.quantity),
         status,
       ]);
     }
   }
 
-  return CSV_BOM + lines.map((line) => line.map(csvField).join(CSV_SEPARATOR)).join(EOL) + EOL;
+  return CSV_BOM + rows.map((row) => row.map(csvField).join(CSV_SEPARATOR)).join(EOL) + EOL;
 }
 
 export function materialesFileName(projectName: string | undefined): string {

@@ -48,10 +48,10 @@ const ITEMIZADO: HelpSection[] = [
 export const MATERIALES: HelpSection[] = [
   {
     title: 'Materiales',
-    text: 'Cada partida declara sus materiales: cuánto lleva por unidad de una de sus cantidades.',
+    text: 'Cada partida declara sus materiales: cuánto lleva por unidad de una de sus cantidades, con su grado, o marca, modelo y color.',
   },
-  { title: 'Total', text: 'Se suma el mismo material, grado y unidad entre partidas. La pérdida se aplica a cada material.' },
-  { title: 'Sin escala', text: 'Si una partida no está medida, el total de su material queda en «—» con el motivo.' },
+  { title: 'Total', text: 'Se suma el mismo material, especificación y unidad, desglosado por elemento. La pérdida se aplica a cada material.' },
+  { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
 ];
 
 const PENDIENTES: HelpSection[] = [

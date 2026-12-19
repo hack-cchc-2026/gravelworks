@@ -17,9 +17,9 @@ function memoryStorage(): Storage {
 
 describe('readMaterialesState', () => {
   it('starts empty without data or with broken data', () => {
-    expect(readMaterialesState(null)).toEqual({ items: [], losses: {} });
-    expect(readMaterialesState('{nope')).toEqual({ items: [], losses: {} });
-    expect(readMaterialesState('42')).toEqual({ items: [], losses: {} });
+    expect(readMaterialesState(null)).toEqual({ items: [], losses: {}, elements: {} });
+    expect(readMaterialesState('{nope')).toEqual({ items: [], losses: {}, elements: {} });
+    expect(readMaterialesState('42')).toEqual({ items: [], losses: {}, elements: {} });
   });
 
   it('keeps valid items and losses and repairs or drops the rest', () => {
@@ -31,13 +31,15 @@ describe('readMaterialesState', () => {
         null,
       ],
       losses: { ok: 5, negative: -1, text: '5', nan: null },
+      elements: { c1: 'losas', c2: 'techos' },
     });
     expect(readMaterialesState(raw)).toEqual({
       items: [
-        { id: 'a', conditionId: 'c', qkey: 'volume.M3', name: 'Hormigón', grade: 'G25', unit: 'm³', rate: 1 },
-        { id: 'b', conditionId: 'c', qkey: 'volume.M3', name: '', grade: '', unit: 'un', rate: null },
+        { id: 'a', conditionId: 'c', qkey: 'volume.M3', name: 'Hormigón', kind: 'estructural', grade: 'G25', brand: '', model: '', color: '', unit: 'm³', rate: 1 },
+        { id: 'b', conditionId: 'c', qkey: 'volume.M3', name: '', kind: 'estructural', grade: '', brand: '', model: '', color: '', unit: 'un', rate: null },
       ],
       losses: { ok: 5 },
+      elements: { c1: 'losas' },
     });
   });
 });
@@ -55,11 +57,15 @@ describe('createLocalStorageMaterialesStore', () => {
     const storage = memoryStorage();
     const store = createLocalStorageMaterialesStore(storage);
     const id = store.add('p1', 'c1', 'volume.M3', 'm³');
-    expect(store.get('p1').items).toEqual([{ id, conditionId: 'c1', qkey: 'volume.M3', name: '', grade: '', unit: 'm³', rate: null }]);
+    expect(store.get('p1').items).toEqual([
+      { id, conditionId: 'c1', qkey: 'volume.M3', name: '', kind: 'estructural', grade: '', brand: '', model: '', color: '', unit: 'm³', rate: null },
+    ]);
     expect(store.get('p2').items).toEqual([]);
 
     store.update('p1', id, { name: 'Hormigón', grade: 'G25', rate: 1.05 });
     expect(store.get('p1').items[0]).toMatchObject({ name: 'Hormigón', grade: 'G25', rate: 1.05 });
+    store.update('p1', id, { kind: 'terminacion', brand: 'Cordillera', model: 'Atenas', color: 'Gris' });
+    expect(store.get('p1').items[0]).toMatchObject({ kind: 'terminacion', brand: 'Cordillera', model: 'Atenas', color: 'Gris' });
     expect(JSON.parse(storage.getItem('gw:materiales:p1') ?? '{}').items[0].rate).toBe(1.05);
 
     store.remove('p1', id);
@@ -73,6 +79,7 @@ describe('createLocalStorageMaterialesStore', () => {
     store.update('p1', id, { rate: -2 });
     store.update('p1', id, { rate: Number.NaN });
     store.update('p1', id, { unit: 'furlong' as never });
+    store.update('p1', id, { kind: 'mueble' as never });
     store.update('p1', 'nope', { name: 'X' });
     store.remove('p1', 'nope');
     expect(store.get('p1')).toBe(before);
@@ -87,6 +94,15 @@ describe('createLocalStorageMaterialesStore', () => {
     expect(store.get('p1').losses).toEqual({ k: 5 });
     store.setLoss('p1', 'k', null);
     expect(store.get('p1').losses).toEqual({});
+  });
+
+  it('moves a condition to an element and back to the one its name says', () => {
+    const store = createLocalStorageMaterialesStore(memoryStorage());
+    store.setElement('p1', 'c1', 'losas');
+    store.setElement('p1', 'c2', 'techos' as never);
+    expect(store.get('p1').elements).toEqual({ c1: 'losas' });
+    store.setElement('p1', 'c1', null);
+    expect(store.get('p1').elements).toEqual({});
   });
 
   it('returns the same object until something changes', () => {

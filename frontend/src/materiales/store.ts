@@ -1,8 +1,20 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { isElement, type ElementKey } from './elements';
 
 /** Units a material can be counted in. Metric first; what a supplier sells by. */
 export const MATERIAL_UNITS = ['m³', 'm²', 'm', 'kg', 't', 'un', 'L', 'saco', 'gl'] as const;
 export type MaterialUnit = (typeof MATERIAL_UNITS)[number];
+
+/**
+ * What specifies a material: a structural one (concrete, steel) by its grade; a finish by brand, model and colour.
+ */
+export const MATERIAL_KINDS = ['estructural', 'terminacion'] as const;
+export type MaterialKind = (typeof MATERIAL_KINDS)[number];
+
+export const MATERIAL_KIND_LABEL: Record<MaterialKind, string> = { estructural: 'Estructural', terminacion: 'Terminación' };
+
+export const isMaterialKind = (value: unknown): value is MaterialKind =>
+  typeof value === 'string' && (MATERIAL_KINDS as readonly string[]).includes(value);
 
 export const isMaterialUnit = (value: unknown): value is MaterialUnit =>
   typeof value === 'string' && (MATERIAL_UNITS as readonly string[]).includes(value);
@@ -17,20 +29,29 @@ export type MaterialItem = {
   /** The quantity of the condition it is measured against, as in `QuantityTotal.qkey` ("volume.M3"). */
   qkey: string;
   name: string;
-  /** Grade or class ("G25", "A630-420H"). Empty when it has none. */
+  kind: MaterialKind;
+  /** Grade or class ("G25", "A630-420H"): the specification of a structural material. Empty until written. */
   grade: string;
+  /** Brand, model and colour: the specification of a finish. Empty until written. */
+  brand: string;
+  model: string;
+  color: string;
   unit: MaterialUnit;
   /** Units of material per unit of the base. `null` until it is written. */
   rate: number | null;
 };
 
-/** What is saved for a project: the declared materials and the waste of each material, in percent, by `materialKey`. */
+/**
+ * What is saved for a project: the declared materials, the waste of each material in percent (by the key of its line
+ * in the list) and the element each condition was moved to (a condition not here keeps the one its name says).
+ */
 export type MaterialesState = {
   items: readonly MaterialItem[];
   losses: Readonly<Record<string, number>>;
+  elements: Readonly<Record<string, ElementKey>>;
 };
 
-export type MaterialPatch = Partial<Pick<MaterialItem, 'qkey' | 'name' | 'grade' | 'unit' | 'rate'>>;
+export type MaterialPatch = Partial<Pick<MaterialItem, 'qkey' | 'name' | 'kind' | 'grade' | 'brand' | 'model' | 'color' | 'unit' | 'rate'>>;
 
 /**
  * Where the materials live. The backend does not keep them yet, so the app uses `createLocalStorageMaterialesStore`;
@@ -44,11 +65,13 @@ export interface MaterialesStore {
   remove(projectId: string, id: string): void;
   /** Waste in percent of one material. `null` removes it (no waste). Must be a finite number of zero or more. */
   setLoss(projectId: string, key: string, value: number | null): void;
+  /** Moves a condition to an element. `null` goes back to the one its name says. */
+  setElement(projectId: string, conditionId: string, element: ElementKey | null): void;
   /** Calls `listener` after every change to the project, also from another tab. Returns how to stop. */
   subscribe(projectId: string, listener: () => void): () => void;
 }
 
-const EMPTY: MaterialesState = { items: [], losses: {} };
+const EMPTY: MaterialesState = { items: [], losses: {}, elements: {} };
 
 const storageKey = (projectId: string) => `gw:materiales:${projectId}`;
 
@@ -56,14 +79,19 @@ const isRate = (value: unknown): value is number => typeof value === 'number' &&
 
 function readItem(raw: unknown): MaterialItem | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { id, conditionId, qkey, name, grade, unit, rate } = raw as Record<string, unknown>;
+  const { id, conditionId, qkey, name, kind, grade, brand, model, color, unit, rate } = raw as Record<string, unknown>;
+  const text = (value: unknown) => (typeof value === 'string' ? value : '');
   if (typeof id !== 'string' || typeof conditionId !== 'string' || typeof qkey !== 'string') return null;
   return {
     id,
     conditionId,
     qkey,
-    name: typeof name === 'string' ? name : '',
-    grade: typeof grade === 'string' ? grade : '',
+    name: text(name),
+    kind: isMaterialKind(kind) ? kind : 'estructural',
+    grade: text(grade),
+    brand: text(brand),
+    model: text(model),
+    color: text(color),
     unit: isMaterialUnit(unit) ? unit : 'un',
     rate: isRate(rate) ? rate : null,
   };
@@ -74,13 +102,17 @@ export function readMaterialesState(raw: string | null): MaterialesState {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return EMPTY;
-    const { items, losses } = data as { items?: unknown; losses?: unknown };
+    const { items, losses, elements } = data as { items?: unknown; losses?: unknown; elements?: unknown };
     const cleanItems = Array.isArray(items) ? items.map(readItem).filter((item): item is MaterialItem => item !== null) : [];
     const cleanLosses: Record<string, number> = {};
     if (typeof losses === 'object' && losses !== null) {
       for (const [key, value] of Object.entries(losses)) if (isRate(value)) cleanLosses[key] = value;
     }
-    return { items: cleanItems, losses: cleanLosses };
+    const cleanElements: Record<string, ElementKey> = {};
+    if (typeof elements === 'object' && elements !== null) {
+      for (const [key, value] of Object.entries(elements)) if (isElement(value)) cleanElements[key] = value;
+    }
+    return { items: cleanItems, losses: cleanLosses, elements: cleanElements };
   } catch {
     return EMPTY;
   }
@@ -133,7 +165,7 @@ export function createLocalStorageMaterialesStore(storage: Storage | null = safe
     add(projectId, conditionId, qkey, unit) {
       const current = load(projectId);
       const id = newId();
-      const item: MaterialItem = { id, conditionId, qkey, name: '', grade: '', unit, rate: null };
+      const item: MaterialItem = { id, conditionId, qkey, name: '', kind: 'estructural', grade: '', brand: '', model: '', color: '', unit, rate: null };
       save(projectId, { ...current, items: [...current.items, item] });
       return id;
     },
@@ -141,6 +173,7 @@ export function createLocalStorageMaterialesStore(storage: Storage | null = safe
       const current = load(projectId);
       if (!current.items.some((item) => item.id === id)) return;
       if (patch.unit !== undefined && !isMaterialUnit(patch.unit)) return;
+      if (patch.kind !== undefined && !isMaterialKind(patch.kind)) return;
       if (patch.rate !== undefined && patch.rate !== null && !isRate(patch.rate)) return;
       const items = current.items.map((item) => (item.id === id ? { ...item, ...patch } : item));
       save(projectId, { ...current, items });
@@ -157,6 +190,14 @@ export function createLocalStorageMaterialesStore(storage: Storage | null = safe
       else if (isRate(value)) losses[key] = value;
       else return;
       save(projectId, { ...current, losses });
+    },
+    setElement(projectId, conditionId, element) {
+      const current = load(projectId);
+      const elements = { ...current.elements };
+      if (element === null) delete elements[conditionId];
+      else if (isElement(element)) elements[conditionId] = element;
+      else return;
+      save(projectId, { ...current, elements });
     },
     subscribe(projectId, listener) {
       let set = listeners.get(projectId);
@@ -203,6 +244,7 @@ export type UseMateriales = MaterialesState & {
   update: (id: string, patch: MaterialPatch) => void;
   remove: (id: string) => void;
   setLoss: (key: string, value: number | null) => void;
+  setElement: (conditionId: string, element: ElementKey | null) => void;
 };
 
 /** Materials of a project, kept in step with the store. */
@@ -221,6 +263,7 @@ export function useMateriales(projectId: string): UseMateriales {
       update: (id, patch) => store.update(projectId, id, patch),
       remove: (id) => store.remove(projectId, id),
       setLoss: (key, value) => store.setLoss(projectId, key, value),
+      setElement: (conditionId, element) => store.setElement(projectId, conditionId, element),
     }),
     [state, store, projectId],
   );
