@@ -1,0 +1,92 @@
+/* 3D view. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-vista3d__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4) var(--space-5);
+}
+
+.gw-vista3d__bar .gw-field {
+  min-width: var(--width-menu);
+}
+
+.gw-vista3d__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  cursor: pointer;
+}
+
+.gw-vista3d__check input,
+.gw-vista3d__row input {
+  flex: none;
+  accent-color: var(--color-ink);
+}
+
+.gw-vista3d__note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* The canvas sits next to the list of partidas; on a narrow window the list goes below. */
+.gw-vista3d__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--editor-side-width);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (width <= 900px) {
+  .gw-vista3d__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gw-vista3d__stage {
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+/* An explicit ratio: the WebGL canvas fills its parent and would collapse without a height. */
+.gw-vista3d__canvas {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--color-surface);
+  cursor: grab;
+}
+
+.gw-vista3d__canvas:active {
+  cursor: grabbing;
+}
+
+.gw-vista3d__help {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.gw-vista3d__side {
+  padding: var(--space-2);
+}
+
+.gw-vista3d__row {
+  cursor: pointer;
+}
+
+/* A row of "No se pudo levantar" is not a control. */
+.gw-vista3d__pending .gw-vista3d__row {
+  cursor: default;
+}
+
+.gw-vista3d__detail {
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2) var(--space-3);
+}
+
+.gw-vista3d__pending {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+}
