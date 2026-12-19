@@ -33,6 +33,13 @@ export type SolidFlag =
   /** The partida has slope: the solid is drawn level and its measures are those of the plan. */
   | 'slope_ignored';
 
+/**
+ * What a piece of the closed model is (see `closure.ts`). A solid with a role is drawn, not measured: its size is the
+ * drawn one. `sill` and `door` stand for the measured piece they replace; `glass`, `lintel` and `split` are extra
+ * pieces of the same partida that exist only to close the model.
+ */
+export type SolidRole = 'sill' | 'glass' | 'lintel' | 'door' | 'split';
+
 type SolidBase = {
   /** Stable id: the shape id, with the segment number for walls. */
   id: string;
@@ -41,6 +48,10 @@ type SolidBase = {
   /** Elevation of the bottom, in meters. */
   base: number;
   flags: SolidFlag[];
+  /** Set by `closeLift` on the pieces it draws; absent on what was measured. */
+  role?: SolidRole;
+  /** Partida of the wall that holds this piece (a sill, a lintel): its color is the wall's. */
+  hostId?: string;
 };
 
 /** One straight segment of a linear partida. `height` 0 means flat (footprint only). */
@@ -51,6 +62,11 @@ export type WallSolid = SolidBase & {
   length: number;
   height: number;
   thickness: number;
+  /**
+   * How the wall is drawn when it differs from how it was measured (a corner closed, a window cut out of it). `a`,
+   * `b` and `length` stay the measured ones, so the quantities never move.
+   */
+  display?: { a: Vec2; b: Vec2; length: number };
 };
 
 /** An area partida extruded by its thickness, minus the holes (`meta.backouts`). `thickness` 0 means flat. */
@@ -175,7 +191,7 @@ function bezierPoints(shape: Shape): Point[] {
   return points;
 }
 
-function computeBounds(solids: Solid[]): Bounds | null {
+export function computeBounds(solids: Solid[]): Bounds | null {
   if (solids.length === 0) return null;
   let minX = Infinity;
   let maxX = -Infinity;
