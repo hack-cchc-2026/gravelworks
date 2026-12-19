@@ -3,13 +3,10 @@
   cursor: crosshair;
 }
 
-/* The menu of the plan (CanvasContextMenu), at the pointer: left and top come from the right click. */
-.gw-menu-anchor.gw-takeoff-menu {
-  position: fixed;
-  z-index: var(--z-menu);
-}
-
-/* The shortcut of an action, at the right end of its row, in a quieter colour. */
+/*
+ * The menu of the plan (CanvasContextMenu) is placed like the «⋮» menus (ui/overflow-menu.css).
+ * The shortcut of an action goes at the right end of its row, in a quieter colour.
+ */
 .gw-takeoff-menu__key {
   margin-left: auto;
   padding-left: var(--space-3);

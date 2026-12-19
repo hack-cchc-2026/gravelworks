@@ -346,17 +346,32 @@ describe('CanvasContextMenu, opening and closing', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('opens to the left and upwards near the right and bottom edges', async () => {
+  it('opens right and below the pointer, at the end of the page, like the «⋮» menus', async () => {
     const { Harness } = await setup();
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const overflow = this.classList.contains('gw-menu') && !this.classList.contains('gw-menu--end');
-      const right = overflow ? window.innerWidth + 50 : 10;
-      return { left: 0, top: 0, right, bottom: overflow ? window.innerHeight + 50 : 10, width: 10, height: 10 } as DOMRect;
+      const size = this.classList.contains('gw-overflow__menu') ? { width: 200, height: 150 } : { width: 0, height: 0 };
+      return { left: 0, top: 0, right: size.width, bottom: size.height, ...size } as DOMRect;
+    });
+    const { container } = render(<Harness />);
+    fireEvent.contextMenu(screen.getByTestId('stage'), { clientX: 100, clientY: 80 });
+    const menu = await screen.findByRole('menu');
+    expect(container).not.toContainElement(menu);
+    expect(menu).toHaveClass('gw-overflow__menu');
+    expect(menu).not.toHaveClass('is-measuring');
+    expect(menu).toHaveStyle({ left: '100px', top: '80px' });
+  });
+
+  it('near the right and bottom edges it goes upwards and stays inside the window', async () => {
+    const { Harness } = await setup();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const size = this.classList.contains('gw-overflow__menu') ? { width: 200, height: 150 } : { width: 0, height: 0 };
+      return { left: 0, top: 0, right: size.width, bottom: size.height, ...size } as DOMRect;
     });
     render(<Harness />);
-    fireEvent.contextMenu(screen.getByTestId('stage'), { clientX: window.innerWidth - 5, clientY: window.innerHeight - 5 });
+    const x = window.innerWidth - 5;
+    const y = window.innerHeight - 5;
+    fireEvent.contextMenu(screen.getByTestId('stage'), { clientX: x, clientY: y });
     const menu = await screen.findByRole('menu');
-    expect(menu).toHaveClass('gw-menu--end');
-    expect(menu).toHaveClass('gw-menu--up');
+    expect(menu).toHaveStyle({ left: `${window.innerWidth - 200}px`, top: `${y - 150}px` });
   });
 });

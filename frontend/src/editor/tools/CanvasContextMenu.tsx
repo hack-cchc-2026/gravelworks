@@ -22,7 +22,10 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { Page, Shape } from '../../api/types';
+import '../../ui/overflow-menu.css';
+import { placeMenu, type Place } from '../../ui/placeMenu';
 import { useActiveCondition, useConditions } from '../../conditions/queries';
 import { useConditionsStore } from '../../conditions/store';
 import { useToolStore } from '../toolStore';
@@ -40,9 +43,6 @@ import { usePageShapes } from './queries';
 import { canRedo, canUndo, closeContextMenu, useTakeoffStore } from './takeoffStore';
 
 const NO_SHAPES: Shape[] = [];
-
-type Flip = { left: boolean; up: boolean };
-const NO_FLIP: Flip = { left: false, up: false };
 
 type Item = {
   key: string;
@@ -71,9 +71,10 @@ type Props = {
  * Shift+F10), at the pointer. Over a shape: «Agregar hueco» (an area), «Activar» its partida and
  * «Eliminar», with the same «Deshacer» notice as Supr. Over an empty spot: «Deshacer», «Rehacer»,
  * «Ajustar» and the tools. Each action shows its shortcut. Arrows, Home and End move; Esc closes
- * and gives the focus back; a click outside, the wheel, a scroll or a resize close it. Near the
- * right or bottom edge of the window it opens to the left or upwards. Rendered in the viewer's
- * overlay, so it reaches the plan view and its zoom.
+ * and gives the focus back; a click outside, the wheel, a scroll or a resize close it. It is
+ * placed like the «⋮» menus (ui/placeMenu.ts, at the end of the page, fixed): right and below
+ * the pointer, upwards when it does not fit below, and always inside the window. Mounted in the
+ * viewer's overlay, so it reaches the plan view and its zoom.
  */
 export function CanvasContextMenu({ page, frame }: Props) {
   const view = usePlanView();
@@ -91,7 +92,7 @@ export function CanvasContextMenu({ page, frame }: Props) {
   const commands = useShapeCommands(page.id, page.project_id);
   const drawables = useMemo(() => drawableShapes(shapes, conditions ?? []), [shapes, conditions]);
   const ref = useRef<HTMLDivElement>(null);
-  const [flip, setFlip] = useState<Flip>(NO_FLIP);
+  const [place, setPlace] = useState<Place | null>(null);
 
   // What the listeners read: they act between renders.
   const latest = useRef({ view, shapes, drawables });
@@ -146,17 +147,19 @@ export function CanvasContextMenu({ page, frame }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [frame]);
 
-  // Measured opening to the right and down; flipped if that leaves the window.
+  // Measured hidden, then placed before the first paint. The pointer is a box as wide as the menu,
+  // so placeMenu opens it to the right (its «⋮» menus open to the left of their button).
   useLayoutEffect(() => {
-    setFlip(NO_FLIP);
+    setPlace(null);
   }, [menu]);
   useLayoutEffect(() => {
-    if (flip !== NO_FLIP) return;
-    const box = ref.current?.querySelector('.gw-menu')?.getBoundingClientRect();
-    if (!box) return;
-    const left = box.right > window.innerWidth;
-    const up = box.bottom > window.innerHeight;
-    if (left || up) setFlip({ left, up });
+    if (place || !menu) return;
+    const el = ref.current;
+    if (!el) return;
+    const size = el.getBoundingClientRect();
+    const pointer = { top: menu.clientY, bottom: menu.clientY, left: menu.clientX, right: menu.clientX + size.width };
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    setPlace(placeMenu(pointer, size, view, spacingOf(el)));
   });
 
   const open = Boolean(menu) && !lost;
@@ -176,11 +179,19 @@ export function CanvasContextMenu({ page, frame }: Props) {
     closeRef.current = close;
   });
 
+  // What had the focus, before the menu takes it.
+  useLayoutEffect(() => {
+    // Moved to another spot while open: what had the focus before is still the same.
+    if (open && !ref.current?.contains(document.activeElement)) before.current = document.activeElement;
+  }, [open, menu]);
+
+  // Into the menu once it is placed (while it is measured it is hidden, and a hidden element takes no focus).
+  useEffect(() => {
+    if (open && place) enabledItems(ref.current)[0]?.focus({ preventScroll: true });
+  }, [open, place]);
+
   useEffect(() => {
     if (!open) return undefined;
-    // Moved to another spot while open: what had the focus before is still the same.
-    if (!ref.current?.contains(document.activeElement)) before.current = document.activeElement;
-    enabledItems(ref.current)[0]?.focus();
     // Esc in capture: the plan's own Esc (back to Seleccionar, nothing selected) must not run too.
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -295,21 +306,29 @@ export function CanvasContextMenu({ page, frame }: Props) {
     }
   };
 
-  const classes = ['gw-menu', flip.left && 'gw-menu--end', flip.up && 'gw-menu--up'].filter(Boolean).join(' ');
-  return (
+  return createPortal(
     <div
       ref={ref}
-      className="gw-menu-anchor gw-takeoff-menu"
+      className={place ? 'gw-menu gw-overflow__menu gw-takeoff-menu' : 'gw-menu gw-overflow__menu gw-takeoff-menu is-measuring'}
       // The position is data (where the right button was), like the colour of a swatch.
-      style={{ left: menu.clientX, top: menu.clientY }}
+      style={place ? { top: place.top, left: place.left } : undefined}
+      role="menu"
+      aria-label={target ? 'Forma' : 'Plano'}
+      onKeyDown={onMenuKeyDown}
     >
-      <div className={classes} role="menu" aria-label={target ? 'Forma' : 'Plano'} onKeyDown={onMenuKeyDown}>
-        {items.map((item) => (
-          <MenuEntry key={item.key} item={item} onChoose={choose} />
-        ))}
-      </div>
-    </div>
+      {items.map((item) => (
+        <MenuEntry key={item.key} item={item} onChoose={choose} />
+      ))}
+    </div>,
+    document.body,
   );
+}
+
+/** The spacing of the menu, read from its CSS (overflow-menu.css) so it follows tokens.css. */
+function spacingOf(menu: HTMLElement) {
+  const style = getComputedStyle(menu);
+  const read = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0;
+  return { gap: read('--gw-overflow-gap'), edge: read('--gw-overflow-edge') };
 }
 
 function MenuEntry({ item, onChoose }: { item: Item; onChoose: (item: Item) => void }) {
