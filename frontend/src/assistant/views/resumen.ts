@@ -59,7 +59,7 @@ export function buildResumenView({ projectId, overview }: ResumenData): ViewAgen
       },
       {
         id: 'proximo',
-        label: '¿Qué fechas vienen pronto?',
+        label: '¿Qué fechas vienen en los próximos días?',
         match: [['fechas', 'pronto'], ['proximas'], ['que', 'viene'], ['vence', 'pronto'], ['proximos', 'plazos'], ['cierre']],
         answer: () => {
           if (!overview) return LOADING;

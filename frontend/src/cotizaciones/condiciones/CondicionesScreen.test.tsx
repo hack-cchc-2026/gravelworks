@@ -135,6 +135,9 @@ describe('notes of a quote', () => {
   });
 });
 
+/** The screen itself, without the panel of the agent beside it, that also lists what the Orquestador proposes. */
+const page = () => within(document.querySelector<HTMLElement>('.gw-agent-frame__page') ?? document.body);
+
 describe('alerts', () => {
   it('shows in the board an offer that expires before the close, and remembers a dismissal', async () => {
     seed('Oferta válida por 10 días.', { closingDate: '2027-01-17' });
@@ -145,15 +148,15 @@ describe('alerts', () => {
     await view.user.click(alerts.getByRole('button', { name: /Descartar alerta: La cotización de Proveedor A vence/ }));
     const dialog = screen.getByRole('alertdialog', { name: 'Descartar alerta' });
     await view.user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByText(/Proveedor A vence el 28-12/)).toBeInTheDocument();
+    expect(page().getByText(/Proveedor A vence el 28-12/)).toBeInTheDocument();
 
     await view.user.click(screen.getByRole('button', { name: /Descartar alerta: La cotización de Proveedor A vence/ }));
     await view.user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' }));
-    expect(screen.queryByText(/Proveedor A vence el 28-12/)).not.toBeInTheDocument();
+    expect(page().queryByText(/Proveedor A vence el 28-12/)).not.toBeInTheDocument();
 
     view.unmount();
     await open();
-    expect(screen.queryByText(/Proveedor A vence el 28-12/)).not.toBeInTheDocument();
+    expect(page().queryByText(/Proveedor A vence el 28-12/)).not.toBeInTheDocument();
   });
 
   it('asks for the rate of today, without a default, and then compares it', async () => {
@@ -162,7 +165,7 @@ describe('alerts', () => {
     const field = screen.getByLabelText('Dólar de hoy');
     expect(field).toHaveValue('');
     expect(field).toHaveAttribute('placeholder', 'Ingresa el valor de hoy');
-    expect(screen.queryByText(/hoy está a/)).not.toBeInTheDocument();
+    expect(page().queryByText(/hoy está a/)).not.toBeInTheDocument();
 
     await user.type(field, '980');
     await user.tab();
@@ -174,17 +177,17 @@ describe('alerts', () => {
     seed('No incluye flete a obra.');
     const { user } = await open('Comparativo');
     const icon = screen.getByRole('button', { name: '1 alerta de las condiciones de Proveedor A' });
-    expect(screen.queryByText(/Proveedor A no incluye flete a obra/)).not.toBeInTheDocument();
+    expect(page().queryByText(/Proveedor A no incluye flete a obra/)).not.toBeInTheDocument();
     await user.click(icon);
     expect(icon).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText('Proveedor A no incluye flete a obra. Considéralo al comparar con las otras cotizaciones.')).toBeInTheDocument();
+    expect(page().getByText('Proveedor A no incluye flete a obra. Considéralo al comparar con las otras cotizaciones.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /alertas? de las condiciones de Proveedor B/ })).not.toBeInTheDocument();
   });
 
   it('warns in the comparison when the quotes do not count IVA the same way', async () => {
     seed('Valores netos.');
     await open('Comparativo');
-    expect(screen.getByText(/Las cotizaciones no cuentan el IVA igual: valores netos en Proveedor A y con IVA en Proveedor B/)).toBeInTheDocument();
+    expect(page().getByText(/Las cotizaciones no cuentan el IVA igual: valores netos en Proveedor A y con IVA en Proveedor B/)).toBeInTheDocument();
   });
 });
 
