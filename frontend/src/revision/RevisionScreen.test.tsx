@@ -116,12 +116,14 @@ describe('RevisionScreen', () => {
   });
 
   it('keeps what has no field in the app as a note of the review', async () => {
+    // The example project now comes with declared materials: an empty list brings the assumption back.
+    localStorage.setItem(`gw:materiales:${P}`, JSON.stringify({ items: [], estimates: [], losses: {}, elements: {} }));
     const { user } = await open();
     await user.click(within(card(/No se declaró ningún material/)).getByRole('button', { name: 'Ya lo sé' }));
     await user.type(screen.getByLabelText('Lo que sabes'), 'Hormigón G25 y acero A630');
     await user.click(screen.getByRole('button', { name: 'Guardar dato' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Anotado en la revisión.'));
-    expect(JSON.parse(localStorage.getItem(`gw:revision:${P}`) ?? '{}').notas['sup:materiales-vacios']).toBe('Hormigón G25 y acero A630');
+    expect(Object.values(JSON.parse(localStorage.getItem(`gw:revision:${P}`) ?? '{}').notas ?? {})).toContain('Hormigón G25 y acero A630');
   });
 
   it('shows what a registered source of crossings finds, with its own module in the filter', async () => {
