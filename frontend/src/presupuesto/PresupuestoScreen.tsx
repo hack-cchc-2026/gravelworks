@@ -169,23 +169,15 @@ export function PresupuestoScreen() {
           { label: 'Descargar presupuesto', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: downloadPresupuesto },
           { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
           { label: 'Descargar PDF', icon: <FileText aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setPrinting(true) },
-          { label: 'Comparar con proyectos similares', icon: <GitCompareArrows aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setComparing(true) },
+          { label: 'Comparar con similares', icon: <GitCompareArrows aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setComparing(true) },
           IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
         ]}
       >
+        {/* In sight: the currency, comparing and the download; the rest goes in the ⋮, so the name keeps its room. */}
         <CurrencyToggle currency={currency} onChange={setCurrency} />
-        {IS_MOCK && (
-          <button type="button" className="gw-btn gw-btn--text" onClick={loadExamples} disabled={!hasExamples}>
-            Cargar APU de ejemplo
-          </button>
-        )}
         <button type="button" className="gw-btn" onClick={() => setComparing(true)} disabled={rows.length === 0} aria-expanded={comparing}>
           <GitCompareArrows aria-hidden="true" />
-          Comparar con proyectos similares
-        </button>
-        <button type="button" className="gw-btn" onClick={downloadApus} disabled={!anyApu}>
-          <Download aria-hidden="true" />
-          Descargar APU
+          Comparar con similares
         </button>
         <button type="button" className="gw-btn gw-btn--primary" onClick={downloadPresupuesto} disabled={rows.length === 0}>
           <Download aria-hidden="true" />
@@ -201,6 +193,8 @@ export function PresupuestoScreen() {
               disabled: rows.length === 0,
               onSelect: () => setPrinting(true),
             },
+            { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
+            IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
           ]}
         />
       </ProjectActions>
