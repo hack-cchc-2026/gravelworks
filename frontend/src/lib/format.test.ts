@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { formatDate, plural } from './format';
+
+// Chile is behind UTC: the zone where a date with no time used to show the day before.
+// Runs before the imports, so the formatters are built in that zone whatever the machine uses.
+vi.hoisted(() => {
+  process.env.TZ = 'America/Santiago';
+});
 
 describe('formatDate', () => {
   // Midday UTC is the same calendar day in every time zone from Chile to Europe, so these pass anywhere.
@@ -19,9 +25,19 @@ describe('formatDate', () => {
     expect(formatDate('2026-13-45')).toBe('');
   });
 
-  // Bug probe: a date without time is read as UTC midnight, so west of Greenwich (Chile, UTC-3/-4)
-  // it shows the day before. It cannot be asserted without fixing the time zone, so it stays as a note.
-  it.todo('formatDate("2026-12-18") should say 18 dic 2026 in a time zone behind UTC (shows 17 dic in Chile)');
+  it('a date with no time is the calendar day it says, in any time zone', () => {
+    expect(new Date(2026, 0, 1).getTimezoneOffset()).not.toBe(0); // the zone above is in force
+    expect(formatDate('2026-12-18')).toBe('18 dic 2026');
+    expect(formatDate('2026-01-01')).toBe('1 ene 2026');
+    expect(formatDate('2026-03-31')).toBe('31 mar 2026');
+    expect(formatDate('2024-02-29')).toBe('29 feb 2024');
+  });
+
+  it('a moment shows the local day: just after midnight in Chile is still the same day there', () => {
+    expect(formatDate('2026-12-18T12:00:00Z')).toBe('18 dic 2026');
+    // 02:00 UTC of the 19th is 23:00 of the 18th in Santiago (UTC-3 in summer).
+    expect(formatDate('2026-12-19T02:00:00Z')).toBe('18 dic 2026');
+  });
 });
 
 describe('plural', () => {
