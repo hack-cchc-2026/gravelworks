@@ -44,6 +44,12 @@ const ITEMIZADO: HelpSection[] = [
   { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
 ];
 
+const COTIZACIONES: HelpSection[] = [
+  { title: 'Cotizaciones', text: 'Pide materiales a adquisiciones y especialidades completas a contratistas, y sigue quién respondió y qué falta.' },
+  { title: 'Tablero', text: 'Muestra cuántos ítems tienen precio, cuáles faltan, quién no respondió y cuántos días quedan. Lo que falta no se cuenta como cero.' },
+  { title: 'Comparativo', text: 'Ítems por invitados, con el menor precio marcado. «Usar este precio» lo escribe en el itemizado, solo si lo confirmas.' },
+];
+
 const PENDIENTES: HelpSection[] = [
   { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
   { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
@@ -102,6 +108,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PROJECT;
     case 'itemizado':
       return ITEMIZADO;
+    case 'cotizaciones':
+      return COTIZACIONES;
     case 'pendientes':
       return PENDIENTES;
     case '3d':

@@ -5,6 +5,7 @@ export type CurrentView =
   | { name: 'projects' }
   | { name: 'project'; projectId: string }
   | { name: 'itemizado'; projectId: string }
+  | { name: 'cotizaciones'; projectId: string }
   | { name: 'pendientes'; projectId: string }
   | { name: '3d'; projectId: string }
   | { name: 'editor'; projectId: string; pageId: string }
@@ -17,6 +18,8 @@ export function viewOf(pathname: string): CurrentView {
   }
   const itemizado = matchPath('/projects/:projectId/itemizado', pathname);
   if (itemizado?.params.projectId) return { name: 'itemizado', projectId: itemizado.params.projectId };
+  const cotizaciones = matchPath('/projects/:projectId/cotizaciones', pathname);
+  if (cotizaciones?.params.projectId) return { name: 'cotizaciones', projectId: cotizaciones.params.projectId };
   const pendientes = matchPath('/projects/:projectId/pendientes', pathname);
   if (pendientes?.params.projectId) return { name: 'pendientes', projectId: pendientes.params.projectId };
   const vista3d = matchPath('/projects/:projectId/3d', pathname);
