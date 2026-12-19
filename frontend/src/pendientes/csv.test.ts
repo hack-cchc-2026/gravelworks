@@ -14,6 +14,8 @@ const consulta = (overrides: Partial<Consulta>): Consulta => ({
   proposed: '',
   edited: false,
   resolved: false,
+  answeredBy: [],
+  closedByAnswer: false,
   targets: [],
   ...overrides,
 });

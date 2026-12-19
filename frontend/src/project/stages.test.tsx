@@ -92,8 +92,10 @@ describe('the stages in the head of the project', () => {
   it.each([
     [paths.project(PROJECT_ID), 'Medir', ['Hojas', '3D']],
     [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', '3D']],
-    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado']],
-    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado']],
+    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
+    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
+    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
+    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
     [paths.pendientes(PROJECT_ID), 'Licitar', ['Pendientes', 'Versiones']],
     [paths.versiones(PROJECT_ID), 'Licitar', ['Pendientes', 'Versiones']],
   ])('on %s marks %s and lists only its tabs', async (path, stage, names) => {

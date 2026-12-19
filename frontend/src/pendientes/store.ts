@@ -32,6 +32,9 @@ const EMPTY: PendientesState = { edits: {}, resolved: [], custom: [] };
 
 const storageKey = (projectId: string) => `gw:pendientes:${projectId}`;
 
+/** The key of the project in `localStorage`, for whoever seeds the sample. */
+export const pendientesKey = storageKey;
+
 const isCustomId = (id: string) => id.startsWith('propia:');
 
 function readState(raw: string | null): PendientesState {

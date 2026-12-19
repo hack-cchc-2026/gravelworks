@@ -20,7 +20,7 @@ export const TEXTS = {
   placeholder: 'Pregunta o pide una medición',
   send: 'Enviar',
   stop: 'Detener',
-  stopBusy: 'Detener lo que está en curso',
+  stopBusy: 'Detener',
   note: 'Respuestas de IA: revísalas antes de usarlas.',
   dictate: 'Dictar',
   stopDictation: 'Detener dictado',

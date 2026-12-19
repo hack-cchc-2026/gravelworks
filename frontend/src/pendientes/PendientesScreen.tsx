@@ -1,11 +1,16 @@
-import { Copy, Download, ListChecks } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Copy, Download, ListChecks, RotateCcw, Trash2 } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { OverflowMenu } from '../ui/OverflowMenu';
+import { AclaracionesView } from './aclaraciones/AclaracionesView';
+import { answersByQuery } from './aclaraciones/answers';
+import { referenceText } from './aclaraciones/format';
+import { useAclaraciones } from './aclaraciones/store';
 import { buildCsv, consultasFileName, downloadCsv } from './csv';
 import type { Target } from './detect';
 import { buildList, copyText, sendable, type Consulta } from './list';
@@ -33,10 +38,14 @@ export function PendientesScreen() {
   const data = usePendientes(projectId);
   const saved = usePendientesState(projectId);
   const [showResolved, setShowResolved] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const view = params.get('vista') === 'aclaraciones' ? 'aclaraciones' : 'consultas';
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const loaded = !data.isLoading && data.error === null;
-  const { active, resolved } = buildList(data.pendientes, saved);
+  const aclaraciones = useAclaraciones(projectId);
+  const answers = useMemo(() => answersByQuery(aclaraciones.items), [aclaraciones.items]);
+  const { active, resolved } = buildList(data.pendientes, saved, answers);
   const toSend = sendable(active);
 
   async function copy() {
@@ -55,102 +64,128 @@ export function PendientesScreen() {
 
   return (
     <>
-      <ProjectActions>
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || toSend.length === 0} title="Descargar las consultas en CSV">
-          <Download aria-hidden="true" />
-          Descargar
-        </button>
-        <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
-          <Copy aria-hidden="true" />
-          Copiar
-        </button>
-      </ProjectActions>
-
-      {loaded && (
-        <ProjectNote>
-          <span className="gw-pend__summary">
-            {active.length === 0 ? 'No hay pendientes.' : plural(active.length, 'pendiente', 'pendientes')}
-            {notice && (
-              <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
-                {' '}
-                {notice.text}
-              </span>
-            )}
-          </span>
-        </ProjectNote>
-      )}
-
-      {data.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(data.error)}</span>
-          <button type="button" className="gw-btn" onClick={data.refetch}>
-            Reintentar
+      <div className="gw-segmented gw-pend__views" role="group" aria-label="Vista de pendientes">
+        {(['consultas', 'aclaraciones'] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === view}
+            onClick={() => setParams(option === 'consultas' ? {} : { vista: option }, { replace: true })}
+          >
+            {option === 'consultas' ? 'Consultas' : 'Aclaraciones'}
           </button>
-        </div>
-      )}
+        ))}
+      </div>
 
-      {data.isLoading && (
-        <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando los pendientes">
-          {[0, 1].map((i) => (
-            <div key={i} className="gw-list__row">
-              <span className="gw-skeleton gw-skeleton--text" style={{ width: `${60 - i * 12}%` }} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {loaded && (
+      {view === 'aclaraciones' ? (
+        <AclaracionesView projectId={projectId} consultas={[...active, ...resolved]} />
+      ) : (
         <>
-          {active.length === 0 && (
-            <div className="gw-card gw-empty">
-              <ListChecks aria-hidden="true" />
-              <div>
-                <h2>{data.hasSheets ? 'No hay pendientes' : 'Todavía no hay nada que revisar'}</h2>
-                <p className="gw-muted">
-                  {data.hasSheets
-                    ? 'Todas las hojas tienen escala y todas las partidas se midieron. Si tienes una duda propia, agrégala abajo.'
-                    : 'Sube las hojas y crea partidas: lo que no se pueda medir aparece aquí como pregunta.'}
-                </p>
-              </div>
-              {!data.hasSheets && (
-                <Link to={paths.project(projectId)} className="gw-btn">
-                  Ver hojas
-                </Link>
-              )}
+          <ProjectActions>
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
+              <Copy aria-hidden="true" />
+              Copiar
+            </button>
+            <OverflowMenu
+              items={[
+                {
+                  label: 'Descargar CSV',
+                  icon: <Download aria-hidden="true" />,
+                  title: 'Descargar las consultas en CSV',
+                  disabled: !loaded || toSend.length === 0,
+                  onSelect: download,
+                },
+              ]}
+            />
+          </ProjectActions>
+
+          {loaded && (
+            <ProjectNote>
+              <span className="gw-pend__summary">
+                {active.length === 0 ? 'No hay pendientes.' : plural(active.length, 'pendiente', 'pendientes')}
+                {notice && (
+                  <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
+                    {' '}
+                    {notice.text}
+                  </span>
+                )}
+              </span>
+            </ProjectNote>
+          )}
+
+          {data.error !== null && (
+            <div className="gw-alert" role="alert">
+              <span>{errorMessage(data.error)}</span>
+              <button type="button" className="gw-btn" onClick={data.refetch}>
+                Reintentar
+              </button>
             </div>
           )}
 
-          {active.length > 0 && (
-            <ol className="gw-pend__list" aria-label="Pendientes">
-              {active.map((item) => (
-                <ConsultaCard key={item.id} item={item} projectId={projectId} saved={saved} />
+          {data.isLoading && (
+            <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando los pendientes">
+              {[0, 1].map((i) => (
+                <div key={i} className="gw-list__row">
+                  <span className="gw-skeleton gw-skeleton--text" style={{ width: `${60 - i * 12}%` }} />
+                </div>
               ))}
-            </ol>
+            </div>
           )}
 
-          <AddQuery onAdd={saved.addCustom} />
+          {loaded && (
+            <>
+              {active.length === 0 && (
+                <div className="gw-card gw-empty">
+                  <ListChecks aria-hidden="true" />
+                  <div>
+                    <h2>{data.hasSheets ? 'No hay pendientes' : 'Todavía no hay nada que revisar'}</h2>
+                    <p className="gw-muted">
+                      {data.hasSheets
+                        ? 'Todas las hojas tienen escala y todas las partidas se midieron. Si tienes una duda propia, agrégala abajo.'
+                        : 'Sube las hojas y crea partidas: lo que no se pueda medir aparece aquí como pregunta.'}
+                    </p>
+                  </div>
+                  {!data.hasSheets && (
+                    <Link to={paths.project(projectId)} className="gw-btn">
+                      Ver hojas
+                    </Link>
+                  )}
+                </div>
+              )}
 
-          {resolved.length > 0 && (
-            <section className="gw-pend__resolved" aria-label="Resueltos">
-              <button
-                type="button"
-                className="gw-btn gw-btn--text"
-                aria-expanded={showResolved}
-                aria-controls="gw-pend-resolved-list"
-                onClick={() => setShowResolved((value) => !value)}
-              >
-                Resueltos
-                {' '}
-                <span className="gw-badge">{resolved.length}</span>
-              </button>
-              {showResolved && (
-                <ol id="gw-pend-resolved-list" className="gw-pend__list" aria-label="Pendientes resueltos">
-                  {resolved.map((item) => (
+              {active.length > 0 && (
+                <ol className="gw-pend__list" aria-label="Pendientes">
+                  {active.map((item) => (
                     <ConsultaCard key={item.id} item={item} projectId={projectId} saved={saved} />
                   ))}
                 </ol>
               )}
-            </section>
+
+              <AddQuery onAdd={saved.addCustom} />
+
+              {resolved.length > 0 && (
+                <section className="gw-pend__resolved" aria-label="Resueltos">
+                  <button
+                    type="button"
+                    className="gw-btn gw-btn--text"
+                    aria-expanded={showResolved}
+                    aria-controls="gw-pend-resolved-list"
+                    onClick={() => setShowResolved((value) => !value)}
+                  >
+                    Resueltos
+                    {' '}
+                    <span className="gw-badge">{resolved.length}</span>
+                  </button>
+                  {showResolved && (
+                    <ol id="gw-pend-resolved-list" className="gw-pend__list" aria-label="Pendientes resueltos">
+                      {resolved.map((item) => (
+                        <ConsultaCard key={item.id} item={item} projectId={projectId} saved={saved} />
+                      ))}
+                    </ol>
+                  )}
+                </section>
+              )}
+            </>
           )}
         </>
       )}
@@ -173,20 +208,14 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
   // Both destructive actions of a card ask first, in place: deleting an own query and dropping a saved edit.
   const [confirming, setConfirming] = useState<'delete' | 'restore' | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
-  const restoreRef = useRef<HTMLButtonElement>(null);
-  const lastConfirm = useRef<'delete' | 'restore'>('delete');
+  const menuRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
   const questionId = useId();
 
-  // Focus follows the confirmation: into it when it opens, back to the action when it is cancelled.
+  // Focus follows the confirmation: into it when it opens, back to the ⋮ of the card when it is cancelled.
   useEffect(() => {
-    if (confirming) {
-      lastConfirm.current = confirming;
-      cancelRef.current?.focus();
-    } else if (wasConfirming.current) {
-      (lastConfirm.current === 'delete' ? deleteRef : restoreRef).current?.focus();
-    }
+    if (confirming) cancelRef.current?.focus();
+    else if (wasConfirming.current) menuRef.current?.focus();
     wasConfirming.current = confirming !== null;
   }, [confirming]);
 
@@ -200,12 +229,23 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
     <li className={item.resolved ? 'gw-card gw-pend__item is-resolved' : 'gw-card gw-pend__item'} data-pendiente-id={item.id}>
       <div className="gw-pend__head">
         <span className={item.resolved ? 'gw-badge gw-badge--success' : own ? 'gw-badge gw-badge--info' : 'gw-badge gw-badge--warning'}>
-          {item.resolved ? 'Resuelto' : KIND_BADGE[item.kind]}
+          {item.closedByAnswer ? 'Respondida' : item.resolved ? 'Resuelto' : KIND_BADGE[item.kind]}
         </span>
         {!own && <h2>{item.title}</h2>}
         {item.reason !== '' && <span className="gw-pend__reason">{item.reason}</span>}
       </div>
       {item.detail !== '' && <p className="gw-muted gw-pend__detail">{item.detail}</p>}
+      {item.answeredBy.length > 0 && (
+        <p className="gw-pend__answer">
+          {item.answeredBy.map((answer, index) => (
+            <span key={answer.id}>
+              {index > 0 && ', '}
+              <Link to={paths.aclaracion(projectId, answer.id)}>{answer.stillOpen ? 'Respondida en parte' : 'Respondida'} por {referenceText(answer.reference)}</Link>
+            </span>
+          ))}
+          {!item.resolved && '. Sigue abierta: aún falta definirlo.'}
+        </p>
+      )}
 
       <div className="gw-field">
         <label className="gw-label" htmlFor={fieldId}>
@@ -262,19 +302,20 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
               {link.text}
             </Link>
           ))}
-          {own && (
-            <button ref={deleteRef} type="button" className="gw-btn gw-btn--text gw-pend__delete" onClick={() => setConfirming('delete')}>
-              Borrar
+          {!item.closedByAnswer && (
+            <button type="button" className="gw-btn" onClick={() => saved.setResolved(item.id, !item.resolved)}>
+              {item.resolved ? 'Reabrir' : 'Resolver'}
             </button>
           )}
-          {item.edited && !item.resolved && (
-            <button ref={restoreRef} type="button" className="gw-btn gw-btn--text" onClick={() => setConfirming('restore')}>
-              Restaurar pregunta
-            </button>
-          )}
-          <button type="button" className="gw-btn" onClick={() => saved.setResolved(item.id, !item.resolved)}>
-            {item.resolved ? 'Reabrir' : 'Resolver'}
-          </button>
+          <OverflowMenu
+            label={`Más acciones de ${own ? 'la consulta propia' : item.title}`}
+            buttonRef={menuRef}
+            items={[
+              item.edited &&
+                !item.resolved && { label: 'Restaurar pregunta', icon: <RotateCcw aria-hidden="true" />, onSelect: () => setConfirming('restore') },
+              own && { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => setConfirming('delete') },
+            ]}
+          />
         </div>
       )}
     </li>

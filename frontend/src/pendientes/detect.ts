@@ -34,7 +34,7 @@ export type DetectInput = {
 };
 
 /** Dimensions each quantity type needs to be measured, by the kind of condition (mirrors the contract). */
-const NEEDS: Record<ConditionKind, Record<string, readonly DimensionColumn[]>> = {
+export const NEEDS: Record<ConditionKind, Record<string, readonly DimensionColumn[]>> = {
   linear: {
     surfaceAreaSingleSide: ['height_in'],
     surfaceAreaBothSides: ['height_in'],

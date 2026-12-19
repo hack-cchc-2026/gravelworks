@@ -41,6 +41,17 @@ describe('ProjectTabs', () => {
     expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).not.toHaveAttribute('aria-current');
   });
 
+  it('opens Materiales from the tabs and marks it', async () => {
+    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table', {}, { timeout: 5000 });
+
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Materiales' })));
+    await screen.findByRole('heading', { name: 'Por partida' }, { timeout: 5000 });
+    expect(router.state.location.pathname).toBe(paths.materiales(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Materiales' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+  });
+
   it('keeps the project name as the title of the itemizado and goes back to the projects', async () => {
     const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     expect(await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 })).toBeInTheDocument();

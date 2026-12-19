@@ -3,6 +3,8 @@ import { CompararScreen } from '../comparar/CompararScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
+import { MaterialesScreen } from '../materiales/MaterialesScreen';
+import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectLayout } from '../project/ProjectLayout';
 import { projectRouteHandle } from '../project/stages';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
@@ -21,6 +23,8 @@ const projectChildren: RouteObject[] = [
   { index: true, element: <ProjectDetailScreen /> },
   { path: 'itemizado', element: <ItemizadoScreen /> },
   { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
+  { path: 'presupuesto', element: <PresupuestoScreen /> },
+  { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'pendientes', element: <PendientesScreen /> },
   { path: 'versiones', element: <CompararScreen /> },
   { path: '3d', element: <LazyVista3DScreen /> },
