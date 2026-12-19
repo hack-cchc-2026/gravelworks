@@ -1,6 +1,7 @@
 import { paths } from '../app/paths';
 import { estaCerrado, responsableVigente } from '../entregables/model';
 import { ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL } from '../entregables/types';
+import { boletaSeriedad } from '../boleta/model';
 import { addDays, type Day } from '../gestion/dates';
 import { ESTADO_LABEL } from '../gestion/types';
 import { HITOS } from '../resumen/upcoming';
@@ -50,7 +51,7 @@ function eventosDeProyecto(snapshot: Snapshot, filtro: Pick<Filtro, 'mias' | 'pe
         done: false,
       });
     }
-    const emision = gestion.fechas.boleta.emision;
+    const emision = boletaSeriedad(gestion.boletas)?.emision ?? null;
     if (emision !== null) {
       out.push({
         ...base,

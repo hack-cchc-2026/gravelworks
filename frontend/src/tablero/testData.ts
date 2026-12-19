@@ -2,6 +2,7 @@ import { persona, tarea } from '../gestion/testData';
 import { entregable } from '../entregables/testData';
 import { sampleRequest } from '../cotizaciones/testData';
 import { EMPTY_STATE, type GestionState } from '../gestion/types';
+import { emptyBoleta } from '../boleta/model';
 import type { Snapshot } from './types';
 
 /** A Wednesday: the week of the board runs from Monday 14 to Sunday 20 of December 2026. */
@@ -14,7 +15,8 @@ export const LUIS = persona('p-luis', 'Luis Soto', 'Legal');
 export function gestionDePrueba(extra: Partial<GestionState> = {}): GestionState {
   return {
     ...EMPTY_STATE,
-    fechas: { ...EMPTY_STATE.fechas, cierre: '2026-12-28', consultas: '2026-12-10', visita: '2026-12-17', boleta: { monto: null, vigenciaExigida: null, emision: '2026-12-20', duracion: 30 } },
+    fechas: { ...EMPTY_STATE.fechas, cierre: '2026-12-28', consultas: '2026-12-10', visita: '2026-12-17' },
+    boletas: [{ ...emptyBoleta(), id: 'boleta:1', estado: 'emitida', emision: '2026-12-20', duracion: 30 }],
     equipo: [ANA, LUIS],
     tareas: [
       tarea('t-vencida', { titulo: 'Balance', responsableId: 'p-ana', fecha: '2026-12-14', estado: 'en-curso' }),

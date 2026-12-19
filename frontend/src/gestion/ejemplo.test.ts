@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { IS_MOCK } from '../api';
 import { MOCK_SEED } from '../api/mock';
-import { calcularAlertas, resumenCorto, vigenciaBoleta } from './alertas';
+import { alertasBoletas } from '../boleta/alertas';
+import { vigencia } from '../boleta/model';
+import { calcularAlertas, resumenCorto } from './alertas';
 import { addDays } from './dates';
 import { defaultSeed, EJEMPLO_PROJECT_ID, ejemploGestion, sampleFor } from './ejemplo';
 import { HOY } from './testData';
@@ -34,12 +36,24 @@ describe('the sample tender', () => {
     }
   });
 
-  it('has a boleta about to expire, whose validity fits', () => {
+  it('has a seriedad boleta already issued, with an extension waiting for the bank', () => {
     const pedir = state.tareas.find((t) => t.clave === 'boleta-pedir');
-    expect(pedir).toMatchObject({ estado: 'pendiente', fecha: addDays(HOY, 2) });
-    expect(state.fechas.boleta).toMatchObject({ monto: 4_200_000, vigenciaExigida: 60 });
-    expect(vigenciaBoleta(state.fechas)?.cumple).toBe(true);
+    expect(pedir).toMatchObject({ estado: 'entregada' });
+    expect(state.boletas).toHaveLength(1);
+    const [boleta] = state.boletas;
+    expect(boleta).toMatchObject({ tipo: 'seriedad', estado: 'emitida', monto: 4_200_000, vigenciaExigida: 60 });
+    expect(boleta.extensiones).toEqual([expect.objectContaining({ estado: 'solicitada', motivo: 'Postergación del cierre por aclaración N°3' })]);
+    expect(boleta.documentos.map((d) => d.tipo)).toEqual(['solicitud', 'boleta', 'extension']);
+    // Short against the bases until the bank approves the extension.
+    expect(vigencia(boleta, state.fechas.cierre)?.cumple).toBe(false);
+    expect(alertasBoletas(state.boletas, state.fechas.cierre, HOY).map((a) => [a.kind, a.tone])).toEqual([['boleta-vigencia', 'warning']]);
     expect(resumenCorto(state, HOY)).toContain('boleta en 2 días');
+  });
+
+  it('would fit once the extension is approved', () => {
+    const [boleta] = state.boletas;
+    const approved = { ...boleta, extensiones: boleta.extensiones.map((item) => ({ ...item, estado: 'aprobada' as const })) };
+    expect(vigencia(approved, state.fechas.cierre)?.cumple).toBe(true);
   });
 
   it('shows a late task, an about-to-expire one and a receipt without progress', () => {
