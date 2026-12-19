@@ -4,13 +4,12 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, type Page } from '../api';
 import { useApi } from '../api/context';
-import { queryKeys, useProject } from '../api/queries';
-import { BackNav } from '../app/BackNav';
+import { queryKeys } from '../api/queries';
 import { paths } from '../app/paths';
+import { ProjectActions } from '../project/ProjectLayout';
 import { ExportMenu } from '../export/ExportMenu';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
-import { ProjectTabs } from './ProjectTabs';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
 import './projects.css';
@@ -41,23 +40,9 @@ function useSheets(projectId: string) {
 /** Project with its sheets: upload plans, follow their progress, rename a sheet and open the editor. */
 export function ProjectDetailScreen() {
   const { projectId = '' } = useParams();
-  const project = useProject(projectId);
   const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
-
-  if (project.isError) {
-    return (
-      <div className="gw-page">
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(project.error)}</span>
-          <Link to={paths.projects()} className="gw-btn">
-            Volver a proyectos
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
   const firstReady = pages.data?.find((page) => page.status === 'ready');
@@ -68,30 +53,23 @@ export function ProjectDetailScreen() {
   }
 
   return (
-    <div className="gw-page">
-      <div className="gw-page__head">
-        <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
-          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-        </BackNav>
-        <div className="gw-detail__actions">
-          <ExportMenu projectId={projectId} />
-          <button type="button" className={firstReady ? 'gw-btn' : 'gw-btn gw-btn--primary'} onClick={() => setChoosingFiles(true)}>
-            <Upload aria-hidden="true" />
-            Subir planos
+    <>
+      <ProjectActions>
+        <ExportMenu projectId={projectId} />
+        <button type="button" className={firstReady ? 'gw-btn' : 'gw-btn gw-btn--primary'} onClick={() => setChoosingFiles(true)}>
+          <Upload aria-hidden="true" />
+          Subir planos
+        </button>
+        {firstReady ? (
+          <Link to={paths.page(projectId, firstReady.id)} className="gw-btn gw-btn--primary">
+            Abrir plano
+          </Link>
+        ) : (
+          <button type="button" className="gw-btn" disabled title="Todavía no hay hojas listas para abrir">
+            Abrir plano
           </button>
-          {firstReady ? (
-            <Link to={paths.page(projectId, firstReady.id)} className="gw-btn gw-btn--primary">
-              Abrir plano
-            </Link>
-          ) : (
-            <button type="button" className="gw-btn" disabled title="Todavía no hay hojas listas para abrir">
-              Abrir plano
-            </button>
-          )}
-        </div>
-      </div>
-
-      <ProjectTabs projectId={projectId} />
+        )}
+      </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
 
@@ -101,6 +79,16 @@ export function ProjectDetailScreen() {
           <button type="button" className="gw-btn" onClick={() => pages.refetch()}>
             Reintentar
           </button>
+        </div>
+      )}
+
+      {pages.isPending && (
+        <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando las hojas">
+          {[0, 1].map((i) => (
+            <div key={i} className="gw-list__row">
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: `${40 - i * 8}%` }} />
+            </div>
+          ))}
         </div>
       )}
 
@@ -123,7 +111,7 @@ export function ProjectDetailScreen() {
       )}
 
       {choosingFiles && <UploadDialog onClose={() => setChoosingFiles(false)} onUpload={startUpload} />}
-    </div>
+    </>
   );
 }
 

@@ -3,11 +3,11 @@ import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
-import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
+import { ProjectActions } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
@@ -16,7 +16,6 @@ import { PriceInput } from './PriceInput';
 import { usePrices } from './prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from './rows';
 import { useItemizado } from './useItemizado';
-import { ProjectTabs } from '../screens/ProjectTabs';
 
 /**
  * Itemizado of the project: one row per quantity of each condition, its unit price, its subtotal and, at the foot,
@@ -35,43 +34,21 @@ export function ItemizadoScreen() {
     downloadCsv(buildCsv({ rows, prices, currency }), itemizadoFileName(project.data?.name));
   }
 
-  if (project.isError) {
-    return (
-      <div className="gw-page">
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(project.error)}</span>
-          <Link to={paths.projects()} className="gw-btn">
-            Volver a proyectos
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="gw-page">
-      <div className="gw-page__head">
-        <div>
-          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
-            <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-          </BackNav>
+    <>
+      <ProjectActions>
+        <div className="gw-segmented" role="group" aria-label="Moneda">
+          {CURRENCIES.map((option) => (
+            <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
+              {CURRENCY_LABEL[option]}
+            </button>
+          ))}
         </div>
-        <div className="gw-itemizado__actions">
-          <div className="gw-segmented" role="group" aria-label="Moneda">
-            {CURRENCIES.map((option) => (
-              <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
-                {CURRENCY_LABEL[option]}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
-            <Download aria-hidden="true" />
-            Descargar CSV
-          </button>
-        </div>
-      </div>
-
-      <ProjectTabs projectId={projectId} />
+        <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
+          <Download aria-hidden="true" />
+          Descargar CSV
+        </button>
+      </ProjectActions>
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -83,8 +60,12 @@ export function ItemizadoScreen() {
       )}
 
       {itemizado.isLoading && (
-        <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando el itemizado">
-          <span className="gw-skeleton gw-skeleton--text" style={{ width: '60%' }} />
+        <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el itemizado">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="gw-list__row">
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: `${60 - i * 12}%` }} />
+            </div>
+          ))}
         </div>
       )}
 
@@ -154,7 +135,7 @@ export function ItemizadoScreen() {
           </p>
         </div>
       )}
-    </div>
+    </>
   );
 }
 

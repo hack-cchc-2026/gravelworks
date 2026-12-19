@@ -90,7 +90,7 @@
 
 .gw-shell__main {
   overflow: auto;
-  padding: var(--space-4) var(--space-5) var(--space-7);
+  padding: var(--space-3) var(--header-gutter) var(--space-5);
 }
 
 .gw-shell__main--bleed {
@@ -98,13 +98,18 @@
   padding: 0;
 }
 
-/* Page: centered column with a light head */
+/* Page: the whole width of the main area, with the same side margin as the top bar. It rises once, when it mounts. */
 .gw-page {
   display: grid;
-  gap: var(--space-5);
-  width: min(var(--width-page), 100%);
+  gap: var(--space-3);
+  width: 100%;
   margin: 0 auto;
   animation: gw-rise var(--dur-panel) var(--ease-out);
+}
+
+/* A page inside a page (a tab inside the project) does not rise again. */
+.gw-page .gw-page {
+  animation: none;
 }
 
 .gw-page--narrow {
@@ -117,39 +122,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  min-height: var(--control-height);
 }
 
-/* The tabs row: tabs on the left, a short note of the view on the right (it never takes a row of its own) */
-.gw-page__subbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-}
-
-.gw-page__head p {
-  margin-top: var(--space-2);
-  font-size: var(--text-lg);
-}
-
-.gw-page__crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-2) calc(var(--space-1) * -1);
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  transition: color var(--dur) var(--ease-out);
-}
-
-.gw-page__crumb:hover {
-  color: var(--color-text);
-}
-
-.gw-page__crumb svg {
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
+.gw-page__head h1,
+.gw-project__title h1 {
+  font-size: var(--text-xl);
 }

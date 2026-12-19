@@ -1,14 +1,5 @@
 /* Itemizado screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-.gw-itemizado__actions {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
 /* The card is an item of the page grid: without this it would grow to the width of the table instead of scrolling it. */
 .gw-itemizado {
   min-width: 0;
@@ -150,10 +141,4 @@
 
 .gw-itemizado__note:empty {
   display: none;
-}
-
-@media (width <= 1100px) {
-  .gw-itemizado__actions {
-    justify-content: flex-start;
-  }
 }
