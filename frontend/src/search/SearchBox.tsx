@@ -1,6 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
+import { Search, X } from 'lucide-react';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent,
+} from 'react';
 import { useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
@@ -26,8 +35,10 @@ function isOwnSlash(event: globalThis.KeyboardEvent): boolean {
 /**
  * Search of the top bar, on the client: projects, and the sheets and conditions
  * of the open project. «/» focuses it from anywhere; Escape clears it and lets go.
+ * `compact` (a phone-wide bar): folded into a round «Buscar» button that unfolds the same field
+ * over the whole bar; Escape, the close button or leaving it folds it back.
  */
-export function SearchBox() {
+export function SearchBox({ compact = false }: { compact?: boolean }) {
   const api = useApi();
   const navigate = useNavigate();
   const setActiveCondition = useSetActiveCondition();
@@ -36,7 +47,9 @@ export function SearchBox() {
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [unfolded, setUnfolded] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
   const listboxId = useId();
   const optionId = useId();
 
@@ -97,11 +110,23 @@ export function SearchBox() {
       if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
       if (isOwnSlash(event)) return;
       event.preventDefault();
+      // Folded, the field is not in the page yet: it takes the focus once it unfolds (below).
+      if (compact) setUnfolded(true);
       input.current?.focus();
     }
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [compact]);
+
+  useEffect(() => {
+    if (compact && unfolded) input.current?.focus();
+  }, [compact, unfolded]);
+
+  /** Folds the compact search back into its button, which gets the focus. */
+  function fold() {
+    setUnfolded(false);
+    toggle.current?.focus();
+  }
 
   function leave() {
     setQuery('');
@@ -153,85 +178,153 @@ export function SearchBox() {
         event.preventDefault();
         event.stopPropagation();
         leave();
+        if (compact) fold();
         break;
     }
   }
 
-  return (
-    <div className="gw-menu-anchor gw-search">
-      <div className="gw-input-icon gw-input-icon--end">
-        <Search aria-hidden="true" />
-        <input
-          ref={input}
-          className="gw-input gw-input--sm"
-          type="text"
-          role="combobox"
-          aria-label="Buscar proyectos, hojas y partidas"
-          aria-expanded={expanded}
-          aria-controls={expanded ? listboxId : undefined}
-          aria-autocomplete="list"
-          aria-activedescendant={expanded && active >= 0 ? `${optionId}-${active}` : undefined}
-          placeholder="Buscar"
-          autoComplete="off"
-          spellCheck={false}
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActiveIndex(0);
-          }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={onKeyDown}
-        />
-        {!focused && !query && (
-          <span className="gw-kbd gw-input-icon__end" aria-hidden="true">
-            /
-          </span>
-        )}
-      </div>
-      {/* Always in the page, so screen readers hear each change of its text. Only aria-live, no
-          role="status": the screens keep theirs as the one status of the page. */}
-      <p className="gw-sr-only" aria-live="polite" aria-atomic="true">
-        {announcement}
-      </p>
-      {open && (
-        // A press anywhere in the menu keeps the focus in the field: the menu closes when the field loses it.
-        <div className="gw-menu gw-search__menu" onMouseDown={(event) => event.preventDefault()}>
-          {expanded ? (
-            <div id={listboxId} role="listbox" aria-label="Resultados">
-              {groups.map((group, groupIndex) => (
-                <div key={group.type} role="group" aria-labelledby={`${listboxId}-${group.type}`}>
-                  <div id={`${listboxId}-${group.type}`} className="gw-menu__label">
-                    {group.label}
+  const field = (
+    <div className="gw-input-icon gw-input-icon--end">
+      <Search aria-hidden="true" />
+      <input
+        ref={input}
+        className="gw-input gw-input--sm"
+        type="text"
+        role="combobox"
+        aria-label="Buscar proyectos, hojas y partidas"
+        aria-expanded={expanded}
+        aria-controls={expanded ? listboxId : undefined}
+        aria-autocomplete="list"
+        aria-activedescendant={expanded && active >= 0 ? `${optionId}-${active}` : undefined}
+        placeholder="Buscar"
+        autoComplete="off"
+        spellCheck={false}
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setActiveIndex(0);
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onKeyDown={onKeyDown}
+      />
+      {!focused && !query && (
+        <span className="gw-kbd gw-input-icon__end" aria-hidden="true">
+          /
+        </span>
+      )}
+    </div>
+  );
+
+  // Always in the page, so screen readers hear each change of its text. Only aria-live, no
+  // role="status": the screens keep theirs as the one status of the page.
+  const live = (
+    <p className="gw-sr-only" aria-live="polite" aria-atomic="true">
+      {announcement}
+    </p>
+  );
+
+  const menu = open && (
+    // A press anywhere in the menu keeps the focus in the field: the menu closes when the field loses it.
+    <div className="gw-menu gw-search__menu" onMouseDown={(event) => event.preventDefault()}>
+      {expanded ? (
+        <div id={listboxId} role="listbox" aria-label="Resultados">
+          {groups.map((group, groupIndex) => (
+            <div key={group.type} role="group" aria-labelledby={`${listboxId}-${group.type}`}>
+              <div id={`${listboxId}-${group.type}`} className="gw-menu__label">
+                {group.label}
+              </div>
+              {group.items.map((item, itemIndex) => {
+                const position = starts[groupIndex] + itemIndex;
+                return (
+                  <div
+                    key={item.id}
+                    id={`${optionId}-${position}`}
+                    role="option"
+                    aria-selected={position === active}
+                    className="gw-menu__item"
+                    onMouseMove={() => setActiveIndex(position)}
+                    onClick={() => choose(item)}
+                  >
+                    {item.type === 'condition' && (
+                      <span className="gw-swatch" style={{ '--swatch': item.color } as CSSProperties} aria-hidden="true" />
+                    )}
+                    <span className="gw-truncate">{item.label}</span>
                   </div>
-                  {group.items.map((item, itemIndex) => {
-                    const position = starts[groupIndex] + itemIndex;
-                    return (
-                      <div
-                        key={item.id}
-                        id={`${optionId}-${position}`}
-                        role="option"
-                        aria-selected={position === active}
-                        className="gw-menu__item"
-                        onMouseMove={() => setActiveIndex(position)}
-                        onClick={() => choose(item)}
-                      >
-                        {item.type === 'condition' && (
-                          <span className="gw-swatch" style={{ '--swatch': item.color } as CSSProperties} aria-hidden="true" />
-                        )}
-                        <span className="gw-truncate">{item.label}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+                );
+              })}
             </div>
-          ) : (
-            // Read by the live region above; here only for the eyes.
-            <p className="gw-search__empty" aria-hidden="true">
-              {message}
-            </p>
-          )}
+          ))}
+        </div>
+      ) : (
+        // Read by the live region above; here only for the eyes.
+        <p className="gw-search__empty" aria-hidden="true">
+          {message}
+        </p>
+      )}
+    </div>
+  );
+
+  if (!compact) {
+    return (
+      <div className="gw-menu-anchor gw-search">
+        {field}
+        {live}
+        {menu}
+      </div>
+    );
+  }
+
+  return (
+    <div className="gw-menu-anchor gw-search gw-search--compact">
+      {/* Stays in the page while unfolded (under the field, out of the tab order) so the focus can come back to it. */}
+      <button
+        ref={toggle}
+        type="button"
+        className="gw-icon-btn"
+        aria-label="Buscar"
+        aria-keyshortcuts="/"
+        aria-expanded={unfolded}
+        tabIndex={unfolded ? -1 : undefined}
+        onClick={() => setUnfolded(true)}
+      >
+        <Search aria-hidden="true" />
+      </button>
+      {live}
+      {unfolded && (
+        <div
+          className="gw-search__over"
+          onBlur={(event: FocusEvent<HTMLDivElement>) => {
+            // Leaving the search (a tap elsewhere) folds it; moving between the field and «Cerrar» does not.
+            if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
+              setUnfolded(false);
+            }
+          }}
+          onKeyDown={(event) => {
+            // The field handles its own Escape; this one is for the close button.
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            fold();
+          }}
+        >
+          <div className="gw-menu-anchor gw-search__field">
+            {field}
+            {menu}
+          </div>
+          <button
+            type="button"
+            className="gw-icon-btn gw-icon-btn--sm"
+            aria-label="Cerrar la búsqueda"
+            // Keeps the focus in the field until the click lands.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              leave();
+              fold();
+            }}
+          >
+            <X aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>

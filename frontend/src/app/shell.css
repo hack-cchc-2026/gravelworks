@@ -4,10 +4,19 @@
   height: 100%;
 }
 
+/*
+ * One row, always: the top bar is a single row of --header-height at every width and never wraps.
+ * What does not fit shrinks (min-width: 0, ellipsis) or folds into its icon; nothing grows the bar.
+ * Below 720px (COMPACT_BAR_QUERY in useMediaQuery.ts) the brand keeps only its mark, the switcher
+ * takes at most 40vw, «Preguntar» keeps only its icon and the search folds into a round button that
+ * unfolds over the bar (SearchBox `compact`, search.css), so the row fits down to 360px.
+ */
 .gw-shell__bar {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--space-5);
+  min-width: 0;
   padding: 0 var(--header-gutter);
   background: var(--color-chrome);
   color: var(--color-chrome-text);
@@ -15,6 +24,7 @@
 
 .gw-shell__brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--space-2-5);
   border-radius: var(--radius-sm);
@@ -44,6 +54,43 @@
   gap: var(--space-2);
   min-width: 0;
   margin-left: auto;
+}
+
+@media (width < 720px) {
+  /* The unfolded search and the switcher's popover are placed on the whole bar. */
+  .gw-shell__bar {
+    position: relative;
+    gap: var(--space-3);
+  }
+
+  .gw-shell__brand-name {
+    display: none;
+  }
+
+  .gw-shell__bar .gw-switcher__button {
+    max-width: min(40vw, var(--width-switcher));
+  }
+
+  /* The switcher's popover hangs from the bar, inside its gutters, instead of from the button. */
+  .gw-shell__bar .gw-switcher {
+    position: static;
+  }
+
+  .gw-shell__bar .gw-switcher__menu {
+    left: var(--header-gutter);
+    max-width: calc(100% - 2 * var(--header-gutter));
+  }
+
+  /* «Preguntar»: only the icon, round, the size of the other icons of the bar. Its name stays in aria-label. */
+  .gw-shell__bar .gw-ask {
+    width: var(--size-icon-btn);
+    height: var(--size-icon-btn);
+    padding: 0;
+  }
+
+  .gw-ask__label {
+    display: none;
+  }
 }
 
 .gw-shell__main {

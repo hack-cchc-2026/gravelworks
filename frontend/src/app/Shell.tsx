@@ -5,6 +5,7 @@ import { SearchBox } from '../search/SearchBox';
 import { InAppHistoryProvider } from './InAppHistoryProvider';
 import { paths } from './paths';
 import { ProjectSwitcher } from './ProjectSwitcher';
+import { useCompactBar } from './useMediaQuery';
 import './shell.css';
 
 /** `assistant`: the screen mounts the assistant, so the header offers «Preguntar». */
@@ -15,6 +16,8 @@ export function Shell() {
   const matches = useMatches();
   const fullBleed = matches.some((match) => (match.handle as RouteHandle | undefined)?.fullBleed);
   const assistant = matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
+  // Phone-wide: the bar keeps its one row by folding the search into an icon (the rest is CSS).
+  const compact = useCompactBar();
 
   return (
     <InAppHistoryProvider>
@@ -25,14 +28,14 @@ export function Shell() {
               <rect className="gw-logo__tile" width="32" height="32" rx="9" />
               <path className="gw-logo__mark" d="M7 22.5 13 10l4.5 8 2.5-4 5 8.5z" />
             </svg>
-            <span>GravelWorks</span>
+            <span className="gw-shell__brand-name">GravelWorks</span>
           </Link>
           {/* Sample projects carry their «Ejemplo» tag inside the switcher, not in the bar. */}
           <ProjectSwitcher />
           <div className="gw-shell__tools">
             {/* «Preguntar» only on the views that mount the assistant; elsewhere nothing takes its place. */}
             {assistant && <AskButton />}
-            <SearchBox />
+            <SearchBox compact={compact} />
             <HelpButton />
           </div>
         </header>
