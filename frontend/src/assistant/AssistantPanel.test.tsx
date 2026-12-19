@@ -6,13 +6,13 @@ import { ApiProvider } from '../api/ApiProvider';
 import type { AssistantApi, AssistantEvent, AssistantHistory } from '../api/assistant';
 import type { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
-import { createMockClient } from '../api/mock';
+import { createMockClient, MOCK_SEED } from '../api/mock';
 import { queryKeys } from '../api/queries';
 import { AssistantPanel, type AssistantPanelProps } from './AssistantPanel';
 
 async function setup(wrap?: (assistant: AssistantApi) => AssistantApi, props: Partial<AssistantPanelProps> = {}) {
   const base = createMockClient({ seed: true });
-  const [project] = await base.listProjects();
+  const project = await base.getProject(MOCK_SEED.projectId);
   const [page] = await base.listPages(project.id);
   const client: ApiClient = wrap ? { ...base, assistant: wrap(base.assistant) } : base;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
