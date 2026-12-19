@@ -19,7 +19,9 @@ import { dropLastPoint, type LineChain } from './lineChain';
  */
 
 export type NoticeTone = 'info' | 'error';
-export type Notice = { id: number; text: string; tone: NoticeTone };
+/** A button of the message, such as «Deshacer» after a delete. */
+export type NoticeAction = { label: string; run: () => void };
+export type Notice = { id: number; text: string; tone: NoticeTone; action?: NoticeAction };
 /** The menu of an area opened with the right button, at viewport coordinates. */
 export type AreaMenu = { shapeId: string; clientX: number; clientY: number };
 
@@ -142,12 +144,15 @@ export function selectShape(id: string, additive: boolean): void {
 
 let noticeId = 0;
 
-/** A brief message over the plan. The same text already showing is not shown again. */
-export function notify(text: string, tone: NoticeTone = 'info'): void {
+/**
+ * A brief message over the plan. The same text already showing is not shown again, unless it
+ * comes with an action: then it replaces the old one, so the button acts on the latest gesture.
+ */
+export function notify(text: string, tone: NoticeTone = 'info', action?: NoticeAction): void {
   const current = get().notice;
-  if (current && current.text === text) return;
+  if (current && current.text === text && !action) return;
   noticeId += 1;
-  set({ notice: { id: noticeId, text, tone } });
+  set({ notice: action ? { id: noticeId, text, tone, action } : { id: noticeId, text, tone } });
 }
 
 export function dismissNotice(id: number): void {

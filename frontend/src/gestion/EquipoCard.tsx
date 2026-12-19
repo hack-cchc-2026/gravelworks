@@ -1,5 +1,6 @@
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
 import { plural } from '../lib/format';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import type { Persona } from './types';
 
 type Props = {
@@ -39,12 +40,13 @@ export function EquipoCard({ equipo, onAdd, onEdit, onDelete }: Props) {
                 </span>
               </div>
               {persona.responsableEstudio && <span className="gw-badge gw-badge--info">Responsable del estudio</span>}
-              <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Editar a ${persona.nombre}`} title="Editar" onClick={() => onEdit(persona)}>
-                <Pencil aria-hidden="true" />
-              </button>
-              <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Borrar a ${persona.nombre}`} title="Borrar" onClick={() => onDelete(persona)}>
-                <Trash2 aria-hidden="true" />
-              </button>
+              <OverflowMenu
+                label={`Más acciones de ${persona.nombre}`}
+                items={[
+                  { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: () => onEdit(persona) },
+                  { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => onDelete(persona) },
+                ]}
+              />
             </li>
           ))}
         </ul>

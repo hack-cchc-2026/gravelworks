@@ -1,4 +1,5 @@
 import { Check, ClipboardCopy, Pencil, Trash2 } from 'lucide-react';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { diffDays, relativeDay, type Day } from './dates';
 import { plazo } from './presentacion';
 import { ESTADOS, ESTADO_LABEL, type Estado, type Persona, type Tarea } from './types';
@@ -71,23 +72,20 @@ export function TareaRow({ tarea, persona, today, actions, showSobre = false }: 
       </select>
 
       <div className="gw-gest__row-actions">
-        {tarea.propuesta && (
-          <button type="button" className="gw-btn gw-btn--sm" aria-label={`Aceptar ${tarea.titulo}`} onClick={() => actions.onAceptar(tarea)}>
-            Aceptar
-          </button>
-        )}
         {tarea.estado !== 'entregada' && (
-          <button type="button" className="gw-btn gw-btn--sm gw-btn--text" aria-label={`Copiar solicitud de ${tarea.titulo}`} onClick={() => actions.onCopiar(tarea)}>
+          <button type="button" className="gw-btn gw-btn--sm" aria-label={`Copiar solicitud de ${tarea.titulo}`} onClick={() => actions.onCopiar(tarea)}>
             <ClipboardCopy aria-hidden="true" />
             Copiar solicitud
           </button>
         )}
-        <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Editar ${tarea.titulo}`} title="Editar" onClick={() => actions.onEditar(tarea)}>
-          <Pencil aria-hidden="true" />
-        </button>
-        <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Borrar ${tarea.titulo}`} title="Borrar" onClick={() => actions.onBorrar(tarea)}>
-          <Trash2 aria-hidden="true" />
-        </button>
+        <OverflowMenu
+          label={`Más acciones de ${tarea.titulo}`}
+          items={[
+            tarea.propuesta && { label: 'Aceptar', icon: <Check aria-hidden="true" />, onSelect: () => actions.onAceptar(tarea) },
+            { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: () => actions.onEditar(tarea) },
+            { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => actions.onBorrar(tarea) },
+          ]}
+        />
       </div>
     </li>
   );

@@ -6,6 +6,7 @@ export const paths = {
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
+  materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   vista3d: (projectId: string) => `/projects/${projectId}/3d`,

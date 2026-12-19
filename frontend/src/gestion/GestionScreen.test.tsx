@@ -5,6 +5,7 @@ import { paths } from '../app/paths';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
 import { setPendientesStore } from '../pendientes/store';
 import { pendientesClient } from '../pendientes/testData';
+import { chooseFromMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { createLocalStorageGestionStore, setGestionStore } from './store';
 import { ejemplo } from './testData';
@@ -148,8 +149,7 @@ describe('GestionScreen: fechas y equipo', () => {
   it('asks before removing a person, and their tasks stay without responsable', async () => {
     withExample();
     const { user } = await open();
-    const team = within(screen.getByRole('region', { name: 'Equipo' }));
-    await user.click(team.getByRole('button', { name: 'Borrar a Responsable legal' }));
+    await chooseFromMenu(user, 'Más acciones de Responsable legal', 'Borrar');
 
     const dialog = within(screen.getByRole('alertdialog', { name: 'Borrar persona' }));
     expect(dialog.getByText('¿Borrar a Responsable legal del equipo? Su tarea queda sin responsable.')).toBeInTheDocument();
@@ -157,7 +157,7 @@ describe('GestionScreen: fechas y equipo', () => {
     await user.click(dialog.getByRole('button', { name: 'Cancelar' }));
     expect(saved().equipo).toHaveLength(6);
 
-    await user.click(team.getByRole('button', { name: 'Borrar a Responsable legal' }));
+    await chooseFromMenu(user, 'Más acciones de Responsable legal', 'Borrar');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar persona' }));
     expect(saved().equipo).toHaveLength(5);
     expect(within(rowOf('Declaraciones juradas')).getByText(/Sin responsable/)).toBeInTheDocument();
@@ -196,7 +196,7 @@ describe('GestionScreen: tareas', () => {
   it('edits a task', async () => {
     withExample();
     const { user } = await open();
-    await user.click(screen.getByRole('button', { name: 'Editar Flujo de caja' }));
+    await chooseFromMenu(user, 'Más acciones de Flujo de caja', 'Editar');
     const dialog = within(screen.getByRole('dialog', { name: 'Editar tarea' }));
     expect(dialog.getByLabelText('Título')).toHaveValue('Flujo de caja');
     await user.clear(dialog.getByLabelText('Nota'));
@@ -237,7 +237,7 @@ describe('GestionScreen: tareas', () => {
   it('the form does not save «Entregada» without the document either', async () => {
     withExample();
     const { user } = await open();
-    await user.click(screen.getByRole('button', { name: 'Editar Flujo de caja' }));
+    await chooseFromMenu(user, 'Más acciones de Flujo de caja', 'Editar');
     const dialog = within(screen.getByRole('dialog', { name: 'Editar tarea' }));
     await user.selectOptions(dialog.getByLabelText('Estado'), 'Entregada');
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
@@ -268,13 +268,13 @@ describe('GestionScreen: tareas', () => {
   it('asks before deleting a task', async () => {
     withExample();
     const { user } = await open();
-    await user.click(screen.getByRole('button', { name: 'Borrar Flujo de caja' }));
+    await chooseFromMenu(user, 'Más acciones de Flujo de caja', 'Borrar');
     const dialog = within(screen.getByRole('alertdialog', { name: 'Borrar tarea' }));
     expect(dialog.getByText('¿Borrar la tarea «Flujo de caja»? No se puede deshacer.')).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: 'Cancelar' }));
     expect(saved().tareas).toHaveLength(10);
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Flujo de caja' }));
+    await chooseFromMenu(user, 'Más acciones de Flujo de caja', 'Borrar');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar tarea' }));
     expect(screen.queryByText('Flujo de caja', { selector: '.gw-list__title' })).not.toBeInTheDocument();
     expect(saved().tareas).toHaveLength(9);
@@ -328,7 +328,7 @@ describe('GestionScreen: plantilla', () => {
     expect(screen.getAllByText('Propuesta', { selector: '.gw-badge' })).toHaveLength(8);
 
     // Accept one by one, then the rest at once.
-    await user.click(screen.getByRole('button', { name: 'Aceptar Programa de obra' }));
+    await chooseFromMenu(user, 'Más acciones de Programa de obra', 'Aceptar');
     expect(within(rowOf('Programa de obra')).queryByText('Propuesta')).not.toBeInTheDocument();
     expect(screen.getAllByText('Propuesta', { selector: '.gw-badge' })).toHaveLength(7);
     await user.click(screen.getByRole('button', { name: 'Aceptar todas' }));
