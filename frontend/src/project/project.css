@@ -89,3 +89,70 @@
   box-shadow: var(--shadow-sm);
   color: var(--color-text);
 }
+
+/* Resumen, the stages and the tabs. On a wide screen the box is not there: they are items of the row like before. */
+.gw-project__nav {
+  display: contents;
+}
+
+/*
+ * Phone (below 720px, COMPACT_BAR_QUERY in app/useMediaQuery.ts): two rows, same nodes.
+ *   1. [back] [title, cut with an ellipsis] ... [⋮ with every action of the tab]
+ *   2. [Resumen] [stages] [tabs of the stage], one line that scrolls sideways (its current tab is scrolled into view)
+ * The note, when the tab has one, goes under them on one line. Nothing is wider than the page.
+ */
+@media (width < 720px) {
+  /* An item of the page grid is never wider than the page: what does not fit scrolls or wraps inside it. */
+  .gw-project > * {
+    min-width: 0;
+  }
+
+  .gw-project__bar {
+    gap: var(--space-2);
+  }
+
+  .gw-project__title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .gw-project__actions {
+    order: 1;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  /* Room on every side, taken back by the margin, so the scroll box does not cut the shadow of the pills or the focus ring. */
+  .gw-project__nav {
+    display: flex;
+    order: 2;
+    flex: 0 0 100%;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gw-project__nav > * {
+    flex: none;
+  }
+
+  .gw-project__nav > .gw-project-stages,
+  .gw-project__nav > .gw-project-tabs {
+    max-width: none;
+  }
+
+  .gw-project__nav > .gw-project-tabs {
+    overflow: visible;
+  }
+
+  .gw-project__note:not(:empty) {
+    display: block;
+    order: 3;
+    flex: 0 0 100%;
+    text-align: left;
+  }
+}

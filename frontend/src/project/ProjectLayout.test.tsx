@@ -1,10 +1,12 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { networkError } from '../api/errors';
 import { paths } from '../app/paths';
+import { COMPACT_BAR_QUERY } from '../app/useMediaQuery';
 import { setPriceStore } from '../itemizado/prices';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
+import { openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 
 beforeEach(() => {
@@ -97,5 +99,133 @@ describe('ProjectLayout', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(tabs()).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Volver a proyectos' })).toBeInTheDocument();
+  });
+});
+
+/** A viewport as wide as `compact` says: only the compact bar's query answers to it (jsdom has no matchMedia). */
+function stubViewport(compact: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: compact && query === COMPACT_BAR_QUERY,
+    media: query,
+    onchange: null,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  }));
+}
+
+describe('ProjectLayout on a phone-wide viewport', () => {
+  const originalCreateObjectURL = URL.createObjectURL;
+  const originalRevokeObjectURL = URL.revokeObjectURL;
+  let scrolled: Element[] = [];
+
+  beforeEach(() => {
+    scrolled = [];
+    // jsdom does not scroll; the layout asks for it only on a phone.
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+      scrolled.push(this);
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    URL.createObjectURL = originalCreateObjectURL;
+    URL.revokeObjectURL = originalRevokeObjectURL;
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  it('puts every action of Hojas in one ⋮, and «Subir planos» there opens the upload', async () => {
+    stubViewport(true);
+    const user = userEvent.setup();
+    renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
+    await title();
+    await screen.findByRole('list', { name: 'Hojas' }, { timeout: 5000 });
+
+    // The head keeps only the ⋮: no visible button that pushes the name out.
+    expect(within(actions()).getAllByRole('button')).toHaveLength(1);
+    expect(within(actions()).queryByRole('button', { name: 'Subir planos' })).not.toBeInTheDocument();
+
+    const menu = await openMenu(user, 'Más acciones', actions());
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Subir planos',
+      'Abrir plano',
+      'Exportar a Excel',
+      'Exportar a CSV',
+    ]);
+    expect(within(menu).getByRole('menuitem', { name: 'Exportar a Excel' })).toHaveAttribute('download');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Subir planos' }));
+    expect(await screen.findByRole('dialog', { name: 'Subir planos' })).toBeInTheDocument();
+  });
+
+  it('keeps Resumen, the stages and the tabs in one strip, with the current tab marked and scrolled into view', async () => {
+    stubViewport(true);
+    renderApp(paths.pendientes(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('list', { name: 'Pendientes' }, { timeout: 5000 });
+
+    const strip = screen.getByTestId('project-nav');
+    expect(within(strip).getByRole('link', { name: 'Resumen' })).toBeInTheDocument();
+    expect(within(strip).getByRole('group', { name: 'Etapas del proyecto' })).toBeInTheDocument();
+    const current = within(tabs()).getByRole('link', { name: 'Pendientes' });
+    expect(strip).toContainElement(tabs());
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(scrolled).toContain(current);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'center' });
+
+    // Copiar and the CSV are in the ⋮ of the head.
+    const menu = await openMenu(userEvent.setup(), 'Más acciones', actions());
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Copiar', 'Descargar CSV']);
+  });
+
+  it('downloads the itemizado from the ⋮ and keeps $/UF in sight above the table', async () => {
+    stubViewport(true);
+    const user = userEvent.setup();
+    renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table', {}, { timeout: 5000 });
+
+    expect(within(actions()).queryByRole('button', { name: 'Descargar' })).not.toBeInTheDocument();
+    expect(within(actions()).queryByRole('group', { name: 'Moneda' })).not.toBeInTheDocument();
+    const currency = screen.getByRole('group', { name: 'Moneda' });
+    await user.click(within(currency).getByRole('button', { name: 'UF' }));
+    expect(within(currency).getByRole('button', { name: 'UF' })).toHaveAttribute('aria-pressed', 'true');
+
+    URL.createObjectURL = vi.fn(() => 'blob:itemizado');
+    URL.revokeObjectURL = vi.fn();
+    let fileName = '';
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      fileName = this.download;
+    });
+    const menu = await openMenu(user, 'Más acciones', actions());
+    expect(within(menu).getByRole('menuitem', { name: 'Itemizado de la licitación' })).toHaveAttribute(
+      'href',
+      paths.licitacion(PROJECT_ID),
+    );
+    await user.click(within(menu).getByRole('menuitem', { name: 'Descargar' }));
+    expect(fileName).toBe('sede-vecinal-pudahuel-itemizado.csv');
+  });
+
+  it('shows Resumen pressed and no tabs on the summary', async () => {
+    stubViewport(true);
+    renderApp(paths.resumen(PROJECT_ID), { client: fixtureClient() });
+    await title();
+    const strip = screen.getByTestId('project-nav');
+    const resumen = within(strip).getByRole('link', { name: 'Resumen' });
+    expect(resumen).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('navigation', { name: 'Secciones del proyecto' })).not.toBeInTheDocument();
+    expect(scrolled).toContain(resumen);
+  });
+
+  it('leaves the head of a wide screen as it was: visible buttons and no scrolling', async () => {
+    stubViewport(false);
+    renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table', {}, { timeout: 5000 });
+    expect(within(actions()).getByRole('group', { name: 'Moneda' })).toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
+    // One $/UF only: the one of the head.
+    expect(screen.getAllByRole('group', { name: 'Moneda' })).toHaveLength(1);
+    expect(scrolled).toEqual([]);
   });
 });
