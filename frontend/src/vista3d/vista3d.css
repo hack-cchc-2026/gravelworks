@@ -1,22 +1,36 @@
 /* 3D view. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-.gw-vista3d__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-4) var(--space-5);
+/*
+ * The view fills what is left of the window under the shell bar and the common head of the project (about 200 px
+ * together), never less than 420 px.
+ */
+.gw-vista3d {
+  --vista3d-height: max(420px, calc(100dvh - 200px));
+
+  display: grid;
+  gap: var(--space-4);
 }
 
-.gw-vista3d__bar .gw-field {
+/* Only when there is no canvas (nothing to lift): the sheet selector on its own. */
+.gw-vista3d__bar {
+  display: flex;
+  align-items: center;
+}
+
+.gw-vista3d__select {
+  width: auto;
   min-width: var(--width-menu);
+  height: var(--control-height-sm);
 }
 
 .gw-vista3d__check {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .gw-vista3d__check input,
@@ -25,34 +39,36 @@
   accent-color: var(--color-ink);
 }
 
-.gw-vista3d__note {
-  flex: 1 1 100%;
-  margin: 0;
-}
-
-/* The canvas sits next to the list of partidas; on a narrow window the list goes below. */
+/* The canvas takes the width and the full height; the list of partidas sits on the right and scrolls on its own. */
 .gw-vista3d__layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--editor-side-width);
   gap: var(--space-4);
-  align-items: start;
+  align-items: stretch;
+  height: var(--vista3d-height);
 }
 
 @media (width <= 900px) {
   .gw-vista3d__layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--vista3d-height) auto;
+    height: auto;
   }
 }
 
 .gw-vista3d__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow: hidden;
   background: var(--color-surface);
 }
 
-/* An explicit ratio: the WebGL canvas fills its parent and would collapse without a height. */
+/* The WebGL canvas fills its parent; the stage gives it the height. */
 .gw-vista3d__canvas {
-  width: 100%;
-  aspect-ratio: 4 / 3;
+  flex: 1;
+  min-height: 0;
   background: var(--color-surface);
   cursor: grab;
 }
@@ -61,13 +77,43 @@
   cursor: grabbing;
 }
 
+/* Small floating bar over the top-left corner of the canvas, like the one of the editor (.gw-viewer__toolbar). */
+.gw-vista3d__float {
+  position: absolute;
+  top: var(--editor-gap);
+  left: var(--editor-gap);
+  z-index: var(--z-float);
+  display: flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  max-width: calc(100% - 2 * var(--editor-gap));
+  padding: var(--space-1-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-vista3d__sep {
+  flex: none;
+  align-self: center;
+  width: var(--hairline);
+  height: var(--size-sep);
+  margin: 0 var(--space-2);
+  background: var(--color-border);
+}
+
+/* Footer of the canvas: what the view is and how to move in it. */
 .gw-vista3d__help {
+  flex: none;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
 }
 
 .gw-vista3d__side {
+  min-height: 0;
   padding: var(--space-2);
+  overflow: auto;
 }
 
 .gw-vista3d__row {
