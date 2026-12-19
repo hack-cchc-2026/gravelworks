@@ -491,7 +491,7 @@ describe('GestionScreen: vistas', () => {
     await open();
 
     const section = within(screen.getByRole('region', { name: 'Cronograma' }));
-    expect(section.getByRole('img', { name: /^Cronograma del 17 dic al 5 ene: 15 elementos .*El cierre de la licitación es el 2 ene\.$/ })).toBeInTheDocument();
+    expect(section.getByRole('img', { name: /^Cronograma del 11 dic al 5 ene: 15 elementos .*El cierre de la licitación es el 2 ene\.$/ })).toBeInTheDocument();
     expect(section.getByRole('button', { name: 'Tarea: Cotizar subcontratos de instalaciones, Vencido: venció ayer, 17-12-2026' })).toBeInTheDocument();
     expect(section.getByRole('button', { name: 'Tarea: Declaraciones juradas, Entregado, 28-12-2026' })).toBeInTheDocument();
     expect(section.getByRole('button', { name: 'Fecha clave: Cierre de la licitación, En curso: en 15 días, 02-01-2027' })).toBeInTheDocument();

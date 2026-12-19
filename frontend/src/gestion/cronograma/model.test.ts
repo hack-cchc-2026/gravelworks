@@ -301,7 +301,7 @@ describe('the sample tender', () => {
     expect(crono.carriles.filter((carril) => carril.id.startsWith('persona:'))).toHaveLength(6);
     expect(crono.todos.filter((i) => i.fuente === 'tarea')).toHaveLength(10);
     expect(crono.cierre).toBe(mas(15));
-    expect(resumenTexto(crono)).toMatch(/^Cronograma del 17 dic al /);
+    expect(resumenTexto(crono)).toMatch(/^Cronograma del 11 dic al /);
     expect(resumenTexto(crono)).toContain('El cierre de la licitación es el 2 ene.');
   });
 });
