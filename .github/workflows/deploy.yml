@@ -17,6 +17,8 @@ jobs:
     uses: ./.github/workflows/backend-infra.yml
     permissions:
       contents: read
+    secrets:
+      GW_BACKEND_DEPLOY_KEY: ${{ secrets.GW_BACKEND_DEPLOY_KEY }}
   oidc-check:
     needs: [frontend-ci, backend-infra-ci]
     if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
@@ -58,8 +60,19 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      # Real API: the private takeoff repo at the commit pinned in GW_BACKEND_REF, read with a read-only deploy key.
+      - name: Check out the takeoff backend
+        if: vars.GW_BACKEND_REF != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: maramir6/gravelworks-takeoff
+          ref: ${{ vars.GW_BACKEND_REF }}
+          ssh-key: ${{ secrets.GW_BACKEND_DEPLOY_KEY }}
+          path: .external/takeoff
+          persist-credentials: false
       - name: Build, publish, and deploy the current commit
         env:
+          BACKEND_SRC: ${{ vars.GW_BACKEND_REF != '' && '.external/takeoff/backend' || 'backend' }}
           PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           REGION: ${{ vars.GCP_REGION }}
           DEPLOY_BRANCH: dev

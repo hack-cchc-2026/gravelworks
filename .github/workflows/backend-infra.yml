@@ -2,6 +2,9 @@ name: Backend and infrastructure checks
 
 on:
   workflow_call:
+    secrets:
+      GW_BACKEND_DEPLOY_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -45,16 +48,32 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Check out the takeoff backend
+        if: vars.GW_BACKEND_REF != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: maramir6/gravelworks-takeoff
+          ref: ${{ vars.GW_BACKEND_REF }}
+          ssh-key: ${{ secrets.GW_BACKEND_DEPLOY_KEY }}
+          path: .external/takeoff
+          persist-credentials: false
       - name: Build and verify the same-origin container
+        env:
+          BACKEND_SRC: ${{ vars.GW_BACKEND_REF != '' && '.external/takeoff/backend' || 'backend' }}
         run: |
           set -euo pipefail
-          docker build -t gravelworks-placeholder:test .
+          docker build --build-arg "BACKEND_SRC=${BACKEND_SRC}" -t gravelworks-placeholder:test .
           container_id=$(docker run -d --rm -p 127.0.0.1::8080 gravelworks-placeholder:test)
           trap 'docker logs "$container_id" 2>&1 | tail -20; docker stop "$container_id" >/dev/null 2>&1 || true' EXIT
           host_port=$(docker port "$container_id" 8080/tcp | sed 's/.*://')
           curl --retry 20 --retry-delay 1 --retry-all-errors -fsS "http://127.0.0.1:${host_port}/api/health" > "$RUNNER_TEMP/health.json"
-          python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); assert data["ok"] is True and data["engine_ready"] is False and data["backend"] == "placeholder"' "$RUNNER_TEMP/health.json"
-          test "$(curl -fsS "http://127.0.0.1:${host_port}/api/projects")" = '[]'
+          if [ "$BACKEND_SRC" = backend ]; then
+            python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); assert data["ok"] is True and data["engine_ready"] is False and data["backend"] == "placeholder"' "$RUNNER_TEMP/health.json"
+            test "$(curl -fsS "http://127.0.0.1:${host_port}/api/projects")" = '[]'
+          else
+            python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); assert data["ok"] is True and data["engine_ready"] is True and "backend" not in data' "$RUNNER_TEMP/health.json"
+            curl -fsS "http://127.0.0.1:${host_port}/api/projects" >/dev/null
+          fi
           curl -fsS "http://127.0.0.1:${host_port}/" | grep -q '<html'
           test "$(docker exec "$container_id" id -u)" = '10001'
           docker exec "$container_id" pdftoppm -v >/dev/null 2>&1

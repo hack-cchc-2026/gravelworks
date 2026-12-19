@@ -8,12 +8,15 @@ set -euo pipefail
 [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid commit SHA.' >&2; exit 1; }
 [[ "$DEPLOY_BRANCH" == dev || "$DEPLOY_BRANCH" == main ]] || { echo 'Invalid deployment branch.' >&2; exit 1; }
 [[ "$DEPLOY_ENABLED" == true || "$DEPLOY_ENABLED" == false ]] || { echo 'Deployment setting must be true or false.' >&2; exit 1; }
+BACKEND_SRC="${BACKEND_SRC:-backend}"
+[[ "$BACKEND_SRC" == backend || "$BACKEND_SRC" == .external/takeoff/backend ]] || { echo 'Invalid backend source.' >&2; exit 1; }
+[[ -d "$BACKEND_SRC" ]] || { echo 'Backend source is missing.' >&2; exit 1; }
 
 registry="${REGION}-docker.pkg.dev"
 repository="${registry}/${PROJECT_ID}/gravelworks/app"
 metadata="${RUNNER_TEMP}/gravelworks-build-metadata.json"
 gcloud auth configure-docker "$registry" --quiet
-docker buildx build --platform linux/amd64 --tag "${repository}:git-${GITHUB_SHA}" --push --metadata-file "$metadata" .
+docker buildx build --platform linux/amd64 --build-arg "BACKEND_SRC=${BACKEND_SRC}" --tag "${repository}:git-${GITHUB_SHA}" --push --metadata-file "$metadata" .
 digest=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["containerimage.digest"])' "$metadata")
 [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo 'Build did not return a valid image digest.' >&2; exit 1; }
 

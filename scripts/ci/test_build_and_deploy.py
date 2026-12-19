@@ -36,13 +36,15 @@ while [ "$#" -gt 0 ]; do
 done
 ''')
 
+        (self.root / 'backend').mkdir()
+
     def fake(self, name, content):
         path = self.root / name
         path.write_text(content)
         path.chmod(0o755)
 
     def run_script(self):
-        return subprocess.run(['bash', str(SCRIPT)], env=self.env, text=True, capture_output=True)
+        return subprocess.run(['bash', str(SCRIPT)], env=self.env, text=True, capture_output=True, cwd=self.root)
 
     def test_builds_and_deploys_immutable_digest(self):
         result = self.run_script()
@@ -76,6 +78,28 @@ done
         self.env['TEST_DIGEST'] = 'not-a-digest'
         self.assertNotEqual(self.run_script().returncode, 0)
         self.assertNotIn('run services update', self.log.read_text())
+
+
+    def test_default_backend_is_the_placeholder(self):
+        self.assertEqual(self.run_script().returncode, 0)
+        self.assertIn('--build-arg BACKEND_SRC=backend', self.log.read_text())
+
+    def test_external_backend_is_passed_to_the_build(self):
+        (self.root / '.external' / 'takeoff' / 'backend').mkdir(parents=True)
+        self.env['BACKEND_SRC'] = '.external/takeoff/backend'
+        result = self.run_script()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('--build-arg BACKEND_SRC=.external/takeoff/backend', self.log.read_text())
+
+    def test_unknown_backend_source_fails_before_calling_cloud_or_docker(self):
+        self.env['BACKEND_SRC'] = '../elsewhere'
+        self.assertNotEqual(self.run_script().returncode, 0)
+        self.assertFalse(self.log.exists())
+
+    def test_missing_external_backend_fails_before_calling_cloud_or_docker(self):
+        self.env['BACKEND_SRC'] = '.external/takeoff/backend'
+        self.assertNotEqual(self.run_script().returncode, 0)
+        self.assertFalse(self.log.exists())
 
 
 if __name__ == '__main__':
