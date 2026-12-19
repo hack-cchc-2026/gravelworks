@@ -116,3 +116,13 @@ clave en un comando ni en el repositorio. Luego desde el worktree:
 Autoriza el acceso del comando al ítem si macOS lo pide. El resultado
 se guarda en `data/_eval/` solo si la API devuelve un itemizado válido.
 Úsalo solo en un entorno autorizado para enviar los planos a OpenAI.
+
+### Alternativa temporal: archivo local ignorado
+
+    zsh backend/run_rio_negro_live.zsh --configure
+    zsh backend/run_rio_negro_live.zsh
+
+El primer comando solicita la clave de forma silenciosa y la guarda en
+`.env.gravelworks.local` con permisos privados de archivo. Es texto plano:
+no compartir, sincronizar ni copiar al contenedor. El script no ejecuta el
+archivo como código. Una variable inyectada en el entorno tiene precedencia.

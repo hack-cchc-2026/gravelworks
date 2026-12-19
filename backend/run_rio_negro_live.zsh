@@ -1,17 +1,53 @@
 #!/bin/zsh
-# Requires the user to create the GravelWorks item in macOS Keychain Access.
+# Uses the environment, a private local config, or macOS Keychain.
 unsetopt XTRACE VERBOSE
 setopt ERR_EXIT NO_UNSET
 umask 077
 cd -- "${0:A:h}/.."
+config=.env.gravelworks.local
+prefix='GRAVELWORKS_OPENAI_API_KEY='
+valid_local_key() {
+  [[ "$1" == sk-* && "$1" != *[^a-zA-Z0-9_-]* ]]
+}
+if [[ "${1:-}" == --configure ]]; then
+  if ! git check-ignore -q -- "$config" || [[ -e "$config" || -L "$config" ]]; then
+    print -ru2 -- "No se sobrescribió ni creó $config: existe o Git no lo ignora."
+    exit 1
+  fi
+  read -rs 'key?Clave API de GravelWorks: ' || exit 1
+  print
+  if ! valid_local_key "$key"; then
+    print -ru2 -- "La entrada no tiene formato de clave OpenAI."
+    exit 1
+  fi
+  ( unsetopt CLOBBER; print -r -- "$prefix$key" > "$config" )
+  print -r -- "Configuración guardada en $config (ignorada por Git)."
+  exit 0
+elif (( $# != 0 )); then
+  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure]"
+  exit 2
+fi
 owner=data/Rio-Negro_y_Chaiten/GravelWorks-MercadoPublico/656-33-O125_Rio-Negro/mandante
 if [[ ! -d "$owner" ]]; then
   print -ru2 -- "No se encontraron los planos de Río Negro en data/."
   exit 1
 fi
-if ! key=$(/usr/bin/security find-generic-password -s 'GravelWorks OpenAI API' -a 'gravelworks' -w) || [[ -z "$key" ]]; then
-  print -ru2 -- "No pude leer la clave del Llavero. Revisa el nombre, la cuenta y el permiso de acceso."
-  exit 1
+key="${GRAVELWORKS_OPENAI_API_KEY:-}"
+if [[ -z "$key" && ( -e "$config" || -L "$config" ) ]]; then
+  if [[ ! -f "$config" || -L "$config" ]] ||
+     ! git check-ignore -q -- "$config" ||
+     ! IFS= read -r line < "$config" ||
+     [[ "$line" != "$prefix"* ]] ||
+     ! valid_local_key "${line#"$prefix"}"; then
+    print -ru2 -- "Configuración local inválida o no ignorada por Git: $config."
+    exit 1
+  fi
+  key="${line#"$prefix"}"
+elif [[ -z "$key" ]]; then
+  if ! key=$(/usr/bin/security find-generic-password -s 'GravelWorks OpenAI API' -a 'gravelworks' -w) || [[ -z "$key" ]]; then
+    print -ru2 -- "Sin clave. Ejecuta el comando con --configure para guardarla localmente."
+    exit 1
+  fi
 fi
 mkdir -p data/_eval
 out=$(mktemp data/_eval/rio-negro-astra-live.XXXXXX)
