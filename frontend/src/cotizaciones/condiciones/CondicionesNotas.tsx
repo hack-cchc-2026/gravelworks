@@ -91,14 +91,14 @@ export function CondicionesNotas({ projectId, invitee, today, disabled = false, 
                     type="button"
                     className={`gw-cond__tag${editando === condicion.id ? ' is-open' : ''}${condicion.confianza === 'media' ? ' is-media' : ''}`}
                     aria-expanded={editando === condicion.id}
-                    aria-label={`${TIPO_LABEL[condicion.tipo]}: ${condicion.etiqueta}${condicion.confianza === 'media' ? ', confianza media' : ''}. Corregir`}
+                    aria-label={`${conTipo(condicion) ? `${TIPO_LABEL[condicion.tipo]}: ` : ''}${condicion.etiqueta}${condicion.confianza === 'media' ? ', confianza media' : ''}. Corregir`}
                     onMouseEnter={() => setActiva(condicion.id)}
                     onMouseLeave={() => setActiva((actual) => (actual === condicion.id ? null : actual))}
                     onFocus={() => setActiva(condicion.id)}
                     onBlur={() => setActiva((actual) => (actual === condicion.id ? null : actual))}
                     onClick={() => setEditando((actual) => (actual === condicion.id ? null : condicion.id))}
                   >
-                    <span className="gw-cond__tag-type">{TIPO_LABEL[condicion.tipo]}</span>
+                    {conTipo(condicion) && <span className="gw-cond__tag-type">{TIPO_LABEL[condicion.tipo]}</span>}
                     <span>{condicion.etiqueta}</span>
                     {condicion.confianza === 'media' && <span className="gw-cond__tag-note">revisa</span>}
                     {condicion.corregida && <span className="gw-cond__tag-note">corregida</span>}
@@ -141,6 +141,9 @@ export function CondicionesNotas({ projectId, invitee, today, disabled = false, 
     </section>
   );
 }
+
+/** The tag says its type apart unless the value already starts with it («Validez: 15 días»). */
+const conTipo = (condicion: Condicion) => !condicion.etiqueta.startsWith(TIPO_LABEL[condicion.tipo]);
 
 /** The text with what was read marked, and the piece of the tag under the cursor marked stronger. */
 function TextoLeido({ texto, condiciones, activa }: { texto: string; condiciones: readonly Condicion[]; activa: string | null }) {
