@@ -26,6 +26,7 @@ import {
   type DrawableShape,
 } from './geometry';
 import { LABEL_FONT_PX, labelSize, measureLabelsFor, type MeasureLabel } from './measureLabels';
+import { useRoomsUi } from '../recintos/uiStore';
 import { usePageShapes } from './queries';
 import { useTakeoffStore } from './takeoffStore';
 
@@ -46,6 +47,8 @@ export function ShapesLayer({ page }: { page: Page }) {
   const conditions = useConditions(page.project_id);
   const activeId = useActiveConditionId();
   const selection = useTakeoffStore((state) => state.selection);
+  // With the room labels on, each room writes its own area, so the plain area label steps aside.
+  const roomLabels = useRoomsUi((state) => state.labelsOn);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   // Outline of the count marks: the only colour of the layer that is not a partida colour.
   const outline = useMemo(() => tokenColor('--color-surface', '#ffffff'), []);
@@ -73,7 +76,15 @@ export function ShapesLayer({ page }: { page: Page }) {
         />
       ))}
       {drawable.map((item) => (
-        <ShapeLabels key={item.shape.id} item={item} page={page} fit={fit} zoom={zoom} detailed={emphasized(item)} />
+        <ShapeLabels
+          key={item.shape.id}
+          item={item}
+          page={page}
+          fit={fit}
+          zoom={zoom}
+          detailed={emphasized(item)}
+          skip={roomLabels && item.shape.type === 'polygon'}
+        />
       ))}
     </Group>
   );
@@ -144,7 +155,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, emphasis, outline }
   }
 });
 
-type LabelsProps = { item: DrawableShape; page: Page; fit: FitRect; zoom: number; detailed: boolean };
+type LabelsProps = { item: DrawableShape; page: Page; fit: FitRect; zoom: number; detailed: boolean; skip: boolean };
 
 /** The measure of a line or an area, in a small label of fixed size on screen. Counts have none. */
 const ShapeLabels = memo(function ShapeLabels({ item, page, fit, zoom, detailed }: LabelsProps) {
