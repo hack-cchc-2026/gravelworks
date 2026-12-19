@@ -33,11 +33,13 @@ def compare(before, after, reference):
                              "paired_before": summary([a[k] for k in common]),
                              "paired_after": summary([b[k] for k in common]), "paired_keys": common}
     groups = after.get("groups", [])
-    usage = [g["usage"] for g in groups if "usage" in g]
+    failed_attempts = after.get("previous_failed_attempts", [])
+    usage = [g["usage"] for g in groups + failed_attempts if "usage" in g]
     return {"scope": new["scope"], "denominator": new["coverage"]["required"],
             "before_coverage": old["coverage_by_class"], "after_coverage": new["coverage_by_class"],
             "comparison": comparison, "execution_seconds": after.get("seconds"),
-            "groups": groups, "usage_observed": {k: sum(u.get(k, 0) for u in usage)
+            "groups": groups, "previous_failed_attempts": failed_attempts,
+            "earlier_wall_seconds": after.get("earlier_wall_seconds"), "usage_observed": {k: sum(u.get(k, 0) for u in usage)
                for k in ("input_tokens", "output_tokens", "total_tokens")} if usage else None,
             "groups_with_usage": len(usage), "cost": None,
             "zero_full_reference": "absolute difference only; not included in percentage denominators",

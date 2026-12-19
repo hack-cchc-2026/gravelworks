@@ -43,8 +43,14 @@ elif [[ "${1:-}" == --boldos || "${1:-}" == --boldos-rich || "${1:-}" == --boldo
     engine=backend/staged_takeoff.py
     args=()
   fi
+elif [[ "${1:-}" == --boldos-resume ]] && (( $# == 2 )); then
+  owner=data/Hackathon/Parque_Los_Boldos/parque_los_boldos_mandante
+  work="$owner/encargo_sin_cantidades.json"
+  result_prefix=parque-los-boldos-resumed-astra-live
+  engine=backend/staged_takeoff.py
+  args=(--resume "$2")
 elif (( $# != 0 )); then
-  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure | --work encargo.json | --boldos | --boldos-rich | --boldos-staged]"
+  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure | --work encargo.json | --boldos | --boldos-rich | --boldos-staged | --boldos-resume resultado.json]"
   exit 2
 fi
 if [[ ! -d "$owner" ]]; then

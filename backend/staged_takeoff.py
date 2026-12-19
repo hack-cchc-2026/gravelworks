@@ -8,7 +8,9 @@ from pathlib import Path
 from time import monotonic
 
 from astra_baseline import DEFAULT_MODEL, _index, allowed_pdfs, build_request, call_responses
-from rich_takeoff import resolve
+from rich_takeoff import ROW, resolve
+
+MAX_ITEMS_PER_TASK = 9
 
 # Chapter grouping only; quantities, floors and geometry always come from evidence.
 GROUPS = {
@@ -44,12 +46,31 @@ def plan(work, paths):
         prefixes = GROUPS.get(name, ((), ()))[1]
         selected = [f["path"] for f in manifest if not prefixes or f["prefix"] is None
                     or f["prefix"] in prefixes] or list(paths)
-        workplan.append((name, work | {"items": items}, selected))
+        for start in range(0, len(items), MAX_ITEMS_PER_TASK):
+            label = name if len(items) <= MAX_ITEMS_PER_TASK else f"{name}-{start // MAX_ITEMS_PER_TASK + 1:02}"
+            workplan.append((label, work | {"items": items[start:start + MAX_ITEMS_PER_TASK]}, selected))
     return manifest, workplan
 
 
-def execute(work, paths, key, model=DEFAULT_MODEL, transport=call_responses):
-    manifest, tasks = plan(work, paths)
+def execute(work, paths, key, model=DEFAULT_MODEL, transport=call_responses, resume=None):
+    retained, earlier_groups, earlier_inventory = [], [], []
+    assigned = work
+    if resume:
+        if resume.get("scope") != work.get("scope") or resume.get("model") != model:
+            raise ValueError("resume scope or model differs")
+        earlier_groups = [g for g in resume["groups"] if g["state"] == "complete"]
+        earlier_inventory = resume.get("inventory", [])
+        retry_ids = {id for g in resume["groups"] if g["state"] == "failed" for id in g["item_ids"]}
+        if not retry_ids or len({r["id"] for r in resume["items"]}) != len(work["items"]):
+            raise ValueError("no retryable tasks, or resume has incompatible item IDs")
+        assigned = work | {"items": [r for r in work["items"] if r["id"] in retry_ids]}
+        retained = [{k: r[k] for k in ROW["properties"]} for r in resume["items"] if r["id"] not in retry_ids]
+        # Rehydrate only directly declared assumptions; inherited ones are rebuilt through the graph.
+        for row in retained:
+            row["assumptions"] = [a for a in row["assumptions"] if ":" not in a["id"]]
+    manifest, tasks = plan(assigned, paths)
+    if resume and {r["file"]:r["sha256"] for r in resume["source_manifest"]} != {r["file"]:r["sha256"] for r in manifest}:
+        raise ValueError("resume PDF inputs differ")
     started = monotonic()
 
     def group(task):
@@ -103,8 +124,8 @@ bases/EETT, NCh 353 si fue provista, luego criterio de constructora si fue provi
         groups = list(pool.map(group, tasks))
     if not any(meta["state"] == "complete" for _, meta in groups):
         raise ValueError("todas las tareas fallaron: " + "; ".join(m["error"] for _, m in groups))
-    raw = {"items": [row for reply, _ in groups for row in reply["items"]]}
-    model_inventory = {}
+    raw = {"items": retained + [row for reply, _ in groups for row in reply["items"]]}
+    model_inventory = {r["file"]: r for r in earlier_inventory}
     for reply, meta in groups:
         for row in reply.get("inventory", []):
             if row["file"] in meta["documents"]:
@@ -115,7 +136,10 @@ bases/EETT, NCh 353 si fue provista, luego criterio de constructora si fue provi
               "model": model, "contract_version": 2, "strategy": "bounded_specialty_tasks_v1",
               "inventory": list(model_inventory.values()),
               "source_manifest": [{k: v for k, v in row.items() if k != "path"} for row in manifest],
-              "groups": [meta for _, meta in groups], "seconds": round(monotonic() - started, 3),
+              "groups": earlier_groups + [meta for _, meta in groups],
+              "previous_failed_attempts": [g for g in resume["groups"] if g["state"] == "failed"] if resume else [],
+              "seconds": round(monotonic() - started, 3),
+              "earlier_wall_seconds": resume.get("seconds") if resume else None,
               "items": resolve(work, raw, {p.name for p in paths})}
     return result
 
@@ -125,6 +149,7 @@ def main():
     parser.add_argument("work", type=Path)
     parser.add_argument("--owner-root", required=True, type=Path)
     parser.add_argument("--plan-only", action="store_true")
+    parser.add_argument("--resume", type=Path)
     args = parser.parse_args()
     try:
         work = json.loads(args.work.read_text())
@@ -138,7 +163,10 @@ def main():
             key = os.environ.get("GRAVELWORKS_OPENAI_API_KEY")
             if not key:
                 raise ValueError("no separately authorized GravelWorks API key configured")
-            result = execute(work, paths, key)
+            resume = json.loads(args.resume.read_text()) if args.resume else None
+            if resume and resume["work_sha256"] != fingerprint(args.work):
+                raise ValueError("resume work order differs")
+            result = execute(work, paths, key, resume=resume)
         result["work_sha256"] = fingerprint(args.work)
         print(json.dumps(result, ensure_ascii=False, allow_nan=False, indent=2))
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
