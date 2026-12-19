@@ -2,6 +2,7 @@ import type { Condition, Point, Shape } from '../../api/types';
 import { isInsidePlan } from '../coords';
 import type { FitRect } from '../fit';
 import type { Tool } from '../toolStore';
+import type { Change } from './change';
 import type { ShapeCommands } from './commands';
 import type { DrawableShape } from './geometry';
 import { hitTest, sameScreenSpot } from './hitTest';
@@ -99,8 +100,18 @@ export function deleteSelection(ctx: Pick<ToolContext, 'shapes' | 'commands'>): 
   const before = ctx.shapes.filter((shape) => selected.has(shape.id));
   setSelection([]);
   if (before.length === 0) return false;
-  void ctx.commands.commit({ before, after: [] });
-  notify(before.length === 1 ? 'Forma borrada' : `${before.length} formas borradas`);
+  const change: Change = { before, after: [] };
+  const saved = ctx.commands.commit(change);
+  notify(before.length === 1 ? 'Forma borrada' : `${before.length} formas borradas`, 'info', {
+    label: 'Deshacer',
+    // The same undo as Ctrl+Z, once the delete is saved, and only while it is still the last step:
+    // a delete that failed is not in the history, and must not undo the gesture before it.
+    run: () =>
+      void saved.then(() => {
+        const { chain, history } = useTakeoffStore.getState();
+        if (chain === null && history.undo.at(-1) === change) return ctx.commands.undo();
+      }),
+  });
   return true;
 }
 
