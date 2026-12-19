@@ -59,6 +59,8 @@ export type OverviewInput = {
     gastos: FrenteData | null;
     notas: FrenteData | null;
   };
+  /** Open alerts from the notes of the quotes. Optional: without it the summary has no line about them. */
+  condiciones?: { count: number; danger: boolean } | null;
 };
 
 export type Overview = {
@@ -94,7 +96,7 @@ export function buildOverview(input: OverviewInput): Overview {
   });
   const sinPrecio = input.rows.length > 0 ? input.rows.filter((row) => input.prices[row.key] === undefined).length : null;
   const revisionNueva = input.pages.length > 0 ? sheetsWithNewRevision(input.pages.filter((page) => page.status === 'ready'), input.superseded).length : null;
-  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, sinPrecio, revisionNueva }, input.today);
+  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, sinPrecio, revisionNueva, condiciones: input.condiciones }, input.today);
   const readySheets = input.pages.filter((page) => page.status === 'ready');
   const { precios, respaldadas } = cuentasDePrecios(input.rows, input.prices, input.estudio?.apuKeys ?? new Set(), input.estudio?.respaldos ?? []);
   const { materiales, cotizadas } = cuentasDeMateriales(input.estudio?.materialLines ?? [], input.estudio?.pedidos ?? []);
