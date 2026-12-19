@@ -10,7 +10,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 | `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
-| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» va a la izquierda del buscador y, donde no se ofrece, deja su lugar vacío (`AskButtonSpace`) para que el buscador y la ayuda no se muevan. |
+| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» aparece solo en las vistas que lo ofrecen, a la izquierda del buscador; en las demás no queda hueco y el buscador va a la derecha, junto a la ayuda. |
 | `../project/project.css` | El encabezado del proyecto (`ProjectLayout`): volver, nombre, pestañas, nota y acciones en una sola fila de alto fijo (`--size-project-bar`). Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. |
 | `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
