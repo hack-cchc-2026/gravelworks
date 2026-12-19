@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
-import { createMockClient } from '../api/mock';
+import { createMockClient, MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { renderApp } from '../test/utils';
 
@@ -18,7 +18,7 @@ function clientWithRealUrls(): ApiClient {
 
 async function openProject() {
   const client = clientWithRealUrls();
-  const [project] = await client.listProjects();
+  const project = await client.getProject(MOCK_SEED.projectId);
   const view = renderApp(paths.project(project.id), { client });
   await screen.findByRole('list', { name: 'Hojas' });
   await screen.findByRole('heading', { name: project.name });
@@ -27,7 +27,7 @@ async function openProject() {
 
 async function openEditor() {
   const client = clientWithRealUrls();
-  const [project] = await client.listProjects();
+  const project = await client.getProject(MOCK_SEED.projectId);
   const [page] = await client.listPages(project.id);
   const view = renderApp(paths.page(project.id, page.id), { client });
   await screen.findByText(page.name);

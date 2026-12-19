@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createMockClient } from './mock';
+import { createMockClient, MOCK_SEED } from './mock';
 import { MOCK_PLAN } from './mockPlan';
 import type { Shape } from './types';
 
@@ -37,7 +37,7 @@ describe('mock api: projects and uploads', () => {
   it('starts empty unless seeded', async () => {
     await expect(createMockClient().listProjects()).resolves.toEqual([]);
     const seeded = await createMockClient({ seed: true }).listProjects();
-    expect(seeded).toHaveLength(1);
+    expect(seeded.map((p) => p.name)).toEqual(['Edificio Los Aromos', 'Sede vecinal Pudahuel']);
   });
 
   it('never leaks internal state by reference', async () => {
@@ -218,7 +218,7 @@ describe('mock api: takeoff and quantities', () => {
 
   it('totals the project and separates measured from unmeasured pages', async () => {
     const api = createMockClient({ seed: true });
-    const [project] = await api.listProjects();
+    const project = await api.getProject(MOCK_SEED.projectId);
     const totals = await api.listQuantities(project.id);
     const muro = totals.find((t) => t.qkey === 'lineLength.LM');
     // The outline of the sample plan is 13.200 px long: 66 in of paper at 200 DPI, 167,64 m at 1:100.
@@ -228,12 +228,133 @@ describe('mock api: takeoff and quantities', () => {
   });
 });
 
+describe('mock api: the residential building sample', () => {
+  const M = 39.3701;
+
+  async function buildingTotals(api: ReturnType<typeof createMockClient>, pageId: string) {
+    const conditions = await api.listConditions(MOCK_SEED.buildingProjectId);
+    const { measurements } = await api.getTakeoff(pageId);
+    const byName = (name: string, key: string) => {
+      const condition = conditions.find((c) => c.name === name);
+      return measurements.find((m) => m.condition_id === condition?.id && m.qkey === key)?.value ?? null;
+    };
+    return { conditions, byName };
+  }
+
+  it('seeds the building first, with its three ready sheets at 1:100', async () => {
+    const api = createMockClient({ seed: true });
+    expect((await api.listProjects())[0]).toMatchObject({ id: MOCK_SEED.buildingProjectId, name: 'Edificio Los Aromos' });
+    const pages = await api.listPages(MOCK_SEED.buildingProjectId);
+    expect(pages.map((p) => [p.id, p.name, p.status])).toEqual([
+      [MOCK_SEED.buildingPageIds[0], 'A-101 Planta piso tipo (rev. A)', 'ready'],
+      [MOCK_SEED.buildingPageIds[1], 'A-101 Planta piso tipo (rev. B)', 'ready'],
+      [MOCK_SEED.buildingPageIds[2], 'E-201 Planta de fundaciones', 'ready'],
+    ]);
+    for (const page of pages) expect(page.scale).toEqual({ value: 12 / 100, custom_value: null, source: 'preset' });
+  });
+
+  it('keeps the neighbourhood hall as it was', async () => {
+    const api = createMockClient({ seed: true });
+    const names = (await api.listConditions(MOCK_SEED.projectId)).map((c) => c.name);
+    expect(names).toEqual(['Muro perimetral', 'Radier', 'Luminarias']);
+    expect((await api.listPages(MOCK_SEED.projectId)).map((p) => p.id)).toEqual(MOCK_SEED.pageIds);
+  });
+
+  it('gives the conditions their height and thickness in inches', async () => {
+    const api = createMockClient({ seed: true });
+    const conditions = await api.listConditions(MOCK_SEED.buildingProjectId);
+    const get = (name: string) => conditions.find((c) => c.name === name);
+    expect(get('Muro de hormigón e=20 cm')).toMatchObject({ kind: 'linear', color: expect.any(String) });
+    expect(get('Muro de hormigón e=20 cm')?.height_in).toBeCloseTo(2.4 * M, 2);
+    expect(get('Muro de hormigón e=20 cm')?.width_in).toBeCloseTo(0.2 * M, 2);
+    expect(get('Tabique e=10 cm')?.height_in).toBeCloseTo(2.4 * M, 2);
+    expect(get('Pilar 30×30')).toMatchObject({ kind: 'count' });
+    expect(get('Pilar 30×30')?.width_in).toBeCloseTo(0.3 * M, 2);
+    expect(get('Pilar 30×30')?.depth_in).toBeCloseTo(0.3 * M, 2);
+    expect(get('Losa e=15 cm')?.height_in).toBeCloseTo(0.15 * M, 2);
+    expect(get('Radier e=10 cm')?.height_in).toBeCloseTo(0.1 * M, 2);
+    expect(get('Puertas')?.kind).toBe('count');
+    expect(get('Artefactos sanitarios')?.kind).toBe('count');
+    expect(new Set(conditions.map((c) => c.color)).size).toBe(conditions.length);
+  });
+
+  it('measures believable quantities on rev. A', async () => {
+    const api = createMockClient({ seed: true });
+    const { byName } = await buildingTotals(api, MOCK_SEED.buildingPageIds[0]);
+    expect(byName('Muro de hormigón e=20 cm', 'lineLength.LM')).toBeCloseTo(162.2, 1);
+    expect(byName('Muro de hormigón e=20 cm', 'surfaceAreaSingleSide.SM')).toBeCloseTo(162.2 * 2.4, 1);
+    expect(byName('Muro de hormigón e=20 cm', 'volume.M3')).toBeCloseTo(162.2 * 2.4 * 0.2, 1);
+    expect(byName('Tabique e=10 cm', 'lineLength.LM')).toBeCloseTo(52.3, 1);
+    expect(byName('Pilar 30×30', 'count.EA')).toBe(10);
+    expect(byName('Pilar 30×30', 'volume.M3')).toBeCloseTo(10 * 0.3 * 0.3 * 2.4, 2);
+    expect(byName('Losa e=15 cm', 'areaBackouts.SM')).toBeCloseTo(28 * 14 - 2.2 * 4.2 - 1.8 * 2, 1);
+    expect(byName('Losa e=15 cm', 'volume.M3')).toBeCloseTo(28 * 14 * 0.15, 1);
+    expect(byName('Puertas', 'count.EA')).toBe(21);
+    expect(byName('Artefactos sanitarios', 'count.EA')).toBe(24);
+  });
+
+  it('measures different quantities on rev. B: longer partitions, one more column, two fewer fixtures', async () => {
+    const api = createMockClient({ seed: true });
+    const a = (await buildingTotals(api, MOCK_SEED.buildingPageIds[0])).byName;
+    const b = (await buildingTotals(api, MOCK_SEED.buildingPageIds[1])).byName;
+    expect(b('Tabique e=10 cm', 'lineLength.LM')).toBeCloseTo((a('Tabique e=10 cm', 'lineLength.LM') ?? 0) + 6 * 0.8, 1);
+    expect(b('Pilar 30×30', 'count.EA')).toBe((a('Pilar 30×30', 'count.EA') ?? 0) + 1);
+    expect(b('Artefactos sanitarios', 'count.EA')).toBe((a('Artefactos sanitarios', 'count.EA') ?? 0) - 2);
+    expect(b('Losa e=15 cm', 'areaBackouts.SM')).toBeLessThan(a('Losa e=15 cm', 'areaBackouts.SM') ?? 0);
+    // What the revision does not touch stays equal.
+    expect(b('Muro de hormigón e=20 cm', 'lineLength.LM')).toBeCloseTo(a('Muro de hormigón e=20 cm', 'lineLength.LM') ?? 0, 6);
+    expect(b('Puertas', 'count.EA')).toBe(a('Puertas', 'count.EA'));
+  });
+
+  it('measures the raft on the foundations sheet and draws each sheet with its own plan', async () => {
+    const api = createMockClient({ seed: true });
+    const { byName } = await buildingTotals(api, MOCK_SEED.buildingPageIds[2]);
+    expect(byName('Radier e=10 cm', 'areaNoBackouts.SM')).toBeCloseTo(29 * 15, 1);
+    expect(byName('Radier e=10 cm', 'volume.M3')).toBeCloseTo(29 * 15 * 0.1, 1);
+
+    const [a, b, e] = await Promise.all(MOCK_SEED.buildingPageIds.map((id) => api.getPage(id)));
+    const urls = [a, b, e, await api.getPage(MOCK_SEED.pageIds[0])].map((page) => api.pageImageUrl(page));
+    expect(new Set(urls).size).toBe(4);
+    expect(decodeURIComponent(urls[3])).toContain('SALA 1');
+    expect(decodeURIComponent(urls[0])).not.toContain('SALA 1');
+  });
+
+  it('draws a metric grid on both sample plans: a line every metre, a firmer one every 5 m', async () => {
+    const api = createMockClient({ seed: true });
+    for (const id of [MOCK_SEED.pageIds[0], MOCK_SEED.buildingPageIds[0]]) {
+      const svg = decodeURIComponent(api.pageImageUrl(await api.getPage(id)).split(',')[1]);
+      const px = 200 / 0.0254 / 100;
+      const x = (k: number) => Math.round(k * px * 10) / 10;
+      expect(svg).toContain(`M${x(5)} 300V4500`);
+      expect(svg).toContain(`M${x(10)} 300V4500`);
+      expect(svg).toContain(`M${x(6)} 300V4500`);
+      expect(svg).toContain(`M300 ${x(7)}H6900`);
+    }
+  });
+
+  it('keeps every drawn shape inside the sheet', async () => {
+    const api = createMockClient({ seed: true });
+    for (const id of MOCK_SEED.buildingPageIds) {
+      const { shapes } = await api.getTakeoff(id);
+      expect(shapes.length).toBeGreaterThan(0);
+      for (const shape of shapes) {
+        for (const point of [...shape.points, ...(shape.meta.backouts ?? []).flat()]) {
+          expect(point.x).toBeGreaterThanOrEqual(0);
+          expect(point.x).toBeLessThanOrEqual(1);
+          expect(point.y).toBeGreaterThanOrEqual(0);
+          expect(point.y).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+});
+
 describe('mock api: exports', () => {
   const decode = (url: string) => decodeURIComponent(url.slice(url.indexOf(',') + 1));
 
   it('serves a real CSV with the totals as a data URL', async () => {
     const api = createMockClient({ seed: true });
-    const [project] = await api.listProjects();
+    const project = await api.getProject(MOCK_SEED.projectId);
     const totals = await api.listQuantities(project.id);
     const url = api.exportCsvUrl(project.id);
     expect(url).toMatch(/^data:text\/csv;charset=utf-8,/);
@@ -253,7 +374,7 @@ describe('mock api: exports', () => {
 
   it('serves plain-text stand-ins for the Excel and the PDF', async () => {
     const api = createMockClient({ seed: true });
-    const [project] = await api.listProjects();
+    const project = await api.getProject(MOCK_SEED.projectId);
     expect(decode(api.exportXlsxUrl(project.id))).toContain('Simulated Excel export');
     expect(api.exportPdfUrl('g1')).toMatch(/^data:text\/plain/);
     expect(decode(api.exportPdfUrl('g1'))).toContain('g1');

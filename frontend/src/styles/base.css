@@ -103,6 +103,11 @@ textarea {
   caret-color: var(--color-text);
 }
 
+/* No textarea can be resized by hand: the layout decides its size. */
+textarea {
+  resize: none;
+}
+
 ::placeholder {
   color: var(--color-text-muted);
   opacity: 1;
