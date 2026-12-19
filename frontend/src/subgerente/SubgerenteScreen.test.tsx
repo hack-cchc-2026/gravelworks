@@ -153,17 +153,43 @@ describe('Portada del agente', () => {
   it('el resumen del día se puede bajar como .ics y como correo listo', async () => {
     seed();
     await abrir();
-    expect(screen.getByRole('link', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
-    expect(screen.getByRole('button', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Copiar el resumen/ })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Compartir el día' }));
+    const menu = screen.getByRole('menu', { name: 'Compartir el día' });
+    expect(within(menu).getByRole('menuitem', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
+    expect(within(menu).getByRole('menuitem', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: /Copiar el resumen/ })).toBeInTheDocument();
   });
 
   it('dice que Revit y AutoCAD se trabajan por el MCP y no inventa que esté conectado', async () => {
     seed();
     await abrir();
-    const mcp = screen.getByRole('region', { name: /Revit y AutoCAD, por el MCP de GravelWorks/ });
-    expect(mcp).toHaveTextContent('No replicamos lo que hacen Revit o AutoCAD');
-    expect(within(mcp).getByRole('button', { name: /Ayuda/ })).toBeInTheDocument();
+    const mcp = screen.getByRole('region', { name: 'Revit y AutoCAD' });
+    expect(mcp).toHaveTextContent('Por el MCP de GravelWorks');
+    // The explanation is in the help, which the widget opens.
+    expect(within(mcp).getByRole('button', { name: 'Cómo conectarlo' })).toBeInTheDocument();
+  });
+
+  it('sin propuestas, el título lo dice y las cifras quedan en cero', async () => {
+    seed();
+    renderApp(`${paths.subgerente()}?proyecto=otro`, { client: client() });
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy no tengo nada que proponerte\.$/);
+    const cifras = screen.getByRole('list', { name: 'Cifras del día' });
+    expect(within(cifras).getAllByRole('listitem')[1]).toHaveTextContent('0por aprobar');
+    expect(await screen.findByText('Nada pendiente con estos filtros.')).toBeInTheDocument();
+  });
+
+  it('abre con las cifras del día y cada sección como un widget, sin párrafos largos', async () => {
+    seed();
+    await abrir();
+    const cifras = screen.getByRole('list', { name: 'Cifras del día' });
+    const textos = within(cifras).getAllByRole('listitem').map((item) => item.textContent);
+    expect(textos).toEqual([expect.stringMatching(/^\d+urgentes?$/), expect.stringMatching(/^\d+por aprobar$/), expect.stringMatching(/^\d+vencimientos? en 7 días$/), expect.stringMatching(/^\d+hecho hoy$/)]);
+    for (const name of ['Proyectos en riesgo', 'Lo que viene', 'Mientras no estabas hice esto', 'Ya hecho hoy', 'Revit y AutoCAD']) {
+      expect(screen.getByRole('region', { name })).toHaveClass('gw-card');
+    }
+    expect(screen.queryByText(/Lo de bajo riesgo que ocurre dentro de la app/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Solo hago lo de bajo riesgo/)).not.toBeInTheDocument();
   });
 });
 
