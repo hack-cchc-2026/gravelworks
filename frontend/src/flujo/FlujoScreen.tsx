@@ -14,6 +14,7 @@ import '../presupuesto/presupuesto.css';
 import { formatPercent, IVA_PERCENT, missingText, parsePercent, percentToText } from '../presupuesto/summary';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { OverflowMenu } from '../ui/OverflowMenu';
+import { flujoContractOf } from './contract';
 import { buildFlujoCsv, flujoFileName } from './csv';
 import { FlujoChart } from './FlujoChart';
 import {
@@ -56,12 +57,13 @@ export function FlujoScreen() {
 
   const loaded = !itemizado.isLoading && itemizado.error === null;
   // Without a total (no row has a price) the amount is typed by hand. With one, the budget decides unless the person
-  // turns on «Usar otro monto»; turning it off brings the budget back (what was typed stays saved).
+  // turns on «Usar otro monto»; turning it off brings the budget back (what was typed stays saved). The rule is
+  // `flujoContract`, shared with the Resumen.
   const hasBudget = offer !== null;
-  const manual = !hasBudget || params.useManual;
-  const contract = manual ? (params.manualAmount ?? 0) : offer.neto;
+  const { amount: contract, fromBudget } = flujoContractOf(offer, params);
+  const manual = !fromBudget;
   const ready = loaded && contract > 0;
-  const iva = manual ? roundMoney((contract * IVA_PERCENT) / 100, currency) : offer.iva;
+  const iva = offer && fromBudget ? offer.iva : roundMoney((contract * IVA_PERCENT) / 100, currency);
   const partial = !manual && missing > 0;
   const plan = buildFlujo(contract, params, currency);
 
@@ -170,7 +172,7 @@ function ParamsCard({ params, update, hasBudget, manual, budgetNeto, currency }:
             <input
               type="checkbox"
               role="switch"
-              checked={params.useManual}
+              checked={manual}
               onChange={(event) => update(event.target.checked ? { useManual: true, manualAmount: params.manualAmount ?? budgetNeto } : { useManual: false })}
             />
             Usar otro monto

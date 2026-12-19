@@ -190,7 +190,7 @@
 /* The task a link points to, for a moment of attention. */
 .gw-gest__row.is-destacada {
   box-shadow: inset 3px 0 0 var(--color-primary);
-  background: var(--color-primary-soft, var(--color-surface-muted));
+  background: var(--color-info-soft);
 }
 
 .gw-gest__row-main {
