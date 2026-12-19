@@ -219,8 +219,10 @@
   font-size: var(--text-lg);
 }
 
+/* A text button at the foot of a widget: its icon lines up with the text above, not with the padding of the button. */
 .gw-sub__widget-link {
   justify-self: start;
+  margin-inline-start: calc(-1 * var(--space-3));
 }
 
 .gw-sub__list {
