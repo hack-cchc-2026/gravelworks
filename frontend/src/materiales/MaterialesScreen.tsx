@@ -12,7 +12,7 @@ import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, materialesFileName } from './csv';
 import './materiales.css';
 import { NumberInput } from './NumberInput';
-import { buildMateriales, defaultUnit, formatAmount, MISSING_TEXT, type MaterialLine, type MaterialTotal, type PartidaMaterials } from './rows';
+import { baseChange, buildMateriales, defaultUnit, formatAmount, MISSING_TEXT, type MaterialLine, type MaterialTotal, type PartidaMaterials } from './rows';
 import { MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
@@ -278,7 +278,6 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
           autoComplete="off"
           className="gw-input gw-input--sm gw-mat__text"
           aria-label={`Material de ${which}`}
-          placeholder="Hormigón"
           value={item.name}
           onChange={(event) => update({ name: event.target.value })}
         />
@@ -289,7 +288,6 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
           autoComplete="off"
           className="gw-input gw-input--sm gw-mat__grade"
           aria-label={`Grado de ${which}`}
-          placeholder="G25"
           value={item.grade}
           onChange={(event) => update({ grade: event.target.value })}
         />
@@ -299,7 +297,7 @@ function LineRow({ line, index, partida, saved, autoFocus }: LineRowProps) {
           className="gw-select gw-input--sm gw-mat__select"
           aria-label={`Base de ${which}`}
           value={base ? item.qkey : ''}
-          onChange={(event) => update({ qkey: event.target.value })}
+          onChange={(event) => update(baseChange(item.unit, base, partida.bases, event.target.value))}
         >
           {base === null && (
             <option value="" disabled>

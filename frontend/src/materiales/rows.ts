@@ -1,7 +1,7 @@
 import type { ConditionKind } from '../api/types';
 import type { ItemRow } from '../itemizado/rows';
 import { NOT_MEASURED, roundQuantity } from '../lib/quantities';
-import type { MaterialItem, MaterialUnit } from './store';
+import type { MaterialItem, MaterialPatch, MaterialUnit } from './store';
 
 /** Why a declared material adds nothing yet because something is missing in it. */
 export type Missing = 'name' | 'rate' | 'base';
@@ -96,6 +96,16 @@ export function defaultUnit(uom: string): MaterialUnit {
     default:
       return 'un';
   }
+}
+
+/**
+ * What changes when a material gets another base. A unit the person never changed follows the new base
+ * (m of length becomes m³ of volume); one they chose stays.
+ */
+export function baseChange(unit: MaterialUnit, base: ItemRow | null, bases: readonly ItemRow[], qkey: string): MaterialPatch {
+  const next = bases.find((row) => row.qkey === qkey);
+  if (!next || (base !== null && unit !== defaultUnit(base.uom))) return { qkey };
+  return { qkey, unit: defaultUnit(next.uom) };
 }
 
 function missingOf(item: MaterialItem, base: ItemRow | null): Missing | null {

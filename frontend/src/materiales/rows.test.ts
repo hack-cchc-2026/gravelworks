@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemRow } from '../itemizado/rows';
-import { buildMateriales, defaultUnit, formatAmount, materialKey, MISSING_TEXT, tidy } from './rows';
+import { baseChange, buildMateriales, defaultUnit, formatAmount, materialKey, MISSING_TEXT, tidy } from './rows';
 import type { MaterialItem } from './store';
 
 const row = (conditionId: string, name: string, qkey: string, uom: string, value: number | null, pending: string | null = null): ItemRow => ({
@@ -63,6 +63,24 @@ describe('defaultUnit', () => {
     expect(defaultUnit('LM')).toBe('m');
     expect(defaultUnit('EA')).toBe('un');
     expect(defaultUnit('CY')).toBe('un');
+  });
+});
+
+describe('baseChange', () => {
+  const [length, surface, volume] = ROWS;
+  const bases = [length, surface, volume] as ItemRow[];
+
+  it('moves a unit nobody changed to the unit of the new base', () => {
+    expect(baseChange('m', length ?? null, bases, 'volume.M3')).toEqual({ qkey: 'volume.M3', unit: 'm³' });
+  });
+
+  it('keeps a unit the person chose', () => {
+    expect(baseChange('kg', volume ?? null, bases, 'surfaceAreaSingleSide.SM')).toEqual({ qkey: 'surfaceAreaSingleSide.SM' });
+  });
+
+  it('gives a unit when the old base was gone, and nothing more for an unknown base', () => {
+    expect(baseChange('kg', null, bases, 'surfaceAreaSingleSide.SM')).toEqual({ qkey: 'surfaceAreaSingleSide.SM', unit: 'm²' });
+    expect(baseChange('m', length ?? null, bases, 'nope')).toEqual({ qkey: 'nope' });
   });
 });
 
