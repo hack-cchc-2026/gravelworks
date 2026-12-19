@@ -3,6 +3,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createApiClient } from './api';
 import { App } from './app/App';
+import { listenForInstallPrompt } from './pwa/install';
+import { registerServiceWorker } from './pwa/register';
 import './styles/base.css';
 
 // The simulated API starts with a sample building: its aclaraciones are in the browser, so they are put there before
@@ -17,4 +19,8 @@ async function start() {
   );
 }
 
+// The install offer arrives early and once, so it is caught before the first screen. The worker only registers in a
+// production build (never in vite dev).
+listenForInstallPrompt();
+void registerServiceWorker();
 void start();
