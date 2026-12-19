@@ -18,6 +18,7 @@ export const paths = {
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  estructura: (projectId: string) => `/projects/${projectId}/estructura`,
   /** The cash flow of the offer: what comes in each month. */
   flujo: (projectId: string) => `/projects/${projectId}/flujo`,
   cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,

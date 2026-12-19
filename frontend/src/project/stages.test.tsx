@@ -45,7 +45,7 @@ describe('stages data', () => {
   it('lists the three stages with the tabs of each, in order', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
       ['Medir', ['Hojas', '3D']],
-      ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
+      ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja']],
       ['Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
     ]);
   });
@@ -93,11 +93,11 @@ describe('the stages in the head of the project', () => {
   it.each([
     [paths.project(PROJECT_ID), 'Medir', ['Hojas', '3D']],
     [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', '3D']],
-    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
-    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
-    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
-    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
-    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
+    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja']],
+    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja']],
+    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja']],
+    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja']],
+    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja']],
     [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
     [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
   ])('on %s marks %s and lists only its tabs', async (path, stage, names) => {
