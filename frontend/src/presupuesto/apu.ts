@@ -26,7 +26,11 @@ export type ApuLine = {
 };
 
 /** The analysis of the unit price of one itemizado row. It always has at least one line. */
-export type Apu = { lines: ApuLine[] };
+export type Apu = {
+  lines: ApuLine[];
+  /** Where the lines came from when they started from a reference ("Referencia: edificio habitacional, ejemplo"). */
+  origin?: string;
+};
 
 /** APUs of a project by the key of the itemizado row (`priceKey(conditionId, qkey)`). */
 export type ApuMap = Readonly<Record<string, Apu>>;
@@ -60,15 +64,39 @@ export function apuTotalsByType(apu: Apu | undefined, currency: Currency): Recor
   return totals;
 }
 
-/** Where the unit price of a row comes from. An APU that adds up to zero is not a price. */
-export type PriceSource = 'apu' | 'manual' | 'none';
+/**
+ * Where the unit price of a row comes from. The price the itemizado holds is the one that counts:
+ * - `apu`: it is the total of the APU;
+ * - `manual`: the row has no APU that adds up to something, so the price was typed by hand;
+ * - `diverged`: the row has an APU, but someone typed another price in the itemizado;
+ * - `unapplied`: the row has an APU and no price yet;
+ * - `none`: no APU and no price.
+ */
+export type PriceSource = 'apu' | 'manual' | 'diverged' | 'unapplied' | 'none';
 
 export function priceSource(apu: Apu | undefined, price: number | undefined, currency: Currency): PriceSource {
-  if (apuTotal(apu, currency) > 0) return 'apu';
+  const total = apuTotal(apu, currency);
+  if (total > 0) {
+    if (price === undefined) return 'unapplied';
+    return roundMoney(price, currency) === total ? 'apu' : 'diverged';
+  }
   return price === undefined ? 'none' : 'manual';
 }
 
-export const PRICE_SOURCE_LABEL: Record<Exclude<PriceSource, 'none'>, string> = { apu: 'APU', manual: 'Manual' };
+export const PRICE_SOURCE_LABEL: Record<Exclude<PriceSource, 'none' | 'unapplied'>, string> = {
+  apu: 'APU',
+  manual: 'Manual',
+  diverged: 'Manual (distinto del APU)',
+};
+
+/**
+ * Whether a change to the APU may rewrite the price of the row: only when the price was the APU's (or there was
+ * neither). A price someone typed by hand is never overwritten by an edit; it takes "Usar APU".
+ */
+export function followsApu(before: Apu | undefined, price: number | undefined, currency: Currency): boolean {
+  const source = priceSource(before, price, currency);
+  return source === 'apu' || source === 'none' || source === 'unapplied';
+}
 
 export function newLine(id: string, type: ApuLineType): ApuLine {
   return { id, type, description: '', unit: '', yield: 0, price: 0 };
@@ -76,7 +104,7 @@ export function newLine(id: string, type: ApuLineType): ApuLine {
 
 /** A copy of an APU for another row: same lines, new ids. */
 export function copyApu(apu: Apu, makeId: () => string): Apu {
-  return { lines: apu.lines.map((line) => ({ ...line, id: makeId() })) };
+  return { ...apu, lines: apu.lines.map((line) => ({ ...line, id: makeId() })) };
 }
 
 /**

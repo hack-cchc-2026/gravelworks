@@ -29,7 +29,7 @@ describe('Cargar APU de ejemplo', () => {
     expect(Object.values(prices).every((price) => price > 0)).toBe(true);
     expect(screen.getAllByText('APU').length).toBeGreaterThanOrEqual(7);
     expect(screen.getByRole('button', { name: 'Cargar APU de ejemplo' })).toBeDisabled();
-    const total = screen.getByText('Total', { selector: '.gw-presupuesto__stat-label' }).closest('.gw-presupuesto__stat') as HTMLElement;
+    const total = screen.getByText('Total parcial', { selector: '.gw-presupuesto__stat-label' }).closest('.gw-presupuesto__stat') as HTMLElement;
     expect(within(total).getByText(/^\$[\d.]+$/)).not.toHaveTextContent('$0');
   });
 });

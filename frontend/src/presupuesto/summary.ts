@@ -73,3 +73,19 @@ export function pricePerArea(amount: number, area: number | null, currency: Curr
   if (area === null || area <= 0) return null;
   return roundMoney(amount / area, currency);
 }
+
+/** Rows that are left out of the direct cost: not measured yet, or measured and without a price. A missing price is not zero. */
+export function missingRows(summary: { pendingRows: number; unpricedRows: number }): number {
+  return summary.pendingRows + summary.unpricedRows;
+}
+
+/** The total is partial while some row is left out. */
+export function totalLabel(missing: number): string {
+  return missing > 0 ? 'Total parcial' : 'Total';
+}
+
+/** "Falta 1 fila por incluir." / "Faltan 3 filas por incluir." Empty when nothing is missing. */
+export function missingText(missing: number): string {
+  if (missing <= 0) return '';
+  return missing === 1 ? 'Falta 1 fila por incluir.' : `Faltan ${missing} filas por incluir.`;
+}

@@ -13,6 +13,7 @@ import {
   type ApuLineType,
 } from './apu';
 import { AMOUNT_ERROR, parseAmount } from './amounts';
+import type { Reference } from './examples';
 import { NumberInput } from './NumberInput';
 
 /** A row the APU can be copied to: same unit as this one. */
@@ -25,29 +26,34 @@ type ApuEditorProps = {
   apu: Apu | undefined;
   currency: Currency;
   copyTargets: readonly CopyTarget[];
+  /** References for the unit of this row. They are offered only while the APU has no lines. */
+  references: readonly Reference[];
   makeId: () => string;
   /** The new APU, or `null` when its last line is gone. */
   onChange: (apu: Apu | null) => void;
   onCopy: (targetKey: string) => void;
+  /** Starts the APU from a reference. Only called when the person asks for it. */
+  onUseReference: (referenceId: string) => void;
 };
 
 /** The lines of the APU of one row, in four groups, with the total that becomes the unit price. */
-export function ApuEditor({ title, unit, apu, currency, copyTargets, makeId, onChange, onCopy }: ApuEditorProps) {
+export function ApuEditor({ title, unit, apu, currency, copyTargets, references, makeId, onChange, onCopy, onUseReference }: ApuEditorProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [target, setTarget] = useState('');
   const [copied, setCopied] = useState<string | null>(null);
+  const [reference, setReference] = useState('');
   const lines = apu?.lines ?? [];
   const totals = apuTotalsByType(apu, currency);
   const chosen = copyTargets.find((candidate) => candidate.key === target);
 
   function update(id: string, patch: Partial<ApuLine>) {
-    onChange({ lines: lines.map((line) => (line.id === id ? { ...line, ...patch } : line)) });
+    onChange({ ...apu, lines: lines.map((line) => (line.id === id ? { ...line, ...patch } : line)) });
   }
 
   function remove(id: string) {
     setConfirming(null);
     const left = lines.filter((line) => line.id !== id);
-    onChange(left.length > 0 ? { lines: left } : null);
+    onChange(left.length > 0 ? { ...apu, lines: left } : null);
   }
 
   function copy() {
@@ -62,6 +68,7 @@ export function ApuEditor({ title, unit, apu, currency, copyTargets, makeId, onC
         <div>
           <h3>APU de {title}</h3>
           <p className="gw-muted">Lo que cuesta producir 1 {unit}. El total es el precio unitario de la fila.</p>
+          {apu?.origin && <p className="gw-presupuesto__origin">{apu.origin}</p>}
         </div>
         <div className="gw-presupuesto__copy">
           <select
@@ -92,6 +99,23 @@ export function ApuEditor({ title, unit, apu, currency, copyTargets, makeId, onC
         {copied !== null && `APU copiado a ${copied}.`}
       </p>
 
+      {lines.length === 0 && references.length > 0 && (
+        <div className="gw-presupuesto__reference">
+          <select className="gw-select gw-input--sm" aria-label="Partir de una referencia" value={reference} onChange={(event) => setReference(event.target.value)}>
+            <option value="">Partir de una referencia</option>
+            {references.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.title} (ejemplo)
+              </option>
+            ))}
+          </select>
+          <button type="button" className="gw-btn gw-btn--sm" disabled={reference === ''} onClick={() => onUseReference(reference)}>
+            Usar referencia
+          </button>
+          <span className="gw-muted">Son valores de ejemplo: ajústalos antes de usarlos.</span>
+        </div>
+      )}
+
       {APU_LINE_TYPES.map((type) => (
         <LineGroup
           key={type}
@@ -100,7 +124,7 @@ export function ApuEditor({ title, unit, apu, currency, copyTargets, makeId, onC
           subtotal={totals[type]}
           currency={currency}
           confirming={confirming}
-          onAdd={() => onChange({ lines: [...lines, newLine(makeId(), type)] })}
+          onAdd={() => onChange({ ...apu, lines: [...lines, newLine(makeId(), type)] })}
           onUpdate={update}
           onAskRemove={setConfirming}
           onCancelRemove={() => setConfirming(null)}

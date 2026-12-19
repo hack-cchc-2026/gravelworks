@@ -3,6 +3,7 @@ import {
   apuTotal,
   apuTotalsByType,
   copyApu,
+  followsApu,
   lineSubtotal,
   priceFromApu,
   priceSource,
@@ -62,10 +63,24 @@ describe('APU', () => {
 
 describe('where the price comes from', () => {
   it('is the APU when it adds up to something, otherwise the manual price, otherwise none', () => {
-    expect(priceSource(APU, 1, 'CLP')).toBe('apu');
+    expect(priceSource(APU, 255000, 'CLP')).toBe('apu');
     expect(priceSource(undefined, 1500, 'CLP')).toBe('manual');
     expect(priceSource({ lines: [line('a', 'labor', 0, 5000)] }, 1500, 'CLP')).toBe('manual');
     expect(priceSource(undefined, undefined, 'CLP')).toBe('none');
+  });
+
+  it('tells a price typed by hand from the APU, and an APU that was never applied', () => {
+    expect(priceSource(APU, 1, 'CLP')).toBe('diverged');
+    expect(priceSource(APU, undefined, 'CLP')).toBe('unapplied');
+    expect(priceSource(APU, 255000.2, 'CLP')).toBe('apu');
+  });
+
+  it('lets an edit of the APU rewrite the price only when the price was the APU\'s or there was none', () => {
+    expect(followsApu(APU, 255000, 'CLP')).toBe(true);
+    expect(followsApu(undefined, undefined, 'CLP')).toBe(true);
+    expect(followsApu(APU, undefined, 'CLP')).toBe(true);
+    expect(followsApu(APU, 1, 'CLP')).toBe(false);
+    expect(followsApu(undefined, 1500, 'CLP')).toBe(false);
   });
 
   it('writes the APU total to the itemizado, never a price of zero', () => {
@@ -82,5 +97,10 @@ describe('copyApu', () => {
     expect(copy.lines.map((l) => l.id)).toEqual(['new-1', 'new-2', 'new-3']);
     expect(copy.lines.map((l) => l.price)).toEqual(APU.lines.map((l) => l.price));
     expect(APU.lines[0].id).toBe('h');
+  });
+
+  it('keeps where the APU came from', () => {
+    const origin = 'Referencia: edificio habitacional, ejemplo';
+    expect(copyApu({ ...APU, origin }, () => 'x').origin).toBe(origin);
   });
 });

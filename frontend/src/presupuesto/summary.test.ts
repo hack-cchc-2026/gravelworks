@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PERCENTAGES, formatPercent, incidence, parsePercent, percentToText, pricePerArea, summarizeOffer } from './summary';
+import {
+  DEFAULT_PERCENTAGES,
+  formatPercent,
+  incidence,
+  missingRows,
+  missingText,
+  parsePercent,
+  percentToText,
+  pricePerArea,
+  summarizeOffer,
+  totalLabel,
+} from './summary';
 
 describe('summarizeOffer', () => {
   it('works out a direct cost of 1.000.000 by hand: GG 15 %, utilidades 10 %, IVA 19 %', () => {
@@ -78,5 +89,16 @@ describe('pricePerArea', () => {
     expect(pricePerArea(1_505_350, 100, 'CLP')).toBe(15_054);
     expect(pricePerArea(1_000, null, 'CLP')).toBeNull();
     expect(pricePerArea(1_000, 0, 'CLP')).toBeNull();
+  });
+});
+
+describe('rows left out of the total', () => {
+  it('counts the pending and the unpriced ones, and the total is partial while any is missing', () => {
+    expect(missingRows({ pendingRows: 1, unpricedRows: 2 })).toBe(3);
+    expect(totalLabel(3)).toBe('Total parcial');
+    expect(totalLabel(0)).toBe('Total');
+    expect(missingText(1)).toBe('Falta 1 fila por incluir.');
+    expect(missingText(3)).toBe('Faltan 3 filas por incluir.');
+    expect(missingText(0)).toBe('');
   });
 });

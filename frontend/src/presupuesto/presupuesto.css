@@ -367,3 +367,47 @@
   color: var(--color-text-muted);
   font-size: var(--text-md);
 }
+
+/* Where an APU started from: under the name of the row and in its editor. */
+.gw-presupuesto__origin-line {
+  display: block;
+  margin-top: var(--space-0-5);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.gw-presupuesto__origin {
+  margin-top: var(--space-1);
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* Start from a reference: only while the APU has no lines. */
+.gw-presupuesto__reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+}
+
+.gw-presupuesto__reference .gw-select {
+  width: 260px;
+}
+
+.gw-presupuesto__table tfoot .gw-presupuesto__foot-missing td {
+  padding-top: 0;
+  padding-bottom: var(--space-3);
+  padding-right: var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+
+.gw-presupuesto__price {
+  flex-wrap: wrap;
+}

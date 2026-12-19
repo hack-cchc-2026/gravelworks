@@ -2,24 +2,27 @@ import type { ItemRow } from '../itemizado/rows';
 import type { Apu, ApuLineType } from './apu';
 
 /**
- * Sample APUs for the simulated "Edificio Los Aromos" project, to try the screen without typing every line.
- * Every amount here is an invented, round example. None of it is a market price, a rendimiento or a unit cost
- * of a real work: do not use it outside the demo.
+ * Reference APUs: a short list of examples by kind of partida, to start from instead of an empty APU, and the sample
+ * APUs for the simulated "Edificio Los Aromos" project. Every amount here is an invented, round example. None of it
+ * is a market price, a rendimiento or a unit cost of a real work: a person must adjust it before it is used.
  */
+export const REFERENCE_ORIGIN = 'Referencia: edificio habitacional, ejemplo';
+
 type ExampleLine = [type: ApuLineType, description: string, unit: string, amount: number, price: number];
 
-type ExampleApu = {
-  /** Condition name of the sample building. */
-  condition: RegExp;
-  /** `qkey` of the quantity the APU prices. Each resource is on one quantity only, so nothing is counted twice. */
-  qkey: string;
+export type Reference = {
+  id: string;
+  title: string;
+  /** Unit of the partida the reference is for ("M3", "SM", "EA"). */
+  uom: string;
   lines: ExampleLine[];
 };
 
-const EXAMPLES: ExampleApu[] = [
+const REFERENCE_LIST: Reference[] = [
   {
-    condition: /^Muro de hormigón/,
-    qkey: 'volume.M3',
+    id: 'muro',
+    title: 'Muro de hormigón',
+    uom: 'M3',
     lines: [
       ['material', 'Hormigón H25 premezclado', 'm³', 1.05, 100000],
       ['material', 'Acero de refuerzo', 'kg', 80, 1000],
@@ -30,8 +33,9 @@ const EXAMPLES: ExampleApu[] = [
     ],
   },
   {
-    condition: /^Losa/,
-    qkey: 'volume.M3',
+    id: 'losa',
+    title: 'Losa de hormigón',
+    uom: 'M3',
     lines: [
       ['material', 'Hormigón H25 premezclado', 'm³', 1.05, 100000],
       ['material', 'Acero de refuerzo', 'kg', 70, 1000],
@@ -41,8 +45,9 @@ const EXAMPLES: ExampleApu[] = [
     ],
   },
   {
-    condition: /^Pilar/,
-    qkey: 'volume.M3',
+    id: 'pilar',
+    title: 'Pilar de hormigón',
+    uom: 'M3',
     lines: [
       ['material', 'Hormigón H25 premezclado', 'm³', 1.05, 100000],
       ['material', 'Acero de refuerzo', 'kg', 150, 1000],
@@ -51,8 +56,9 @@ const EXAMPLES: ExampleApu[] = [
     ],
   },
   {
-    condition: /^Radier/,
-    qkey: 'volume.M3',
+    id: 'radier',
+    title: 'Radier de hormigón',
+    uom: 'M3',
     lines: [
       ['material', 'Hormigón H20 premezclado', 'm³', 1.05, 90000],
       ['material', 'Malla electrosoldada', 'm²', 10, 3000],
@@ -61,8 +67,9 @@ const EXAMPLES: ExampleApu[] = [
     ],
   },
   {
-    condition: /^Tabique/,
-    qkey: 'surfaceAreaBothSides.SM',
+    id: 'tabique',
+    title: 'Tabique de yeso-cartón',
+    uom: 'SM',
     lines: [
       ['material', 'Placa de yeso-cartón', 'm²', 1, 5000],
       ['material', 'Perfiles de acero galvanizado', 'm', 2, 2000],
@@ -71,8 +78,9 @@ const EXAMPLES: ExampleApu[] = [
     ],
   },
   {
-    condition: /^Puertas/,
-    qkey: 'count.EA',
+    id: 'puerta',
+    title: 'Puerta con marco',
+    uom: 'EA',
     lines: [
       ['material', 'Puerta con marco', 'un', 1, 60000],
       ['material', 'Cerradura', 'un', 1, 15000],
@@ -80,8 +88,9 @@ const EXAMPLES: ExampleApu[] = [
     ],
   },
   {
-    condition: /^Artefactos/,
-    qkey: 'count.EA',
+    id: 'artefacto',
+    title: 'Artefacto sanitario',
+    uom: 'EA',
     lines: [
       ['material', 'Artefacto sanitario', 'un', 1, 80000],
       ['subcontract', 'Instalación sanitaria', 'un', 1, 25000],
@@ -89,18 +98,41 @@ const EXAMPLES: ExampleApu[] = [
   },
 ];
 
+/** The references that fit a row with this unit. */
+export function referencesFor(uom: string): Reference[] {
+  return REFERENCE_LIST.filter((reference) => reference.uom === uom);
+}
+
+/** A reference as an APU of its own: new line ids and its origin written down. It is never applied by itself. */
+export function apuFromReference(reference: Reference, makeId: () => string): Apu {
+  return {
+    origin: REFERENCE_ORIGIN,
+    lines: reference.lines.map(([type, description, unit, amount, price]) => ({ id: makeId(), type, description, unit, yield: amount, price })),
+  };
+}
+
+/** Which reference the sample building uses for each of its partidas, by condition name and quantity. */
+const SAMPLE_BINDINGS: { condition: RegExp; qkey: string; reference: string }[] = [
+  { condition: /^Muro de hormigón/, qkey: 'volume.M3', reference: 'muro' },
+  { condition: /^Losa/, qkey: 'volume.M3', reference: 'losa' },
+  { condition: /^Pilar/, qkey: 'volume.M3', reference: 'pilar' },
+  { condition: /^Radier/, qkey: 'volume.M3', reference: 'radier' },
+  { condition: /^Tabique/, qkey: 'surfaceAreaBothSides.SM', reference: 'tabique' },
+  { condition: /^Puertas/, qkey: 'count.EA', reference: 'puerta' },
+  { condition: /^Artefactos/, qkey: 'count.EA', reference: 'artefacto' },
+];
+
 /**
- * The sample APUs that fit rows of this project, by condition name and quantity. A row that already has an APU
- * keeps it. Rows that do not match anything are left out.
+ * The sample APUs that fit rows of this project, by condition name and quantity. Each resource is on one quantity
+ * only, so nothing is counted twice. A row that already has an APU keeps it. Rows that match nothing are left out.
  */
 export function buildExampleApus(rows: readonly ItemRow[], existing: Readonly<Record<string, Apu>>, makeId: () => string): Record<string, Apu> {
   const found: Record<string, Apu> = {};
-  for (const example of EXAMPLES) {
-    const row = rows.find((candidate) => candidate.qkey === example.qkey && example.condition.test(candidate.name));
-    if (!row || existing[row.key]) continue;
-    found[row.key] = {
-      lines: example.lines.map(([type, description, unit, amount, price]) => ({ id: makeId(), type, description, unit, yield: amount, price })),
-    };
+  for (const binding of SAMPLE_BINDINGS) {
+    const row = rows.find((candidate) => candidate.qkey === binding.qkey && binding.condition.test(candidate.name));
+    const reference = REFERENCE_LIST.find((candidate) => candidate.id === binding.reference);
+    if (!row || !reference || existing[row.key]) continue;
+    found[row.key] = apuFromReference(reference, makeId);
   }
   return found;
 }

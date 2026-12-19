@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, Download, ListChecks } from 'lucide-react';
-import { Fragment, useEffect, useId, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useProject } from '../api/queries';
@@ -12,14 +12,15 @@ import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { formatQuantityValue, roundQuantity } from '../lib/quantities';
-import { apuTotal, copyApu, type Apu, PRICE_SOURCE_LABEL, priceFromApu, priceSource } from './apu';
+import { formatQuantityValue } from '../lib/quantities';
+import { apuTotal, copyApu, followsApu, PRICE_SOURCE_LABEL, priceFromApu, priceSource, type Apu, type PriceSource } from './apu';
 import { ApuEditor, type CopyTarget } from './ApuEditor';
 import { apuFileName, buildApuCsv, buildPresupuestoCsv, presupuestoFileName, rowTitle } from './csv';
-import { buildExampleApus } from './examples';
+import { apuFromReference, buildExampleApus, referencesFor } from './examples';
 import { PERCENT_ERROR } from './amounts';
 import { NumberInput } from './NumberInput';
-import { formatPercent, incidence, IVA_PERCENT, parsePercent, percentToText, pricePerArea, summarizeOffer, type Percentages } from './summary';
+import { formatPercent, incidence, IVA_PERCENT, missingRows, missingText, parsePercent, percentToText, pricePerArea, summarizeOffer, totalLabel, type Percentages } from './summary';
+import { useLatestAreas } from './useLatestAreas';
 import { useApus, usePresupuestoSettings } from './stores';
 import './presupuesto.css';
 
@@ -57,43 +58,60 @@ export function PresupuestoScreen() {
   const { apus, setApu, setMany } = useApus(projectId);
   const { settings, update } = usePresupuestoSettings(projectId);
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [applyingKey, setApplyingKey] = useState<string | null>(null);
   const { rows } = itemizado;
 
-  // One source for the unit price: a row with an APU holds its total in the itemizado too. Writes only on a difference.
-  useEffect(() => {
-    for (const row of rows) {
-      const wanted = priceFromApu(apus[row.key], currency);
-      if (wanted !== undefined && prices[row.key] !== wanted) setPrice(row.conditionId, row.qkey, wanted);
-    }
-  }, [rows, apus, prices, currency, setPrice]);
-
-  const priceOf = (row: ItemRow): number | undefined => priceFromApu(apus[row.key], currency) ?? prices[row.key];
-  // The same prices the itemizado shows, so both screens give the same direct cost.
-  const shownPrices: Record<string, number> = {};
-  for (const row of rows) {
-    const price = priceOf(row);
-    if (price !== undefined) shownPrices[row.key] = price;
-  }
-  const summary = summarize(rows, shownPrices);
+  // The itemizado holds the price that counts, so both screens add up the same direct cost. A price typed by hand
+  // there is never overwritten here: it stays until the person asks for "Usar APU".
+  const summary = summarize(rows, prices);
   const offer = summarizeOffer(summary.directCost, settings, currency);
-  const rawDirectCost = summary.directCost;
+  const missing = missingRows(summary);
 
   const candidates = areaCandidates(rows);
+  const latestAreas = useLatestAreas(candidates);
   const areaRow = candidates.find((row) => row.key === settings.areaKey) ?? candidates[0];
-  const area = areaRow && areaRow.value !== null ? roundQuantity(areaRow.value, areaRow.uom) : null;
+  const area = areaRow ? (latestAreas.get(areaRow.key) ?? null) : null;
   const totalPerArea = pricePerArea(offer.total, area, currency);
   const netoPerArea = pricePerArea(offer.neto, area, currency);
+
+  /**
+   * Writes the total of the new APU as the price of the row, but only when the price was the APU's (or there was none):
+   * an edit of the APU does not overwrite a price somebody typed. Called from the handlers, never from an effect.
+   */
+  function writePrice(row: ItemRow, before: Apu | undefined, next: Apu) {
+    const wanted = priceFromApu(next, currency);
+    if (wanted !== undefined && followsApu(before, prices[row.key], currency)) setPrice(row.conditionId, row.qkey, wanted);
+  }
 
   function commit(row: ItemRow, next: Apu | null) {
     const before = apus[row.key];
     setApu(row.key, next);
+    if (next) return writePrice(row, before, next);
     // Without APU the price it wrote would stay as a manual one nobody typed: it goes with the APU.
-    if (next === null && before && prices[row.key] === apuTotal(before, currency)) setPrice(row.conditionId, row.qkey, null);
+    if (before && priceSource(before, prices[row.key], currency) === 'apu') setPrice(row.conditionId, row.qkey, null);
   }
 
   function copyTo(source: ItemRow, targetKey: string) {
     const apu = apus[source.key];
-    if (apu) setApu(targetKey, copyApu(apu, makeId));
+    const target = rows.find((row) => row.key === targetKey);
+    if (!apu || !target) return;
+    const copy = copyApu(apu, makeId);
+    setApu(targetKey, copy);
+    writePrice(target, apus[targetKey], copy);
+  }
+
+  function startFromReference(row: ItemRow, referenceId: string) {
+    const reference = referencesFor(row.uom).find((candidate) => candidate.id === referenceId);
+    if (!reference) return;
+    const next = apuFromReference(reference, makeId);
+    setApu(row.key, next);
+    writePrice(row, apus[row.key], next);
+  }
+
+  function applyApu(row: ItemRow) {
+    const wanted = priceFromApu(apus[row.key], currency);
+    if (wanted !== undefined) setPrice(row.conditionId, row.qkey, wanted);
+    setApplyingKey(null);
   }
 
   function loadExamples() {
@@ -101,13 +119,18 @@ export function PresupuestoScreen() {
     // The examples are written in pesos; the itemizado keeps one currency for all its prices.
     if (currency !== 'CLP') setCurrency('CLP');
     setMany(found);
+    // All the prices in one pass, from this handler: one render, nothing written while the screen draws.
+    for (const row of rows) {
+      const apu = found[row.key];
+      if (apu) writePrice(row, undefined, apu);
+    }
   }
 
   const hasExamples = IS_MOCK && Object.keys(buildExampleApus(rows, apus, makeId)).length > 0;
   const anyApu = rows.some((row) => apus[row.key]);
 
   function downloadPresupuesto() {
-    downloadCsv(buildPresupuestoCsv({ rows, prices: shownPrices, currency, percentages: settings }), presupuestoFileName(project.data?.name));
+    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings }), presupuestoFileName(project.data?.name));
   }
 
   function downloadApus() {
@@ -187,11 +210,16 @@ export function PresupuestoScreen() {
           <div className="gw-presupuesto__cards">
             <SummaryCard label="Costo directo" value={formatMoney(offer.directCost, currency)} />
             <SummaryCard label="Neto" value={formatMoney(offer.neto, currency)} />
-            <SummaryCard label="Total" value={formatMoney(offer.total, currency)} note="IVA incluido" />
+            <SummaryCard
+              label={totalLabel(missing)}
+              value={formatMoney(offer.total, currency)}
+              note={missing > 0 ? `IVA incluido. ${missingText(missing)}` : 'IVA incluido'}
+            />
             <AreaCard
               candidates={candidates}
               selected={areaRow}
               area={area}
+              areas={latestAreas}
               totalPerArea={totalPerArea}
               netoPerArea={netoPerArea}
               currency={currency}
@@ -226,7 +254,8 @@ export function PresupuestoScreen() {
                 </thead>
                 <tbody>
                   {rows.map((row, index) => {
-                    const price = priceOf(row);
+                    const apu = apus[row.key];
+                    const source = priceSource(apu, prices[row.key], currency);
                     const open = openKey === row.key;
                     const targets: CopyTarget[] = rows
                       .filter((other) => other.key !== row.key && other.uom === row.uom)
@@ -237,15 +266,27 @@ export function PresupuestoScreen() {
                           index={index + 1}
                           row={row}
                           title={rowTitle(row, rows)}
-                          price={price}
-                          source={priceSource(apus[row.key], prices[row.key], currency)}
-                          subtotal={subtotalOf(row, shownPrices)}
-                          directCost={rawDirectCost}
+                          price={prices[row.key]}
+                          source={source}
+                          origin={apu?.origin}
+                          subtotal={subtotalOf(row, prices)}
+                          directCost={summary.directCost}
                           currency={currency}
-                          hasApu={Boolean(apus[row.key])}
+                          hasApu={Boolean(apu)}
+                          onApply={() => (prices[row.key] === undefined ? applyApu(row) : setApplyingKey(row.key))}
                           open={open}
                           onToggle={() => setOpenKey(open ? null : row.key)}
                         />
+                        {applyingKey === row.key && (
+                          <ApplyQuestion
+                            title={rowTitle(row, rows)}
+                            current={prices[row.key]}
+                            wanted={apuTotal(apu, currency)}
+                            currency={currency}
+                            onCancel={() => setApplyingKey(null)}
+                            onConfirm={() => applyApu(row)}
+                          />
+                        )}
                         {open && (
                           <tr className="gw-presupuesto__apu-row" id={`apu-${row.key}`}>
                             <td colSpan={8}>
@@ -256,9 +297,11 @@ export function PresupuestoScreen() {
                                 apu={apus[row.key]}
                                 currency={currency}
                                 copyTargets={targets}
+                                references={referencesFor(row.uom)}
                                 makeId={makeId}
                                 onChange={(next) => commit(row, next)}
                                 onCopy={(targetKey) => copyTo(row, targetKey)}
+                                onUseReference={(referenceId) => startFromReference(row, referenceId)}
                               />
                             </td>
                           </tr>
@@ -310,11 +353,18 @@ export function PresupuestoScreen() {
                   </tr>
                   <tr className="gw-presupuesto__foot-total">
                     <th scope="row" colSpan={5}>
-                      Total
+                      {totalLabel(missing)}
                     </th>
                     <td className="gw-presupuesto__num">{formatMoney(offer.total, currency)}</td>
                     <td colSpan={2} />
                   </tr>
+                  {missing > 0 && (
+                    <tr className="gw-presupuesto__foot-missing">
+                      <td colSpan={8} className="gw-muted">
+                        {missingText(missing)} Un precio que falta no se cuenta como cero.
+                      </td>
+                    </tr>
+                  )}
                 </tfoot>
               </table>
             </div>
@@ -339,6 +389,8 @@ type AreaCardProps = {
   candidates: ItemRow[];
   selected: ItemRow | undefined;
   area: number | null;
+  /** Area of each candidate counting the newest revision of every sheet. */
+  areas: ReadonlyMap<string, number | null>;
   totalPerArea: number | null;
   netoPerArea: number | null;
   currency: Currency;
@@ -346,13 +398,15 @@ type AreaCardProps = {
 };
 
 /** Price per built m²: the total of the offer over the area of a slab or raft. Hidden when no row qualifies. */
-function AreaCard({ candidates, selected, area, totalPerArea, netoPerArea, currency, onSelect }: AreaCardProps) {
+function AreaCard({ candidates, selected, area, areas, totalPerArea, netoPerArea, currency, onSelect }: AreaCardProps) {
   const selectId = useId();
   if (!selected || area === null || totalPerArea === null) {
     return (
       <div className="gw-card gw-card--pad gw-presupuesto__stat">
         <span className="gw-presupuesto__stat-label">Precio por m²</span>
-        <span className="gw-muted gw-presupuesto__stat-note">Mide una losa o un radier para calcularlo.</span>
+        <span className="gw-muted gw-presupuesto__stat-note">
+          {selected ? 'Falta el área de la revisión más nueva.' : 'Mide una losa o un radier para calcularlo.'}
+        </span>
       </div>
     );
   }
@@ -362,11 +416,11 @@ function AreaCard({ candidates, selected, area, totalPerArea, netoPerArea, curre
         Precio por m²
       </label>
       <strong className="gw-num gw-presupuesto__stat-value">{formatMoney(totalPerArea, currency)}</strong>
-      <span className="gw-muted gw-presupuesto__stat-note">Neto {formatMoney(netoPerArea ?? 0, currency)}</span>
+      <span className="gw-muted gw-presupuesto__stat-note">Neto {formatMoney(netoPerArea ?? 0, currency)}. Cuenta la revisión más nueva de cada hoja.</span>
       <select id={selectId} className="gw-select gw-input--sm" value={selected.key} onChange={(event) => onSelect(event.target.value)}>
         {candidates.map((row) => (
           <option key={row.key} value={row.key}>
-            {row.name} · {formatQuantityValue(row.value, row.uom)} m²
+            {row.name} · {formatQuantityValue(areas.get(row.key) ?? null, row.uom)} m²
           </option>
         ))}
       </select>
@@ -388,18 +442,23 @@ type BudgetRowProps = {
   row: ItemRow;
   title: string;
   price: number | undefined;
-  source: ReturnType<typeof priceSource>;
+  source: PriceSource;
+  /** Where the APU came from, when it started from a reference. */
+  origin: string | undefined;
   subtotal: number | null;
   directCost: number;
   currency: Currency;
   hasApu: boolean;
   open: boolean;
   onToggle: () => void;
+  /** Puts the total of the APU as the price of the row. */
+  onApply: () => void;
 };
 
-function BudgetRow({ index, row, title, price, source, subtotal, directCost, currency, hasApu, open, onToggle }: BudgetRowProps) {
+function BudgetRow({ index, row, title, price, source, origin, subtotal, directCost, currency, hasApu, open, onToggle, onApply }: BudgetRowProps) {
   const pending = row.pending !== null;
   const share = incidence(subtotal, directCost);
+  const apuAside = source === 'diverged' || source === 'unapplied';
   return (
     <tr className={pending ? 'gw-presupuesto__row is-pending' : 'gw-presupuesto__row'}>
       <td className="gw-presupuesto__index gw-num">{index}</td>
@@ -408,24 +467,26 @@ function BudgetRow({ index, row, title, price, source, subtotal, directCost, cur
           <span className="gw-swatch" style={{ '--swatch': row.color } as CSSProperties} aria-hidden="true" />
           <span>{title}</span>
         </span>
+        {origin && <span className="gw-muted gw-presupuesto__origin-line">{origin}</span>}
         {pending && <span className="gw-badge gw-badge--warning gw-presupuesto__pending">{row.pending}</span>}
       </th>
       <td>{UOM_LABEL[row.uom] ?? row.uom}</td>
       <td className="gw-presupuesto__num">{formatQuantityValue(row.value, row.uom)}</td>
       <td className="gw-presupuesto__num">
-        {price === undefined ? (
-          <span className="gw-muted">Sin precio</span>
-        ) : (
-          <span className="gw-presupuesto__price">
-            <span>{formatMoney(price, currency)}</span>
-            {source !== 'none' && (
-              <span className={source === 'apu' ? 'gw-badge gw-badge--accent' : 'gw-badge gw-badge--outline'}>{PRICE_SOURCE_LABEL[source]}</span>
-            )}
-          </span>
-        )}
+        <span className="gw-presupuesto__price">
+          {price === undefined ? <span className="gw-muted">Sin precio</span> : <span>{formatMoney(price, currency)}</span>}
+          {price !== undefined && source !== 'none' && source !== 'unapplied' && (
+            <span className={source === 'apu' ? 'gw-badge gw-badge--accent' : 'gw-badge gw-badge--outline'}>{PRICE_SOURCE_LABEL[source]}</span>
+          )}
+          {apuAside && (
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={onApply} aria-label={`Usar APU de ${title}`}>
+              Usar APU
+            </button>
+          )}
+        </span>
       </td>
       <td className="gw-presupuesto__num">
-        {pending || subtotal === null ? <span className="gw-muted">—</span> : formatMoney(subtotal, currency)}
+        {pending || subtotal === null ? <span className="gw-muted">{pending ? '—' : 'Sin precio'}</span> : formatMoney(subtotal, currency)}
       </td>
       <td className="gw-presupuesto__num">{share === null ? <span className="gw-muted">—</span> : formatPercent(share)}</td>
       <td className="gw-presupuesto__action">
@@ -440,6 +501,52 @@ function BudgetRow({ index, row, title, price, source, subtotal, directCost, cur
           {hasApu ? 'Editar APU' : 'Armar APU'}
           {open ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
         </button>
+      </td>
+    </tr>
+  );
+}
+
+type ApplyQuestionProps = {
+  title: string;
+  current: number | undefined;
+  wanted: number;
+  currency: Currency;
+  onCancel: () => void;
+  onConfirm: () => void;
+};
+
+/** Asks before the price typed by hand in the itemizado is replaced by the total of the APU. */
+function ApplyQuestion({ title, current, wanted, currency, onCancel, onConfirm }: ApplyQuestionProps) {
+  const questionId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => cancelRef.current?.focus(), []);
+  return (
+    <tr className="gw-presupuesto__confirm-row">
+      <td colSpan={8}>
+        <div
+          role="alertdialog"
+          aria-label="Usar el APU"
+          aria-describedby={questionId}
+          className="gw-presupuesto__confirm"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            event.stopPropagation();
+            onCancel();
+          }}
+        >
+          <p id={questionId}>
+            {current === undefined ? '' : `El precio de ${title} es ${formatMoney(current, currency)}. `}
+            ¿Cambiarlo por {formatMoney(wanted, currency)}, el total del APU? También cambia en el itemizado.
+          </p>
+          <div className="gw-presupuesto__confirm-actions">
+            <button ref={cancelRef} type="button" className="gw-btn gw-btn--sm" onClick={onCancel}>
+              Cancelar
+            </button>
+            <button type="button" className="gw-btn gw-btn--sm gw-btn--danger-solid" onClick={onConfirm}>
+              Cambiar precio
+            </button>
+          </div>
+        </div>
       </td>
     </tr>
   );

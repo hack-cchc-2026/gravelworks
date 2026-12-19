@@ -18,6 +18,11 @@ describe('readApus', () => {
     expect(readApus(raw)).toEqual({ 'c1|volume.M3': { lines: [LINE] } });
   });
 
+  it('keeps where an APU came from', () => {
+    const raw = JSON.stringify({ apus: { a: { lines: [LINE], origin: 'Referencia: edificio habitacional, ejemplo' }, b: { lines: [LINE], origin: 3 } } });
+    expect(readApus(raw)).toEqual({ a: { lines: [LINE], origin: 'Referencia: edificio habitacional, ejemplo' }, b: { lines: [LINE] } });
+  });
+
   it('is empty for nothing or for broken text', () => {
     expect(readApus(null)).toEqual({});
     expect(readApus('{no')).toEqual({});

@@ -6,7 +6,7 @@ import type { Prices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { roundQuantity } from '../lib/quantities';
 import { APU_TYPE_LABEL, apuTotal, lineSubtotal, type ApuMap } from './apu';
-import { incidence, IVA_PERCENT, summarizeOffer, type Percentages } from './summary';
+import { incidence, IVA_PERCENT, missingRows, missingText, summarizeOffer, totalLabel, type Percentages } from './summary';
 
 /** Excel in Spanish reads `;` as the separator and needs the BOM to read UTF-8. */
 const SEPARATOR = ';';
@@ -78,8 +78,10 @@ export function buildPresupuestoCsv({ rows, prices, currency, percentages }: Pre
   foot(`Imprevistos (${csvPlain(percentages.imprevistos)} %)`, offer.imprevistos);
   foot('Neto', offer.neto);
   foot(`IVA (${IVA_PERCENT} %)`, offer.iva);
-  foot('Total', offer.total);
+  const missing = missingRows({ pendingRows, unpricedRows });
+  foot(totalLabel(missing), offer.total);
 
+  if (missing > 0) lines.push([`${missingText(missing)} Un precio que falta no se cuenta como cero.`]);
   if (pendingRows > 0) lines.push([pendingNotice(pendingRows)]);
   if (unpricedRows > 0) lines.push([`${unpricedRows} ${unpricedRows === 1 ? 'fila no tiene precio' : 'filas no tienen precio'} y tampoco suma.`]);
   return toText(lines);

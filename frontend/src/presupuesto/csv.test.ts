@@ -39,9 +39,10 @@ describe('buildPresupuestoCsv', () => {
       ['', 'Imprevistos (0 %)', '', '', '', '0', ''],
       ['', 'Neto', '', '', '', '828575', ''],
       ['', 'IVA (19 %)', '', '', '', '157429', ''],
-      ['', 'Total', '', '', '', '986004', ''],
+      ['', 'Total parcial', '', '', '', '986004', ''],
     ]);
-    expect(lines[12]).toEqual(['El costo directo no incluye 1 fila pendiente.']);
+    expect(lines[12]).toEqual(['Faltan 2 filas por incluir. Un precio que falta no se cuenta como cero.']);
+    expect(lines[13]).toEqual(['El costo directo no incluye 1 fila pendiente.']);
   });
 
   it('writes UF with two decimals', () => {

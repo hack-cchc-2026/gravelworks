@@ -110,7 +110,8 @@ export function readApus(raw: string | null): ApuMap {
   for (const [key, apu] of Object.entries(data.apus)) {
     if (!isRecord(apu) || !Array.isArray(apu.lines)) continue;
     const lines = apu.lines.map(readLine).filter((line): line is ApuLine => line !== null);
-    if (lines.length > 0) clean[key] = { lines };
+    if (lines.length === 0) continue;
+    clean[key] = typeof apu.origin === 'string' && apu.origin !== '' ? { lines, origin: apu.origin } : { lines };
   }
   return clean;
 }
