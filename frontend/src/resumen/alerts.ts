@@ -1,3 +1,4 @@
+import { alertasBoletas, type AlertaBoletaKind } from '../boleta/alertas';
 import { diffDays, type Day } from './days';
 import { resumenLinks } from './links';
 import { entregablesVencidos, type EntregablesData } from './sources/entregables';
@@ -7,7 +8,7 @@ import { isEntregada, type GestionData } from './sources/gestion';
 /** A task due in this many days or fewer, and not delivered, is about to expire. */
 export const POR_VENCER_DIAS = 3;
 
-export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos';
+export type AlertKind = AlertaBoletaKind | 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos';
 
 export type Alert = {
   kind: AlertKind;
@@ -46,6 +47,7 @@ export function buildAlerts({ projectId, gestion, cotizaciones, entregables = nu
     const to = resumenLinks.gestion(projectId);
     if (late > 0) alerts.push({ kind: 'vencidas', tone: 'danger', count: late, text: `${n(late, 'tarea vencida', 'tareas vencidas')}`, to });
     if (soon > 0) alerts.push({ kind: 'por-vencer', tone: 'warning', count: soon, text: `${n(soon, 'tarea vence', 'tareas vencen')} en ${POR_VENCER_DIAS} días o menos`, to });
+    alerts.push(...alertasDeBoletas(gestion, to, today));
   }
   const sinEntregar = entregables ? entregablesVencidos(entregables, today) : 0;
   if (sinEntregar > 0) {
@@ -62,6 +64,22 @@ export function buildAlerts({ projectId, gestion, cotizaciones, entregables = nu
     alerts.push({ kind: 'revision-nueva', tone: 'warning', count: revisionNueva, text: `${n(revisionNueva, 'hoja con revisión nueva', 'hojas con revisión nueva')}`, to: resumenLinks.versiones(projectId) });
   }
   return alerts;
+}
+
+/** One line per kind of alert of the boletas de garantía, with how many boletas it is about. */
+function alertasDeBoletas(gestion: GestionData, to: string, today: Day): Alert[] {
+  const found = alertasBoletas(gestion.boletas, gestion.fechas.cierre, today);
+  const texts: Record<AlertaBoletaKind, [string, string]> = {
+    'boleta-vigencia': ['boleta vence antes de la vigencia mínima', 'boletas vencen antes de la vigencia mínima'],
+    'boleta-vence': ['boleta vence en 15 días o menos sin extensión pedida', 'boletas vencen en 15 días o menos sin extensión pedida'],
+    'boleta-extension-sin-documento': ['extensión aprobada sin su documento', 'extensiones aprobadas sin su documento'],
+  };
+  return (Object.keys(texts) as AlertaBoletaKind[]).flatMap((kind): Alert[] => {
+    const own = found.filter((alerta) => alerta.kind === kind);
+    if (own.length === 0) return [];
+    const tone = own.some((alerta) => alerta.tone === 'danger') ? 'danger' : 'warning';
+    return [{ kind, tone, count: own.length, text: n(own.length, texts[kind][0], texts[kind][1]), to }];
+  });
 }
 
 export const alertTotal = (alerts: readonly Alert[]): number => alerts.reduce((sum, alert) => sum + alert.count, 0);

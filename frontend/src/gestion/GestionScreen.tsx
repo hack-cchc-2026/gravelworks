@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
+import { BoletasSection } from '../boleta/BoletasSection';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { calcularAlertas, resumenCorto } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
@@ -159,6 +160,8 @@ export function GestionScreen() {
           onDelete={(persona) => setDialog({ kind: 'borrar-persona', persona })}
         />
       </div>
+
+      <BoletasSection state={state} today={today} update={update} />
 
       <section className="gw-gest__tasks" aria-labelledby="gw-gest-tareas">
         <div className="gw-gest__tasks-head">
