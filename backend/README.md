@@ -16,3 +16,15 @@ vivienda, licitación 656-33-O125. Calibra con 4,91 m, contrasta con 3,20 m en
 el otro eje y obtiene 1,807 m para V01 (texto de la cota: 1,80 m).
 La revisión del render y las cotas es manual. No se incluye todavía la
 detección con Astra, la API ni la integración con `takeoff_quant`.
+
+## Contrato de extracción normalizada (v1)
+
+El adaptador lleva coordenadas normalizadas del recorte exacto a píxeles,
+valida identidad del render y conserva los textos de cota. El proceso que
+genera el recorte proporciona su contexto; el extractor no lo redefine.
+Una cota ausente se representa como null, sin inventar escala.
+
+    python3 -B backend/calibrate_view.py backend/fixtures/rio_negro_normalized.json --normalized --tolerance 0.02
+
+El fixture se anotó a mano y permite probar el flujo completo desde JSON;
+no implica que un modelo u OCR haya detectado automáticamente las cotas.

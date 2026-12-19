@@ -1,0 +1,54 @@
+{
+  "render": {
+    "document": "ARQ-VIV-01.pdf",
+    "page": 1,
+    "view_id": "ARQ-VIV-01:1:planta",
+    "render_id": "arq-viv-01-p1-planta-4500-395-365-1080-1400",
+    "width_px": 1080,
+    "height_px": 1400
+  },
+  "evidence_type": "manual",
+  "extraction": {
+    "schema_version": 1,
+    "render_id": "arq-viv-01-p1-planta-4500-395-365-1080-1400",
+    "primary": {
+      "label": "4,91",
+      "unit": "m",
+      "value": 4.91,
+      "start_norm": [
+        0.026851851851851852,
+        0.035
+      ],
+      "end_norm": [
+        0.47962962962962963,
+        0.035
+      ]
+    },
+    "control": {
+      "label": "3,20",
+      "unit": "m",
+      "value": 3.2,
+      "start_norm": [
+        0.5935185185185186,
+        0.3942857142857143
+      ],
+      "end_norm": [
+        0.5935185185185186,
+        0.6242857142857143
+      ]
+    },
+    "lengths": [
+      {
+        "id": "V01 ancho",
+        "start_norm": [
+          0.03518518518518519,
+          0.35428571428571426
+        ],
+        "end_norm": [
+          0.20185185185185187,
+          0.35428571428571426
+        ]
+      }
+    ]
+  }
+}
