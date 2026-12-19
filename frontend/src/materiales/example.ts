@@ -55,6 +55,7 @@ export function exampleMateriales(): MaterialesState {
       finish('ej-mat-pintura', TABIQUE, 'surfaceAreaBothSides.SM', 'Pintura látex', 'Látex interior', 'L', 0.25),
       finish('ej-mat-artefacto', ARTEFACTOS, 'count.EA', 'Artefacto sanitario', 'Lavamanos', 'un', 1),
     ],
+    estimates: [],
     losses: {},
     elements: {},
   };

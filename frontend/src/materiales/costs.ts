@@ -31,6 +31,8 @@ export type CostLine = {
   mode: string | null;
   /** How much of it the project needs. `null` when it is not measured: its total is then unknown, not zero. */
   quantity: number | null;
+  /** The quantity is a structural pre-design, not a measure. Its price is never made up: it comes from a quote or stays «Sin precio». */
+  estimated?: boolean;
 };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -45,7 +47,7 @@ export const machineKey = (name: string, specification: string, mode: string, un
 export function costLineOfMaterial(line: MaterialListLine): CostLine {
   const itemSpec = line.specified ? line.specification : '';
   const key = line.specified ? materialKey(line.material, itemSpec, line.unit) : `mat|${line.key}`;
-  return { key, kind: 'materiales', name: line.material, specification: line.specification, itemSpec, unit: line.unit, mode: null, quantity: line.total };
+  return { key, kind: 'materiales', name: line.material, specification: line.specification, itemSpec, unit: line.unit, mode: null, quantity: line.total, ...(line.estimated ? { estimated: true } : {}) };
 }
 
 /** Machines of the machinery requests: one line per equipment, specification and rental mode, with the amount of the last request that asks for it. */

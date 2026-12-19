@@ -54,7 +54,7 @@ export function MaterialesScreen() {
   const costs = params.get('vista') === 'costos';
   const show = (view: 'cantidades' | 'costos') => setParams(view === 'costos' ? { vista: 'costos' } : {}, { replace: true });
 
-  const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, losses: saved.losses, elements: saved.elements });
+  const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, estimates: saved.estimates, losses: saved.losses, elements: saved.elements });
   const { partidas, lines, incomplete } = materiales;
   const loaded = !itemizado.isLoading && itemizado.error === null;
   const groups = groupPartidas(partidas);
@@ -113,7 +113,7 @@ export function MaterialesScreen() {
 
       {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
 
-      {loaded && !costs && partidas.length === 0 && (
+      {loaded && !costs && partidas.length === 0 && lines.length === 0 && (
         <div className="gw-card gw-empty">
           <ListChecks aria-hidden="true" />
           <div>
@@ -126,7 +126,7 @@ export function MaterialesScreen() {
         </div>
       )}
 
-      {loaded && !costs && partidas.length > 0 && (
+      {loaded && !costs && (partidas.length > 0 || lines.length > 0) && (
         <>
           {/* With no material yet there is nothing to total: one line says where they go, not an empty card. */}
           {lines.length === 0 ? (
@@ -146,6 +146,7 @@ export function MaterialesScreen() {
             </section>
           )}
 
+          {partidas.length > 0 && (
           <section className="gw-mat__partidas" aria-labelledby="gw-mat-partidas-title">
             <h2 id="gw-mat-partidas-title">Por partida</h2>
             {groups.map((group) => {
@@ -173,6 +174,7 @@ export function MaterialesScreen() {
               );
             })}
           </section>
+          )}
         </>
       )}
     </div>
@@ -208,6 +210,7 @@ function ListTable({ lines, onLoss }: { lines: MaterialListLine[]; onLoss: UseMa
                 <th scope="row">
                   <div className="gw-mat__cell">
                     <span>{line.material}</span>
+                    {line.estimated && <span className="gw-badge gw-badge--info gw-mat__badge">Predimensionado</span>}
                     {line.pending !== null && <span className="gw-badge gw-badge--warning gw-mat__badge">{line.pending}</span>}
                   </div>
                 </th>

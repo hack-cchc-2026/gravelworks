@@ -200,6 +200,7 @@ function CostRows({ cost, currency, costos, today, open, onToggle }: CostRowsPro
               {open ? <ChevronDown aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
               <span>{line.name}</span>
             </button>
+            {line.estimated && <span className="gw-badge gw-badge--info gw-mat__flag">Predimensionado</span>}
             <span className="gw-muted gw-mat__sub">{line.specification}</span>
           </div>
         </th>

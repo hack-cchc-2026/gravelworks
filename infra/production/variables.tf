@@ -84,6 +84,12 @@ variable "enable_assistant" {
   default     = false
 }
 
+variable "enable_openai" {
+  type        = bool
+  description = "Mount the OpenAI API key secret after its version is created outside Terraform."
+  default     = false
+}
+
 variable "enable_database" {
   type        = bool
   description = "Provision and attach Cloud SQL when the real backend needs it."
