@@ -12,6 +12,7 @@ import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
 import { useVista3D } from './useVista3D';
+import { MaquetaActions } from './maqueta/MaquetaActions';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
 
@@ -132,6 +133,7 @@ export function Vista3DScreen() {
 
   return (
     <div className="gw-vista3d">
+      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} />}
       {view.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(view.error)}</span>

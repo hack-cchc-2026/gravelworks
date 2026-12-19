@@ -1,0 +1,80 @@
+import { Box, Printer } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { maquetaFileName } from '../../export/filenames';
+import { ProjectActions } from '../../project/ProjectLayout';
+import { OverflowMenu } from '../../ui/OverflowMenu';
+import type { Lift } from '../geometry';
+import { downloadBlob } from '../recording';
+import { prepareMaqueta, maquetaNotice, maquetaTitle, stlOfMaqueta, threeMfOfMaqueta, STL_MIME, THREE_MF_MIME } from './exportMaqueta';
+
+export type MaquetaActionsProps = {
+  /** The whole sheet, as `liftSheet` gave it. */
+  lift: Lift | null;
+  /** Partidas the person hid in the 3D view: they stay out of the model too. */
+  hidden: ReadonlySet<string>;
+  projectName: string | undefined;
+  sheetName: string;
+};
+
+/**
+ * "Maqueta imprimible" of the 3D view, in the head of the project: STL in the button, 3MF in the ⋮. The model is
+ * built from the same solids the scene and the IFC export use, so it follows them when the modeling changes.
+ */
+export function MaquetaActions({ lift, hidden, projectName, sheetName }: MaquetaActionsProps) {
+  const state = useMemo(() => prepareMaqueta(lift, (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId))), [lift, hidden]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (notice === null) return;
+    const timer = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const { maqueta, reason } = state;
+  const title = maqueta ? `Maqueta imprimible ${sheetName}` : sheetName;
+
+  function download(format: 'stl' | '3mf') {
+    if (!maqueta) return;
+    setFailed(false);
+    try {
+      const name = maquetaFileName(projectName, sheetName, maqueta.denominator, format);
+      const bytes = format === 'stl' ? stlOfMaqueta(maqueta, title) : threeMfOfMaqueta(maqueta, title, new Date());
+      downloadBlob(new Blob([bytes], { type: format === 'stl' ? STL_MIME : THREE_MF_MIME }), name);
+      setNotice(maquetaNotice(maqueta));
+    } catch {
+      setFailed(true);
+    }
+  }
+
+  const hint = maqueta ? maquetaTitle(maqueta) : (reason ?? '');
+  return (
+    <ProjectActions>
+      <button type="button" className="gw-btn" aria-disabled={maqueta === null} title={hint} onClick={() => download('stl')}>
+        <Printer aria-hidden="true" />
+        Maqueta imprimible (STL)
+      </button>
+      <OverflowMenu
+        items={[
+          {
+            label: 'Maqueta imprimible (3MF)',
+            icon: <Box aria-hidden="true" />,
+            title: hint,
+            disabled: maqueta === null,
+            onSelect: () => download('3mf'),
+          },
+        ]}
+      />
+      {notice && (
+        <span className="gw-hint" role="status">
+          {notice}
+        </span>
+      )}
+      {failed && (
+        <span className="gw-hint" role="alert">
+          No se pudo armar la maqueta. Intenta de nuevo.
+        </span>
+      )}
+    </ProjectActions>
+  );
+}
