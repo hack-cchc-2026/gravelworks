@@ -1,0 +1,44 @@
+/* A row of figures (StatGrid, StatCard). Only tokens of styles/tokens.css. */
+.gw-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The number and what it counts on one line, like the figures of Mis proyectos and Estudios. */
+.gw-stat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+}
+
+.gw-stat__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-light);
+  line-height: var(--leading-tight);
+}
+
+.gw-stat__label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.gw-stat--danger .gw-stat__value {
+  color: var(--color-danger);
+}
+
+/* Phone: two across, and no box (components.css), so no side padding: the figures line up with the page. */
+@media (width < 720px) {
+  .gw-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gw-stat {
+    padding-inline: 0;
+  }
+}
