@@ -184,6 +184,21 @@ describe('armarCronograma: items', () => {
     expect(of('hecha').forma).toBe('punto');
   });
 
+  it('writes the title inside a long bar and beside a short one', () => {
+    const crono = armarCronograma(
+      base({
+        equipo: [persona('p1', 'Ana', 'Estudios')],
+        fechas: { ...EMPTY_STATE.fechas, cierre: mas(20) },
+        tareas: [tarea('larga', { responsableId: 'p1', fecha: mas(12) }), tarea('corta', { responsableId: 'p1', fecha: mas(2) }), tarea('atrasada', { responsableId: 'p1', fecha: mas(-1) })],
+      }),
+      HOY,
+    );
+    const etiqueta = (id: string) => crono.todos.find((i) => i.refId === id)?.pos?.etiqueta;
+    expect(etiqueta('larga')).toBe('dentro');
+    expect(etiqueta('corta')).toBe('der');
+    expect(etiqueta('atrasada')).toBe('der');
+  });
+
   it('a request is ready when every item has a price, otherwise it follows its deadline', () => {
     const completa = sampleRequest({ id: 'completa', items: [quoteItem('a', 'Cerámica')], invitees: [invitee('A', 'Proveedor A', 'cotizo', { a: 100 })] });
     const incompleta = sampleRequest({ id: 'incompleta', responseDeadline: mas(-1) });

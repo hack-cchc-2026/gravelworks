@@ -43,8 +43,10 @@ export type Forma = 'rombo' | 'barra' | 'punto';
 export const MIN_DIA_PX = 24;
 export const MARCA_PX = 16;
 const CARACTER_PX = 6.5;
-const ETIQUETA_MAX = 26;
+export const ETIQUETA_MAX = 40;
 const ETIQUETA_GAP_PX = 6;
+/** A bar shorter than this cannot hold its title, so the title goes beside it. */
+const BARRA_CON_TITULO_PX = 110;
 
 /** The line never starts earlier than this many days before today: older items are pinned to the left edge. */
 export const MAX_ATRAS_DIAS = 14;
@@ -63,8 +65,8 @@ export type Posicion = {
   fila: number;
   /** The date is earlier than the line starts: the item is pinned to the left edge. */
   recortado: boolean;
-  /** Where the title goes relative to the mark. */
-  etiqueta: 'der' | 'izq';
+  /** Where the title goes: inside a bar long enough for it, otherwise at the right or the left of the mark. */
+  etiqueta: 'dentro' | 'der' | 'izq';
 };
 
 export type ItemCrono = {
@@ -221,10 +223,19 @@ function colocar(borradores: readonly Borrador[], today: Day, inicio: Day, dias:
     const labelPx = ETIQUETA_GAP_PX + Math.min(borrador.titulo.length, ETIQUETA_MAX) * CARACTER_PX;
 
     let ocupa: [number, number];
-    let etiqueta: 'der' | 'izq' = 'der';
-    if (borrador.forma === 'barra' && colHasta > colDesde) {
+    let etiqueta: Posicion['etiqueta'] = 'der';
+    if (borrador.forma === 'barra' && (colHasta - colDesde + 1) * MIN_DIA_PX >= BARRA_CON_TITULO_PX) {
       // The title goes inside the bar and is clipped to it.
+      etiqueta = 'dentro';
       ocupa = [colDesde, colHasta + 1];
+    } else if (borrador.forma === 'barra') {
+      const cols = Math.ceil(labelPx / MIN_DIA_PX);
+      if (colHasta + 1 + cols <= dias || colDesde - cols < 0) {
+        ocupa = [colDesde, Math.min(colHasta + 1 + cols, dias)];
+      } else {
+        etiqueta = 'izq';
+        ocupa = [colDesde - cols, colHasta + 1];
+      }
     } else {
       const cols = Math.ceil((MARCA_PX + labelPx) / MIN_DIA_PX);
       // Close to the right edge the title goes to the left of the mark.

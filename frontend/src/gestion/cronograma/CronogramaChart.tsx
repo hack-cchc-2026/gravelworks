@@ -3,7 +3,7 @@ import { formatDay } from '../dates';
 import { ESTADO_ICONO } from './estadoIconos';
 import { EstadoTexto } from './estadoUi';
 import { anchoDia, cajaDe, GEO, geometria, type CarrilGeo } from './layout';
-import { describirEstado, FUENTE_LABEL, recortarTitulo, resumenTexto, type Cronograma, type ItemCrono } from './model';
+import { describirEstado, ETIQUETA_MAX, FUENTE_LABEL, recortarTitulo, resumenTexto, type Cronograma, type ItemCrono } from './model';
 
 type Props = {
   crono: Cronograma;
@@ -15,6 +15,7 @@ type Props = {
 const ANCHO_ANGOSTO = 560;
 const CARACTER_PX = 6.5;
 const ICONO = 10;
+const ETIQUETA_GAP = 6;
 const RADIO = GEO.marca / 2;
 
 type Activo = { item: ItemCrono; x: number; y: number; abajo: boolean };
@@ -81,10 +82,10 @@ export function CronogramaChart({ crono, onAbrir }: Props) {
     <div className="gw-crono__chart">
       <div ref={scrollRef} className="gw-crono__scroll">
         <div className="gw-crono__canvas" style={px({ '--crono-labels': etiquetasPx, '--crono-height': geo.alto })}>
-          <div className="gw-crono__labels" aria-hidden="true">
-            {geo.carriles.map(({ carril, y, alto }) => (
+          <div className={angosto ? "gw-crono__labels is-angosto" : "gw-crono__labels"} aria-hidden="true">
+            {geo.carriles.map(({ carril, y, alto, primero }) => (
               <div key={carril.id} className="gw-crono__lane-label" style={px({ '--y': y, '--h': alto })}>
-                <span className="gw-crono__lane-group">{carril.grupo}</span>
+                {primero && <span className="gw-crono__lane-group">{carril.grupo}</span>}
                 <span className="gw-crono__lane-name" title={carril.etiqueta}>
                   {carril.etiqueta}
                 </span>
@@ -178,8 +179,12 @@ function hitBox(item: ItemCrono, lane: CarrilGeo, dia: number) {
   if (box === null || item.pos === null) return null;
   const alto = Math.max(box.alto, GEO.fila - 4);
   const y = box.cy - alto / 2;
-  if (item.forma === 'barra') return { x: box.x, y, ancho: box.ancho, alto };
-  const label = (GEO.marca / 2 + 6 + Math.min(item.titulo.length, 26) * CARACTER_PX) | 0;
+  const label = (GEO.marca / 2 + 6 + Math.min(item.titulo.length, ETIQUETA_MAX) * CARACTER_PX) | 0;
+  if (item.forma === 'barra') {
+    if (item.pos.etiqueta === 'dentro') return { x: box.x, y, ancho: box.ancho, alto };
+    const fuera = ETIQUETA_GAP + Math.min(item.titulo.length, ETIQUETA_MAX) * CARACTER_PX;
+    return item.pos.etiqueta === 'der' ? { x: box.x, y, ancho: box.ancho + fuera, alto } : { x: box.x - fuera, y, ancho: box.ancho + fuera, alto };
+  }
   return item.pos.etiqueta === 'der' ? { x: box.x, y, ancho: GEO.marca + 6 + label - GEO.marca / 2, alto } : { x: box.cx - label - RADIO, y, ancho: label + GEO.marca, alto };
 }
 
@@ -214,12 +219,14 @@ function ItemSvg({ item, lane, dia }: { item: ItemCrono; lane: CarrilGeo; dia: n
 
   if (item.forma === 'barra') {
     const capIzq = pos.col <= pos.colDesde;
+    const dentro = pos.etiqueta === 'dentro';
     const inicio = capIzq ? box.cx + radio + 4 : box.x + 8;
     const fin = capIzq ? box.x + box.ancho - 8 : box.cx - radio - 4;
+    const derecha = pos.etiqueta === 'der';
     return (
       <g className={clase}>
         <rect className="gw-crono__bar" x={box.x} y={box.y} width={box.ancho} height={box.alto} rx={box.alto / 2} />
-        {fin - inicio > 24 && (
+        {dentro && fin - inicio > 24 && (
           <svg x={inicio} y={box.cy - box.alto / 2} width={fin - inicio} height={box.alto} aria-hidden="true">
             <text className="gw-crono__text" x={0} y={box.alto / 2} dominantBaseline="central">
               {item.titulo}
@@ -228,6 +235,11 @@ function ItemSvg({ item, lane, dia }: { item: ItemCrono; lane: CarrilGeo; dia: n
         )}
         {marker}
         {icon}
+        {!dentro && (
+          <text className="gw-crono__text" x={derecha ? box.x + box.ancho + 6 : box.x - 6} y={box.cy} textAnchor={derecha ? 'start' : 'end'} dominantBaseline="central">
+            {recortarTitulo(item.titulo)}
+          </text>
+        )}
       </g>
     );
   }

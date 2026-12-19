@@ -8,6 +8,8 @@ export const GEO = {
   cabecera: 56,
   fila: 28,
   carrilPad: 6,
+  carrilMin: 46,
+  carrilMinGrupo: 58,
   marca: 16,
   barra: 18,
   /** Width of the fixed column of lane names. */
@@ -21,7 +23,7 @@ export function anchoDia(disponible: number, dias: number): number {
   return Math.min(GEO.diaMax, Math.max(MIN_DIA_PX, Math.floor(disponible / dias)));
 }
 
-export type CarrilGeo = { carril: Carril; y: number; alto: number };
+export type CarrilGeo = { carril: Carril; y: number; alto: number; /** First lane of its group: it carries the name of the group. */ primero: boolean };
 
 export type Geometria = {
   dia: number;
@@ -32,9 +34,11 @@ export type Geometria = {
 
 export function geometria(crono: Pick<Cronograma, 'dias' | 'carriles'>, dia: number): Geometria {
   let y = GEO.cabecera;
-  const carriles = crono.carriles.map((carril): CarrilGeo => {
-    const alto = carril.filas * GEO.fila + GEO.carrilPad * 2;
-    const geo = { carril, y, alto };
+  const carriles = crono.carriles.map((carril, index): CarrilGeo => {
+    const primero = index === 0 || crono.carriles[index - 1].grupo !== carril.grupo;
+    // Tall enough for the name of the lane, and for the name of the group when it has one.
+    const alto = Math.max(carril.filas * GEO.fila + GEO.carrilPad * 2, primero ? GEO.carrilMinGrupo : GEO.carrilMin);
+    const geo = { carril, y, alto, primero };
     y += alto;
     return geo;
   });

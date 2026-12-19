@@ -3,6 +3,11 @@
  * Positions and sizes of the drawing are data, so they come in as custom properties (--x, --y, --w, --h) in pixels.
  */
 
+/* One column that can shrink: the drawing is wider than a phone and scrolls inside itself. */
+.gw-crono {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .gw-crono__controls {
   display: flex;
   flex-wrap: wrap;
@@ -136,6 +141,8 @@
 .gw-crono__chart {
   position: relative;
   min-width: 0;
+  /* The drawing is as wide as its days, but it must not widen the page: it scrolls inside itself. */
+  contain: inline-size;
 }
 
 .gw-crono__scroll {
@@ -189,6 +196,15 @@
   font-weight: var(--weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* On a phone the names get two lines instead of the second one of detail. */
+.gw-crono__labels.is-angosto .gw-crono__lane-name {
+  display: -webkit-box;
+  line-height: var(--leading-snug);
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .gw-crono__lane-sub {
