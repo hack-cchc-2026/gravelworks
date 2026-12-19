@@ -152,10 +152,23 @@ describe('buildCsv, edges', () => {
     expect(csvLines([inline({ value: 99.999 })], { k: 1 })[1]).toBe('Muro;Largo;Lineal;m;100;;1;100;');
   });
 
-  // Bug probe: every cell goes through csvField, which prefixes a leading "-" with a quote mark to stop
-  // formulas, so a negative quantity or subtotal is written as text ('-5) and Excel cannot sum it.
-  it.fails('writes a negative quantity and its subtotal as numbers', () => {
+  it('writes a negative quantity, price and subtotal as numbers, not as guarded text', () => {
     expect(csvLines([inline({ value: -5 })], { k: 10 })[1]).toBe('Muro;Largo;Lineal;m;-5;;10;-50;');
+    expect(csvLines([inline({ value: 5 })], { k: -2 })[1]).toBe('Muro;Largo;Lineal;m;5;;-2;-10;');
+    expect(csvLines([inline({ value: -1.5 })], { k: 2 })[1]).toBe('Muro;Largo;Lineal;m;-1,50;;2;-3;');
+    expect(csvLines([inline({ value: -5 })], { k: 10 }).at(-2)).toBe('Costo directo;;;;;;;-50;');
+  });
+
+  it('a small negative that rounds to zero is a plain 0, never -0', () => {
+    expect(csvLines([inline({ value: -0.001 })], { k: 10 })[1]).toBe('Muro;Largo;Lineal;m;0;;10;0;');
+    expect(csvLines([inline({ value: 1 })], { k: -0.3 }, 'CLP')[1]).toBe('Muro;Largo;Lineal;m;1;;-0,3;0;');
+  });
+
+  it('still guards the text cells that start like a formula, a sign or a control character', () => {
+    for (const name of ['=SUM(A1)', '+1', '-1', '@x', '\tx', '\rx']) {
+      const cell = csvLines([inline({ name })], { k: 1 })[1].split(';')[0];
+      expect(cell.replace(/^"/, '').startsWith("'"), JSON.stringify(name)).toBe(true);
+    }
   });
 
   // Bug probe: a very small price is written with String(), which gives scientific notation.
