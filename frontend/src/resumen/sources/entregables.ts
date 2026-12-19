@@ -1,4 +1,4 @@
-import { estaVencido } from '../../entregables/model';
+import { cifras, estaVencido, type Cifras } from '../../entregables/model';
 import { getEntregablesStore } from '../../entregables/store';
 import type { EntregablesState, EstadoEntregable } from '../../entregables/types';
 import type { Day } from '../days';
@@ -19,6 +19,15 @@ export const entregablesSource: ResumenSource<EntregablesData> = {
   id: 'entregables',
   read: (projectId) => summarizeEntregables(getEntregablesStore().get(projectId)),
 };
+
+/**
+ * The figures of the head of the Entregables tab (ready out of the total, overdue), counted by its own `cifras`. `null`
+ * while the list is empty.
+ */
+export function entregablesCifras(projectId: string, today: Day): Cifras | null {
+  const { items } = getEntregablesStore().get(projectId);
+  return items.length === 0 ? null : cifras(items, today);
+}
 
 /** Overdue deliverables: the expiry passed and they are neither ready nor delivered. Same rule as the tab. */
 export function entregablesVencidos(data: EntregablesData, today: Day): number {

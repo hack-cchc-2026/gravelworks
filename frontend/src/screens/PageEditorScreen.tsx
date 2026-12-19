@@ -16,6 +16,7 @@ import { useCurrentStage } from '../project/useProjectNav';
 import { useEditorLayoutStore } from './editorLayout';
 import { SheetChip } from './SheetChip';
 import { SIDE_PANEL_ID, SidePanelToggle } from './SidePanelToggle';
+import { View3DLink } from './View3DLink';
 import './screens.css';
 
 /**
@@ -58,7 +59,8 @@ export function PageEditorScreen() {
           </div>
         )}
         {page.isSuccess && <PlanViewer page={page.data} />}
-        <div className="gw-float gw-float--top-right">
+        <div className="gw-float gw-float--top-right gw-editor__corner">
+          <View3DLink projectId={projectId} pageId={pageId} />
           <ExportMenu projectId={projectId} pageId={pageId} />
         </div>
       </section>
