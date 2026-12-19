@@ -138,7 +138,7 @@ El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m,
 
 Una barra fina para una parte de un total (`--share`, de 0 a 100 %, es un dato como `--swatch`). Siempre con `role="progressbar"` y el número escrito al lado («3 de 8»); sin total no hay barra, nunca una al 0 %. El ancho de la mini barra de tres tramos de la lista de proyectos es `--width-mini-meter`.
 
-Proyectado contra presupuestado, en dos colores: `gw-meter gw-meter--delta` con `--share` (la parte común, en tinta) y `--delta` (la diferencia), y `is-over` cuando el proyectado se pasa (rojo); sin `is-over` la diferencia es lo que sobra del presupuesto (verde). La barra mide el mayor de los dos montos, y al lado van los dos montos escritos.
+Proyectado contra presupuestado, en dos colores: `gw-meter gw-meter--delta` con `--share` (la parte común, en tinta) y `--delta` (la diferencia), y `is-over` cuando el proyectado se pasa (rojo) o `is-under` cuando queda bajo (verde, lo que sobra del presupuesto). Con una de esas dos clases la diferencia nunca baja de un punto visible, por chica que sea. La barra mide el mayor de los dos montos, y al lado van los dos montos escritos.
 
 ```html
 <div class="gw-meter gw-meter--delta is-over" role="img" aria-label="Proyectado $2.635 millones de $2.633 millones presupuestados: 0,1 % sobre" style="--share: 99.9%; --delta: 0.1%"></div>

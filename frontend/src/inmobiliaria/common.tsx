@@ -82,7 +82,7 @@ export function Figure({ label, value, note, tone, bar }: { label: string; value
       {bar && (
         <>
           <div
-            className={`gw-meter gw-meter--delta gw-inm__meter${over ? ' is-over' : ''}`}
+            className={`gw-meter gw-meter--delta gw-inm__meter${over ? ' is-over' : common < 100 ? ' is-under' : ''}`}
             role="progressbar"
             aria-label={bar.label}
             aria-valuemin={0}

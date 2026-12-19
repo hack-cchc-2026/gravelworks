@@ -1377,6 +1377,16 @@ dialog.gw-dialog::backdrop {
   background: var(--color-danger);
 }
 
+/* A difference, however small, stays in sight: the common part gives way to it. */
+.gw-meter--delta:is(.is-over, .is-under)::before {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.gw-meter--delta:is(.is-over, .is-under)::after {
+  min-width: var(--size-dot);
+}
+
 /* --------------------------------------------------------------- Tables */
 
 /*
