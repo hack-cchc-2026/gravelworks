@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
-import { helpFor } from './content';
+import { helpFor, MATERIALES } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -8,7 +8,7 @@ const textOf = (sections: { title: string; text: string }[], title: string) =>
 
 describe('helpFor', () => {
   it('has two to four short sections on every screen', () => {
-    for (const view of ['projects', 'project', 'itemizado', 'pendientes', '3d', 'editor', 'other'] as const) {
+    for (const view of ['projects', 'project', 'itemizado', 'materiales', 'pendientes', '3d', 'editor', 'other'] as const) {
       const sections = helpFor(view, { hasScale: true, activeKind: null });
       expect(sections.length).toBeGreaterThanOrEqual(2);
       expect(sections.length).toBeLessThanOrEqual(4);
@@ -21,6 +21,19 @@ describe('helpFor', () => {
     expect(titles(helpFor('pendientes'))).toEqual(['Pendientes', 'Consultas', 'Copiar y descargar', 'Aclaraciones']);
     expect(titles(helpFor('3d'))).toEqual(['Vista 3D', 'Sin alto o espesor', 'Mover la vista']);
     expect(titles(helpFor('editor', { hasScale: true, activeKind: null }))).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
+  });
+
+  it('explains what used to sit inline: staying while uploading, and a volume without its dimensions', () => {
+    expect(textOf(helpFor('project'), 'Subir planos')).toContain('hasta que termine la transferencia');
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Partidas')).toContain('El volumen sale de sus dimensiones');
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: 'linear' }), 'Partidas')).toContain('Si no le das dimensiones');
+  });
+
+  it('with a partida active, «Partidas» is two short sentences, without «…» or «pronto»', () => {
+    const text = textOf(helpFor('editor', { hasScale: true, activeKind: 'linear' }), 'Partidas') ?? '';
+    expect(text).toBe('La resaltada es la activa y su total sale al lado. Si no le das dimensiones, su volumen se ve «—».');
+    expect(text.match(/\.(\s|$)/g)).toHaveLength(2);
+    expect(text).not.toMatch(/…|pronto/i);
   });
 
   it('in the editor, a sheet without scale puts the scale first and says there are no measures', () => {
@@ -47,11 +60,23 @@ describe('helpFor', () => {
   });
 });
 
+describe('MATERIALES', () => {
+  it('has three short sections with no ellipsis', () => {
+    expect(titles(MATERIALES)).toEqual(['Materiales', 'Total', 'Sin escala']);
+    for (const section of MATERIALES) expect(section.text).not.toMatch(/…|\.\.\./);
+  });
+
+  it('is the help of the materials tab', () => {
+    expect(helpFor('materiales')).toBe(MATERIALES);
+  });
+});
+
 describe('viewOf', () => {
   it('reads the screen and its ids from the path', () => {
     expect(viewOf('/projects')).toEqual({ name: 'projects' });
     expect(viewOf('/projects/p1')).toEqual({ name: 'project', projectId: 'p1' });
     expect(viewOf('/projects/p1/itemizado')).toEqual({ name: 'itemizado', projectId: 'p1' });
+    expect(viewOf('/projects/p1/materiales')).toEqual({ name: 'materiales', projectId: 'p1' });
     expect(viewOf('/projects/p1/pendientes')).toEqual({ name: 'pendientes', projectId: 'p1' });
     expect(viewOf('/projects/p1/3d')).toEqual({ name: '3d', projectId: 'p1' });
     expect(viewOf('/projects/p1/pages/s1')).toEqual({ name: 'editor', projectId: 'p1', pageId: 's1' });

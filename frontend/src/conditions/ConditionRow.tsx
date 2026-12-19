@@ -5,6 +5,7 @@ import type { Condition, Measurement, QuantitySpec } from '../api/types';
 import { MAX_QUANTITIES, qkey } from '../domain/quantityMatrix';
 import { CambioPorAclaracion } from '../pendientes/aclaraciones/CambioPorAclaracion';
 import { formatQuantity, measurementReasonText, NOT_MEASURED } from '../lib/quantities';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { KIND_LABEL, quantityLabel, readableOn } from './catalog';
 import { KindIcon } from './KindIcon';
 import { useDeleteCondition } from './queries';
@@ -21,7 +22,7 @@ type Chip = { key: string; text: string; title: string; loading: boolean };
 function chipOf(spec: QuantitySpec, measurement: Measurement | undefined, status: MeasurementsStatus, index: number): Chip {
   const label = quantityLabel(spec.type);
   const key = `${index}-${qkey(spec)}`;
-  if (status === 'loading') return { key, text: '…', title: `${label}: cargando`, loading: true };
+  if (status === 'loading') return { key, text: '', title: `${label}: cargando`, loading: true };
 
   let reason: string | null = null;
   if (status === 'error') reason = 'No se pudo cargar';
@@ -62,14 +63,14 @@ export function ConditionRow({
   const remove = useDeleteCondition(projectId, pageId);
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
   const questionId = useId();
 
-  // Focus follows the confirmation: into it when it opens, back to the action when it is cancelled.
+  // Focus follows the confirmation: into it when it opens, back to the ⋮ of the row when it is cancelled.
   useEffect(() => {
     if (confirming) cancelRef.current?.focus();
-    else if (wasConfirming.current) deleteRef.current?.focus();
+    else if (wasConfirming.current) menuRef.current?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
 
@@ -107,7 +108,7 @@ export function ConditionRow({
             </button>
             <button
               type="button"
-              className="gw-btn gw-cond-btn-danger"
+              className="gw-btn gw-btn--danger-solid"
               onClick={() => {
                 setConfirming(false);
                 onDeleteStart();
@@ -146,42 +147,39 @@ export function ConditionRow({
           <span className="gw-cond-row__name">{condition.name}</span>
         </span>
         <span className="gw-cond-row__chips">
-          {chips.map((chip) => (
-            <span
-              key={chip.key}
-              className={chip.loading ? 'gw-cond-chip gw-cond-chip--loading' : 'gw-cond-chip gw-num'}
-              title={chip.title}
-            >
-              {chip.text}
-            </span>
-          ))}
+          {chips.map((chip) =>
+            chip.loading ? (
+              // A skeleton the size of a chip; the button's name already says «cargando».
+              <span key={chip.key} className="gw-skeleton gw-cond-chip-skeleton" title={chip.title} />
+            ) : (
+              <span key={chip.key} className="gw-cond-chip gw-num" title={chip.title}>
+                {chip.text}
+              </span>
+            ),
+          )}
         </span>
       </button>
       <CambioPorAclaracion projectId={projectId} conditionId={condition.id} />
       <div className="gw-cond-row__actions">
-        <button
-          type="button"
-          className="gw-btn gw-btn--ghost gw-cond-iconbtn"
-          aria-label={`Editar ${condition.name}`}
-          title="Editar"
-          data-row-edit
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden="true" />
-        </button>
-        <button
-          ref={deleteRef}
-          type="button"
-          className="gw-btn gw-btn--ghost gw-cond-iconbtn"
-          aria-label={`Borrar ${condition.name}`}
-          title="Borrar"
-          onClick={() => {
-            remove.reset();
-            setConfirming(true);
-          }}
-        >
-          <Trash2 aria-hidden="true" />
-        </button>
+        {/* The panel brings the focus back here after the form closes (data-row-edit) or a delete is cancelled. */}
+        <OverflowMenu
+          label={`Más acciones de ${condition.name}`}
+          buttonRef={menuRef}
+          className="gw-cond-more"
+          buttonData={{ 'data-row-edit': true }}
+          items={[
+            { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEdit },
+            {
+              label: 'Borrar',
+              icon: <Trash2 aria-hidden="true" />,
+              danger: true,
+              onSelect: () => {
+                remove.reset();
+                setConfirming(true);
+              },
+            },
+          ]}
+        />
       </div>
       {remove.isError && (
         <div className="gw-alert gw-cond-alert gw-cond-row__error" role="alert">

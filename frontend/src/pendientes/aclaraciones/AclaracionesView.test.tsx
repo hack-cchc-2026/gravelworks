@@ -7,6 +7,7 @@ import { metersToInches } from '../../conditions/dimensions';
 import { resetConditionsStore } from '../../conditions/store';
 import { priceKey, setPriceStore } from '../../itemizado/prices';
 import { formatQuantity } from '../../lib/quantities';
+import { chooseFromMenu } from '../../test/menus';
 import { renderApp } from '../../test/utils';
 import { pendientesKey, setPendientesStore } from '../store';
 import { setAclaracionesStore, aclaracionesKey } from './store';
@@ -208,7 +209,7 @@ describe('Aclaraciones inside Pendientes', () => {
     expect(within(card).getByText('Revisar medición')).toBeInTheDocument();
     expect(within(card).queryByRole('table')).not.toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: 'Aplicar cambio' })).not.toBeInTheDocument();
-    await user.click(within(card).getByRole('button', { name: 'Marcar revisada' }));
+    await chooseFromMenu(user, 'Más acciones de Tabique e=10 cm', 'Marcar revisada', card);
     expect(within(card).getByText(/^Medición revisada el/)).toBeInTheDocument();
   });
 
@@ -216,13 +217,13 @@ describe('Aclaraciones inside Pendientes', () => {
     const { user } = await open();
     await registerSlab(user);
     const card = cardOf('14');
-    await user.click(within(card).getByRole('button', { name: 'Borrar' }));
+    await chooseFromMenu(user, 'Más acciones de la aclaración N.º 14', 'Borrar', card);
     const dialog = within(card).getByRole('alertdialog', { name: 'Borrar aclaración' });
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('heading', { name: 'Aclaración N.º 14' })).toBeInTheDocument();
-    expect(within(card).getByRole('button', { name: 'Borrar' })).toHaveFocus();
+    expect(within(card).getByRole('button', { name: 'Más acciones de la aclaración N.º 14' })).toHaveFocus();
 
-    await user.click(within(card).getByRole('button', { name: 'Borrar' }));
+    await chooseFromMenu(user, 'Más acciones de la aclaración N.º 14', 'Borrar', card);
     await user.click(within(within(card).getByRole('alertdialog')).getByRole('button', { name: 'Borrar aclaración' }));
     expect(screen.queryByRole('heading', { name: 'Aclaración N.º 14' })).not.toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(aclaracionesKey(PROJECT))!)).toEqual({ items: [] });

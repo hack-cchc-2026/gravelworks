@@ -5,6 +5,7 @@ export const paths = {
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
+  materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
   /** The history of aclaraciones of the project, with one of them in focus. */
   aclaracion: (projectId: string, aclaracionId: string) =>

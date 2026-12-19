@@ -18,17 +18,9 @@
   flex: none;
 }
 
-/* Compound selectors: these must win over base.css whatever the order of the bundle. */
-.gw-btn.gw-sheet__rename {
-  width: var(--control-height);
-  flex: none;
+/* The ⋮ of a sheet, at the end of the row. */
+.gw-icon-btn.gw-sheet__more {
   margin-right: var(--space-3);
-  padding: 0;
-  color: var(--color-text-muted);
-}
-
-.gw-btn.gw-sheet__rename:hover:not(:disabled) {
-  color: var(--color-text);
 }
 
 .gw-list__row.gw-sheet__form {

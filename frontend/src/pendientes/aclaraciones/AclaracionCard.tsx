@@ -1,3 +1,4 @@
+import { Check, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../../api';
@@ -7,6 +8,7 @@ import { DIMENSION_FIELDS } from '../../conditions/catalog';
 import type { LengthUnit } from '../../conditions/dimensions';
 import { useUpdateCondition } from '../../conditions/queries';
 import type { Currency } from '../../itemizado/money';
+import { OverflowMenu } from '../../ui/OverflowMenu';
 import { snapshotOf, sumCost, type EnlaceEffect } from './effect';
 import { EffectTable } from './EffectTable';
 import { formatDay, formatDimension, formatSignedMoney, referenceLabel, referenceText } from './format';
@@ -144,9 +146,16 @@ function EnlaceBlock({ projectId, aclaracion, index, link, effect, currency, uni
               Aplicar cambio
             </button>
           ) : (
-            <button type="button" className="gw-btn" onClick={() => onApplied(index, { at: new Date().toISOString(), from: null, rows: [] })}>
-              Marcar revisada
-            </button>
+            <OverflowMenu
+              label={`Más acciones de ${name}`}
+              items={[
+                {
+                  label: 'Marcar revisada',
+                  icon: <Check aria-hidden="true" />,
+                  onSelect: () => onApplied(index, { at: new Date().toISOString(), from: null, rows: [] }),
+                },
+              ]}
+            />
           )}
         </div>
       )}
@@ -178,7 +187,7 @@ export function AclaracionCard({ projectId, aclaracion, effects, currency, unit,
   const [confirming, setConfirming] = useState(false);
   const askId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
 
   useEffect(() => {
@@ -187,7 +196,7 @@ export function AclaracionCard({ projectId, aclaracion, effects, currency, unit,
 
   useEffect(() => {
     if (confirming) cancelRef.current?.focus();
-    else if (wasConfirming.current) deleteRef.current?.focus();
+    else if (wasConfirming.current) menuRef.current?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
 
@@ -283,9 +292,11 @@ export function AclaracionCard({ projectId, aclaracion, effects, currency, unit,
         </div>
       ) : (
         <div className="gw-acl__actions">
-          <button ref={deleteRef} type="button" className="gw-btn gw-btn--text gw-pend__delete" onClick={() => setConfirming(true)}>
-            Borrar
-          </button>
+          <OverflowMenu
+            label={`Más acciones de la aclaración ${referenceLabel(aclaracion.reference)}`}
+            buttonRef={menuRef}
+            items={[{ label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => setConfirming(true) }]}
+          />
         </div>
       )}
     </li>
