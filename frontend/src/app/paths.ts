@@ -26,7 +26,9 @@ export const paths = {
   aclaracion: (projectId: string, aclaracionId: string) =>
     `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
-  vista3d: (projectId: string) => `/projects/${projectId}/3d`,
+  /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
+  vista3d: (projectId: string, pageId?: string) =>
+    pageId ? `/projects/${projectId}/3d?hoja=${encodeURIComponent(pageId)}` : `/projects/${projectId}/3d`,
   /** The editor of a sheet with a condition already active: the evidence of an itemizado row. */
   pageEvidence: (projectId: string, pageId: string, conditionId: string) =>
     `/projects/${projectId}/pages/${pageId}?partida=${encodeURIComponent(conditionId)}`,

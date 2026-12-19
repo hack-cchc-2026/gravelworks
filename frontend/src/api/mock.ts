@@ -67,7 +67,12 @@ export const MOCK_SEED = {
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
   /** Fixed ids of two partidas of the building (the same ids `conditionId` gives), for what is saved about them in the browser. */
-  buildingConditionIds: { tabique: '5eed0000-0000-4000-8000-000000000402', losa: '5eed0000-0000-4000-8000-000000000404' },
+  buildingConditionIds: {
+    tabique: '5eed0000-0000-4000-8000-000000000402',
+    pilar: '5eed0000-0000-4000-8000-000000000403',
+    losa: '5eed0000-0000-4000-8000-000000000404',
+    artefactos: '5eed0000-0000-4000-8000-000000000407',
+  },
 } as const;
 
 /** Fixed id of a seeded condition, so what a screen saves about it (links, prices) survives a reload of the simulated app. */
@@ -326,7 +331,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const pilar = addCondition(project.id, {
-      id: conditionId(403),
+      id: MOCK_SEED.buildingConditionIds.pilar,
       name: 'Pilar 30×30',
       kind: 'count',
       color: '#0C8599',
@@ -363,7 +368,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     });
     const puertas = addCondition(project.id, { id: conditionId(406), name: 'Puertas', kind: 'count', color: '#F59F00', quantities: [{ type: 'count', uom: 'EA' }] });
     const artefactos = addCondition(project.id, {
-      id: conditionId(407),
+      id: MOCK_SEED.buildingConditionIds.artefactos,
       name: 'Artefactos sanitarios',
       kind: 'count',
       color: '#E03131',

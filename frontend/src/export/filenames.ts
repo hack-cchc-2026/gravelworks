@@ -18,3 +18,8 @@ export function quantitiesFileName(projectName: string | undefined, extension: '
 export function sheetFileName(projectName: string | undefined, sheetName: string | undefined, extension: 'pdf' | 'dxf' | 'ifc' = 'pdf'): string {
   return `${slug(projectName ?? '', 'proyecto')}-${slug(sheetName ?? '', 'hoja')}.${extension}`;
 }
+
+/** `<project>-<sheet>-maqueta-1-100.stl`: the printable model of a sheet, with its scale in the name. */
+export function maquetaFileName(projectName: string | undefined, sheetName: string | undefined, denominator: number, extension: 'stl' | '3mf'): string {
+  return `${slug(projectName ?? '', 'proyecto')}-${slug(sheetName ?? '', 'hoja')}-maqueta-1-${denominator}.${extension}`;
+}

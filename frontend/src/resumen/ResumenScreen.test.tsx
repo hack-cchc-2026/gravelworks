@@ -2,6 +2,9 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { paths } from '../app/paths';
+import { entregable } from '../entregables/testData';
+import { buildFlujo, DEFAULT_PARAMS } from '../flujo/model';
+import { formatMoney } from '../itemizado/money';
 import { setPriceStore } from '../itemizado/prices';
 import { MURO_LM, MURO_SM, PAGES, PROJECT_ID, RADIER, CIELO, fixtureClient } from '../itemizado/testData';
 import { renderApp } from '../test/utils';
@@ -160,6 +163,53 @@ describe('ResumenScreen', () => {
     expect(href(/1 tarea vence en 3 días o menos/)).toBe(`/projects/${PROJECT_ID}/gestion`);
     expect(href(/4 partidas sin precio/)).toBe(paths.itemizado(PROJECT_ID));
     expect(href(/1 invitado sin respuesta/)).toBe(`/projects/${PROJECT_ID}/cotizaciones`);
+  });
+
+  it('counts the deliverables ready out of the total and the overdue ones, with the link to the tab', async () => {
+    save('gw:entregables', {
+      items: [
+        entregable('a', { estado: 'listo' }),
+        entregable('b', { estado: 'entregado' }),
+        entregable('c', { vencimiento: addDays(TODAY, -1) }),
+      ],
+    });
+    open();
+    const entregables = await card('Entregables');
+    expect(within(entregables).getByRole('progressbar', { name: 'Entregables listos' })).toHaveAttribute('aria-valuetext', '2 de 3 (66 %)');
+    expect(within(entregables).getByText('1 vencido')).toBeInTheDocument();
+    expect(within(entregables).getByRole('link', { name: 'Ver entregables' })).toHaveAttribute('href', paths.entregables(PROJECT_ID));
+  });
+
+  it('shows the contract, the next estado de pago and the month half of it is in, as the Flujo de caja plan builds them', async () => {
+    save('gw:flujo', { manualAmount: 120_000_000 });
+    open();
+    const flujo = await card('Flujo de caja');
+    const plan = buildFlujo(120_000_000, DEFAULT_PARAMS, 'CLP');
+    const first = plan.rows.find((row) => row.kind === 'estado');
+    const half = plan.rows.find((row) => row.cumulative >= plan.contract / 2);
+    expect(flujo).toHaveTextContent(formatMoney(plan.contract, 'CLP'));
+    expect(within(flujo).getByText('escrito a mano')).toBeInTheDocument();
+    expect(within(flujo).getByText('Próximo estado de pago, mes 1').closest('div')).toHaveTextContent(`${formatMoney(first?.net ?? NaN, 'CLP')}neto a recibir`);
+    expect(within(flujo).getByText('El acumulado llega al 50 % del contrato').closest('div')).toHaveTextContent(`Mes ${half?.month}`);
+    expect(within(flujo).getByRole('link', { name: 'Ver flujo' })).toHaveAttribute('href', paths.flujo(PROJECT_ID));
+  });
+
+  it('takes the contract from the budget, partial while some partidas have no price', async () => {
+    savePrices({ [MURO_LM]: 15_000 });
+    open();
+    const flujo = await card('Flujo de caja');
+    expect(within(flujo).getByText('parcial')).toBeInTheDocument();
+    expect(within(flujo).queryByText('escrito a mano')).not.toBeInTheDocument();
+  });
+
+  it('says what to load in Entregables and Flujo de caja while they are empty', async () => {
+    open();
+    const entregables = await card('Entregables');
+    expect(entregables).toHaveTextContent('Sin entregables todavía.');
+    expect(within(entregables).getByRole('link', { name: 'Cargar entregables' })).toHaveAttribute('href', paths.entregables(PROJECT_ID));
+    const flujo = screen.getByRole('region', { name: 'Flujo de caja' });
+    expect(flujo).toHaveTextContent('Falta el monto del contrato.');
+    expect(within(flujo).getByRole('link', { name: 'Ir a flujo de caja' })).toHaveAttribute('href', paths.flujo(PROJECT_ID));
   });
 
   it('without sheets says so and leaves out the plans and the 3D card', async () => {

@@ -1,4 +1,4 @@
-import { Bird, Box, Focus, Video, X } from 'lucide-react';
+import { Bird, Box, Focus, PenLine, Video, X } from 'lucide-react';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -9,9 +9,12 @@ import { paths } from '../app/paths';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
+import { COMPARE_BIRD_REASON, COMPARE_RECORD_REASON, compareBlocker, type PixelRect } from './compare';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
+import { PlanCompare } from './PlanCompare';
 import { useVista3D } from './useVista3D';
+import { MaquetaActions } from './maqueta/MaquetaActions';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
 
@@ -68,6 +71,9 @@ export function Vista3DScreen() {
   const [recenter, setRecenter] = useState(0);
   const [bird, setBird] = useState(false);
   const [diorama, setDiorama] = useState(false);
+  const [compare, setCompare] = useState(false);
+  const [planRect, setPlanRect] = useState<PixelRect | null>(null);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
@@ -76,10 +82,15 @@ export function Vista3DScreen() {
   const projectName = project.data?.name;
   // The scene is gone when the sheet has nothing to lift: so is any recording of it.
   const isRecording = recording && !!lift && lift.solids.length > 0;
+  // The plan can be laid over the model only when the sheet has an image and a scale (that is, a size in meters).
+  const planImage = page ? api.pageImageUrl(page) : null;
+  const compareReason = compareBlocker(planImage, lift?.sheet ?? null, failedImage !== null && failedImage === planImage);
+  const comparing = compare && compareReason === null;
 
   if (recording && !isRecording) setRecording(false);
 
   const startRecording = () => {
+    setCompare(false);
     setRecordError(null);
     setElapsed(0);
     setRecording(true);
@@ -97,6 +108,8 @@ export function Vista3DScreen() {
   }, []);
   const selectPage = (pageId: string) => {
     setRecording(false);
+    setCompare(false);
+    setPlanRect(null);
     view.selectPage(pageId);
   };
 
@@ -132,6 +145,7 @@ export function Vista3DScreen() {
 
   return (
     <div className="gw-vista3d">
+      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} />}
       {view.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(view.error)}</span>
@@ -174,6 +188,7 @@ export function Vista3DScreen() {
           {lift && lift.solids.length > 0 && (
             <div className="gw-vista3d__layout">
               <div className="gw-card gw-vista3d__stage">
+                <div className="gw-vista3d__view">
                 <div className="gw-vista3d__canvas" role="img" aria-label={`Vista 3D de la hoja ${page.name}`}>
                   <Vista3DScene
                     solids={visibleSolids}
@@ -185,15 +200,23 @@ export function Vista3DScreen() {
                     recenter={recenter}
                     bird={bird}
                     diorama={diorama}
+                    compare={comparing}
+                    onCompareRect={setPlanRect}
                     recording={isRecording}
                     onElapsed={setElapsed}
                     onRecorded={onRecorded}
                     onRecordError={onRecordError}
                   />
                 </div>
+                {comparing && planImage && <PlanCompare image={planImage} rect={planRect} onImageError={() => setFailedImage(planImage)} />}
+                </div>
                 <div className="gw-vista3d__float">
                   <div className="gw-vista3d__float-row">
                     <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
+                    <Link to={paths.page(projectId, page.id)} className="gw-btn gw-btn--sm" title={`Medir ${page.name} en el editor`}>
+                      <PenLine aria-hidden="true" />
+                      <span className="gw-vista3d__wide-label">Abrir en el editor</span>
+                    </Link>
                     <span className="gw-vista3d__sep" aria-hidden="true" />
                     <label className="gw-vista3d__check">
                       <input
@@ -224,9 +247,9 @@ export function Vista3DScreen() {
                       type="button"
                       className="gw-btn gw-btn--sm"
                       aria-pressed={bird}
-                      disabled={isRecording}
+                      disabled={isRecording || comparing}
                       onClick={() => setBird((on) => !on)}
-                      title="Vista aérea en tres cuartos, con fondo liso, para tomar la captura"
+                      title={comparing ? COMPARE_BIRD_REASON : 'Vista aérea en tres cuartos, con fondo liso, para tomar la captura'}
                     >
                       <Bird aria-hidden="true" />
                       Vista de pájaro
@@ -235,6 +258,25 @@ export function Vista3DScreen() {
                     <label className="gw-vista3d__check" title="Agrega terreno, veredas, calle, árboles y sombras de sol, con colores de maqueta">
                       <input type="checkbox" role="switch" checked={diorama} disabled={isRecording} onChange={(event) => setDiorama(event.target.checked)} />
                       Modo maqueta
+                    </label>
+                    <span className="gw-vista3d__sep" aria-hidden="true" />
+                    <label
+                      className="gw-vista3d__check"
+                      title={
+                        compareReason ??
+                        (isRecording
+                          ? 'No se puede comparar mientras se graba el recorrido'
+                          : 'Pone la cámara sobre la hoja y superpone el plano al modelo, con un divisor que arrastras')
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={comparing}
+                        disabled={compareReason !== null || isRecording}
+                        onChange={(event) => setCompare(event.target.checked)}
+                      />
+                      Comparar con el plano
                     </label>
                     <span className="gw-vista3d__sep" aria-hidden="true" />
                     {isRecording ? (
@@ -255,10 +297,12 @@ export function Vista3DScreen() {
                       <button
                         type="button"
                         className="gw-btn gw-btn--sm"
-                        disabled={!canRecord}
+                        disabled={!canRecord || comparing}
                         onClick={startRecording}
                         title={
-                          canRecord
+                          comparing
+                            ? COMPARE_RECORD_REASON
+                            : canRecord
                             ? `Gira la cámara alrededor del modelo durante ${RECORD_SECONDS} segundos y descarga el video`
                             : 'Este navegador no puede grabar video del lienzo. Prueba con Chrome, Edge o Firefox.'
                         }
@@ -269,14 +313,24 @@ export function Vista3DScreen() {
                     )}
                   </div>
                 </div>
+                {comparing && (
+                  <p className="gw-hint gw-vista3d__help" role="status">
+                    Arrastra el divisor: plano a la izquierda, modelo a la derecha. Para grabar o usar la vista de pájaro, apaga la comparación.
+                  </p>
+                )}
+                {compareReason !== null && (
+                  <p className="gw-hint gw-vista3d__help">No se puede comparar con el plano: {compareReason}</p>
+                )}
                 {recordError && (
                   <p className="gw-hint gw-vista3d__help" role="alert">
                     {recordError}
                   </p>
                 )}
+                {!comparing && (
                 <p className="gw-hint gw-vista3d__help">
                   Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano. Arrastra para girar, rueda para acercar, botón derecho para desplazar.
                 </p>
+                )}
               </div>
 
               <aside className="gw-card gw-vista3d__side" aria-label="Partidas de la hoja">
