@@ -5,7 +5,7 @@
  */
 
 /* A little wider than the properties panel: a name, two numbers and their headings. */
-.gw-float--rooms {
+.gw-float--right.gw-float--rooms {
   --float-width: calc(var(--editor-props-width) + var(--space-6));
 
   user-select: text;
@@ -136,14 +136,14 @@
     --editor-inset-right: var(--space-0);
   }
 
-  .gw-float--rooms {
+  .gw-float--right.gw-float--rooms {
     --float-width: 100%;
 
     top: auto;
     right: var(--space-0);
     bottom: var(--space-0);
     left: var(--space-0);
-    max-height: 70%;
+    max-height: 60%;
     border-bottom-right-radius: var(--space-0);
     border-bottom-left-radius: var(--space-0);
   }
