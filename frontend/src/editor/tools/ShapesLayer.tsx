@@ -1,47 +1,63 @@
-import { memo, useMemo } from 'react';
-import { Circle, Group, Line, Path } from 'react-konva';
+import { memo, useMemo, useState } from 'react';
+import { Circle, Group, Line, Path, Rect, Text } from 'react-konva';
 import type { Page } from '../../api/types';
 import { useConditions } from '../../conditions/queries';
 import { useActiveConditionId } from '../../conditions/store';
 import { planToFitted } from '../coords';
 import type { FitRect } from '../fit';
-import { usePlanView } from '../viewContext';
+import { usePlanPointer, usePlanView } from '../viewContext';
 import {
   ACTIVE_LINE_WIDTH_PX,
   AREA_FILL_OPACITY,
   bezierPoints,
+  COUNT_HIT_RADIUS_PX,
   COUNT_OUTLINE_PX,
-  COUNT_RADIUS_PX,
+  countRadiusPx,
   drawableShapes,
   flatPoints,
+  LINE_OPACITY,
   LINE_WIDTH_PX,
+  nearestCountId,
   polygonRings,
   ringsToPathData,
   screenPx,
   withAlpha,
   type DrawableShape,
 } from './geometry';
+import { LABEL_FONT_PX, labelSize, measureLabelsFor, type MeasureLabel } from './measureLabels';
 import { usePageShapes } from './queries';
+import { useTakeoffStore } from './takeoffStore';
 
 /** Outline of the count marks. The only colour of the layer that is not a partida colour. */
 const COUNT_OUTLINE = '#ffffff';
+const LABEL_BACKGROUND = 'rgba(255, 255, 255, 0.85)';
+const LABEL_TEXT = '#111827';
+const LABEL_FONT = 'Arial, Helvetica, sans-serif';
 
 /**
  * Every shape of the sheet, drawn with the colour of its partida over the plan image.
  * Rendered as a child of the viewer's canvas (see viewContext.ts): zoom and scroll come
- * from the viewer; strokes and marks keep their size on screen. Not interactive: the
- * tools hit-test in plan coordinates instead of listening to Konva nodes.
+ * from the viewer; strokes, marks and labels keep their size on screen. Not interactive: the
+ * tools hit-test in plan coordinates instead of listening to Konva nodes, and the layer
+ * follows the pointer itself to enlarge the count mark under it.
  */
 export function ShapesLayer({ page }: { page: Page }) {
   const { fit, zoom } = usePlanView();
   const shapes = usePageShapes(page.id);
   const conditions = useConditions(page.project_id);
   const activeId = useActiveConditionId();
+  const selection = useTakeoffStore((state) => state.selection);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const drawable = useMemo(
     () => drawableShapes(shapes.data ?? [], conditions.data ?? []),
     [shapes.data, conditions.data],
   );
+  const selected = useMemo(() => new Set(selection), [selection]);
+
+  usePlanPointer({ onMove: (point) => setHoveredId(nearestCountId(drawable, point, fit, zoom, COUNT_HIT_RADIUS_PX)) });
+
+  const emphasized = (item: DrawableShape) => item.shape.condition_id === activeId || selected.has(item.shape.id);
 
   return (
     <Group listening={false}>
@@ -51,18 +67,21 @@ export function ShapesLayer({ page }: { page: Page }) {
           item={item}
           fit={fit}
           zoom={zoom}
-          active={item.shape.condition_id === activeId}
+          emphasis={emphasized(item) || item.shape.id === hoveredId}
         />
+      ))}
+      {drawable.map((item) => (
+        <ShapeLabels key={item.shape.id} item={item} page={page} fit={fit} zoom={zoom} detailed={emphasized(item)} />
       ))}
     </Group>
   );
 }
 
-type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; active: boolean };
+type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; emphasis: boolean };
 
-const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps) {
+const ShapeNode = memo(function ShapeNode({ item, fit, zoom, emphasis }: NodeProps) {
   const { shape, color } = item;
-  const strokeWidth = screenPx(active ? ACTIVE_LINE_WIDTH_PX : LINE_WIDTH_PX, zoom);
+  const strokeWidth = screenPx(emphasis ? ACTIVE_LINE_WIDTH_PX : LINE_WIDTH_PX, zoom);
 
   switch (shape.type) {
     case 'line':
@@ -71,6 +90,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps
           points={flatPoints(shape.points, fit)}
           stroke={color}
           strokeWidth={strokeWidth}
+          opacity={LINE_OPACITY}
           lineCap="round"
           lineJoin="round"
           perfectDrawEnabled={false}
@@ -83,6 +103,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps
           bezier
           stroke={color}
           strokeWidth={strokeWidth}
+          opacity={LINE_OPACITY}
           lineCap="round"
           perfectDrawEnabled={false}
         />
@@ -95,6 +116,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps
           fillRule="evenodd"
           stroke={color}
           strokeWidth={strokeWidth}
+          opacity={LINE_OPACITY}
           lineJoin="round"
           perfectDrawEnabled={false}
         />
@@ -107,7 +129,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps
         <Circle
           x={center.x}
           y={center.y}
-          radius={screenPx(COUNT_RADIUS_PX + (active ? 1 : 0), zoom)}
+          radius={screenPx(countRadiusPx(emphasis), zoom)}
           fill={color}
           stroke={COUNT_OUTLINE}
           strokeWidth={screenPx(COUNT_OUTLINE_PX, zoom)}
@@ -119,3 +141,42 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, active }: NodeProps
       return null;
   }
 });
+
+type LabelsProps = { item: DrawableShape; page: Page; fit: FitRect; zoom: number; detailed: boolean };
+
+/** The measure of a line or an area, in a small label of fixed size on screen. Counts have none. */
+const ShapeLabels = memo(function ShapeLabels({ item, page, fit, zoom, detailed }: LabelsProps) {
+  const labels = useMemo(
+    () => measureLabelsFor(item.shape, page, fit, zoom, detailed),
+    [item.shape, page, fit, zoom, detailed],
+  );
+  return (
+    <>
+      {labels.map((label) => (
+        <LabelNode key={label.key} label={label} zoom={zoom} />
+      ))}
+    </>
+  );
+});
+
+function LabelNode({ label, zoom }: { label: MeasureLabel; zoom: number }) {
+  const { width, height } = labelSize(label.text);
+  const scale = screenPx(1, zoom);
+  return (
+    <Group x={label.x} y={label.y} scaleX={scale} scaleY={scale} listening={false}>
+      <Rect x={-width / 2} y={-height / 2} width={width} height={height} fill={LABEL_BACKGROUND} cornerRadius={3} />
+      <Text
+        x={-width / 2}
+        y={-height / 2}
+        width={width}
+        height={height}
+        text={label.text}
+        align="center"
+        verticalAlign="middle"
+        fontSize={LABEL_FONT_PX}
+        fontFamily={LABEL_FONT}
+        fill={LABEL_TEXT}
+      />
+    </Group>
+  );
+}
