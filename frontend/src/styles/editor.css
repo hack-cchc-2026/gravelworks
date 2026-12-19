@@ -42,9 +42,9 @@
   align-self: start;
   justify-self: start;
   align-items: center;
-  max-width: calc(100% - 2 * var(--editor-gap));
+  max-width: calc(100% - 2 * var(--editor-inset-x));
   height: var(--editor-pill-height);
-  margin: var(--editor-gap);
+  margin: var(--editor-inset-top) var(--editor-inset-x);
   padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -275,20 +275,20 @@ body:has(.gw-editor) .gw-toast {
 }
 
 .gw-float--top {
-  top: var(--editor-gap);
+  top: var(--editor-inset-top);
   left: 50%;
-  max-width: calc(100% - 2 * var(--editor-gap));
+  max-width: calc(100% - 2 * var(--editor-inset-x));
   transform: translateX(-50%);
 }
 
 .gw-float--top-left {
-  top: var(--editor-gap);
-  left: var(--editor-gap);
+  top: var(--editor-inset-top);
+  left: var(--editor-inset-x);
 }
 
 .gw-float--top-right {
-  top: var(--editor-gap);
-  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  top: var(--editor-inset-top);
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
 }
 
 .gw-float--bottom {
@@ -299,11 +299,11 @@ body:has(.gw-editor) .gw-toast {
 
 .gw-float--bottom-left {
   bottom: var(--editor-gap);
-  left: var(--editor-gap);
+  left: var(--editor-inset-x);
 }
 
 .gw-float--bottom-right {
-  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
   bottom: var(--editor-gap);
 }
 
@@ -312,7 +312,7 @@ body:has(.gw-editor) .gw-toast {
   --float-width: var(--editor-assistant-width);
 
   top: var(--editor-float-offset);
-  right: var(--editor-gap);
+  right: var(--editor-inset-x);
   bottom: var(--editor-gap);
   z-index: var(--z-panel);
   width: var(--float-width);
