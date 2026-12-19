@@ -176,3 +176,13 @@ describe('resumen del día y .ics', () => {
     expect(ics).toContain('DTSTART;VALUE=DATE:20261224');
   });
 });
+
+describe('lo deshecho', () => {
+  it('vuelve a la lista de pendientes, a la espera de la persona, y no se repite solo', () => {
+    const agenda = accion('ag2', { riesgo: 'bajo', ejecutar: { tipo: 'agendar', titulo: 'Vence', dia: '2027-01-05' } });
+    const [hecha] = autoEjecutar([agenda], almacen, deps, HOY);
+    deshacerHecha(hecha!, almacen, deps);
+    expect(armarPortada([agenda], almacen.get(), HOY).pendientes.map((item) => item.id)).toEqual(['ag2']);
+    expect(autoEjecutar([agenda], almacen, deps, HOY)).toHaveLength(0);
+  });
+});

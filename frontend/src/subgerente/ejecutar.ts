@@ -6,6 +6,7 @@ import {
   agregarAgenda,
   autonomiaEncendida,
   estaPendiente,
+  seIntento,
   marcarDeshecha,
   quitarAgenda,
   registrarHecha,
@@ -118,7 +119,7 @@ export function deshacerHecha(hecha: Hecha, almacen: AlmacenSubgerente, deps: De
 /** Lo de bajo riesgo que se hace solo: solo lo que ocurre dentro de la app y se puede deshacer, con la autonomía encendida del área. */
 export const sePuedeHacerSolo = (accion: Accion, almacen: AlmacenSubgerente, hoy: Day): boolean => {
   const estado = almacen.get();
-  return accion.riesgo === 'bajo' && TIPOS_AUTOMATICOS.includes(accion.ejecutar.tipo) && autonomiaEncendida(estado, accion.area) && estaPendiente(estado, accion.id, hoy);
+  return accion.riesgo === 'bajo' && TIPOS_AUTOMATICOS.includes(accion.ejecutar.tipo) && autonomiaEncendida(estado, accion.area) && !seIntento(estado, accion.id) && estaPendiente(estado, accion.id, hoy);
 };
 
 /** Idempotente por id: una acción hecha (o deshecha) no se repite, aunque se llame dos veces o desde dos pestañas. */

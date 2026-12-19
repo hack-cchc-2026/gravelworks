@@ -2,6 +2,8 @@
 export const paths = {
   projects: () => '/projects',
   publicos: () => '/publicos',
+  /** The front page: what the sub-manager proposes today. With a project, the same list filtered to it. */
+  subgerente: (projectId?: string) => (projectId ? `/subgerente?proyecto=${encodeURIComponent(projectId)}` : '/subgerente'),
   /** The board of every project: the tasks that are due and a calendar of dates. */
   tablero: () => '/tablero',
   /** The sheets of the project: its index route. */

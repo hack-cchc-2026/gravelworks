@@ -123,6 +123,13 @@ export function posponer(estado: EstadoSubgerente, id: string, hoy: Day, dias = 
   return { ...estado, pospuestas: { ...estado.pospuestas, [id]: addDays(hoy, dias) } };
 }
 
+/** Vuelve a mostrar una acción pospuesta. */
+export function quitarPospuesta(estado: EstadoSubgerente, id: string): EstadoSubgerente {
+  if (!(id in estado.pospuestas)) return estado;
+  const { [id]: _quitada, ...resto } = estado.pospuestas;
+  return { ...estado, pospuestas: resto };
+}
+
 export function descartar(estado: EstadoSubgerente, id: string, ahora: Date): EstadoSubgerente {
   return { ...estado, descartadas: { ...estado.descartadas, [id]: ahora.toISOString() } };
 }
@@ -149,9 +156,12 @@ export function marcarVistas(estado: EstadoSubgerente, ids: readonly string[], a
   return { ...estado, vistas, ultimaVisita: ahora.toISOString() };
 }
 
-export const yaHecha = (estado: EstadoSubgerente, id: string): boolean => estado.hechas.some((item) => item.id === id);
+export const yaHecha = (estado: EstadoSubgerente, id: string): boolean => estado.hechas.some((item) => item.id === id && !item.deshecha);
 
-/** Una acción sigue pendiente si no se hizo (ni se deshizo, para que no se repita sola), ni se descartó, ni está pospuesta. */
+/** Si alguna vez se hizo (también si se deshizo): lo que se deshace no se vuelve a hacer solo. */
+export const seIntento = (estado: EstadoSubgerente, id: string): boolean => estado.hechas.some((item) => item.id === id);
+
+/** Una acción sigue pendiente si no está hecha, ni se descartó, ni está pospuesta. Lo deshecho vuelve a la lista, a la espera de la persona. */
 export function estaPendiente(estado: EstadoSubgerente, id: string, hoy: Day): boolean {
   if (yaHecha(estado, id) || id in estado.descartadas) return false;
   const hasta = estado.pospuestas[id];

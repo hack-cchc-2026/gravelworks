@@ -1,0 +1,178 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { paths } from '../app/paths';
+import { createLocalStorageGestionStore, setGestionStore } from '../gestion/store';
+import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
+import { gestionDePrueba } from '../tablero/testData';
+import { renderApp } from '../test/utils';
+import { setAlmacenSubgerente } from './estado';
+
+vi.setConfig({ testTimeout: 90_000 });
+
+beforeEach(() => {
+  localStorage.clear();
+  setAlmacenSubgerente(null);
+  setGestionStore(createLocalStorageGestionStore(localStorage, null));
+  // Miércoles 16 de diciembre de 2026: solo la fecha es de mentira, para que `findBy*` y user-event sigan andando.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 16, 9, 0, 0));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  setGestionStore(null);
+  setAlmacenSubgerente(null);
+});
+
+const client = () => fixtureClient({ listProjects: async () => [{ id: PROJECT_ID, name: 'Sede vecinal Pudahuel', created_at: '2026-12-10T15:00:00Z' }] });
+const seed = () => localStorage.setItem(`gw:gestion:${PROJECT_ID}`, JSON.stringify(gestionDePrueba()));
+const guardado = () => JSON.parse(localStorage.getItem('gw:subgerente') ?? '{}') as Record<string, Record<string, unknown> | unknown[]>;
+
+async function abrir(path = paths.subgerente()) {
+  const view = renderApp(path, { client: client() });
+  await screen.findByRole('heading', { level: 1, name: /Hoy te propongo/ });
+  await screen.findByRole('article', { name: /Avisar a Ana Rojas/ });
+  return { ...view, user: userEvent.setup() };
+}
+
+describe('Portada del subgerente', () => {
+  it('abre con el saludo, los proyectos en riesgo y las secciones del feed', async () => {
+    seed();
+    await abrir();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy te propongo \d+ cosas?\.$/);
+    expect(screen.getByRole('list', { name: 'Proyectos en riesgo' })).toHaveTextContent('Sede vecinal Pudahuel');
+    for (const name of ['Mientras no estabas hice esto', 'Necesito tu aprobación', 'Lo que viene', 'Ya hecho hoy']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('link', { name: /Subgerente/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Tu subgerente de construcción e inmobiliario')).toBeInTheDocument();
+  });
+
+  it('la tarjeta muestra el porqué con cifras, el borrador editable y la prioridad con texto', async () => {
+    seed();
+    await abrir();
+    const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
+    expect(within(tarjeta).getByText('Urgente')).toBeInTheDocument();
+    expect(within(tarjeta).getByText(/venció el 14-12-2026, hace 2 días/, { selector: 'p' })).toBeInTheDocument();
+    expect(within(tarjeta).getByText('Riesgo alto: espera tu aprobación')).toBeInTheDocument();
+    const mensaje = within(tarjeta).getByLabelText('Mensaje');
+    expect((mensaje as HTMLTextAreaElement).value).toContain('Balance');
+  });
+
+  it('aprobar pide confirmación y recién al confirmar copia el borrador editado', async () => {
+    seed();
+    const writeText = vi.fn(() => Promise.resolve());
+    const { user } = await abrir();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
+    await user.clear(within(tarjeta).getByLabelText('Mensaje'));
+    await user.type(within(tarjeta).getByLabelText('Mensaje'), 'Ana, ¿para cuándo?');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Aprobar y hacer' }));
+    const dialogo = within(tarjeta).getByRole('alertdialog');
+    expect(writeText).not.toHaveBeenCalled();
+    await user.click(within(dialogo).getByRole('button', { name: 'Sí, hacerlo' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Ana, ¿para cuándo?'));
+    const hechoHoy = within(screen.getByRole('heading', { level: 2, name: 'Ya hecho hoy' }).closest('section')!);
+    expect(await hechoHoy.findByText(/Avisar a Ana Rojas/)).toBeInTheDocument();
+    expect(screen.queryByRole('article', { name: /Avisar a Ana Rojas/ })).not.toBeInTheDocument();
+  });
+
+  it('cancelar la confirmación no hace nada', async () => {
+    seed();
+    const writeText = vi.fn(() => Promise.resolve());
+    const { user } = await abrir();
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
+    await user.click(within(tarjeta).getByRole('button', { name: 'Aprobar y hacer' }));
+    await user.click(within(tarjeta).getByRole('button', { name: 'Cancelar' }));
+    expect(writeText).not.toHaveBeenCalled();
+    expect(screen.getByRole('article', { name: /Avisar a Ana Rojas/ })).toBeInTheDocument();
+  });
+
+  it('descartar pide confirmación y la acción no vuelve', async () => {
+    seed();
+    const { user } = await abrir();
+    const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
+    await user.click(within(tarjeta).getByRole('button', { name: 'Descartar' }));
+    await user.click(within(tarjeta).getByRole('button', { name: 'Sí, descartar' }));
+    await waitFor(() => expect(screen.queryByRole('article', { name: /Avisar a Ana Rojas/ })).not.toBeInTheDocument());
+    expect(Object.keys(guardado().descartadas ?? {})).toHaveLength(1);
+  });
+
+  it('posponer 1 día la saca hoy y la deja guardada para mañana', async () => {
+    seed();
+    const { user } = await abrir();
+    await user.click(within(screen.getByRole('article', { name: /Avisar a Ana Rojas/ })).getByRole('button', { name: 'Posponer 1 día' }));
+    await waitFor(() => expect(screen.queryByRole('article', { name: /Avisar a Ana Rojas/ })).not.toBeInTheDocument());
+    expect(Object.values(guardado().pospuestas ?? {})).toEqual(['2026-12-17']);
+  });
+
+  it('el filtro por área deja solo lo de esa área, y solo ofrece las que tienen algo', async () => {
+    seed();
+    const { user } = await abrir();
+    const area = screen.getByLabelText('Área');
+    expect(within(area).queryByRole('option', { name: 'Inmobiliaria' })).not.toBeInTheDocument();
+    await user.selectOptions(area, 'equipo');
+    expect(screen.getByRole('article', { name: /Avisar a Ana Rojas/ })).toBeInTheDocument();
+    await user.selectOptions(area, 'estudio');
+    expect(screen.queryByRole('article', { name: /Avisar a Ana Rojas/ })).not.toBeInTheDocument();
+  });
+
+  it('lo de bajo riesgo se hace solo, se informa con «Deshacer» y deshacer lo devuelve a la lista', async () => {
+    seed();
+    const { user } = await abrir();
+    const hice = within(screen.getByRole('heading', { level: 2, name: 'Mientras no estabas hice esto' }).closest('section')!);
+    expect(await hice.findByText('Agendar el cierre de la licitación')).toBeInTheDocument();
+    expect(guardado().agenda).toHaveLength(1);
+    await user.click(hice.getByRole('button', { name: 'Deshacer' }));
+    await waitFor(() => expect(guardado().agenda).toHaveLength(0));
+    expect(await screen.findByRole('article', { name: 'Agendar el cierre de la licitación' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Agendar el cierre de la licitación' })).toHaveTextContent('Riesgo bajo');
+  });
+
+  it('con «Qué hace solo» apagado para el área, lo de bajo riesgo espera la aprobación', async () => {
+    seed();
+    localStorage.setItem('gw:subgerente', JSON.stringify({ autonomia: { estudio: false } }));
+    await abrir();
+    expect(screen.getByRole('article', { name: 'Agendar el cierre de la licitación' })).toBeInTheDocument();
+    expect(guardado().agenda ?? []).toHaveLength(0);
+  });
+
+  it('el aviso de la barra cuenta las urgentes nuevas y se apaga al abrir la portada', async () => {
+    seed();
+    renderApp(paths.tablero(), { client: client() });
+    const aviso = await screen.findByTestId('subgerente-aviso');
+    expect(aviso).toHaveTextContent(/\d/);
+    expect(screen.getByRole('link', { name: /Subgerente, \d+ urgentes? nuevas?/ })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('link', { name: /Subgerente, \d+/ }));
+    await screen.findByRole('heading', { level: 1, name: /Hoy te propongo/ });
+    await waitFor(() => expect(screen.queryByTestId('subgerente-aviso')).not.toBeInTheDocument());
+  });
+
+  it('el resumen del día se puede bajar como .ics y como correo listo', async () => {
+    seed();
+    await abrir();
+    expect(screen.getByRole('link', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
+    expect(screen.getByRole('button', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Copiar el resumen/ })).toBeInTheDocument();
+  });
+
+  it('dice que Revit y AutoCAD se trabajan por el MCP y no inventa que esté conectado', async () => {
+    seed();
+    await abrir();
+    const mcp = screen.getByRole('region', { name: /Revit y AutoCAD, por el MCP de GravelWorks/ });
+    expect(mcp).toHaveTextContent('No replicamos lo que hacen Revit o AutoCAD');
+    expect(within(mcp).getByRole('button', { name: /Ayuda/ })).toBeInTheDocument();
+  });
+});
+
+describe('Dentro de un proyecto', () => {
+  it('el Resumen muestra la tarjeta «El subgerente propone» con lo de ese proyecto', async () => {
+    seed();
+    renderApp(paths.resumen(PROJECT_ID), { client: client() });
+    const tarjeta = await screen.findByRole('region', { name: 'El subgerente propone' });
+    expect(await within(tarjeta).findByText(/Avisar a Ana Rojas/)).toBeInTheDocument();
+    expect(within(tarjeta).getByRole('link', { name: 'Abrir en la portada' })).toHaveAttribute('href', paths.subgerente(PROJECT_ID));
+  });
+});
