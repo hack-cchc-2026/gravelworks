@@ -5,7 +5,7 @@ import { errorMessage, IS_MOCK } from '../../api';
 import { useProject } from '../../api/queries';
 import { paths } from '../../app/paths';
 import { plural } from '../../lib/format';
-import { ProjectActions, ProjectNote } from '../../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../../project/ProjectLayout';
 import { useActionsCollapsed } from '../../project/slots';
 import { OverflowMenu, type OverflowMenuItem } from '../../ui/OverflowMenu';
 import { downloadCsv } from '../csv';
@@ -123,11 +123,13 @@ export function LicitacionScreen() {
               </strong>{' '}
               filas enlazadas
             </p>
+          </div>
+          <ProjectFilters>
             <label className="gw-licitacion__check">
               <input type="checkbox" checked={onlyUnlinked} onChange={(event) => setOnlyUnlinked(event.target.checked)} />
               Solo sin enlazar
             </label>
-          </div>
+          </ProjectFilters>
 
           {itemizado.isLoading ? (
             <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando las cantidades">
