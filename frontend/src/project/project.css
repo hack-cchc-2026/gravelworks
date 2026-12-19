@@ -77,7 +77,7 @@
 .gw-project__nav {
   display: flex;
   grid-area: nav;
-  flex-wrap: wrap;
+  flex-wrap: nowrap; /* one line at every width: the tabs shrink and scroll, the head never grows a row */
   align-items: center;
   gap: var(--space-2) var(--space-3);
   min-width: 0;
@@ -97,6 +97,12 @@
 /* The tabs of the stage, as tight as the stages beside them, so a stage of five tabs and its actions fit in one row. */
 .gw-tabs.gw-project-tabs > a {
   padding-inline: var(--space-3);
+}
+
+/* Narrower than the stage and all its tabs (the agent docked beside the page): the tabs scroll in their own line. */
+.gw-project__nav > .gw-project-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /*
@@ -142,6 +148,10 @@
 
   .gw-project__actions {
     min-width: 0;
+  }
+
+  .gw-project__nav {
+    flex-wrap: wrap; /* the stages on one line, the tabs on the next */
   }
 
   .gw-project__nav > .gw-project-tabs {
