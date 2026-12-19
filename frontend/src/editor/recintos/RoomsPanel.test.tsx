@@ -75,7 +75,7 @@ describe('the table', () => {
 
   it('reads the rooms from the walls and shows the slab apart, without adding it to them', async () => {
     const { panel } = await open();
-    expect(within(panel).getByText(/Recintos calculados desde los muros/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Calculados desde los muros/)).toBeInTheDocument();
     const rooms = within(panel).getByRole('region', { name: 'Recintos' });
     const slab = within(rooms).getByRole('row', { name: /^Superficie de losa/ });
     expect(slab).toHaveTextContent('379,16');

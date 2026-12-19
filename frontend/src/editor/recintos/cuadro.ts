@@ -51,6 +51,7 @@ export type Cuadro = {
   /** The slabs, rafts, floors and roofs: a line of their own, never added to the rooms. */
   slabs: Slab[];
   slabAreaM2: number | null;
+  slabPerimeterM: number | null;
   /** The built total of the sheet: the slab surface when the sheet has slabs, otherwise the rooms. */
   builtM2: number | null;
   doors: OpeningRow[];
@@ -133,6 +134,7 @@ export function buildCuadro(rooms: readonly Room[], slabs: readonly Slab[], shap
   const count = (list: readonly OpeningRow[]) => list.reduce((total, row) => total + row.count, 0);
   const totalAreaM2 = sum(rooms.map((room) => room.areaM2));
   const slabAreaM2 = sum(slabs.map((slab) => slab.areaM2));
+  const slabPerimeterM = sum(slabs.map((slab) => slab.perimeterM));
   return {
     rooms: rooms.map((room) => ({
       id: room.id,
@@ -147,6 +149,7 @@ export function buildCuadro(rooms: readonly Room[], slabs: readonly Slab[], shap
     totalPerimeterM: sum(rooms.map((room) => room.perimeterM)),
     slabs: [...slabs],
     slabAreaM2,
+    slabPerimeterM,
     builtM2: slabs.length > 0 ? slabAreaM2 : totalAreaM2,
     doors,
     windows,
@@ -166,6 +169,9 @@ export const roomTitle = (room: Pick<CuadroRoom, 'name'>): string => room.name ?
 /** A number with the decimal comma and two decimals, no thousands separator, so a spreadsheet reads it as a number. */
 const csvNumber = (value: number | null): string => (value === null ? '' : (Math.round(value * 100) / 100).toFixed(2).replace('.', ','));
 
+/** The partidas of the slabs, once each: "Losa e=15 cm, Radier". */
+export const slabNames = (cuadro: Pick<Cuadro, 'slabs'>): string => [...new Set(cuadro.slabs.map((slab) => slab.conditionName))].join(', ');
+
 /** The table as CSV for a spreadsheet in Spanish: sections one under the other. */
 export function cuadroCsv(cuadro: Cuadro, sheetName: string): string {
   const lines: string[][] = [
@@ -174,7 +180,7 @@ export function cuadroCsv(cuadro: Cuadro, sheetName: string): string {
     ['Recinto', 'Partida', 'Superficie (m²)', 'Perímetro (m)'],
     ...cuadro.rooms.map((room) => [roomTitle(room), room.conditionName, csvNumber(room.areaM2), csvNumber(room.perimeterM)]),
     ['Total', '', csvNumber(cuadro.totalAreaM2), csvNumber(cuadro.totalPerimeterM)],
-    ...cuadro.slabs.map((slab) => ['Superficie de losa', slab.conditionName, csvNumber(slab.areaM2), csvNumber(slab.perimeterM)]),
+    ...(cuadro.slabs.length > 0 ? [['Superficie de losa', slabNames(cuadro), csvNumber(cuadro.slabAreaM2), csvNumber(cuadro.slabPerimeterM)]] : []),
     [],
     ['Tipo', 'Partida', 'Cantidad', 'Tamaño', 'Largo total (m)'],
     ...[...cuadro.doors, ...cuadro.windows].map((row) => [OPENING_LABEL[row.kind], row.name, String(row.count), row.size ?? '', csvNumber(row.lengthM)]),
@@ -195,7 +201,7 @@ export function cuadroText(cuadro: Cuadro, sheetName: string): string {
     'Recinto\tSuperficie (m²)\tPerímetro (m)',
     ...cuadro.rooms.map((room) => `${roomTitle(room)}\t${cell(room.areaM2)}\t${formatMetres(room.perimeterM)}`),
     `Total\t${cell(cuadro.totalAreaM2)}\t${formatMetres(cuadro.totalPerimeterM)}`,
-    ...cuadro.slabs.map((slab) => `Superficie de losa (${slab.conditionName})\t${cell(slab.areaM2)}\t${formatMetres(slab.perimeterM)}`),
+    ...(cuadro.slabs.length > 0 ? [`Superficie de losa\t${cell(cuadro.slabAreaM2)}\t${formatMetres(cuadro.slabPerimeterM)}`] : []),
     '',
     'Tipo\tPartida\tCantidad\tTamaño',
     ...[...cuadro.doors, ...cuadro.windows].map((row) => `${OPENING_LABEL[row.kind]}\t${row.name}\t${row.count}\t${row.size ?? ''}`),

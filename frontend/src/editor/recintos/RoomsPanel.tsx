@@ -12,6 +12,7 @@ import {
   formatSquare,
   OPENING_LABEL,
   roomTitle,
+  slabNames,
   type Cuadro,
   type CuadroRoom,
   type OpeningRow,
@@ -111,7 +112,11 @@ function RoomsPanelContent({ page, onClose }: { page: Page; onClose: () => void 
               Sugerir nombres
             </button>
           </div>
-          {cuadro.source && <p className="gw-hint gw-rooms__notice">{SOURCE_NOTE[cuadro.source]}</p>}
+          {cuadro.source && (
+            <p className="gw-hint gw-rooms__notice" title={cuadro.source === 'walls' ? 'Une extremos a menos de 0,30 m; una puerta de hasta 1,2 m no abre un recinto; descarta lo menor a 1 m² y el exterior.' : undefined}>
+              {SOURCE_NOTE[cuadro.source]}
+            </p>
+          )}
           <RoomsTable cuadro={cuadro} onRename={(room, name) => setMany(renamePatch(room, name))} loading={loading} />
           <SlabLines cuadro={cuadro} />
         </section>
@@ -159,7 +164,7 @@ function RoomsPanelContent({ page, onClose }: { page: Page; onClose: () => void 
 }
 
 const SOURCE_NOTE = {
-  walls: 'Recintos calculados desde los muros y tabiques, a la cara de los muros. Las puertas de hasta 1,2 m no abren un recinto.',
+  walls: 'Calculados desde los muros y tabiques, a la cara de los muros.',
   drawn: 'Recintos dibujados como áreas en la hoja.',
 };
 
@@ -302,22 +307,19 @@ function OpeningsTable({ cuadro, loading }: { cuadro: Cuadro; loading: boolean }
   );
 }
 
-/** The slabs, rafts, floors and roofs: their surface in a line of its own, apart from the rooms and not added to them. */
+/** The slabs, rafts, floors and roofs: their surface in one line of its own, apart from the rooms and not added to them. */
 function SlabLines({ cuadro }: { cuadro: Cuadro }) {
   if (cuadro.slabs.length === 0) return null;
   return (
     <table className="gw-rooms__table gw-rooms__slabs">
       <tbody>
-        {cuadro.slabs.map((slab) => (
-          <tr key={slab.id}>
-            <th scope="row">
-              Superficie de losa
-              {cuadro.slabs.length > 1 && <span className="gw-hint"> ({slab.conditionName})</span>}
-            </th>
-            <td className="gw-rooms__num">{formatSquare(slab.areaM2)}</td>
-            <td className="gw-rooms__num">{formatMetres(slab.perimeterM)}</td>
-          </tr>
-        ))}
+        <tr>
+          <th scope="row" title={slabNames(cuadro)}>
+            Superficie de losa
+          </th>
+          <td className="gw-rooms__num">{formatSquare(cuadro.slabAreaM2)}</td>
+          <td className="gw-rooms__num">{formatMetres(cuadro.slabPerimeterM)}</td>
+        </tr>
       </tbody>
     </table>
   );

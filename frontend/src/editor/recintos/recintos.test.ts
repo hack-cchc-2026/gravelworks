@@ -323,7 +323,7 @@ describe('slabs and rooms from the walls', () => {
   });
 
   it('does not add the slab to the rooms: drawn rooms win and the slab is a line of its own', () => {
-    const shapes = [slab, LIVING, BATH, ...house()];
+    const shapes = [slab, raft, LIVING, BATH, ...house()];
     const rooms = roomsOf(shapes, ALL, PAGE, {});
     expect(rooms.map((room) => [room.source, room.id])).toEqual([
       ['drawn', 's-living'],
@@ -331,11 +331,12 @@ describe('slabs and rooms from the walls', () => {
     ]);
     const cuadro = buildCuadro(rooms, slabsOf(shapes, ALL, PAGE), shapes, ALL, PAGE);
     expect(cuadro.totalAreaM2).toBeCloseTo(16, 6);
-    expect(cuadro.slabAreaM2).toBeCloseTo(24, 6);
-    expect(cuadro.builtM2).toBeCloseTo(24, 6);
+    expect(cuadro.slabAreaM2).toBeCloseTo(48, 6);
+    expect(cuadro.builtM2).toBeCloseTo(48, 6);
     expect(cuadro.source).toBe('drawn');
     const csv = cuadroCsv(cuadro, 'Hoja');
-    expect(csv).toContain('Superficie de losa;Losa e=15 cm;24,00;');
+    // The slab and the raft are one line: their surfaces added.
+    expect(csv).toContain('Superficie de losa;Losa e=15 cm, Radier;48,00;');
     expect(csv).toContain('Total;;16,00;');
   });
 
