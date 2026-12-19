@@ -5,7 +5,8 @@ import { parsePrice, priceToText } from '../itemizado/money';
 import { formatItemQuantity, specText } from './format';
 import { hasLine, itemsFromMaterialLines, useMaterialLines } from './fromMaterialLines';
 import { itemsFromOptions, useQuantityOptions } from './fromProject';
-import { newId, type ItemPatch, type QuoteItem, type QuoteRequest } from './model';
+import { newId, rentalText, type ItemPatch, type QuoteItem, type QuoteRequest } from './model';
+import { RentalItemForm } from './RentalItemForm';
 import { RowActions } from './ConfirmAction';
 
 type ItemsPanelProps = {
@@ -28,7 +29,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
       <div className="gw-cot__toolbar">
         <button type="button" className="gw-btn" onClick={() => setPanel(adding ? null : 'item')} aria-expanded={adding}>
           <Plus aria-hidden="true" />
-          Agregar ítem
+          {request.kind === 'maquinaria' ? 'Agregar equipo' : 'Agregar ítem'}
         </button>
         <button type="button" className="gw-btn" onClick={() => setPanel(picking ? null : 'quantities')} aria-expanded={picking}>
           <Plus aria-hidden="true" />
@@ -42,7 +43,19 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
         )}
       </div>
 
-      {adding && (
+      {adding && request.kind === 'maquinaria' && (
+        <RentalItemForm
+          title="Nuevo equipo"
+          submitLabel="Agregar equipo"
+          onSubmit={(values) => {
+            onAdd([{ id: newId('item'), ...values, link: null }]);
+            setPanel(null);
+          }}
+          onCancel={() => setPanel(null)}
+        />
+      )}
+
+      {adding && request.kind !== 'maquinaria' && (
         <ItemForm
           title="Nuevo ítem"
           submitLabel="Agregar ítem"
@@ -82,7 +95,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
         <div className="gw-card gw-empty gw-empty--compact">
           <div>
             <h2>La solicitud no tiene ítems</h2>
-            <p className="gw-muted">Agrégalos a mano o desde las cantidades que mediste en el proyecto.</p>
+            <p className="gw-muted">{request.kind === 'maquinaria' ? 'Agrega los equipos que necesitas arrendar, con su modalidad y plazo de uso.' : 'Agrégalos a mano o desde las cantidades que mediste en el proyecto.'}</p>
           </div>
         </div>
       ) : (
@@ -92,7 +105,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
               <table className="gw-cot__table">
                 <thead>
                   <tr>
-                    <th scope="col">Descripción</th>
+                    <th scope="col">{request.kind === 'maquinaria' ? 'Equipo' : 'Descripción'}</th>
                     <th scope="col">Especificación</th>
                     <th scope="col">Unidad</th>
                     <th scope="col" className="gw-cot__num">
@@ -109,23 +122,40 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
                     editingId === item.id ? (
                       <tr key={item.id}>
                         <td colSpan={6}>
-                          <ItemForm
-                            title={`Editar ${item.description}`}
-                            submitLabel="Guardar cambios"
-                            initial={item}
-                            bare
-                            onSubmit={(values) => {
-                              onChange(item.id, values);
-                              setEditingId(null);
-                            }}
-                            onCancel={() => setEditingId(null)}
-                          />
+                          {item.rental ? (
+                            <RentalItemForm
+                              title={`Editar ${item.description}`}
+                              submitLabel="Guardar cambios"
+                              initial={item}
+                              bare
+                              onSubmit={(values) => {
+                                onChange(item.id, values);
+                                setEditingId(null);
+                              }}
+                              onCancel={() => setEditingId(null)}
+                            />
+                          ) : (
+                            <ItemForm
+                              title={`Editar ${item.description}`}
+                              submitLabel="Guardar cambios"
+                              initial={item}
+                              bare
+                              onSubmit={(values) => {
+                                onChange(item.id, values);
+                                setEditingId(null);
+                              }}
+                              onCancel={() => setEditingId(null)}
+                            />
+                          )}
                         </td>
                       </tr>
                     ) : (
                       <tr key={item.id}>
                         <th scope="row">{item.description}</th>
-                        <td className={item.spec.trim() === '' ? 'gw-muted' : undefined}>{specText(item)}</td>
+                        <td className={item.spec.trim() === '' ? 'gw-muted' : undefined}>
+                          {specText(item)}
+                          {item.rental && <span className="gw-cot__col-sub">{rentalText(item.rental)}</span>}
+                        </td>
                         <td>{item.unit}</td>
                         <td className="gw-cot__num">{formatItemQuantity(item.quantity)}</td>
                         <td>{item.link ? <span>{item.link.partida}<span className="gw-muted"> · {item.link.kind}</span></span> : <span className="gw-muted">Sin enlace</span>}</td>

@@ -1,6 +1,7 @@
-import { Plus } from 'lucide-react';
+import { CalendarX, Plus } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { RowActions } from './ConfirmAction';
+import { formatDay, isDay, todayOf, type Day } from './dates';
 import { INVITEE_NOUN, STATUS_LABEL, STATUS_OPTIONS, newId, type Invitee, type InviteePatch, type InviteeStatus, type QuoteRequest } from './model';
 
 type InviteesPanelProps = {
@@ -39,7 +40,7 @@ export function InviteesPanel({ request, onAdd, onChange, onRemove }: InviteesPa
           submitLabel="Agregar invitado"
           noun={noun.singular}
           onSubmit={(values) => {
-            onAdd({ id: newId('inv'), ...values, status: 'invitado', receivedAt: null, prices: {} });
+            onAdd({ id: newId('inv'), name: values.name, contact: values.contact, ...extras(values), status: 'invitado', receivedAt: null, prices: {} });
             setAdding(false);
           }}
           onCancel={() => setAdding(false)}
@@ -66,7 +67,7 @@ export function InviteesPanel({ request, onAdd, onChange, onRemove }: InviteesPa
                     initial={invitee}
                     bare
                     onSubmit={(values) => {
-                      onChange(invitee.id, values);
+                      onChange(invitee.id, { name: values.name, contact: values.contact, specialty: values.specialty, validUntil: values.validUntil });
                       setEditingId(null);
                     }}
                     onCancel={() => setEditingId(null)}
@@ -77,6 +78,8 @@ export function InviteesPanel({ request, onAdd, onChange, onRemove }: InviteesPa
                   <div className="gw-cot__invitee-main">
                     <span className="gw-list__title">{invitee.name}</span>
                     <span className="gw-muted">{invitee.contact === '' ? 'Sin contacto' : invitee.contact}</span>
+                    {invitee.specialty && <span className="gw-muted">Especialidad: {invitee.specialty}</span>}
+                    {invitee.validUntil && <Validity day={invitee.validUntil} />}
                   </div>
                   <span className={STATUS_BADGE[invitee.status]}>{STATUS_LABEL[invitee.status]}</span>
                   <select
@@ -111,10 +114,33 @@ export function InviteesPanel({ request, onAdd, onChange, onRemove }: InviteesPa
   );
 }
 
-function InviteeForm({ title, submitLabel, noun, initial, bare, onSubmit, onCancel }: { title: string; submitLabel: string; noun: string; initial?: Invitee; bare?: boolean; onSubmit: (values: { name: string; contact: string }) => void; onCancel: () => void }) {
-  const ids = { name: useId(), contact: useId() };
+type InviteeValues = { name: string; contact: string; specialty: string; validUntil: Day | null };
+
+/** The optional fields only when they were written, so an invitee without them stays as it was. */
+const extras = (values: InviteeValues): Pick<Invitee, 'specialty' | 'validUntil'> | Record<string, never> => ({
+  ...(values.specialty === '' ? {} : { specialty: values.specialty }),
+  ...(values.validUntil === null ? {} : { validUntil: values.validUntil }),
+});
+
+/** Until when the prices hold; a day that passed says so with text and icon, not only color. */
+function Validity({ day }: { day: Day }) {
+  const expired = day < todayOf();
+  return expired ? (
+    <span className="gw-badge gw-badge--warning gw-cot__validity">
+      <CalendarX aria-hidden="true" />
+      Validez vencida el {formatDay(day)}
+    </span>
+  ) : (
+    <span className="gw-muted">Precios válidos hasta el {formatDay(day)}</span>
+  );
+}
+
+function InviteeForm({ title, submitLabel, noun, initial, bare, onSubmit, onCancel }: { title: string; submitLabel: string; noun: string; initial?: Invitee; bare?: boolean; onSubmit: (values: InviteeValues) => void; onCancel: () => void }) {
+  const ids = { name: useId(), contact: useId(), specialty: useId(), validUntil: useId() };
   const [name, setName] = useState(initial?.name ?? '');
   const [contact, setContact] = useState(initial?.contact ?? '');
+  const [specialty, setSpecialty] = useState(initial?.specialty ?? '');
+  const [validUntil, setValidUntil] = useState<string>(initial?.validUntil ?? '');
   const [submitted, setSubmitted] = useState(false);
   const nameError = name.trim() === '' ? 'Falta el nombre.' : null;
 
@@ -122,7 +148,7 @@ function InviteeForm({ title, submitLabel, noun, initial, bare, onSubmit, onCanc
     event.preventDefault();
     setSubmitted(true);
     if (nameError) return;
-    onSubmit({ name: name.trim(), contact: contact.trim() });
+    onSubmit({ name: name.trim(), contact: contact.trim(), specialty: specialty.trim(), validUntil: isDay(validUntil) ? validUntil : null });
   }
 
   return (
@@ -151,6 +177,18 @@ function InviteeForm({ title, submitLabel, noun, initial, bare, onSubmit, onCanc
           Contacto
         </label>
         <input id={ids.contact} className="gw-input" value={contact} placeholder="Correo o teléfono" onChange={(event) => setContact(event.target.value)} />
+      </div>
+      <div className="gw-field gw-cot__grow">
+        <label className="gw-label" htmlFor={ids.specialty}>
+          Especialidad
+        </label>
+        <input id={ids.specialty} className="gw-input" value={specialty} placeholder="Acero de refuerzo, moldajes" onChange={(event) => setSpecialty(event.target.value)} />
+      </div>
+      <div className="gw-field">
+        <label className="gw-label" htmlFor={ids.validUntil}>
+          Precios válidos hasta
+        </label>
+        <input id={ids.validUntil} className="gw-input" type="date" value={validUntil} onChange={(event) => setValidUntil(event.target.value)} />
       </div>
       <div className="gw-cot__form-actions">
         <button type="button" className="gw-btn" onClick={onCancel}>

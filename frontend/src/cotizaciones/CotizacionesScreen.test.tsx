@@ -527,7 +527,9 @@ describe('CotizacionesScreen', () => {
       seed(...withExample().requests);
       const { user } = await open();
       const list = screen.getByRole('list', { name: 'Solicitudes' });
-      expect(within(list).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      const buttons = within(list).getAllByRole('button');
+      expect(buttons.length).toBe(withExample().requests.length);
+      expect(buttons.map((button) => button.textContent).slice(0, 2)).toEqual([
         'Terminaciones: cerámica de pisoMateriales5 de 5 con precio',
         'Especialidad: instalaciones sanitariasEspecialidad3 de 5 con precio',
       ]);

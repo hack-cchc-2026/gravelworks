@@ -1,5 +1,8 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { IS_MOCK } from '../api';
+import { MOCK_SEED } from '../api/mock';
 import { isElement, type ElementKey } from './elements';
+import { exampleMateriales } from './example';
 
 /** Units a material can be counted in. Metric first; what a supplier sells by. */
 export const MATERIAL_UNITS = ['m³', 'm²', 'm', 'kg', 't', 'un', 'L', 'saco', 'gl'] as const;
@@ -150,7 +153,12 @@ function newId(): string {
 }
 
 /** Materials in `localStorage` under `gw:materiales:<projectId>`. If the browser refuses to save, the change lives until the page closes. */
-export function createLocalStorageMaterialesStore(storage: Storage | null = safeLocalStorage()): MaterialesStore {
+export type MaterialesStoreOptions = {
+  /** What a project shows while nothing was ever saved for it (the sample building of the simulated app). `null` is nothing. */
+  seed?: (projectId: string) => MaterialesState | null;
+};
+
+export function createLocalStorageMaterialesStore(storage: Storage | null = safeLocalStorage(), options: MaterialesStoreOptions = {}): MaterialesStore {
   const listeners = new Map<string, Set<() => void>>();
   // Kept in memory too, so `get` returns the same object until something changes (needed by `useSyncExternalStore`).
   const cache = new Map<string, { raw: string | null; state: MaterialesState }>();
@@ -168,7 +176,7 @@ export function createLocalStorageMaterialesStore(storage: Storage | null = safe
     }
     const cached = cache.get(projectId);
     if (cached && cached.raw === raw) return cached.state;
-    const state = readMaterialesState(raw);
+    const state = raw === null ? (options.seed?.(projectId) ?? EMPTY) : readMaterialesState(raw);
     cache.set(projectId, { raw, state });
     return state;
   }
@@ -259,11 +267,19 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
+let example: MaterialesState | null = null;
+
+/** The sample building of the simulated app starts with its materials declared; any other project starts empty. */
+function exampleSeed(projectId: string): MaterialesState | null {
+  if (!IS_MOCK || projectId !== MOCK_SEED.buildingProjectId) return null;
+  return (example ??= exampleMateriales());
+}
+
 /** The store the app uses. Swap this one line for the API implementation when the backend keeps materials. */
 let activeStore: MaterialesStore | null = null;
 
 export function getMaterialesStore(): MaterialesStore {
-  activeStore ??= createLocalStorageMaterialesStore();
+  activeStore ??= createLocalStorageMaterialesStore(undefined, { seed: exampleSeed });
   return activeStore;
 }
 
