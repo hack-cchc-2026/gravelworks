@@ -1,8 +1,9 @@
-import { ChevronLeft, Download, ListChecks } from 'lucide-react';
+import { Download, ListChecks } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
+import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
@@ -51,16 +52,9 @@ export function ItemizadoScreen() {
     <div className="gw-page">
       <div className="gw-page__head">
         <div>
-          <Link
-            to={paths.projects()}
-            className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
-            aria-label="Volver a proyectos"
-            title="Volver a proyectos"
-          >
-            <ChevronLeft aria-hidden="true" />
-          </Link>
-          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-          <p className="gw-muted">Cantidad por precio unitario de cada partida. La suma es el costo directo.</p>
+          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
+            <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
+          </BackNav>
         </div>
         <div className="gw-itemizado__actions">
           <div className="gw-segmented" role="group" aria-label="Moneda">
@@ -72,7 +66,7 @@ export function ItemizadoScreen() {
           </div>
           <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
             <Download aria-hidden="true" />
-            Descargar itemizado (CSV)
+            Descargar CSV
           </button>
         </div>
       </div>

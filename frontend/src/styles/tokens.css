@@ -162,8 +162,9 @@
   --nudge: 2px;
 
   /* Sizes */
-  --header-height: 64px;
-  --control-height: 40px;
+  --header-height: 56px; /* the same bar in every view */
+  --header-gutter: var(--space-4);
+  --control-height: 36px;
   --control-height-sm: 32px;
   --icon-size: 16px;
   --icon-size-sm: 14px;
@@ -188,6 +189,9 @@
   --width-dialog: 480px;
   --width-dialog-wide: 640px;
   --width-menu: 220px;
+  --width-popover: 340px; /* a menu that holds text: the help of the top bar */
+  --width-search: 280px; /* search field of the top bar; its results take the same width */
+  --height-search-menu: 420px;
   --width-page: 1080px;
   --width-page-narrow: 560px;
   --offset-page-narrow: 8vh;
@@ -240,7 +244,6 @@
 
 @media (width <= 1100px) {
   :root {
-    --header-height: 56px;
     --editor-side-width: 272px;
     --editor-assistant-width: 340px;
     --editor-props-width: 296px;

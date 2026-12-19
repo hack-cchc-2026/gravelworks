@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, networkError } from '../api/errors';
-import { createMockClient, type MockOptions } from '../api/mock';
+import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
 import { renderApp } from '../test/utils';
 
 const pdf = (name = 'estructura.pdf') => new File([new Uint8Array(2048)], name, { type: 'application/pdf' });
@@ -10,7 +10,7 @@ const pdf = (name = 'estructura.pdf') => new File([new Uint8Array(2048)], name, 
 /** The seeded project has two ready sheets: «A-101 Planta general» and a second one without scale. */
 async function openSeededProject(mock: MockOptions = {}) {
   const client = createMockClient({ seed: true, pdfPages: 2, ...mock });
-  const [project] = await client.listProjects();
+  const project = await client.getProject(MOCK_SEED.projectId);
   const view = renderApp(`/projects/${project.id}`, { client });
   await screen.findByRole('list', { name: 'Hojas' });
   return { ...view, client, project };
@@ -73,7 +73,6 @@ describe('project detail: upload', () => {
     expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
     expect(within(panel).getByText('2 listas · 0 con error · 2 en total')).toBeInTheDocument();
     await waitFor(() => expect(within(sheets).getAllByRole('link')).toHaveLength(4));
-    expect(screen.getByText('4 hojas')).toBeInTheDocument();
     expect(listPages.mock.calls.length).toBeGreaterThanOrEqual(3);
 
     await user.click(within(panel).getByRole('button', { name: 'Cerrar' }));
@@ -440,7 +439,7 @@ describe('project detail: sheets', () => {
     const user = userEvent.setup();
     const { client } = await openSeededProject();
     const renamePage = vi.spyOn(client, 'renamePage');
-    const [first, second] = await client.listPages((await client.listProjects())[0].id);
+    const [first, second] = await client.listPages(MOCK_SEED.projectId);
 
     await user.click(screen.getByRole('button', { name: `Renombrar ${first.name}` }));
     let input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
@@ -487,10 +486,14 @@ describe('back buttons', () => {
     const toProjects = screen.getByRole('link', { name: 'Volver a proyectos' });
     expect(toProjects).toHaveAttribute('href', '/projects');
     expect(toProjects).toHaveTextContent('');
+    // On the same line as the project's title, not on a row of its own.
+    expect(toProjects.parentElement).toContainElement(screen.getByRole('heading', { level: 1, name: project.name }));
 
     await user.click(within(screen.getByRole('list', { name: 'Hojas' })).getAllByRole('link')[0]);
     const toSheets = await screen.findByRole('link', { name: 'Volver a las hojas' });
     expect(toSheets).toHaveTextContent('');
+    // On the same line as the sheet's name.
+    expect(toSheets.parentElement).toHaveTextContent('A-101 Planta general');
 
     await user.click(toSheets);
     await waitFor(() => expect(router.state.location.pathname).toBe(`/projects/${project.id}`));

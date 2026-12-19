@@ -7,7 +7,8 @@ import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/qu
 import { createMockAssistant } from './assistantMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
-import { MOCK_PLAN, syntheticPlanDataUrl } from './mockPlan';
+import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
+import { buildingPlanDataUrl, MOCK_PLAN, PX_PER_M, syntheticPlanDataUrl } from './mockPlan';
 import { quantitiesCsv, textDataUrl } from './mockExports';
 import { simulateMeasurements } from './mockQuantities';
 import {
@@ -54,7 +55,15 @@ type Upload = {
 export const MOCK_SEED = {
   projectId: '5eed0000-0000-4000-8000-000000000001',
   pageIds: ['5eed0000-0000-4000-8000-000000000101', '5eed0000-0000-4000-8000-000000000102'],
+  /** Second sample project: a residential building. It is the newest, so it lists first. */
+  buildingProjectId: '5eed0000-0000-4000-8000-000000000002',
+  /** Typical floor rev. A, typical floor rev. B and foundations. */
+  buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
 } as const;
+
+const INCHES_PER_METRE = 39.3701;
+/** Metres to the inches the conditions store (3 decimals, like the sample conditions). */
+const inches = (metres: number): number => Math.round(metres * INCHES_PER_METRE * 1000) / 1000;
 
 const SHAPE_KIND: Record<ShapeType, ConditionKind> = {
   line: 'linear',
@@ -72,6 +81,8 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   const projects: Project[] = [];
   const pages: Page[] = [];
   const pageTitles = new Map<string, string>();
+  /** Sheets that show the residential building instead of the neighbourhood hall. */
+  const buildingSheets = new Map<string, BuildingSheet>();
   const conditions: Condition[] = [];
   const shapes: Shape[] = [];
   const uploads = new Map<string, Upload>();
@@ -182,6 +193,11 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   if (options.seed) seed();
 
   function seed() {
+    seedHall();
+    seedBuilding();
+  }
+
+  function seedHall() {
     const project: Project = { id: MOCK_SEED.projectId, name: 'Sede vecinal Pudahuel', created_at: '2026-12-18T15:00:00Z' };
     projects.push(project);
     const first = addPage(project.id, 'A-101 Planta general', 'ready', MOCK_SEED.pageIds[0]);
@@ -240,6 +256,104 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     for (const [x, y] of [[1900, 1600], [3900, 1600], [4700, 1600], [2300, 2900], [3800, 3000]]) {
       shapes.push({ id: uuid(), page_id: first.id, condition_id: luminaria.id, type: 'countItem', points: [pt(x, y)], meta: {}, z_index: 0 });
     }
+  }
+
+  /** Residential building: two revisions of the typical floor, measured on the drawn layout, and the foundations. */
+  function seedBuilding() {
+    const project: Project = { id: MOCK_SEED.buildingProjectId, name: 'Edificio Los Aromos', created_at: '2026-12-18T16:00:00Z' };
+    projects.push(project);
+    const sheets: [string, BuildingSheet][] = [
+      ['A-101 Planta piso tipo (rev. A)', 'floorA'],
+      ['A-101 Planta piso tipo (rev. B)', 'floorB'],
+      ['E-201 Planta de fundaciones', 'foundations'],
+    ];
+    const [floorA, floorB, foundations] = sheets.map(([name, kind], i) => {
+      const page = addPage(project.id, name, 'ready', MOCK_SEED.buildingPageIds[i]);
+      page.scale = { value: 12 / 100, custom_value: null, source: 'preset' };
+      buildingSheets.set(page.id, kind);
+      return page;
+    });
+
+    const muro = addCondition(project.id, {
+      name: 'Muro de hormigón e=20 cm',
+      kind: 'linear',
+      color: '#D9480F',
+      height_in: inches(STOREY_HEIGHT),
+      width_in: inches(WALL_THICKNESS),
+      quantities: [
+        { type: 'lineLength', uom: 'LM' },
+        { type: 'surfaceAreaSingleSide', uom: 'SM' },
+        { type: 'volume', uom: 'M3' },
+      ],
+    });
+    const tabique = addCondition(project.id, {
+      name: 'Tabique e=10 cm',
+      kind: 'linear',
+      color: '#AE3EC9',
+      height_in: inches(STOREY_HEIGHT),
+      width_in: inches(PARTITION_THICKNESS),
+      quantities: [
+        { type: 'lineLength', uom: 'LM' },
+        { type: 'surfaceAreaBothSides', uom: 'SM' },
+      ],
+    });
+    const pilar = addCondition(project.id, {
+      name: 'Pilar 30×30',
+      kind: 'count',
+      color: '#0C8599',
+      height_in: inches(STOREY_HEIGHT),
+      width_in: inches(COLUMN_SIZE),
+      depth_in: inches(COLUMN_SIZE),
+      quantities: [
+        { type: 'count', uom: 'EA' },
+        { type: 'volume', uom: 'M3' },
+      ],
+    });
+    // Like the sample raft, an area condition takes its thickness from `height_in` for the volume.
+    const losa = addCondition(project.id, {
+      name: 'Losa e=15 cm',
+      kind: 'area',
+      color: '#1C7ED6',
+      height_in: inches(SLAB_THICKNESS),
+      quantities: [
+        { type: 'areaBackouts', uom: 'SM' },
+        { type: 'volume', uom: 'M3' },
+      ],
+    });
+    const radier = addCondition(project.id, {
+      name: 'Radier e=10 cm',
+      kind: 'area',
+      color: '#2F9E44',
+      height_in: inches(RAFT_THICKNESS),
+      quantities: [
+        { type: 'areaNoBackouts', uom: 'SM' },
+        { type: 'volume', uom: 'M3' },
+      ],
+    });
+    const puertas = addCondition(project.id, { name: 'Puertas', kind: 'count', color: '#F59F00', quantities: [{ type: 'count', uom: 'EA' }] });
+    const artefactos = addCondition(project.id, {
+      name: 'Artefactos sanitarios',
+      kind: 'count',
+      color: '#E03131',
+      quantities: [{ type: 'count', uom: 'EA' }],
+    });
+
+    /** Metres on the sheet to the page's 0-1 coordinates. */
+    const unit = ([x, y]: Pt) => ({ x: (x * PX_PER_M) / MOCK_PLAN.width, y: (y * PX_PER_M) / MOCK_PLAN.height });
+    const add = (page: Page, condition: Condition, type: ShapeType, points: Pt[], meta: Shape['meta'] = {}) =>
+      shapes.push({ id: uuid(), page_id: page.id, condition_id: condition.id, type, points: points.map(unit), meta, z_index: 0 });
+    const lines = (page: Page, condition: Condition, pieces: Piece[]) => pieces.forEach((p) => add(page, condition, 'line', [p.a, p.b]));
+
+    for (const [page, kind] of [[floorA, 'floorA'], [floorB, 'floorB']] as const) {
+      const layout = buildingLayout(kind);
+      lines(page, muro, layout.walls);
+      lines(page, tabique, layout.partitions);
+      layout.columns.forEach((c) => add(page, pilar, 'countItem', [c]));
+      layout.doors.forEach((d) => add(page, puertas, 'countItem', [d.c]));
+      layout.fixtures.forEach((f) => add(page, artefactos, 'countItem', [f.c]));
+      add(page, losa, 'polygon', layout.slab, { backouts: layout.slabBackouts.map((ring) => ring.map(unit)) });
+    }
+    add(foundations, radier, 'polygon', buildingLayout('foundations').raft);
   }
 
   /** Totals of the project on the spot: shared by `listQuantities` and the simulated exports. */
@@ -388,7 +502,9 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       }),
     pageImageUrl: (page) => {
       const project = projects.find((p) => p.id === page.project_id);
-      return syntheticPlanDataUrl(pageTitles.get(page.id) ?? project?.name ?? 'GravelWorks', page.name);
+      const title = pageTitles.get(page.id) ?? project?.name ?? 'GravelWorks';
+      const building = buildingSheets.get(page.id);
+      return building ? buildingPlanDataUrl(title, page.name, building) : syntheticPlanDataUrl(title, page.name);
     },
 
     setPageScale: (pageId, request) =>

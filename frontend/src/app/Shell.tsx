@@ -1,6 +1,8 @@
 import { Link, NavLink, Outlet, useMatches } from 'react-router-dom';
 import { IS_MOCK } from '../api';
 import { AskButton } from '../assistant/AskButton';
+import { HelpButton } from '../help/HelpButton';
+import { SearchBox } from '../search/SearchBox';
 import { paths } from './paths';
 import './shell.css';
 
@@ -14,7 +16,7 @@ export function Shell() {
   const assistant = matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
 
   return (
-    <div className={fullBleed ? 'gw-shell gw-shell--compact' : 'gw-shell'}>
+    <div className="gw-shell">
       <header className="gw-shell__bar">
         <Link to={paths.projects()} className="gw-shell__brand" aria-label="GravelWorks, ir a proyectos">
           <svg className="gw-logo" viewBox="0 0 32 32" aria-hidden="true">
@@ -31,7 +33,11 @@ export function Shell() {
             Datos de ejemplo
           </span>
         )}
-        {assistant && <AskButton />}
+        <div className="gw-shell__tools">
+          <SearchBox />
+          <HelpButton />
+          {assistant && <AskButton />}
+        </div>
       </header>
       <main className={fullBleed ? 'gw-shell__main gw-shell__main--bleed' : 'gw-shell__main'}>
         <Outlet />

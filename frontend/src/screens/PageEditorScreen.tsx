@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
+import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { AssistantPanel } from '../assistant/AssistantPanel';
 import { useAssistantStore } from '../assistant/store';
@@ -37,15 +37,9 @@ export function PageEditorScreen() {
   return (
     <div className={frame}>
       <div className="gw-editor__bar">
-        <Link
-          to={paths.project(projectId)}
-          className="gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled"
-          aria-label="Volver a las hojas"
-          title="Volver a las hojas"
-        >
-          <ChevronLeft aria-hidden="true" />
-        </Link>
-        <strong>{page.data?.name}</strong>
+        <BackNav className="gw-editor__nav" back={{ to: paths.project(projectId), label: 'Volver a las hojas' }}>
+          <strong>{page.data?.name}</strong>
+        </BackNav>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>

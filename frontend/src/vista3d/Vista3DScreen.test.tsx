@@ -1,0 +1,184 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+import type { ApiClient } from '../api/client';
+import { createMockClient } from '../api/mock';
+import { simulateMeasurements } from '../api/mockQuantities';
+import type { Condition, Page, Shape, TakeoffResponse } from '../api/types';
+import { paths } from '../app/paths';
+import { renderApp } from '../test/utils';
+import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, PROJECT_ID, RADIER_SHAPE, makeCondition, makePage, makeShape } from './fixtures';
+import type { Solid } from './geometry';
+
+// jsdom has no WebGL: the scene is replaced by a div that says what it was asked to draw.
+vi.mock('./Vista3DScene', () => ({
+  Vista3DScene: (props: { solids: Solid[]; showFloor: boolean }) => (
+    <div data-testid="escena" data-floor={String(props.showFloor)} data-solids={props.solids.map((solid) => solid.id).join(',')} />
+  ),
+}));
+
+const SIN_ALTO = makeCondition({
+  id: 'c-sin-alto',
+  name: 'Tabique sin alto',
+  kind: 'linear',
+  color: '#862E9C',
+  width_in: 4,
+  sort_index: 3,
+  quantities: [{ type: 'lineLength', uom: 'LM' }],
+});
+const SIN_ESPESOR = makeCondition({
+  id: 'c-sin-espesor',
+  name: 'Muro delgado',
+  kind: 'linear',
+  color: '#E67700',
+  height_in: 100,
+  sort_index: 4,
+  quantities: [{ type: 'lineLength', uom: 'LM' }],
+});
+const ALL_CONDITIONS: Condition[] = [...CONDITIONS, SIN_ALTO, SIN_ESPESOR];
+
+const PAGE_OK = makePage({ id: 'pg-ok', name: 'A-101', page_number: 1 });
+const PAGE_NO_SCALE = makePage({ id: 'pg-sin-escala', name: 'A-102', page_number: 2, scale: null });
+const PAGE_EMPTY = makePage({ id: 'pg-vacia', name: 'A-103', page_number: 3 });
+const PAGE_PENDING = makePage({ id: 'pg-pendiente', name: 'A-104', page_number: 4 });
+const PAGE_PROCESSING: Page = makePage({ id: 'pg-procesando', name: 'A-105', page_number: 5, status: 'pending', width_px: null, height_px: null, dpi: null });
+const PAGES = [PAGE_OK, PAGE_NO_SCALE, PAGE_EMPTY, PAGE_PENDING, PAGE_PROCESSING];
+
+const onPage = (page: Page, shape: Shape): Shape => ({ ...shape, page_id: page.id });
+const shapesOf: Record<string, Shape[]> = {
+  'pg-ok': [onPage(PAGE_OK, MURO_SHAPE), onPage(PAGE_OK, RADIER_SHAPE), onPage(PAGE_OK, PILAR_SHAPE)],
+  'pg-sin-escala': [onPage(PAGE_NO_SCALE, MURO_SHAPE)],
+  'pg-vacia': [],
+  'pg-pendiente': [
+    makeShape({ id: 's-sin-alto', condition_id: 'c-sin-alto', type: 'line', points: MURO_SHAPE.points, page_id: 'pg-pendiente' }),
+    makeShape({ id: 's-sin-espesor', condition_id: 'c-sin-espesor', type: 'line', points: PILAR_SHAPE.points.concat({ x: 0.9, y: 0.5 }), page_id: 'pg-pendiente' }),
+  ],
+};
+
+function takeoff(page: Page): TakeoffResponse {
+  const shapes = shapesOf[page.id] ?? [];
+  const measurements = ALL_CONDITIONS.flatMap((condition) =>
+    simulateMeasurements(
+      page,
+      condition,
+      shapes.filter((shape) => shape.condition_id === condition.id),
+    ),
+  );
+  return { page, shapes, measurements };
+}
+
+function client(overrides: Partial<ApiClient> = {}): ApiClient {
+  return {
+    ...createMockClient(),
+    getProject: async () => ({ id: PROJECT_ID, name: 'Edificio Pudahuel', created_at: '2026-12-18T15:00:00Z' }),
+    listPages: async () => structuredClone(PAGES),
+    listConditions: async () => structuredClone(ALL_CONDITIONS),
+    getTakeoff: async (pageId) => takeoff(PAGES.find((page) => page.id === pageId) as Page),
+    ...overrides,
+  };
+}
+
+async function open(overrides: Partial<ApiClient> = {}) {
+  const view = renderApp(paths.vista3d(PROJECT_ID), { client: client(overrides) });
+  await screen.findByRole('heading', { name: 'Edificio Pudahuel' });
+  return { ...view, user: userEvent.setup() };
+}
+
+const solidsInScene = async () => (await screen.findByTestId('escena')).dataset.solids?.split(',').filter(Boolean) ?? [];
+
+describe('Vista3DScreen', () => {
+  it('lists the partidas lifted on the sheet with the total the backend measured', async () => {
+    await open();
+    const list = await screen.findByRole('complementary', { name: 'Partidas de la hoja' });
+
+    const muro = within(list).getByRole('checkbox', { name: 'Mostrar Muro perimetral' });
+    expect(muro).toBeChecked();
+    // 12,7 m + 10,16 m of wall, from the quantities and not from the screen.
+    expect(within(list).getByText('22,86')).toBeInTheDocument();
+    expect(within(list).getByText('2 tramos.')).toBeInTheDocument();
+    expect(within(list).getByRole('checkbox', { name: 'Mostrar Radier' })).toBeInTheDocument();
+    expect(within(list).getByText('123,87')).toBeInTheDocument();
+    expect(within(list).getByRole('checkbox', { name: 'Mostrar Pilar' })).toBeInTheDocument();
+    expect(within(list).queryByRole('checkbox', { name: /Tabique/ })).not.toBeInTheDocument();
+  });
+
+  it('draws every solid of the sheet, with the floor, and says it shows what was measured', async () => {
+    await open();
+    expect(await solidsInScene()).toEqual(['s-muro:0', 's-muro:1', 's-radier', 's-pilar']);
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-floor', 'true');
+    expect(screen.getByText(/Muestra lo que mediste en el plano/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Vista 3D de la hoja A-101' })).toBeInTheDocument();
+  });
+
+  it('hides and shows a partida with its checkbox', async () => {
+    const { user } = await open();
+    await solidsInScene();
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar Muro perimetral' }));
+    expect(await solidsInScene()).toEqual(['s-radier', 's-pilar']);
+    await user.click(screen.getByRole('checkbox', { name: 'Mostrar Muro perimetral' }));
+    expect(await solidsInScene()).toEqual(['s-muro:0', 's-muro:1', 's-radier', 's-pilar']);
+  });
+
+  it('takes the floor out when asked', async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('checkbox', { name: 'Mostrar el plano de piso' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-floor', 'false');
+  });
+
+  it('offers the ready sheets only, and the 3D tab is the current one', async () => {
+    await open();
+    const select = await screen.findByRole('combobox', { name: 'Hoja' });
+    expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['A-101', 'A-102', 'A-103', 'A-104']);
+    expect(screen.getByRole('link', { name: '3D' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('warns that a sheet without scale cannot be lifted and links to it', async () => {
+    const { user } = await open();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Hoja' }), 'pg-sin-escala');
+    expect(await screen.findByText('Esta hoja no tiene nada que mostrar en 3D')).toBeInTheDocument();
+    expect(screen.getByText(/La hoja no tiene escala\./)).toBeInTheDocument();
+    expect(screen.getByText(/Muro perimetral/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir la hoja y fijar la escala' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-sin-escala'));
+    expect(screen.queryByTestId('escena')).not.toBeInTheDocument();
+  });
+
+  it('says so when the sheet has nothing measured yet', async () => {
+    const { user } = await open();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Hoja' }), 'pg-vacia');
+    expect(await screen.findByText(/Todavía no mediste nada en A-103/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir la hoja' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-vacia'));
+  });
+
+  it('draws what lacks a dimension flat or flagged and lists the missing one under "No se pudo levantar"', async () => {
+    const { user } = await open();
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+
+    const list = await screen.findByRole('complementary', { name: 'Partidas de la hoja' });
+    expect(within(list).getByText('No se pudo levantar')).toBeInTheDocument();
+    const pending = within(list).getByText('No se pudo levantar').parentElement as HTMLElement;
+    expect(within(pending).getByText('Tabique sin alto')).toBeInTheDocument();
+    expect(within(pending).getByText('Falta el alto de la partida: se dibuja plana.')).toBeInTheDocument();
+    expect(within(pending).getByRole('link', { name: 'Abrir la hoja' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-pendiente'));
+    // The wall without thickness is lifted with an assumed one, and says so.
+    expect(within(list).getByText('1 tramo. Espesor supuesto de 15 cm.')).toBeInTheDocument();
+    expect(await solidsInScene()).toEqual(['s-sin-alto:0', 's-sin-alto:1', 's-sin-espesor:0']);
+  });
+
+  it('shows the error of the API and retries', async () => {
+    let calls = 0;
+    const { user } = await open({
+      listConditions: async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('boom');
+        return structuredClone(ALL_CONDITIONS);
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByRole('complementary', { name: 'Partidas de la hoja' })).toBeInTheDocument();
+  });
+
+  it('invites to upload when the project has no ready sheet', async () => {
+    await open({ listPages: async () => [PAGE_PROCESSING] });
+    expect(await screen.findByText('Todavía no hay hojas para ver en 3D')).toBeInTheDocument();
+  });
+});
