@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
-import { helpFor } from './content';
+import { helpFor, MATERIALES } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -41,6 +41,13 @@ describe('helpFor', () => {
     // Areas cannot be measured yet: the help does not promise it.
     expect(measure('area')).toBe('Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.');
     expect(measure('area')).not.toMatch(/contorno|clic/);
+  });
+});
+
+describe('MATERIALES', () => {
+  it('has three short sections with no ellipsis', () => {
+    expect(titles(MATERIALES)).toEqual(['Materiales', 'Total', 'Sin escala']);
+    for (const section of MATERIALES) expect(section.text).not.toMatch(/…|\.\.\./);
   });
 });
 

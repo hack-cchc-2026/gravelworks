@@ -44,7 +44,20 @@ const ITEMIZADO: HelpSection[] = [
   { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
 ];
 
-const CALIBRATE = 'Para calibrar, haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
+/**
+ * Help of the materials tab. Exported for the view `materiales` of `helpFor`, which the project layout wires up
+ * with its route (backlog/iniciativas/FE-18.md, «Parche para el layout»).
+ */
+export const MATERIALES: HelpSection[] = [
+  {
+    title: 'Materiales',
+    text: 'Cada partida declara sus materiales: cuánto lleva por unidad de una de sus cantidades.',
+  },
+  { title: 'Total', text: 'Se suma el mismo material, grado y unidad entre partidas. La pérdida se aplica a cada material.' },
+  { title: 'Sin escala', text: 'Si una partida no está medida, el total de su material queda en «—» con el motivo.' },
+];
+
+const CALIBRATE ='Para calibrar, haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
 
 function scaleSection(hasScale: boolean | null): HelpSection {
   const lead =
