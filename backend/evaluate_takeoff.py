@@ -9,6 +9,10 @@ _UNITS = {"m": "ml", "ml": "ml", "m2": "m²", "m²": "m²",
           "m3": "m³", "m³": "m³", "un": "un", "unidad": "un"}
 
 
+STATES = ("measured", "calculated", "estimated", "partial", "pending")
+COMPLETE = frozenset(STATES[:3])
+
+
 def _unit(value):
     return _UNITS.get(value.strip().lower(), value.strip().lower())
 
@@ -59,11 +63,11 @@ def evaluate(estimate, benchmark):
             state = "missing_item"
         elif candidate[0] != unit:
             state = "unit_mismatch"
-        elif candidate[2] != "measured" or candidate[1] is None:
+        elif candidate[2] not in STATES[:-1] or candidate[1] is None:
             state = "pending"
         else:
             quantity = candidate[1]
-            state = "measured"
+            state = candidate[2]
         comparisons = []
         offers = []
         for name, (kind, quantities) in observed.items():
@@ -73,19 +77,29 @@ def evaluate(estimate, benchmark):
             ref = entry[1]
             if kind == "offer":
                 offers.append(ref)
-            delta = None if quantity is None else quantity - ref
+            delta = quantity - ref if state in COMPLETE else None
             comparisons.append({"reference_id": name, "kind": kind, "quantity": ref,
-                                "signed_delta": delta, "absolute_error": None if delta is None else abs(delta),
+                                "estimate_status": state, "signed_delta": delta, "absolute_error": None if delta is None else abs(delta),
+                                "signed_delta_pct": delta / ref * 100 if delta is not None and ref else None,
                                 "absolute_error_pct": abs(delta) / ref * 100 if delta is not None and ref else None})
         spread = {"n": len(offers)}
         if len(offers) >= 2:
             spread |= {"min": min(offers), "median": median(offers), "max": max(offers)}
         offer_status = ("no_comparable_offer" if not offers else
-                        "estimate_not_measured" if quantity is None else "compared")
+                        "estimate_not_measured" if state not in COMPLETE else "compared")
         rows.append({"id": code, "unit": unit, "status": state, "quantity": quantity,
                      "comparisons": comparisons, "offer_spread": spread,
                      "offer_comparison_status": offer_status})
-    count = sum(row["status"] == "measured" for row in rows)
+    counts = dict.fromkeys(STATES, 0)
+    for row in rows:
+        state = row["status"]
+        counts[state if state in STATES else "pending"] += 1
+    count = counts["measured"]
+    total = len(rows)
+    def fraction(number):
+        return {"count": number, "pct": number / total * 100 if total else None}
+    verified = count + counts["calculated"]
+    preliminary = verified + counts["estimated"]
     detail = {item["id"].strip(): item for item in estimate["items"]}
     for row in rows:
         given = detail.get(row["id"], {})
@@ -94,15 +108,28 @@ def evaluate(estimate, benchmark):
     for name, (kind, _) in observed.items():
         comparisons = [c for row in rows for c in row["comparisons"] if c["reference_id"] == name]
         errors = [c["absolute_error_pct"] for c in comparisons if c["absolute_error_pct"] is not None]
+        by_class = {}
+        for key, states in (("verified", {"measured", "calculated"}), ("estimated", {"estimated"})):
+            included = [c for c in comparisons if c["estimate_status"] in states and c["absolute_error"] is not None]
+            pct = [c["absolute_error_pct"] for c in included if c["absolute_error_pct"] is not None]
+            by_class[key] = {"compared_quantities": len(included), "median_absolute_error_pct": median(pct) if pct else None}
         by_reference.append({"id": name, "kind": kind, "comparable_references": len(comparisons),
                              "compared_quantities": sum(c["absolute_error"] is not None for c in comparisons),
                              "percentage_error_items": len(errors),
-                             "median_absolute_error_pct": median(errors) if errors else None})
+                             "median_absolute_error_pct": median(errors) if errors else None,
+                             "by_estimate_class": by_class})
     run_kind = estimate.get("run_kind") or "not_declared"
     return {"scope": scope, "run_kind": run_kind,
             "is_model_performance": run_kind == "live_openai", "references": by_reference,
             "coverage": {"measured": count, "required": len(rows),
                          "pct": count / len(rows) * 100 if rows else None},
+            "status_counts": {state: fraction(counts[state]) for state in STATES},
+            "coverage_by_class": {
+                "direct": fraction(count), "verified": fraction(verified),
+                "complete_preliminary": fraction(preliminary),
+                "usable": fraction(preliminary + counts["partial"]),
+                "pending": fraction(counts["pending"]),
+            },
             "offer_evaluation": {
                 "items_with_comparable_offers": sum(row["offer_spread"]["n"] > 0 for row in rows),
                 "items_compared": sum(row["offer_comparison_status"] == "compared" for row in rows),
