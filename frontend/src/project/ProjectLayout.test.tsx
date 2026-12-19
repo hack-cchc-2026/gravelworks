@@ -217,6 +217,22 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(scrolled).toContain(resumen);
   });
 
+  it('puts both actions of Entregables in the ⋮, and «Agregar entregable» there opens the form', async () => {
+    stubViewport(true);
+    const user = userEvent.setup();
+    renderApp(paths.entregables(PROJECT_ID), { client: fixtureClient() });
+    await title();
+
+    expect(within(actions()).getAllByRole('button')).toHaveLength(1);
+    const menu = await openMenu(user, 'Más acciones', actions());
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      'Agregar entregable',
+      'Cargar desde las bases',
+    ]);
+    await user.click(within(menu).getByRole('menuitem', { name: 'Agregar entregable' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('leaves the head of a wide screen as it was: visible buttons and no scrolling', async () => {
     stubViewport(false);
     renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
