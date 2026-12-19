@@ -9,7 +9,8 @@
 .gw-conditions {
   --gw-cond-icon: var(--space-4);
   --gw-cond-icon-small: var(--space-3);
-  --gw-cond-iconbtn: var(--space-6);
+  /* The height of gw-icon-btn--sm: the row and quantity layouts leave room for those buttons. */
+  --gw-cond-iconbtn: var(--control-height-sm);
   --gw-cond-swatch: calc(var(--space-4) + var(--space-1));
   --gw-cond-head: calc(var(--control-height) + var(--space-3) * 2);
 
@@ -60,14 +61,6 @@
 .gw-cond-empty h3 {
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
-}
-
-.gw-btn.gw-cond-iconbtn {
-  flex: none;
-  width: var(--gw-cond-iconbtn);
-  height: var(--gw-cond-iconbtn);
-  padding: 0;
-  color: var(--color-text-soft);
 }
 
 /* List */
@@ -231,17 +224,6 @@
   gap: var(--space-2);
 }
 
-.gw-btn.gw-cond-btn-danger {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
-  color: var(--color-text-inverse);
-}
-
-.gw-btn.gw-cond-btn-danger:hover:not(:disabled) {
-  background: var(--color-danger);
-  filter: brightness(0.92);
-}
-
 /* Editor: takes the place of the list, inside the left panel */
 .gw-cond-editor {
   display: grid;
@@ -376,8 +358,14 @@
   outline-offset: calc(var(--focus-offset) * -1);
 }
 
+/* Like gw-segmented: options of --control-height-sm inside a track of --control-height. */
+.gw-cond-seg--small {
+  height: var(--control-height);
+  padding: calc((var(--control-height) - var(--control-height-sm)) / 2);
+}
+
 .gw-cond-seg--small .gw-cond-seg__option {
-  height: var(--gw-cond-iconbtn);
+  height: var(--control-height-sm);
   padding: 0 var(--space-3);
   font-size: var(--text-xs);
 }

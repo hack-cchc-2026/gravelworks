@@ -55,12 +55,6 @@
   padding: var(--space-5);
 }
 
-.gw-btn.gw-upload-dialog__close {
-  width: var(--control-height);
-  flex: none;
-  padding: 0;
-}
-
 /* Drop zone */
 .gw-upload-zone {
   display: grid;

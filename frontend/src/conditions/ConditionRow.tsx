@@ -106,7 +106,7 @@ export function ConditionRow({
             </button>
             <button
               type="button"
-              className="gw-btn gw-cond-btn-danger"
+              className="gw-btn gw-btn--danger-solid"
               onClick={() => {
                 setConfirming(false);
                 onDeleteStart();
@@ -159,7 +159,7 @@ export function ConditionRow({
       <div className="gw-cond-row__actions">
         <button
           type="button"
-          className="gw-btn gw-btn--ghost gw-cond-iconbtn"
+          className="gw-icon-btn gw-icon-btn--sm"
           aria-label={`Editar ${condition.name}`}
           title="Editar"
           data-row-edit
@@ -170,7 +170,7 @@ export function ConditionRow({
         <button
           ref={deleteRef}
           type="button"
-          className="gw-btn gw-btn--ghost gw-cond-iconbtn"
+          className="gw-icon-btn gw-icon-btn--sm"
           aria-label={`Borrar ${condition.name}`}
           title="Borrar"
           onClick={() => {

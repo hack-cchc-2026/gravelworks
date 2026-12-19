@@ -132,18 +132,6 @@
   display: none;
 }
 
-.gw-scale__link {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: var(--underline-offset);
-  cursor: pointer;
-}
-
 .gw-scale__measure {
   display: grid;
   gap: var(--space-2);

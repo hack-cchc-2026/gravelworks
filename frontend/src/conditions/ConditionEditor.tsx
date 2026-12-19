@@ -159,7 +159,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
     <form className="gw-cond-editor" aria-label={title} onSubmit={submit} onKeyDown={onKeyDown} noValidate>
       <div className="gw-cond-editor__head">
         <h2>{title}</h2>
-        <button type="button" className="gw-btn gw-btn--ghost gw-cond-iconbtn" aria-label="Cerrar" onClick={requestClose} disabled={saving}>
+        <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label="Cerrar" onClick={requestClose} disabled={saving}>
           <X aria-hidden="true" />
         </button>
       </div>
@@ -353,7 +353,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
                 </select>
                 <button
                   type="button"
-                  className="gw-btn gw-btn--ghost gw-cond-iconbtn"
+                  className="gw-icon-btn gw-icon-btn--sm"
                   aria-label={`Quitar la cantidad ${number}`}
                   disabled={form.quantities.length <= 1}
                   onClick={() => change({ quantities: form.quantities.filter((_, i) => i !== index) })}
@@ -447,7 +447,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
               <button ref={keepEditingRef} type="button" className="gw-btn" onClick={() => setDiscarding(false)}>
                 Seguir editando
               </button>
-              <button type="button" className="gw-btn gw-cond-btn-danger" onClick={() => onClose()}>
+              <button type="button" className="gw-btn gw-btn--danger-solid" onClick={() => onClose()}>
                 Descartar
               </button>
             </div>
