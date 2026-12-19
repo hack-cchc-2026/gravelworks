@@ -271,6 +271,11 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Controls inside a row keep the row low. */
+.gw-inm__table :is(.gw-select, .gw-input) {
+  height: var(--control-height-sm);
+}
+
 .gw-inm__num {
   text-align: right;
   font-variant-numeric: tabular-nums;
