@@ -1,3 +1,4 @@
+import { boleta } from '../boleta/testData';
 import { persona, tarea } from '../gestion/testData';
 import { entregable } from '../entregables/testData';
 import { sampleRequest } from '../cotizaciones/testData';
@@ -14,7 +15,8 @@ export const LUIS = persona('p-luis', 'Luis Soto', 'Legal');
 export function gestionDePrueba(extra: Partial<GestionState> = {}): GestionState {
   return {
     ...EMPTY_STATE,
-    fechas: { ...EMPTY_STATE.fechas, cierre: '2026-12-28', consultas: '2026-12-10', visita: '2026-12-17', boleta: { monto: null, vigenciaExigida: null, emision: '2026-12-20', duracion: 30 } },
+    fechas: { ...EMPTY_STATE.fechas, cierre: '2026-12-28', consultas: '2026-12-10', visita: '2026-12-17' },
+    boletas: [boleta('boleta:1', { estado: 'emitida', emision: '2026-12-20', duracion: 30 })],
     equipo: [ANA, LUIS],
     tareas: [
       tarea('t-vencida', { titulo: 'Balance', responsableId: 'p-ana', fecha: '2026-12-14', estado: 'en-curso' }),
