@@ -60,3 +60,10 @@ class EconomicProposalTest(unittest.TestCase):
             self.assertEqual(json.loads(jp.read_text()), r)
             with cp.open(encoding="utf-8-sig") as f:
                 self.assertEqual(next(csv.DictReader(f))["description"], "'=unsafe formula")
+
+    def test_uf_output_uses_manual_conversion_when_price_is_clp(self):
+        r = self.evaluate(currency="UF", uf_clp="40000",
+                          price=self.price | {"currency": "CLP", "unit_price": "400"})
+        self.assertEqual(r["items"][0]["direct"], "1.0050")
+        self.assertEqual(r["totals"]["total"], "1.1960")
+        self.assertIsNone(r["totals_clp"])

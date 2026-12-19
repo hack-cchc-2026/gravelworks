@@ -39,8 +39,19 @@ def _clp(value):
 
 
 def evaluate_economic_proposal(takeoff, decisions, prices, *, uf_clp=None,
-                                gg_rate=0, utility_rate=0, critical_items=()):
-    """Value eligible items in CLP at net unit prices; leave gaps as null."""
+                                gg_rate=0, utility_rate=0, critical_items=(), currency="CLP"):
+    """Value eligible items at net unit prices; leave gaps as null."""
+    if currency not in {"CLP", "UF"}:
+        raise ValueError("currency must be CLP or UF")
+    quantum = Decimal(1) if currency == "CLP" else Decimal("0.0001")
+
+    def rounded(value):
+        return value.quantize(quantum, rounding=ROUND_HALF_UP)
+
+    def scalar(value):
+        if value is None:
+            return None
+        return int(value) if currency == "CLP" else str(value)
     items = _index(takeoff["items"])
     choices = _index(decisions)
     catalog = _index(prices)
@@ -83,13 +94,14 @@ def evaluate_economic_proposal(takeoff, decisions, prices, *, uf_clp=None,
             notes.append("Precio incompatible o sin respaldo de partida, unidad, solución técnica o base neta.")
         elif selected.get("currency") not in {"CLP", "UF"}:
             notes.append("Moneda de precio no admitida.")
-        elif selected["currency"] == "UF" and uf is None:
-            notes.append("Falta conversión manual UF a CLP.")
+        elif selected["currency"] != currency and uf is None:
+            notes.append("Falta el valor manual de una UF en CLP.")
         else:
             qty = _decimal(row["quantity"], "quantity")
             price = _decimal(selected["unit_price"], "unit price")
-            price_clp = price * uf if selected["currency"] == "UF" else price
-            amount = _clp(qty * price_clp)
+            price_clp = price if selected["currency"] == currency else (
+                price * uf if currency == "CLP" else price / uf)
+            amount = rounded(qty * price_clp)
             state = "valued"
         result.append({
             "id": code, "description": row.get("description"), "unit": row["unit"],
@@ -100,21 +112,25 @@ def evaluate_economic_proposal(takeoff, decisions, prices, *, uf_clp=None,
             "price_date": selected.get("price_date") if selected else None,
             "price_currency": selected.get("currency") if selected else None,
             "quantity": str(qty) if qty is not None else None,
-            "unit_price_clp": str(price_clp) if price_clp is not None else None,
-            "direct_clp": amount, "notes": notes,
+            "unit_price": str(price_clp) if price_clp is not None else None,
+            "direct": scalar(amount),
+            "unit_price_clp": str(price_clp) if currency == "CLP" and price_clp is not None else None,
+            "direct_clp": scalar(amount) if currency == "CLP" else None, "notes": notes,
         })
-    direct = sum(row["direct_clp"] for row in result if row["direct_clp"] is not None)
-    gg_clp, utility_clp = _clp(Decimal(direct) * gg), _clp(Decimal(direct) * utility)
-    net = direct + gg_clp + utility_clp
-    vat = _clp(Decimal(net) * IVA)
+    direct = rounded(sum((Decimal(str(row["direct"])) for row in result if row["direct"] is not None), Decimal(0)))
+    gg_amount, utility_amount = rounded(direct * gg), rounded(direct * utility)
+    net = direct + gg_amount + utility_amount
+    vat = rounded(net * IVA)
+    totals = {k: scalar(v) for k,v in (("direct", direct), ("gg", gg_amount),
+        ("utility", utility_amount), ("net", net), ("iva", vat), ("total", net + vat))}
     incomplete = not result or any(r["notes"] for r in result)
     return {
         "scope": takeoff.get("scope"), "status": "draft" if incomplete else "ready_for_review",
-        "requires_professional_review": True, "currency": "CLP",
+        "requires_professional_review": True, "currency": currency,
         "uf_clp": str(uf) if uf is not None else None,
         "gg_rate": str(gg), "utility_rate": str(utility), "iva_rate": str(IVA),
-        "totals_clp": {"direct": direct, "gg": gg_clp, "utility": utility_clp,
-                       "net": net, "iva": vat, "total": net + vat},
+        "totals": totals,
+        "totals_clp": totals if currency == "CLP" else None,
         "totals_scope": "valued_items_only",
         "items": result,
     }
@@ -130,7 +146,7 @@ def write_economic_proposal(result, prefix):
         f.write("\n")
     fields = ("id", "description", "unit", "takeoff_status", "valuation_status", "included",
               "decision_reason", "quantity", "selected_price_id", "price_source", "price_date",
-              "price_currency", "unit_price_clp", "direct_clp", "notes")
+              "price_currency", "unit_price", "direct", "unit_price_clp", "direct_clp", "notes")
     with csv_path.open("x", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()

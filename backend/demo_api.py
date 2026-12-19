@@ -37,11 +37,11 @@ def spreadsheet(proposal):
     notes = [["Código", "Notas"]]
     for i in proposal["items"]:
         data.append([i["id"], i["description"], i["unit"], i["valuation_status"], i["quantity"],
-                     i.get("unit_price_clp"), i.get("direct_clp"), i["price_source"]])
+                     i.get("unit_price"), i.get("direct"), i["price_source"]])
         for note in i["notes"]:
             notes.append([i["id"], note])
     data.extend([[], ["Moneda", proposal["currency"]], ["Alcance", proposal["totals_scope"]]])
-    data.extend([[key, amount] for key, amount in proposal["totals_clp"].items()])
+    data.extend([[key, amount] for key, amount in proposal["totals"].items()])
     buf = BytesIO()
     with ZipFile(buf, "w", ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", '''<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -98,7 +98,7 @@ def proposal_from_picks(takeoff, catalog, payload):
     return evaluate_economic_proposal(takeoff, choices, selected, uf_clp=payload.get("uf_clp"),
                                      gg_rate=payload.get("gg_rate", 0),
                                      utility_rate=payload.get("utility_rate", 0),
-                                     critical_items=critical)
+                                     critical_items=critical, currency=payload.get("currency", "CLP"))
 
 
 def app_for(takeoff, catalog, audit=None):
