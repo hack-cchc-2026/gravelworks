@@ -41,3 +41,9 @@ export function prepareBuildingMaqueta(building: BuildingLift, hidden: ReadonlyS
     building.solids.filter((solid) => !hidden.has(solid.conditionId)),
   );
 }
+
+/** The few words said after the download, next to the scale and size: the roof first, it is what the eye misses. */
+export function shortWarning(building: BuildingLift | null): string {
+  if (!building) return '';
+  return building.notes.some((note) => note.kind === 'no_roof') ? 'Sin cubierta medida.' : 'Revisa los avisos.';
+}

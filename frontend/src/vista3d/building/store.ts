@@ -89,6 +89,7 @@ export function createLocalStorageLevelsStore(storage: Storage | null = safeLoca
   const memoryOnly = new Set<string>();
 
   function readRaw(projectId: string): string | null {
+    if (!storage) return cache.get(projectId)?.raw ?? null;
     try {
       return storage?.getItem(levelsStorageKey(projectId)) ?? null;
     } catch {

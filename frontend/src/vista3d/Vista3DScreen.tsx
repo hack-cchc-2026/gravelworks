@@ -13,6 +13,11 @@ import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, t
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
 import { useVista3D } from './useVista3D';
 import { MaquetaActions } from './maqueta/MaquetaActions';
+import { buildingWarnings, maquetaLiftOf, shortWarning } from './building/buildingMaqueta';
+import { LevelsPanel } from './building/LevelsPanel';
+import { ModeSwitch, type ViewMode } from './building/ModeSwitch';
+import { useLevels } from './building/store';
+import { buildingMeasurements, useBuilding } from './building/useBuilding';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
 
@@ -72,7 +77,15 @@ export function Vista3DScreen() {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
-  const { page, lift } = view;
+  const [mode, setMode] = useState<ViewMode>('hoja');
+  const levelsApi = useLevels(projectId);
+  const isBuilding = mode === 'edificio';
+  const building = useBuilding(levelsApi.levels, view.conditions, isBuilding);
+  const { page } = view;
+  // What the scene shows: the chosen sheet, or every level of the building.
+  const lift = isBuilding ? building.lift : view.lift;
+  const warnings = isBuilding && building.lift ? buildingWarnings(building.lift) : [];
+  const measurements = isBuilding ? buildingMeasurements(view.conditions, levelsApi.levels, building.takeoffs) : view.measurements;
   const canRecord = canRecordCanvas();
   const projectName = project.data?.name;
   // The scene is gone when the sheet has nothing to lift: so is any recording of it.
@@ -99,6 +112,10 @@ export function Vista3DScreen() {
   const selectPage = (pageId: string) => {
     setRecording(false);
     view.selectPage(pageId);
+  };
+  const changeMode = (next: ViewMode) => {
+    setRecording(false);
+    setMode(next);
   };
 
   const conditionById = new Map(view.conditions.map((condition) => [condition.id, condition]));
@@ -133,11 +150,26 @@ export function Vista3DScreen() {
 
   return (
     <div className="gw-vista3d">
-      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} />}
-      {view.error !== null && (
+      {page && (
+        <MaquetaActions
+          lift={isBuilding ? building.lift && maquetaLiftOf(building.lift) : lift}
+          hidden={hidden}
+          projectName={projectName}
+          sheetName={isBuilding ? 'Edificio' : page.name}
+          warning={warnings.length > 0 ? { short: shortWarning(building.lift), detail: warnings.join(' ') } : null}
+        />
+      )}
+      {(view.error ?? (isBuilding ? building.error : null)) !== null && (
         <div className="gw-alert" role="alert">
-          <span>{errorMessage(view.error)}</span>
-          <button type="button" className="gw-btn" onClick={view.refetch}>
+          <span>{errorMessage(view.error ?? building.error)}</span>
+          <button
+            type="button"
+            className="gw-btn"
+            onClick={() => {
+              view.refetch();
+              building.refetch();
+            }}
+          >
             Reintentar
           </button>
         </div>
@@ -164,26 +196,29 @@ export function Vista3DScreen() {
 
       {page && (
         <>
-          {lift && lift.solids.length === 0 && !view.isLoading && (
+          {!isBuilding && lift && lift.solids.length === 0 && !view.isLoading && (
             <>
               <div className="gw-vista3d__bar">
+                <ModeSwitch mode={mode} onChange={changeMode} />
+                <span className="gw-vista3d__sep" aria-hidden="true" />
                 <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
               </div>
               <NothingToLift page={page} projectId={projectId} pending={lift.pending} shapeCount={view.shapeCount} />
             </>
           )}
 
-          {lift && lift.solids.length > 0 && (
+          {(isBuilding || (lift && lift.solids.length > 0)) && (
             <div className="gw-vista3d__layout">
               <div className="gw-card gw-vista3d__stage">
-                <div className="gw-vista3d__canvas" role="img" aria-label={`Vista 3D de la hoja ${page.name}`}>
+                {lift && lift.solids.length > 0 ? (
+                <div className="gw-vista3d__canvas" role="img" aria-label={isBuilding ? 'Vista 3D del edificio' : `Vista 3D de la hoja ${page.name}`}>
                   <Vista3DScene
                     solids={visibleSolids}
                     colors={colors}
                     sheet={lift.sheet}
                     bounds={lift.bounds}
-                    showFloor={showFloor}
-                    floorImage={api.pageImageUrl(page)}
+                    showFloor={showFloor && !isBuilding}
+                    floorImage={isBuilding ? null : api.pageImageUrl(page)}
                     recenter={recenter}
                     bird={bird}
                     diorama={diorama}
@@ -193,16 +228,39 @@ export function Vista3DScreen() {
                     onRecordError={onRecordError}
                   />
                 </div>
+                ) : (
+                  <div className="gw-vista3d__canvas gw-vista3d__canvas--empty" role="status">
+                    <p className="gw-muted">
+                      {building.isLoading
+                        ? 'Cargando los niveles.'
+                        : levelsApi.levels.length === 0
+                          ? 'Arma los niveles del edificio en el panel «Niveles»: una hoja de planta por nivel, con su cota.'
+                          : 'Los niveles no tienen nada medido que levantar. Revisa sus hojas y zonas en el panel «Niveles».'}
+                    </p>
+                  </div>
+                )}
                 <div className="gw-vista3d__float">
                   <div className="gw-vista3d__float-row">
-                    <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
+                    <ModeSwitch mode={mode} onChange={changeMode} />
                     <span className="gw-vista3d__sep" aria-hidden="true" />
+                    {!isBuilding && (
+                      <>
+                        <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
+                        <span className="gw-vista3d__sep" aria-hidden="true" />
+                      </>
+                    )}
                     <label className="gw-vista3d__check">
                       <input
                         type="checkbox"
-                        checked={showFloor}
-                        disabled={diorama}
-                        title={diorama ? 'En el modo maqueta el terreno reemplaza al plano de piso' : undefined}
+                        checked={showFloor && !isBuilding}
+                        disabled={diorama || isBuilding}
+                        title={
+                          isBuilding
+                            ? 'En el modo Edificio no hay una sola hoja bajo el modelo'
+                            : diorama
+                              ? 'En el modo maqueta el terreno reemplaza al plano de piso'
+                              : undefined
+                        }
                         onChange={(event) => setShowFloor(event.target.checked)}
                       />
                       Plano de piso
@@ -277,17 +335,21 @@ export function Vista3DScreen() {
                   </p>
                 )}
                 <p className="gw-hint gw-vista3d__help">
-                  Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano. Arrastra para girar, rueda para acercar, botón derecho para desplazar.
+                  {isBuilding
+                    ? 'Muestra lo que mediste en cada nivel, apilado a su cota. No es un modelo generado a partir de los planos.'
+                    : 'Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano.'}{' '}
+                  Arrastra para girar, rueda para acercar, botón derecho para desplazar.
                 </p>
               </div>
 
-              <aside className="gw-card gw-vista3d__side" aria-label="Partidas de la hoja">
+              <aside className="gw-card gw-vista3d__side" aria-label={isBuilding ? 'Niveles y partidas del edificio' : 'Partidas de la hoja'}>
+                {isBuilding && <LevelsPanel levelsApi={levelsApi} pages={view.pages} conditions={view.conditions} building={building.lift} warnings={warnings} />}
                 <div className="gw-card__head">
                   <h2>Partidas</h2>
                 </div>
                 <ul className="gw-list gw-list--dense">
                   {rows.map((condition) => {
-                    const total = totalOf(condition, view.measurements);
+                    const total = totalOf(condition, measurements);
                     const solids = solidsByCondition.get(condition.id) ?? [];
                     return (
                       <li key={condition.id}>
@@ -313,8 +375,13 @@ export function Vista3DScreen() {
                   })}
                 </ul>
 
-                {lift.pending.length > 0 && (
-                  <PendingList pending={lift.pending} conditionById={conditionById} projectId={projectId} pageId={page.id} />
+                {isBuilding && rows.length > 0 && (
+                  <p className="gw-hint gw-vista3d__detail">
+                    Totales del backend por hoja. Una hoja repetida en varios niveles se suma una vez por nivel; una hoja partida en zonas, una sola vez.
+                  </p>
+                )}
+                {lift && lift.pending.length > 0 && (
+                  <PendingList pending={lift.pending} conditionById={conditionById} projectId={projectId} pageId={isBuilding ? undefined : page.id} />
                 )}
               </aside>
             </div>
@@ -346,7 +413,8 @@ function PendingList({
   pending: Pending[];
   conditionById: Map<string, Condition>;
   projectId: string;
-  pageId: string;
+  /** The sheet to open; none in the building, whose partidas come from several. */
+  pageId?: string;
 }) {
   return (
     <div className="gw-vista3d__pending">
@@ -362,9 +430,11 @@ function PendingList({
           </li>
         ))}
       </ul>
-      <Link to={paths.page(projectId, pageId)} className="gw-btn gw-btn--sm">
-        Abrir la hoja
-      </Link>
+      {pageId && (
+        <Link to={paths.page(projectId, pageId)} className="gw-btn gw-btn--sm">
+          Abrir la hoja
+        </Link>
+      )}
     </div>
   );
 }
