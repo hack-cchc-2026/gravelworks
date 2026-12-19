@@ -63,12 +63,20 @@ La imagen base debe implementar el contrato descrito en el `Dockerfile`, incluye
 El pool `gravelworks-github`, proveedor `github`, cuenta `gravelworks-deploy` y su vinculación `roles/iam.workloadIdentityUser` se crearon con gcloud para preparar la conexión antes de habilitar facturación. La cuenta no tiene roles de proyecto ni permisos de despliegue por ahora. Las APIs IAM, IAM Credentials, STS y Cloud Resource Manager se activaron en el proyecto. Para evitar intentar recrearlos, después de configurar el backend remoto de Terraform y `dev.tfvars` con `enable_federation = true`, reemplazar `PROJECT_ID`, `PROJECT_NUMBER` y `REPOSITORY_ID` con los valores del proyecto y repositorio, e importar sus identificadores al estado antes de aplicar:
 
 ```sh
-terraform -chdir=infra/terraform import -var-file=dev.tfvars google_service_account.deployer 'projects/PROJECT_ID/serviceAccounts/gravelworks-deploy@PROJECT_ID.iam.gserviceaccount.com'
-terraform -chdir=infra/terraform import -var-file=dev.tfvars google_iam_workload_identity_pool.github 'projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/gravelworks-github'
-terraform -chdir=infra/terraform import -var-file=dev.tfvars google_iam_workload_identity_pool_provider.github 'projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/gravelworks-github/providers/github'
-terraform -chdir=infra/terraform import -var-file=dev.tfvars 'google_service_account_iam_member.github_deployer[0]' 'projects/PROJECT_ID/serviceAccounts/gravelworks-deploy@PROJECT_ID.iam.gserviceaccount.com roles/iam.workloadIdentityUser principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/gravelworks-github/attribute.repository_id/REPOSITORY_ID'
+terraform -chdir=infra/terraform import -var-file=dev.tfvars module.app.google_service_account.deployer 'projects/PROJECT_ID/serviceAccounts/gravelworks-deploy@PROJECT_ID.iam.gserviceaccount.com'
+terraform -chdir=infra/terraform import -var-file=dev.tfvars module.app.google_iam_workload_identity_pool.github 'projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/gravelworks-github'
+terraform -chdir=infra/terraform import -var-file=dev.tfvars module.app.google_iam_workload_identity_pool_provider.github 'projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/gravelworks-github/providers/github'
+terraform -chdir=infra/terraform import -var-file=dev.tfvars 'module.app.google_service_account_iam_member.github_deployer[0]' 'projects/PROJECT_ID/serviceAccounts/gravelworks-deploy@PROJECT_ID.iam.gserviceaccount.com roles/iam.workloadIdentityUser principalSet://iam.googleapis.com/projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/gravelworks-github/attribute.repository_id/REPOSITORY_ID'
 ```
 
 Revisar el plan posterior a los imports antes de aplicar; no hay claves de servicio ni valores secretos en estos identificadores. El workflow debe llegar a `dev` por el flujo de PR del equipo. La conexión se validó previamente en la rama de feature y esa excepción ya fue retirada.
 
 El botón de ejecución manual requiere que el workflow exista también en la rama predeterminada (`main`). El chequeo automático de OIDC al hacer push en `dev` funciona antes de ese paso.
+
+## Producción
+
+`infra/production` utiliza el mismo módulo que desarrollo, pero con estado independiente (`gravelworks/prod`), un proyecto y bucket de estado dedicados y una cuenta de despliegue distinta por proyecto. Su proveedor OIDC acepta solo `main` y `.github/workflows/deploy-prod.yml`; no acepta tokens de `dev`. Las variables de GitHub de producción usan el prefijo `PROD_GCP_`.
+
+Copiar `production/prod.tfvars.example` a un archivo local ignorado, configurar el proyecto y sus miembros IAP confirmados, e inicializar el backend de producción con su propio bucket privado. El pool, proveedor y cuenta de despliegue de producción se prepararon antes de habilitar facturación: importarlos a `module.app` usando los comandos de la sección anterior, con `-chdir=infra/production` y los identificadores del proyecto de producción. Activar `enable_federation` para importar la vinculación existente. Nunca reutilizar el archivo de estado de desarrollo. Revisar el plan y los costos antes de aplicar.
+
+El primer despliegue requiere facturación, una imagen de backend autorizada, una versión del secreto de base de datos y la configuración de OAuth/IAP. El workflow de producción se ejecuta únicamente en `main`; su chequeo OIDC no despliega. La identidad no recibe permisos de despliegue hasta que Terraform configure el servicio.

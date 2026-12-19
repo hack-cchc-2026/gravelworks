@@ -1,23 +1,23 @@
 output "artifact_repository" {
-  value = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.app.repository_id}"
+  value = module.app.artifact_repository
 }
 
 output "files_bucket" {
-  value = google_storage_bucket.files.name
+  value = module.app.files_bucket
 }
 
 output "cloud_sql_connection_name" {
-  value = google_sql_database_instance.postgres.connection_name
+  value = module.app.cloud_sql_connection_name
 }
 
 output "workload_identity_provider" {
-  value = google_iam_workload_identity_pool_provider.github.name
+  value = module.app.workload_identity_provider
 }
 
 output "deployer_service_account" {
-  value = google_service_account.deployer.email
+  value = module.app.deployer_service_account
 }
 
 output "service_url" {
-  value = try(google_cloud_run_v2_service.app[0].uri, null)
+  value = module.app.service_url
 }
