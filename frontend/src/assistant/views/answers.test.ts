@@ -141,17 +141,20 @@ describe('Entregables', () => {
 
 describe('Cotizaciones', () => {
   const requests = exampleState(TODAY).requests;
-  const base = { projectId: PROJECT_ID, requests, today: TODAY, prices: {}, currency: 'CLP' as const, setPrice: () => {} };
+  const base = { projectId: PROJECT_ID, requests, today: TODAY, prices: {}, currency: 'CLP' as const, alertas: [], setPrice: () => {} };
 
   it('lists the invitees that have not answered', () => {
     const { text } = ask(buildCotizacionesView(base), 'sin-respuesta');
     expect(text).toContain('sin respuesta');
   });
 
-  it('answers «vencen antes del cierre» with the answer deadline and says that the validity is not kept', () => {
-    const { text } = ask(buildCotizacionesView(base), 'vencen-antes-del-cierre');
+  it('answers «vencen antes del cierre» with the alerts of validity and the answer deadlines still running', () => {
+    const alerta = { id: 'a1', tipo: 'vence-antes-del-cierre' as const, tone: 'danger' as const, requestId: 'r', inviteeId: 'i', texto: 'La cotización de Proveedor Uno vence el 01-01, antes del cierre del 03-01.', detalle: [], itemIds: [] };
+    const { text } = ask(buildCotizacionesView({ ...base, alertas: [alerta] }), 'vencen-antes-del-cierre');
+    expect(text).toContain('1 cotización vence antes del cierre');
+    expect(text).toContain('Proveedor Uno vence el 01-01');
     expect(text).toContain('plazo de respuesta');
-    expect(text).toContain('No guardamos la vigencia');
+    expect(ask(buildCotizacionesView(base), 'vencen-antes-del-cierre').text).toContain('Ninguna cotización recibida vence');
   });
 
   it('names the cheapest provider by item', () => {

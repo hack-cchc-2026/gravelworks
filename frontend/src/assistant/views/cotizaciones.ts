@@ -1,7 +1,9 @@
 import { paths } from '../../app/paths';
 import { buildComparison, daysLeftText, summarizeRequest } from '../../cotizaciones/board';
-import { daysBetween, formatDay, todayOf, type Day } from '../../cotizaciones/dates';
+import { formatDay, todayOf, type Day } from '../../cotizaciones/dates';
 import { REQUEST_KIND_LABEL, type QuoteRequest } from '../../cotizaciones/model';
+import { alertasDelProyecto, useAjustes } from '../../cotizaciones/condiciones/ajustes';
+import type { AlertaCondicion } from '../../cotizaciones/condiciones/alertas';
 import { useCotizaciones } from '../../cotizaciones/store';
 import { formatMoney, type Currency } from '../../itemizado/money';
 import { priceKey, usePrices, type Prices } from '../../itemizado/prices';
@@ -17,12 +19,14 @@ export type CotizacionesData = {
   /** Unit prices the itemizado has now, to tell a price that would change something from one that would not. */
   prices: Prices;
   currency: Currency;
+  /** The alerts of the conditions of the quotes (validity, exchange rate, exclusions), as the screen shows them. */
+  alertas: readonly AlertaCondicion[];
   /** Writes a unit price in the itemizado. Only called after the person confirms. */
   setPrice: (conditionId: string, qkey: string, value: number) => void;
 };
 
 export function buildCotizacionesView(data: CotizacionesData, handlers: CotizacionesHandlers = {}): ViewAgentContext {
-  const { projectId, requests, today, prices, currency, setPrice } = data;
+  const { projectId, requests, today, prices, currency, alertas, setPrice } = data;
   const here = link('Ir a Cotizaciones', paths.cotizaciones(projectId));
   const create: AgentAction[] = handlers.crearSolicitud ? [{ kind: 'open', label: 'Crear solicitud', command: 'crear-solicitud' }] : [];
   const empty = say('Todavía no hay solicitudes de cotización en este proyecto.', ...create);
@@ -55,16 +59,17 @@ export function buildCotizacionesView(data: CotizacionesData, handlers: Cotizaci
         match: [['cotizaciones', 'vencen'], ['vencen', 'cierre'], ['vence', 'cierre'], ['plazo', 'respuesta'], ['antes', 'cierre']],
         answer: () => {
           if (requests.length === 0) return empty;
-          const lines = requests.flatMap((request) => {
+          const validity = alertas.filter((alerta) => alerta.tipo === 'vence-antes-del-cierre' || alerta.tipo === 'vence-pronto');
+          const waiting = requests.flatMap((request) => {
             const board = summarizeRequest(request, today);
             if (board.missing.length === 0) return [];
-            return [
-              `${request.name}: el plazo de respuesta es el ${formatDay(request.responseDeadline)} (${daysLeftText(board.daysLeft).toLowerCase()}) y el cierre, el ${formatDay(request.closingDate)} (${daysBetween(request.responseDeadline, request.closingDate)} días después). Faltan ${plural(board.missing.length, 'ítem', 'ítems')} sin precio.`,
-            ];
+            return [`${request.name}: el plazo de respuesta es el ${formatDay(request.responseDeadline)} (${daysLeftText(board.daysLeft).toLowerCase()}) y faltan ${plural(board.missing.length, 'ítem', 'ítems')} sin precio; el cierre es el ${formatDay(request.closingDate)}.`];
           });
-          const note = 'No guardamos la vigencia de cada cotización: uso el plazo de respuesta que fijaste en cada solicitud.';
-          if (lines.length === 0) return say(`Ninguna solicitud tiene ítems sin precio, así que no hay plazos en riesgo.\n\n${note}`);
-          return say(`**Plazos de respuesta que corren antes del cierre**:\n\n${bullets(lines)}\n\n${note}`, here);
+          const parts: string[] = [];
+          if (validity.length > 0) parts.push(`**${plural(validity.length, 'cotización vence', 'cotizaciones vencen')} antes del cierre o pronto**:\n\n${bullets(validity.map((alerta) => alerta.texto))}`);
+          else parts.push('Ninguna cotización recibida vence antes del cierre ni en los próximos días.');
+          if (waiting.length > 0) parts.push(`**Plazos de respuesta que siguen corriendo**:\n\n${bullets(waiting)}`);
+          return say(parts.join('\n\n'), here);
         },
       },
       {
@@ -123,5 +128,8 @@ export function buildCotizacionesView(data: CotizacionesData, handlers: Cotizaci
 export function useCotizacionesView(projectId: string, handlers: CotizacionesHandlers = {}): ViewAgentContext {
   const { requests } = useCotizaciones(projectId);
   const { prices, currency, setPrice } = usePrices(projectId);
-  return buildCotizacionesView({ projectId, requests, today: todayOf(), prices, currency, setPrice }, handlers);
+  const ajustes = useAjustes(projectId);
+  const today = todayOf();
+  const alertas = alertasDelProyecto(projectId, { requests }, ajustes, { hoy: today, preciosItemizado: prices, moneda: currency });
+  return buildCotizacionesView({ projectId, requests, today, prices, currency, alertas, setPrice }, handlers);
 }
