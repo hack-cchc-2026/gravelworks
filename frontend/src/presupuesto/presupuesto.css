@@ -411,3 +411,48 @@
 .gw-presupuesto__price {
   flex-wrap: wrap;
 }
+
+/* Head of a group of rows: it folds them and carries their subtotal. */
+.gw-presupuesto__table > tbody > .gw-presupuesto__section > * {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  background: var(--color-surface-sunken);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-presupuesto__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.gw-presupuesto__group-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-presupuesto__group-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gw-presupuesto__group-count {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-presupuesto__group-amount {
+  margin-right: var(--space-2);
+}
+
+.gw-presupuesto__group-partial {
+  vertical-align: middle;
+}

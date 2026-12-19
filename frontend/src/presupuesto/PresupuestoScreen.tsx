@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Download, ListChecks } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Download, FileText, ListChecks } from 'lucide-react';
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
@@ -7,19 +7,24 @@ import { paths } from '../app/paths';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { downloadCsv } from '../itemizado/csv';
 import { CURRENCIES, CURRENCY_LABEL, formatMoney, type Currency } from '../itemizado/money';
-import { usePrices } from '../itemizado/prices';
+import { usePrices, type Prices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
+import { useMateriales } from '../materiales/store';
+import { OverflowMenu } from '../ui/OverflowMenu';
+import { useCollapsedGroups } from '../ui/useCollapsedGroups';
 import { apuTotal, copyApu, followsApu, PRICE_SOURCE_LABEL, priceFromApu, priceSource, type Apu, type PriceSource } from './apu';
 import { ApuEditor, type CopyTarget } from './ApuEditor';
+import { BudgetPrintView } from './BudgetPrintView';
 import { apuFileName, buildApuCsv, buildPresupuestoCsv, presupuestoFileName, rowTitle } from './csv';
 import { apuFromReference, buildExampleApus, referencesFor } from './examples';
 import { PERCENT_ERROR } from './amounts';
 import { NumberInput } from './NumberInput';
 import { formatPercent, incidence, IVA_PERCENT, missingRows, missingText, parsePercent, percentToText, pricePerArea, summarizeOffer, totalLabel, type Percentages } from './summary';
+import { flattenGroups, groupRows, groupSubtotal, subtotalLabel, type BudgetGroup } from './groups';
 import { useLatestAreas } from './useLatestAreas';
 import { useApus, usePresupuestoSettings } from './stores';
 import './presupuesto.css';
@@ -59,7 +64,13 @@ export function PresupuestoScreen() {
   const { settings, update } = usePresupuestoSettings(projectId);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
-  const { rows } = itemizado;
+  const [printing, setPrinting] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const { elements } = useMateriales(projectId);
+  const folded = useCollapsedGroups(projectId, 'presupuesto');
+  // The rows go by building element (the one of Materiales), so each group has its subtotal; the numbers follow what is shown.
+  const groups = groupRows(itemizado.rows, elements);
+  const rows = flattenGroups(groups);
 
   // The itemizado holds the price that counts, so both screens add up the same direct cost. A price typed by hand
   // there is never overwritten here: it stays until the person asks for "Usar APU".
@@ -138,6 +149,9 @@ export function PresupuestoScreen() {
   }
 
   const unit = CURRENCY_LABEL[currency];
+  // With a single element the subtotal would only repeat the direct cost: the groups show up when there are two or more.
+  const grouped = groups.length > 1;
+  let number = 0;
 
   return (
     <>
@@ -162,7 +176,34 @@ export function PresupuestoScreen() {
           <Download aria-hidden="true" />
           Descargar presupuesto
         </button>
+        <OverflowMenu
+          buttonRef={menuButton}
+          items={[
+            {
+              label: 'Descargar PDF',
+              icon: <FileText aria-hidden="true" />,
+              title: 'Abrir el presupuesto listo para imprimir o guardar como PDF',
+              disabled: rows.length === 0,
+              onSelect: () => setPrinting(true),
+            },
+          ]}
+        />
       </ProjectActions>
+      {printing && (
+        <BudgetPrintView
+          projectName={project.data?.name ?? 'Proyecto'}
+          groups={groups}
+          prices={prices}
+          currency={currency}
+          percentages={settings}
+          offer={offer}
+          missing={missing}
+          onClose={() => {
+            setPrinting(false);
+            menuButton.current?.focus();
+          }}
+        />
+      )}
 
       {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
         <ProjectNote>
@@ -252,8 +293,14 @@ export function PresupuestoScreen() {
                     </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map((row, index) => {
+                {groups.map((group) => {
+                  const isFolded = grouped && folded.isFolded(group.id);
+                  return (
+                <tbody key={group.id}>
+                  {grouped && <GroupHeader group={group} prices={prices} currency={currency} folded={isFolded} onToggle={() => folded.toggle(group.id)} />}
+                  {!isFolded && group.rows.map((row) => {
+                    number += 1;
+                    const index = number - 1;
                     const apu = apus[row.key];
                     const source = priceSource(apu, prices[row.key], currency);
                     const open = openKey === row.key;
@@ -310,6 +357,8 @@ export function PresupuestoScreen() {
                     );
                   })}
                 </tbody>
+                  );
+                })}
                 <tfoot>
                   <tr className="gw-presupuesto__foot-title">
                     <th scope="colgroup" colSpan={8}>
@@ -372,6 +421,42 @@ export function PresupuestoScreen() {
         </>
       )}
     </>
+  );
+}
+
+type GroupHeaderProps = {
+  group: BudgetGroup;
+  prices: Prices;
+  currency: Currency;
+  folded: boolean;
+  onToggle: () => void;
+};
+
+/** The head of a group: it folds and unfolds its rows, and shows their subtotal, partial while some row has no price. */
+function GroupHeader({ group, prices, currency, folded, onToggle }: GroupHeaderProps) {
+  const { amount, missing } = groupSubtotal(group, prices, currency);
+  return (
+    <tr className="gw-presupuesto__section">
+      <th scope="colgroup" colSpan={5}>
+        <button type="button" className="gw-presupuesto__group-toggle" aria-expanded={!folded} onClick={onToggle}>
+          {folded ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+          <span>{group.label}</span>
+          <span className="gw-muted gw-presupuesto__group-count">{plural(group.rows.length, 'fila', 'filas')}</span>
+        </button>
+      </th>
+      <td className="gw-presupuesto__num">
+        <span className="gw-sr-only">
+          {subtotalLabel(missing)} de {group.label}:{' '}
+        </span>
+        <span className="gw-presupuesto__group-amount">{formatMoney(amount, currency)}</span>
+        {missing > 0 && (
+          <span className="gw-badge gw-badge--warning gw-presupuesto__group-partial" title={missingText(missing)}>
+            parcial
+          </span>
+        )}
+      </td>
+      <td colSpan={2} />
+    </tr>
   );
 }
 
