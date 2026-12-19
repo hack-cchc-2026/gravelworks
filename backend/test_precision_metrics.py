@@ -19,3 +19,8 @@ class PrecisionTests(unittest.TestCase):
         self.assertEqual(d["comparison"]["verified"]["paired_after"]["within"], {"1": 1, "5": 1, "10": 1})
         self.assertEqual(d["comparison"]["verified"]["after_all"]["n"], 2)
         self.assertEqual(d["comparison"]["estimated"]["after_all"]["n"], 1)
+        disputed = compare(old, new, b, non_comparable=["1"])
+        self.assertEqual(disputed["denominator"], 4)
+        self.assertEqual(disputed["after_coverage"]["verified"]["count"], 3)
+        self.assertEqual(disputed["comparison"]["verified"]["paired_after"]["n"], 0)
+        self.assertEqual(disputed["non_comparable_item_ids"], ["1"])

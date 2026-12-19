@@ -44,3 +44,16 @@ class StagedTakeoffTests(unittest.TestCase):
             self.assertEqual(result["groups"][-1]["state"], "failed")
             self.assertEqual(result["groups"][0]["usage"]["total_tokens"], 100)
             self.assertIn("test timeout", result["items"][-1]["reason"])
+
+            # Retry only the failed task, using the same file fingerprints and previous state.
+            calls = []
+            def retry(req, key, telemetry):
+                calls.append(telemetry["group"])
+                return {"items": [{"id": "8.1", "unit": "m2", "status": "pending",
+                                   "reason": "missing scope", "quantity": None, "evidence": [],
+                                   "missing_information": ["urbanization plan"]}]}
+            recovered = execute(work, paths, "fake", transport=retry, resume=result)
+            self.assertEqual(calls, ["site"])
+            self.assertEqual(len(recovered["items"]), 4)
+            self.assertEqual([r["status"] for r in recovered["items"]], ["measured"] * 3 + ["pending"])
+            self.assertEqual(recovered["previous_failed_attempts"][0]["group"], "site")

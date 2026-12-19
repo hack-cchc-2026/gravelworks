@@ -38,7 +38,8 @@ python3 -B backend/staged_takeoff.py "$OWNER/encargo_sin_cantidades.json" --owne
 zsh backend/run_rio_negro_live.zsh --boldos-staged
 # NEW = ruta impresa por el comando anterior.
 # Referencias entran solo a estos informes posteriores.
-python3 -B backend/precision_metrics.py "$BASE" "$NEW" "$BENCH"
+# Si el alcance comprobado del radier sigue controvertido, exclúyelo solo de la métrica porcentual:
+python3 -B backend/precision_metrics.py "$BASE" "$NEW" "$BENCH" --non-comparable 3.6
 python3 -B backend/report_takeoff.py "$BASE" "$NEW" "$BENCH" data/_eval/boldos-nueva-comparacion --work "$OWNER/encargo_sin_cantidades.json"
 python3 -B backend/dxf_preflight.py "$OWNER/ARQ-01_Planta_Tipo.dxf"
 python3 -B backend/price_catalog.py --data-root data
@@ -79,3 +80,8 @@ como fracciones. El borrador suma solo líneas valorizadas.
 Mantener visible que el presupuesto de Los Boldos es sintético. Los valores
 brutos DXF son control documental, no una medición profesional certificada ni
 una razón para resolver la relación corredor–radier sin antecedentes.
+
+Si una especialidad llegó al límite de salida, guarda su corrida original y
+usa `zsh backend/run_rio_negro_live.zsh --boldos-resume RUTA`: reejecuta solo
+los códigos que fallaron en lotes acotados. No envía cantidades previas a la
+API. Los intentos fallidos y su consumo se conservan aparte del resultado.
