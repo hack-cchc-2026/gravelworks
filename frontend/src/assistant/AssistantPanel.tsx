@@ -76,6 +76,8 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
   const narrow = useMediaQuery(DOCK_NARROW_QUERY);
   // A load that failed leaves no assistant to ask; the questions of the view are still answered.
   const backendAvailable = backend && state.phase !== 'loadFailed';
+  // A conversation that failed to load still has the questions of the view to answer.
+  const canAsk = state.phase === 'idle' || (state.phase === 'loadFailed' && view !== null);
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId), enabled: pageId !== '' });
   const condition = useActiveCondition(projectId);
 
@@ -146,7 +148,7 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
   function submit() {
     // What is on screen is what is sent, the words still being heard included.
     const text = shown.trim();
-    if (!text || state.phase !== 'idle' || capReached) return;
+    if (!text || !canAsk || capReached) return;
     cancelDictation();
     dictation.clearError();
     setDraft('');
@@ -399,7 +401,7 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
                 aria-label={TEXTS.send}
                 title={TEXTS.send}
                 data-testid="assistant_send_button"
-                disabled={shown.trim() === '' || state.phase !== 'idle' || capReached}
+                disabled={shown.trim() === '' || !canAsk || capReached}
                 onClick={submit}
               >
                 <ArrowUp aria-hidden="true" />
