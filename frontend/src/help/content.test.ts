@@ -8,7 +8,7 @@ const textOf = (sections: { title: string; text: string }[], title: string) =>
 
 describe('helpFor', () => {
   it('has two to four short sections on every screen', () => {
-    for (const view of ['projects', 'project', 'gestion', 'itemizado', 'materiales', 'cotizaciones', 'pendientes', '3d', 'editor', 'other'] as const) {
+    for (const view of ['projects', 'project', 'gestion', 'entregables', 'itemizado', 'materiales', 'cotizaciones', 'pendientes', '3d', 'editor', 'other'] as const) {
       const sections = helpFor(view, { hasScale: true, activeKind: null });
       expect(sections.length).toBeGreaterThanOrEqual(2);
       expect(sections.length).toBeLessThanOrEqual(4);
@@ -19,6 +19,7 @@ describe('helpFor', () => {
     expect(titles(helpFor('projects'))).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar']);
     expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
     expect(titles(helpFor('gestion'))).toEqual(['Gestión', 'Estados', 'Tareas típicas', 'Copiar solicitud']);
+    expect(titles(helpFor('entregables'))).toEqual(['Entregables', 'Cargar desde las bases', 'Responsables y fechas', 'Vencidos']);
     expect(titles(helpFor('cotizaciones'))).toEqual(['Cotizaciones', 'Tablero', 'Comparativo']);
     expect(titles(helpFor('pendientes'))).toEqual(['Pendientes', 'Consultas', 'Copiar y descargar', 'Aclaraciones']);
     expect(titles(helpFor('3d'))).toEqual(['Vista 3D', 'Sin alto o espesor', 'Mover la vista']);
@@ -83,6 +84,7 @@ describe('viewOf', () => {
     expect(viewOf('/projects/p1')).toEqual({ name: 'project', projectId: 'p1' });
     expect(viewOf('/projects/p1/itemizado')).toEqual({ name: 'itemizado', projectId: 'p1' });
     expect(viewOf('/projects/p1/gestion')).toEqual({ name: 'gestion', projectId: 'p1' });
+    expect(viewOf('/projects/p1/entregables')).toEqual({ name: 'entregables', projectId: 'p1' });
     expect(viewOf('/projects/p1/materiales')).toEqual({ name: 'materiales', projectId: 'p1' });
     expect(viewOf('/projects/p1/pendientes')).toEqual({ name: 'pendientes', projectId: 'p1' });
     expect(viewOf('/projects/p1/3d')).toEqual({ name: '3d', projectId: 'p1' });

@@ -10,6 +10,7 @@ import { sheetsWithNewRevision } from './revisions';
 import type { Snapshot } from './snapshot';
 import type { AclaracionesData } from './sources/aclaraciones';
 import type { CotizacionesData } from './sources/cotizaciones';
+import type { EntregablesData } from './sources/entregables';
 import type { GestionData } from './sources/gestion';
 import type { PresupuestoData } from './sources/presupuesto';
 import { upcomingItems, type UpcomingItem } from './upcoming';
@@ -30,6 +31,8 @@ export type OverviewInput = {
   superseded: readonly string[];
   gestion: GestionData | null;
   cotizaciones: CotizacionesData | null;
+  /** Optional: without it the summary has no alert about the deliverables. */
+  entregables?: EntregablesData | null;
   aclaraciones: AclaracionesData | null;
   presupuesto: PresupuestoData | null;
   licitacion: TenderState | null;
@@ -62,7 +65,7 @@ export function buildOverview(input: OverviewInput): Overview {
   });
   const sinPrecio = input.rows.length > 0 ? input.rows.filter((row) => input.prices[row.key] === undefined).length : null;
   const revisionNueva = input.pages.length > 0 ? sheetsWithNewRevision(input.pages.filter((page) => page.status === 'ready'), input.superseded).length : null;
-  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, sinPrecio, revisionNueva }, input.today);
+  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, sinPrecio, revisionNueva }, input.today);
   const readySheets = input.pages.filter((page) => page.status === 'ready');
   return {
     medir,
