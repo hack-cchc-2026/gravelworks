@@ -80,6 +80,17 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Label above its figure, for the facts of a card that do not fit in one line next to each other. */
+.gw-resumen__facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.gw-resumen__facts dd {
+  margin: 0;
+}
+
 .gw-resumen__chips {
   display: flex;
   flex-wrap: wrap;
