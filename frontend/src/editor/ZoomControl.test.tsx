@@ -25,7 +25,7 @@ describe('ZoomControl', () => {
       (el) => el.getAttribute('aria-label') ?? el.textContent,
     );
     expect(order).toEqual(['Acercar', '121%', 'Alejar', 'Ajustar']);
-    expect(screen.getByRole('button', { name: 'Ajustar' })).toHaveAttribute('title', 'Ajustar el plano a la ventana');
+    expect(screen.getByRole('button', { name: 'Ajustar' })).toHaveAttribute('title', 'Ajustar al contenido de la hoja');
   });
 
   it('zooms in, zooms out and fits', async () => {
@@ -83,5 +83,30 @@ describe('ZoomControl', () => {
     const rule = viewerCss.match(/\.gw-viewer__zoom-value,\s*\.gw-viewer__tool\.gw-scale__chip \.gw-toolbar__label \{([^}]*)\}/)?.[1] ?? '';
     expect(rule).toMatch(/white-space:\s*nowrap/);
     expect(rule).toMatch(/font-size:\s*var\(--text-3xs\)/);
+  });
+
+  it('follows the rule of the rail: every item 32 × 32, one 4 px gap, separators without margins', () => {
+    const rule = (selector: string) => {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return viewerCss.match(new RegExp(`(?:^|\\n)${escaped} \\{([^}]*)\\}`))?.[1] ?? '';
+    };
+    const pill = rule('.gw-viewer__pill');
+    expect(pill).toMatch(/gap:\s*var\(--space-1\)/);
+    expect(pill).toMatch(/padding:\s*var\(--space-1\)/);
+    for (const item of ['.gw-viewer__tool', '.gw-viewer__zoom-value']) {
+      expect(rule(item)).toMatch(/width:\s*var\(--control-height-sm\)/);
+      expect(rule(item)).toMatch(/\bheight:\s*var\(--control-height-sm\)/);
+      expect(rule(item)).toMatch(/padding:\s*0;/);
+      expect(rule(item)).not.toMatch(/min-height|margin/);
+    }
+    expect(rule('.gw-viewer__sep')).toMatch(/margin:\s*0;/);
+    expect(rule('.gw-viewer__zoom')).toMatch(/display:\s*contents/);
+
+    // Every item of the zoom is one of those 32 px boxes.
+    setup(1);
+    const group = screen.getByRole('group', { name: 'Zoom del plano' });
+    for (const child of Array.from(group.children)) {
+      expect(child.classList.contains('gw-viewer__tool') || child.classList.contains('gw-viewer__zoom-value')).toBe(true);
+    }
   });
 });

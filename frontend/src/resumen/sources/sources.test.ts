@@ -54,6 +54,8 @@ describe('sources of the modules', () => {
       requests: [
         {
           id: 'r1',
+          kind: 'materiales',
+          responseDeadline: '2026-12-20',
           closingDate: '2026-12-30',
           confirmBy: '2026-12-10',
           items: [{ id: 'i1' }, { id: 'i2' }],

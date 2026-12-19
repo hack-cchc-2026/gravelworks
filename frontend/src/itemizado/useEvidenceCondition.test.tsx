@@ -17,7 +17,7 @@ async function open(search: (conditionIds: string[]) => string) {
   const [first] = MOCK_SEED.pageIds;
   const ids = conditions.map((c) => c.id);
   const view = renderApp(`${paths.page(MOCK_SEED.projectId, first)}${search(ids)}`, { client });
-  await screen.findByText('A-101 Planta general');
+  await screen.findByRole('button', { name: (name) => name.startsWith('A-101 Planta general') });
   return { ...view, conditions };
 }
 

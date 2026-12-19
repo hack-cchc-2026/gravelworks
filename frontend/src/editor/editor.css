@@ -46,16 +46,22 @@
 /*
  * The toolbar of the plan: one vertical rail on the right edge of the canvas, clear of a panel
  * docked on the right (properties), under Exportar (top right, on the same axis) with the same
- * 16 px between them as between the rail and the edge of the canvas. Top to bottom: the tools, undo and redo, the scale,
- * then (a second pill joined to the first) the zoom and full screen. It is as wide as every
- * floating piece is high, --editor-pill-height: 32 px buttons in an even padding. The rail
- * itself is a transparent column of that height, so the scale popover can open to its left
- * from the top and stay on screen.
+ * 16 px between them as between the rail and the edge of the canvas. Top to bottom: the tools,
+ * undo and redo, the scale, then (a second pill joined to the first) the zoom and full screen.
+ * The rail itself is a transparent column of that height, so the scale popover can open to its
+ * left from the top and stay on screen.
+ *
+ * THE RULE, no exceptions: the pills are a flex column with gap --space-1 (4 px) and padding
+ * --space-1 (4 px), 40 px wide. EVERY item in them is exactly 32 × 32 (.gw-viewer__tool, or
+ * .gw-viewer__zoom-value for the percentage), with no min-height, margin or padding of its own;
+ * separators are 1 × 20 with no margin, so the gap leaves the same 4 px above and below them.
+ * Groups and anchors inside (the zoom group, the scale's anchor) are display: contents, so the
+ * gap applies the same way through them. editor/ZoomControl.test.tsx checks this file.
  */
 .gw-viewer__rail {
   position: absolute;
   top: var(--editor-float-offset);
-  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
   bottom: var(--editor-gap);
   z-index: var(--z-float);
   display: flex;
@@ -92,10 +98,7 @@
 }
 
 .gw-viewer__zoom {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
+  display: contents;
 }
 
 /* One spacing in the rail, 4 px: its padding, between buttons and on each side of a separator. */
@@ -103,6 +106,7 @@
   flex: none;
   width: var(--size-sep);
   height: var(--hairline);
+  margin: 0;
   background: var(--color-border);
 }
 
@@ -122,10 +126,14 @@
   white-space: nowrap;
 }
 
-/* The percentage, between + and −. */
+/* The percentage, between + and −: a 32 × 32 box like the buttons, the text in its centre. */
 .gw-viewer__zoom-value {
+  display: grid;
+  flex: none;
+  place-items: center;
   width: var(--control-height-sm);
-  padding: var(--space-0-5) 0;
+  height: var(--control-height-sm);
+  padding: 0;
   color: var(--color-text);
 }
 
@@ -138,8 +146,8 @@
   justify-content: center;
   gap: var(--space-0-5);
   width: var(--control-height-sm);
-  min-height: var(--control-height-sm);
-  padding: var(--space-1) 0;
+  height: var(--control-height-sm);
+  padding: 0;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
@@ -153,11 +161,6 @@
     background-color var(--dur) var(--ease-out),
     color var(--dur) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);
-}
-
-.gw-viewer__tool--icon {
-  height: var(--control-height-sm);
-  padding: 0;
 }
 
 .gw-viewer__tool:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true']) {
@@ -187,8 +190,8 @@
   flex: none;
 }
 
-/* The scale chip: a 14 px ruler over «1:100» (or «—» without a scale), 32 wide and as tall
-   as that needs. It looks like every other button of the rail: no background of its own, only
+/* The scale chip: a 14 px ruler over «1:100» (or «—» without a scale), inside the same 32 × 32:
+   14 + 2 + 10 = 26 px. It looks like every other button of the rail: no background of its own, only
    hover and pressed. The missing scale is said in aria-label and title. */
 .gw-viewer__tool.gw-scale__chip svg {
   width: var(--icon-size-sm);
@@ -208,6 +211,7 @@
 }
 
 .gw-viewer__rail .gw-menu-anchor {
+  display: contents;
   position: static;
 }
 
@@ -216,12 +220,12 @@
   right: min(
     calc(100% + var(--space-2)),
     calc(
-      100cqw - 2 * var(--editor-gap) - var(--editor-inset-right) -
-        min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)))
+      100cqw - 2 * var(--editor-inset-x) - var(--editor-inset-right) -
+        min(var(--width-dialog), calc(100cqw - 2 * var(--editor-inset-x)))
     )
   );
   left: auto;
-  width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
+  width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-inset-x)));
   max-width: none;
   max-height: 100%;
   overflow-y: auto;
@@ -233,7 +237,7 @@
   height: var(--editor-pill-height);
   padding-block: var(--space-1);
   width: max-content;
-  max-width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
+  max-width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-inset-x)));
 }
 
 /*
@@ -278,6 +282,10 @@
     flex: 0 1 auto;
     min-height: var(--editor-pill-height);
     overflow-y: auto;
-    scrollbar-width: thin;
+  }
+
+  /* Its scrollbar (base.css: thin, no arrows) keeps off the round ends. */
+  .gw-viewer__pill::-webkit-scrollbar-track {
+    margin-block: calc(var(--editor-pill-height) / 2);
   }
 }

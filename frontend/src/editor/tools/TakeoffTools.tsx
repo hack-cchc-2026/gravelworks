@@ -24,6 +24,7 @@ import {
   screenPx,
   type DrawableShape,
 } from './geometry';
+import { hitTest } from './hitTest';
 import { clickOnPlan, type ToolContext } from './interaction';
 import { usePageShapes } from './queries';
 import { useTakeoffStore } from './takeoffStore';
@@ -73,6 +74,11 @@ export function TakeoffTools({ page }: { page: Page }) {
     onMove: (point) => {
       const { chain: open, outline: drawing } = useTakeoffStore.getState();
       if (open || drawing) setPointer(point);
+    },
+    // With Seleccionar, a press over a shape is the shape's: the plan does not pan from it.
+    holds: (point) => {
+      const current = latest.current;
+      return current.tool === 'select' && hitTest(point, current.drawables, current.fit, current.zoom) !== null;
     },
   });
 

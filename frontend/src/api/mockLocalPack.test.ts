@@ -103,7 +103,7 @@ describe('mock api with a local pack', () => {
 
     for (const localPack of [Promise.resolve(null), Promise.reject(new Error('boom')), null]) {
       const plain = await createMockClient({ seed: true, localPack }).listProjects();
-      expect(plain.map((p) => p.name)).toEqual(['Edificio Los Aromos', 'Sede vecinal Pudahuel']);
+      expect(plain.map((p) => p.name)).toEqual(['Edificio Las Araucarias', 'Sede vecinal Pudahuel']);
     }
   });
 

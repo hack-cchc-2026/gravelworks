@@ -13,6 +13,7 @@ import { useEditorFullscreen } from '../editor/fullscreen';
 import { PlanViewer } from '../editor/PlanViewer';
 import { useEvidenceCondition } from '../itemizado/useEvidenceCondition';
 import { useEditorLayoutStore } from './editorLayout';
+import { SheetChip } from './SheetChip';
 import { SIDE_PANEL_ID, SidePanelToggle } from './SidePanelToggle';
 import './screens.css';
 
@@ -40,9 +41,8 @@ export function PageEditorScreen() {
     <div className={frame}>
       <div className="gw-editor__bar">
         <BackNav className="gw-editor__nav" back={{ to: paths.project(projectId), label: 'Volver a las hojas' }}>
-          <strong title={page.data?.name}>{page.data?.name}</strong>
+          <SheetChip page={page.data} />
         </BackNav>
-        {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
         <ConditionsPanel projectId={projectId} pageId={pageId} />

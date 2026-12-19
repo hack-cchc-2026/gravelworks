@@ -1,12 +1,14 @@
-import { useRef, type ReactNode } from 'react';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { useApi } from '../api/context';
 import type { Page } from '../api/types';
+import { contentBox, imageInkBox } from './contentBox';
 import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
 import { AreaMenu } from './tools/area/AreaMenu';
 import { HistoryButtons } from './tools/HistoryButtons';
+import { usePageShapes } from './tools/queries';
 import { MeasureButton } from './tools/MeasureButton';
 import { ShapesLayer } from './tools/ShapesLayer';
 import { TakeoffNotice } from './tools/TakeoffNotice';
@@ -43,6 +45,14 @@ function PlanViewerFrame({ page, children }: Props) {
   // An image that loads but has no size cannot be fitted: that is an error too, not a blank canvas.
   const size = state.status === 'ready' ? planSize(page, state.image) : null;
   const status = state.status === 'ready' && !size ? 'empty' : state.status;
+  // What «Ajustar» and the first view frame: the measurements, or the ink of the image. Unknown
+  // (undefined) while the measurements load; when they fail, the ink.
+  const shapes = usePageShapes(page.id);
+  const image = state.status === 'ready' ? state.image : null;
+  const content = useMemo(() => {
+    if (!image || shapes.isPending) return undefined;
+    return contentBox(shapes.data ?? [], () => imageInkBox(image));
+  }, [image, shapes.isPending, shapes.data]);
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
   const toolbar = (
     <Toolbar tools={<MeasureButton page={page} />} after={<ToolbarZoom />}>
@@ -62,6 +72,7 @@ function PlanViewerFrame({ page, children }: Props) {
           label={`Plano ${page.name}`}
           wheelArea={frameRef}
           overlay={toolbar}
+          contentBox={content}
         >
           <ShapesLayer page={page} />
           <TakeoffTools page={page} />

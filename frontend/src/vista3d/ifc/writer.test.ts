@@ -6,7 +6,7 @@ import { buildIfc, countKind, exportableCount, ifcGuid, type IfcMeta } from './w
 const DATE = new Date('2026-12-18T15:30:00Z');
 
 const META: IfcMeta = {
-  projectName: 'Edificio Los Aromos',
+  projectName: 'Edificio Las Araucarias',
   sheetName: 'A-101 Planta piso tipo',
   date: DATE,
   conditions: CONDITIONS,
@@ -74,7 +74,7 @@ describe('buildIfc: the file', () => {
 
   it('keeps the file ASCII, with the accents escaped', () => {
     expect(text).toMatch(/^[\x20-\x7e\n]*$/);
-    expect(text).toContain("'Edificio Los Aromos'");
+    expect(text).toContain("'Edificio Las Araucarias'");
     expect(buildIfc(lift(wall()), { ...META, projectName: "Liceo Maipú l'Étoile" })).toContain("'Liceo Maip\\X2\\00FA\\X0\\ l''\\X2\\00C9\\X0\\toile'");
   });
 

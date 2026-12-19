@@ -15,6 +15,7 @@ function projectSections(projectId: string) {
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },
     { label: 'Presupuesto', to: paths.presupuesto(projectId), end: true },
     { label: 'Materiales', to: paths.materiales(projectId), end: true },
+    { label: 'Cotizaciones', to: paths.cotizaciones(projectId), end: true },
     { label: 'Pendientes', to: paths.pendientes(projectId), end: true },
     { label: 'Versiones', to: paths.versiones(projectId), end: true },
     { label: '3D', to: paths.vista3d(projectId), end: true },

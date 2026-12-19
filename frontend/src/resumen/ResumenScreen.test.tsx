@@ -149,7 +149,7 @@ describe('ResumenScreen', () => {
   it('links each alert to its tab', async () => {
     save('gw:gestion', gestion());
     save('gw:cotizaciones', {
-      requests: [{ id: 'r1', closingDate: addDays(TODAY, 9), confirmBy: addDays(TODAY, 1), responseDeadline: addDays(TODAY, 4), items: [{ id: 'i1' }], invitees: [{ id: 'v1', status: 'sin-respuesta', prices: {} }] }],
+      requests: [{ id: 'r1', kind: 'materiales', closingDate: addDays(TODAY, 9), confirmBy: addDays(TODAY, 1), responseDeadline: addDays(TODAY, 4), items: [{ id: 'i1' }], invitees: [{ id: 'v1', status: 'sin-respuesta', prices: {} }] }],
     });
     open();
     const alerts = await card('Alertas');

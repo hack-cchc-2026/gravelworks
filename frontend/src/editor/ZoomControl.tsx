@@ -1,4 +1,4 @@
-import { Focus, Maximize, Minimize, Minus, Plus } from 'lucide-react';
+import { File, Focus, Maximize, Minimize, Minus, Plus } from 'lucide-react';
 import { useContext } from 'react';
 import { fullscreenAvailable, toggleFullscreen, useFullscreenActive } from './fullscreen';
 import { keepFocus } from './keepFocus';
@@ -9,19 +9,22 @@ type Props = {
   zoom: number;
   onZoomIn: () => void;
   onZoomOut: () => void;
-  /** Back to the whole sheet. */
+  /** «Ajustar»: the content of the sheet (its measurements or its ink). */
   onFit: () => void;
+  /** «Ver hoja completa»: back to the whole sheet. Without it, no button. */
+  onFitSheet?: () => void;
 };
 
 /**
- * Zoom of the plan, top to bottom: +, the percentage, −, and «Ajustar». 100 % is the whole
- * sheet fitted to the canvas.
+ * Zoom of the plan, top to bottom: +, the percentage, −, «Ajustar» (the content: what is
+ * measured, or the drawing without the blank paper) and «Ver hoja completa». 100 % is the
+ * whole sheet fitted to the canvas.
  *
  * At a limit the button is marked `aria-disabled` and ignores the click, instead of
  * `disabled`: a disabled button drops the focus to the page, and from there the space
  * bar would start panning.
  */
-export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
+export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit, onFitSheet }: Props) {
   const atMin = zoom <= ZOOM_MIN;
   const atMax = zoom >= ZOOM_MAX;
   return (
@@ -54,12 +57,24 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
         type="button"
         className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Ajustar"
-        title="Ajustar el plano a la ventana"
+        title="Ajustar al contenido de la hoja"
         onMouseDown={keepFocus}
         onClick={onFit}
       >
         <Focus aria-hidden="true" />
       </button>
+      {onFitSheet && (
+        <button
+          type="button"
+          className="gw-viewer__tool gw-viewer__tool--icon"
+          aria-label="Ver hoja completa"
+          title="Ver hoja completa"
+          onMouseDown={keepFocus}
+          onClick={onFitSheet}
+        >
+          <File aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
@@ -102,7 +117,7 @@ export function ToolbarZoom() {
   return (
     <div className="gw-viewer__pill gw-viewer__pill--zoom">
       <span className="gw-viewer__sep" aria-hidden="true" />
-      <ZoomControl zoom={zoom.zoom} onZoomIn={zoom.zoomIn} onZoomOut={zoom.zoomOut} onFit={zoom.fit} />
+      <ZoomControl zoom={zoom.zoom} onZoomIn={zoom.zoomIn} onZoomOut={zoom.zoomOut} onFit={zoom.fit} onFitSheet={zoom.fitSheet} />
       <FullscreenButton />
     </div>
   );

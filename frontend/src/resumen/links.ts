@@ -1,8 +1,8 @@
 import { paths } from '../app/paths';
 
 /**
- * Where each alert and each date leads. The tabs that are still in other branches (Gestión, Cotizaciones, Pendientes
- * with the aclaraciones) are spelled here from the project path until their routes land in `paths.ts`.
+ * Where each alert and each date leads. Gestión is not in `dev` yet, so its path is spelled here from the project path
+ * until its route lands in `paths.ts`.
  */
 export const resumenLinks = {
   hojas: paths.project,
@@ -11,6 +11,6 @@ export const resumenLinks = {
   versiones: paths.versiones,
   vista3d: paths.vista3d,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
-  cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,
+  cotizaciones: paths.cotizaciones,
   aclaraciones: (projectId: string) => `${paths.pendientes(projectId)}?vista=aclaraciones`,
 };

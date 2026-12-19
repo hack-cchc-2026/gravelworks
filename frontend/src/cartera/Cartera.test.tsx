@@ -50,7 +50,7 @@ describe('list of projects', () => {
 
   it('keeps the name as the name of the link, and the rest as its description', async () => {
     renderApp(paths.projects());
-    const link = await within(await list()).findByRole('link', { name: 'Edificio Los Aromos' });
+    const link = await within(await list()).findByRole('link', { name: 'Edificio Las Araucarias' });
     expect(link).toHaveAccessibleDescription(/En estudio/);
   });
 
@@ -63,7 +63,7 @@ describe('list of projects', () => {
     expect(row).toHaveTextContent('4 hojas');
     expect(row).toHaveTextContent('Cierre');
     // The other project has nothing counted: no bar, no zero.
-    expect(within(await rowOf('Edificio Los Aromos')).queryByRole('img', { name: /Avance/ })).not.toBeInTheDocument();
+    expect(within(await rowOf('Edificio Las Araucarias')).queryByRole('img', { name: /Avance/ })).not.toBeInTheDocument();
   });
 
   it('leaves out the stages without figures: only Licitar from Gestión', async () => {
@@ -125,7 +125,7 @@ describe('list of projects', () => {
 
     await user.selectOptions(screen.getByLabelText('Estado'), '');
     await user.selectOptions(screen.getByLabelText('Responsable'), 'Luis Soto');
-    expect(within(await list()).getAllByRole('link').map((link) => link.textContent)).toEqual([expect.stringContaining('Edificio Los Aromos')]);
+    expect(within(await list()).getAllByRole('link').map((link) => link.textContent)).toEqual([expect.stringContaining('Edificio Las Araucarias')]);
 
     await user.selectOptions(screen.getByLabelText('Estado'), 'perdida');
     expect(await screen.findByRole('heading', { name: 'Ningún proyecto coincide' })).toBeInTheDocument();

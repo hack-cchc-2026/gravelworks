@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { planToScreen, screenToPlan } from './coords';
-import { fitPlan } from './fit';
+import { FIT_BOTTOM, FIT_LEFT, FIT_RIGHT, FIT_TOP, fitPlan } from './fit';
 import {
   clampZoom,
+  rectScroll,
+  rectZoom,
   refitScroll,
   refitZoom,
   WHEEL_MAX_FACTOR,
@@ -208,5 +210,45 @@ describe('refitZoom and refitScroll', () => {
     expect(scroll.x).toBeGreaterThanOrEqual(0);
     expect(scroll.x).toBeLessThanOrEqual(700 * zoom - 700);
     expect(scroll.y).toBeLessThanOrEqual(700 * zoom - 700);
+  });
+});
+
+describe('rectZoom and rectScroll', () => {
+  const container = { width: 1000, height: 700 };
+  const sheet = { width: 7200, height: 4800 };
+  const fit = fitPlan(container, sheet);
+  const free = {
+    width: container.width - FIT_LEFT - FIT_RIGHT,
+    height: container.height - FIT_TOP - FIT_BOTTOM,
+    centre: { x: FIT_LEFT + (container.width - FIT_LEFT - FIT_RIGHT) / 2, y: FIT_TOP + (container.height - FIT_TOP - FIT_BOTTOM) / 2 },
+  };
+
+  it('frames a rectangle of the sheet in the free area, whichever side limits', () => {
+    const rect = { x: 0.25, y: 0.25, width: 0.25, height: 0.1 };
+    const zoom = rectZoom(rect, fit, container);
+    expect(zoom).toBeCloseTo(Math.min(free.width / (0.25 * fit.width), free.height / (0.1 * fit.height)), 9);
+    // Its centre lands on the centre of the free area.
+    const scroll = rectScroll(rect, fit, zoom, container, container);
+    const stagePos = { x: -scroll.x, y: -scroll.y };
+    const centre = planToScreen({ x: 0.375, y: 0.3 }, stagePos, zoom, fit);
+    expect(centre.x).toBeCloseTo(free.centre.x, 6);
+    expect(centre.y).toBeCloseTo(free.centre.y, 6);
+  });
+
+  it('is the whole sheet for a rectangle as big as the sheet, and stays in range for a tiny one', () => {
+    const whole = { x: 0, y: 0, width: 1, height: 1 };
+    expect(rectZoom(whole, fit, container)).toBe(ZOOM_MIN);
+    expect(rectScroll(whole, fit, ZOOM_MIN, container, container)).toEqual({ x: 0, y: 0 });
+    expect(rectZoom({ x: 0.5, y: 0.5, width: 1e-6, height: 1e-6 }, fit, container)).toBe(ZOOM_MAX);
+    expect(rectZoom({ x: 0.5, y: 0.5, width: 0, height: 0 }, fit, container)).toBe(ZOOM_MIN);
+  });
+
+  it('keeps the scroll inside the content for a rectangle at the edge of the sheet', () => {
+    const rect = { x: 0.9, y: 0.9, width: 0.1, height: 0.1 };
+    const zoom = rectZoom(rect, fit, container);
+    const scroll = rectScroll(rect, fit, zoom, container, container);
+    expect(scroll.x).toBeLessThanOrEqual(container.width * zoom - container.width);
+    expect(scroll.y).toBeLessThanOrEqual(container.height * zoom - container.height);
+    expect(scroll.x).toBeGreaterThan(0);
   });
 });

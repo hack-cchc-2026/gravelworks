@@ -46,7 +46,8 @@
   --color-field-hover: var(--gw-stone-0);
   --color-field-line: var(--gw-stone-300);
   --color-field-line-hover: var(--gw-stone-400);
-  --color-canvas: var(--gw-stone-150);
+  /* Behind the plan (editor, Versiones): a pastel of the logo's amber, so the sheet stands apart from the app's background. */
+  --color-plan-backdrop: color-mix(in srgb, var(--gw-amber-400) 18%, var(--gw-stone-0));
   --color-scrim: rgb(23 25 29 / 38%);
 
   /* Roles: lines. Used sparingly; hierarchy comes from weight, color and shadow. */
@@ -237,8 +238,14 @@
      an even 4 px padding, like a segmented control's options in its track, so tops and bottoms
      line up. Floats only: the app's top bar keeps its own height. */
   --editor-pill-height: calc(var(--control-height-sm) + 2 * var(--space-1));
-  /* Below the top row of pills (title, Exportar): gap + pill + gap. Side panels and the panel tab start here. */
-  --editor-float-offset: calc(2 * var(--editor-gap) + var(--editor-pill-height));
+  /* The corners match the head of the other views (ProjectLayout), so nothing moves going into
+     the editor: the sheet chip's left edge, and the right edge of Exportar and of the rail below
+     it, at --header-gutter from the edge of the canvas; the top row of pills centred on the
+     project head row (--space-3 below the top bar, --size-project-bar high). */
+  --editor-inset-x: var(--header-gutter);
+  --editor-inset-top: calc(var(--space-3) + (var(--size-project-bar) - var(--editor-pill-height)) / 2);
+  /* Below the top row of pills (title, Exportar): its top, the pill and the gap. Side panels and the panel tab start here. */
+  --editor-float-offset: calc(var(--editor-inset-top) + var(--editor-pill-height) + var(--editor-gap));
   /* Tab on the left edge of the canvas that hides and shows the side panel, the one float below
      40 px: 32 high, a 12 px straight part against the edge and then a half circle of radius 16. */
   --editor-edge-tab-height: var(--control-height-sm);
@@ -251,7 +258,7 @@
   /* Where toasts centre in the editor: the canvas runs between these insets of the viewport.
      These are the defaults (side panel shown, assistant closed); styles/editor.css switches them
      with the state of the frame, always to other tokens. */
-  --editor-toast-left: calc(var(--editor-side-width) + var(--editor-gap));
+  --editor-toast-left: var(--editor-side-width);
   --editor-toast-right: var(--space-0);
 
   /*

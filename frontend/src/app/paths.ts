@@ -12,6 +12,7 @@ export const paths = {
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
   /** The history of aclaraciones of the project, with one of them in focus. */
   aclaracion: (projectId: string, aclaracionId: string) =>

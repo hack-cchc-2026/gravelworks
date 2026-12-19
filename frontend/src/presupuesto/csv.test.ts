@@ -82,7 +82,7 @@ describe('buildApuCsv', () => {
 
 describe('file names', () => {
   it('come from the project name', () => {
-    expect(presupuestoFileName('Edificio Los Aromos')).toBe('edificio-los-aromos-presupuesto.csv');
+    expect(presupuestoFileName('Edificio Las Araucarias')).toBe('edificio-las-araucarias-presupuesto.csv');
     expect(apuFileName(undefined)).toBe('proyecto-apu.csv');
   });
 });

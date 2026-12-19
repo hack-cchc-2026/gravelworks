@@ -1,7 +1,10 @@
-import { isDay, type Day } from '../days';
-import { asArray, isRecord, savedSource } from './source';
+import { priceOf } from '../../cotizaciones/board';
+import type { CotizacionesState } from '../../cotizaciones/model';
+import { getCotizacionesStore } from '../../cotizaciones/store';
+import type { Day } from '../days';
+import type { ResumenSource } from './source';
 
-/** Cotizaciones (PR #62, key `gw:cotizaciones:<projectId>`): what was asked to suppliers and contractors, and who answered. */
+/** Cotizaciones (`gw:cotizaciones:<projectId>`): what was asked to suppliers and contractors, and who answered. It is in `dev`, so it is read with its own store. */
 export type CotizacionesInvitee = {
   status: string;
   confirmBy: Day | null;
@@ -13,23 +16,25 @@ export type CotizacionesRequest = { itemIds: string[]; invitees: CotizacionesInv
 
 export type CotizacionesData = { requests: CotizacionesRequest[] };
 
-function readRequest(value: unknown): CotizacionesRequest | null {
-  if (!isRecord(value)) return null;
-  const confirmBy = isDay(value.confirmBy) ? value.confirmBy : null;
-  const itemIds = asArray(value.items).flatMap((item) => (isRecord(item) && typeof item.id === 'string' ? [item.id] : []));
-  const invitees = asArray(value.invitees).flatMap((invitee): CotizacionesInvitee[] => {
-    if (!isRecord(invitee)) return [];
-    const prices = isRecord(invitee.prices) ? invitee.prices : {};
-    const pricedItemIds = Object.entries(prices).flatMap(([id, price]) => (typeof price === 'number' && Number.isFinite(price) && price > 0 ? [id] : []));
-    return [{ status: typeof invitee.status === 'string' ? invitee.status : 'invitado', confirmBy, pricedItemIds }];
-  });
-  return { itemIds, invitees };
+/** What the Resumen needs of a request: the items, and for each invitee its answer and the items it priced. */
+export function summarizeCotizaciones(state: CotizacionesState): CotizacionesData | null {
+  if (state.requests.length === 0) return null;
+  return {
+    requests: state.requests.map((request) => ({
+      itemIds: request.items.map((item) => item.id),
+      invitees: request.invitees.map((invitee) => ({
+        status: invitee.status,
+        confirmBy: request.confirmBy,
+        pricedItemIds: request.items.filter((item) => priceOf(invitee, item.id) !== null).map((item) => item.id),
+      })),
+    })),
+  };
 }
 
-export const cotizacionesSource = savedSource<CotizacionesData>('cotizaciones', 'gw:cotizaciones', (data) => {
-  if (!isRecord(data) || !Array.isArray(data.requests)) return null;
-  return { requests: data.requests.map(readRequest).filter((request): request is CotizacionesRequest => request !== null) };
-});
+export const cotizacionesSource: ResumenSource<CotizacionesData> = {
+  id: 'cotizaciones',
+  read: (projectId) => summarizeCotizaciones(getCotizacionesStore().get(projectId)),
+};
 
 /** Items asked for, and how many have a price from at least one invitee. */
 export function itemsPriced(data: CotizacionesData): { items: number; priced: number } {

@@ -63,6 +63,12 @@ export const MATERIALES: HelpSection[] = [
   { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
 ];
 
+const COTIZACIONES: HelpSection[] = [
+  { title: 'Cotizaciones', text: 'Pide materiales a adquisiciones y especialidades completas a contratistas, y sigue quién respondió y qué falta.' },
+  { title: 'Tablero', text: 'Muestra cuántos ítems tienen precio, cuáles faltan, quién no respondió y cuántos días quedan. Lo que falta no se cuenta como cero.' },
+  { title: 'Comparativo', text: 'Ítems por invitados, con el menor precio marcado. «Usar este precio» lo escribe en el itemizado, solo si lo confirmas.' },
+];
+
 const PENDIENTES: HelpSection[] = [
   { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
   { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
@@ -115,10 +121,13 @@ function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[
     text: activeKind ? ACTIVE_CONDITION : `${lead} ${volume}`,
   };
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
-  const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
+  const view: HelpSection = {
+    title: 'Vista y deshacer',
+    text: 'La rueda acerca y aleja donde está el mouse. Para moverte, arrastra un lugar vacío del plano, o con la barra espaciadora o el botón del medio. Ctrl+Z deshace.',
+  };
   const scale = scaleSection(hasScale);
   // Without a scale nothing is measured: that comes first.
-  return hasScale === false ? [scale, conditions, measure, undo] : [conditions, measure, scale, undo];
+  return hasScale === false ? [scale, conditions, measure, view] : [conditions, measure, scale, view];
 }
 
 /** Help of the screen that is open; in the editor it also follows the sheet and the active condition. */
@@ -132,6 +141,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return ITEMIZADO;
     case 'materiales':
       return MATERIALES;
+    case 'cotizaciones':
+      return COTIZACIONES;
     case 'pendientes':
       return PENDIENTES;
     case '3d':

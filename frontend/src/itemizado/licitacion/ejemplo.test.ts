@@ -6,7 +6,7 @@ import exampleCsv from './ejemplo.csv?raw';
 import { buildState, readDraft } from './importer';
 import { candidatesOf } from './match';
 
-describe('ejemplo.csv with Edificio Los Aromos', () => {
+describe('ejemplo.csv with Edificio Las Araucarias', () => {
   it('is read with its header and chapter titles, and the proposals are the expected ones', async () => {
     const api = createMockClient({ seed: true });
     const id = MOCK_SEED.buildingProjectId;
