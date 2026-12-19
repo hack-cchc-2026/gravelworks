@@ -41,6 +41,20 @@
   }
 }
 
+/* The small model of the 3D card: it turns with a drag; the wheel and a vertical swipe still scroll the page. */
+.gw-resumen__model {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+  cursor: grab;
+}
+
+.gw-resumen__model:active {
+  cursor: grabbing;
+}
+
 .gw-resumen__head {
   display: flex;
   align-items: center;
