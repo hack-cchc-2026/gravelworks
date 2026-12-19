@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
-import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { useCompactBar } from '../app/useMediaQuery';
 import { ProjectStages, ProjectTabs } from '../screens/ProjectTabs';
 import { OverflowMenu, type OverflowMenuProps } from '../ui/OverflowMenu';
+import { PageHeader } from '../ui/PageHeader';
 import { actionsFit, rowWidth } from './actionsFit';
 import { SlotsContext } from './slots';
 import { spanIn, stripScrollLeft } from './stripScroll';
@@ -15,6 +15,14 @@ import './project.css';
 
 /** The room the head promises to the name: about 28 characters, with the back button. A longer name goes on two lines. */
 const TITLE_CAP_REM = 22;
+
+/** The names the tabs (revision.css) and the tests know the parts of the head by. */
+const HEAD_PARTS = {
+  title: { className: 'gw-project__title' },
+  nav: { className: 'gw-project__nav', testId: 'project-nav' },
+  summary: { className: 'gw-project__note', testId: 'project-note' },
+  actions: { className: 'gw-project__actions', testId: 'project-actions' },
+};
 
 /**
  * Whether the actions of the tab fit on the row of the name. They are measured once, laid out on one line, and compared
@@ -117,17 +125,23 @@ export function ProjectLayout() {
 
   return (
     <div className="gw-page gw-project">
-      <div ref={bar} className="gw-project__bar">
-        <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }} className="gw-project__title">
-          <h1 title={project.data?.name}>{project.data?.name ?? (project.isError ? 'Proyecto' : <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />)}</h1>
-        </BackNav>
-        <div ref={nav} className="gw-project__nav" data-testid="project-nav">
-          <ProjectStages projectId={projectId} />
-          <ProjectTabs projectId={projectId} />
-        </div>
-        <div ref={setNote} className="gw-project__note gw-muted" aria-live="polite" data-testid="project-note" />
-        <div ref={setActions} className="gw-project__actions" data-testid="project-actions" />
-      </div>
+      <PageHeader
+        ref={bar}
+        className="gw-project__bar"
+        back={{ to: paths.projects(), label: 'Volver a proyectos' }}
+        title={project.data?.name ?? (project.isError ? 'Proyecto' : <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />)}
+        titleTip={project.data?.name}
+        navRef={nav}
+        nav={
+          <>
+            <ProjectStages projectId={projectId} />
+            <ProjectTabs projectId={projectId} />
+          </>
+        }
+        summarySlot={setNote}
+        actionsSlot={setActions}
+        parts={HEAD_PARTS}
+      />
 
       {project.isError ? (
         <div className="gw-alert" role="alert">

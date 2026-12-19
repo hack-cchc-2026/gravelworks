@@ -164,23 +164,3 @@
   width: min(var(--width-page-narrow), 100%);
   margin-top: max(var(--space-6), var(--offset-page-narrow));
 }
-
-.gw-page__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: var(--control-height);
-}
-
-/* The actions of the view under a section head (PageActions): same row as the title, no wrap of their own. */
-.gw-page__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.gw-page__head h1,
-.gw-project__title h1 {
-  font-size: var(--text-xl);
-}
