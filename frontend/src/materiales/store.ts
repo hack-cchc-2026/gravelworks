@@ -47,8 +47,25 @@ export type MaterialItem = {
  */
 export type MaterialesState = {
   items: readonly MaterialItem[];
+  /** Quantities estimated by another module (the pre-design of the structure). They are lines of their own, never mixed with the measured ones. */
+  estimates: readonly MaterialEstimate[];
   losses: Readonly<Record<string, number>>;
   elements: Readonly<Record<string, ElementKey>>;
+};
+
+/**
+ * One estimated quantity of a material in one element, from a module that does not measure (Estructura). It is
+ * marked as an estimate wherever it shows, and `source` says who wrote it, so that module can replace its own lines.
+ */
+export type MaterialEstimate = {
+  id: string;
+  source: string;
+  element: ElementKey;
+  material: string;
+  /** Grade or class ("G25"): what specifies it. */
+  grade: string;
+  unit: MaterialUnit;
+  quantity: number;
 };
 
 export type MaterialPatch = Partial<Pick<MaterialItem, 'qkey' | 'name' | 'kind' | 'grade' | 'brand' | 'model' | 'color' | 'unit' | 'rate'>>;
@@ -65,13 +82,15 @@ export interface MaterialesStore {
   remove(projectId: string, id: string): void;
   /** Waste in percent of one material. `null` removes it (no waste). Must be a finite number of zero or more. */
   setLoss(projectId: string, key: string, value: number | null): void;
+  /** Replaces every estimate written by `source` with `estimates` (their `source` is set to it). The measured materials are not touched. */
+  setEstimates(projectId: string, source: string, estimates: readonly Omit<MaterialEstimate, 'source'>[]): void;
   /** Moves a condition to an element. `null` goes back to the one its name says. */
   setElement(projectId: string, conditionId: string, element: ElementKey | null): void;
   /** Calls `listener` after every change to the project, also from another tab. Returns how to stop. */
   subscribe(projectId: string, listener: () => void): () => void;
 }
 
-const EMPTY: MaterialesState = { items: [], losses: {}, elements: {} };
+const EMPTY: MaterialesState = { items: [], estimates: [], losses: {}, elements: {} };
 
 const storageKey = (projectId: string) => `gw:materiales:${projectId}`;
 
@@ -97,12 +116,19 @@ function readItem(raw: unknown): MaterialItem | null {
   };
 }
 
+function readEstimate(raw: unknown): MaterialEstimate | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { id, source, element, material, grade, unit, quantity } = raw as Record<string, unknown>;
+  if (typeof id !== 'string' || typeof source !== 'string' || typeof material !== 'string' || !isElement(element) || !isMaterialUnit(unit) || !isRate(quantity)) return null;
+  return { id, source, element, material, grade: typeof grade === 'string' ? grade : '', unit, quantity };
+}
+
 export function readMaterialesState(raw: string | null): MaterialesState {
   if (!raw) return EMPTY;
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return EMPTY;
-    const { items, losses, elements } = data as { items?: unknown; losses?: unknown; elements?: unknown };
+    const { items, estimates, losses, elements } = data as { items?: unknown; estimates?: unknown; losses?: unknown; elements?: unknown };
     const cleanItems = Array.isArray(items) ? items.map(readItem).filter((item): item is MaterialItem => item !== null) : [];
     const cleanLosses: Record<string, number> = {};
     if (typeof losses === 'object' && losses !== null) {
@@ -112,7 +138,8 @@ export function readMaterialesState(raw: string | null): MaterialesState {
     if (typeof elements === 'object' && elements !== null) {
       for (const [key, value] of Object.entries(elements)) if (isElement(value)) cleanElements[key] = value;
     }
-    return { items: cleanItems, losses: cleanLosses, elements: cleanElements };
+    const cleanEstimates = Array.isArray(estimates) ? estimates.map(readEstimate).filter((estimate): estimate is MaterialEstimate => estimate !== null) : [];
+    return { items: cleanItems, estimates: cleanEstimates, losses: cleanLosses, elements: cleanElements };
   } catch {
     return EMPTY;
   }
@@ -191,6 +218,12 @@ export function createLocalStorageMaterialesStore(storage: Storage | null = safe
       else return;
       save(projectId, { ...current, losses });
     },
+    setEstimates(projectId, source, estimates) {
+      const current = load(projectId);
+      const kept = current.estimates.filter((estimate) => estimate.source !== source);
+      const added = estimates.filter((estimate) => isElement(estimate.element) && isMaterialUnit(estimate.unit) && isRate(estimate.quantity)).map((estimate) => ({ ...estimate, source }));
+      save(projectId, { ...current, estimates: [...kept, ...added] });
+    },
     setElement(projectId, conditionId, element) {
       const current = load(projectId);
       const elements = { ...current.elements };
@@ -245,6 +278,7 @@ export type UseMateriales = MaterialesState & {
   remove: (id: string) => void;
   setLoss: (key: string, value: number | null) => void;
   setElement: (conditionId: string, element: ElementKey | null) => void;
+  setEstimates: (source: string, estimates: readonly Omit<MaterialEstimate, 'source'>[]) => void;
 };
 
 /** Materials of a project, kept in step with the store. */
@@ -264,6 +298,7 @@ export function useMateriales(projectId: string): UseMateriales {
       remove: (id) => store.remove(projectId, id),
       setLoss: (key, value) => store.setLoss(projectId, key, value),
       setElement: (conditionId, element) => store.setElement(projectId, conditionId, element),
+      setEstimates: (source, estimates) => store.setEstimates(projectId, source, estimates),
     }),
     [state, store, projectId],
   );

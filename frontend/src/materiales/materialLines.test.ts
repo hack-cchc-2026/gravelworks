@@ -176,3 +176,21 @@ describe('buildPartidaUses', () => {
     expect(partidas[5]?.uses[0]).toMatchObject({ missing: null, quantity: null, pending: 'Falta fijar la escala en A-102' });
   });
 });
+
+describe('estimated lines', () => {
+  const estimate = (id: string, element: 'losas' | 'muros', quantity: number) => ({ id, source: 'estructura', element, material: 'Hormigón', grade: 'G25', unit: 'm³' as const, quantity });
+
+  it('makes lines of their own after the measured ones, never added to a measured line of the same material', () => {
+    const lines = buildMaterialLines(input([concrete('muro', 'G25')], { estimates: [estimate('a', 'losas', 10), estimate('b', 'muros', 5)] }));
+    expect(lines).toHaveLength(2);
+    expect(lines[0].estimated).toBeUndefined();
+    expect(lines[1]).toMatchObject({ estimated: true, material: 'Hormigón', specification: 'G25', unit: 'm³', quantity: 15, total: 15 });
+    expect(lines[1].key).not.toBe(lines[0].key);
+    expect(lines[1].byElement).toEqual([{ element: 'muros', quantity: 5 }, { element: 'losas', quantity: 10 }]);
+  });
+
+  it('takes the waste of its own key', () => {
+    const [line] = buildMaterialLines(input([], { estimates: [estimate('a', 'losas', 10)], losses: { 'estimado|hormigon|g25|m³': 10 } }));
+    expect(line.total).toBeCloseTo(11, 10);
+  });
+});

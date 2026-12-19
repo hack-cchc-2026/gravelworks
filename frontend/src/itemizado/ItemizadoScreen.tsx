@@ -4,10 +4,10 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { useCompactBar } from '../app/useMediaQuery';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { ProjectActions } from '../project/ProjectLayout';
+import { useActionsCollapsed } from '../project/slots';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { formatQuantityValue } from '../lib/quantities';
 import { CurrencyToggle } from './CurrencyToggle';
@@ -32,7 +32,7 @@ export function ItemizadoScreen() {
   const { rows } = itemizado;
   const summary = summarize(rows, prices);
   const unit = CURRENCY_LABEL[currency];
-  const compact = useCompactBar();
+  const compact = useActionsCollapsed();
 
   function download() {
     downloadCsv(buildCsv({ rows, prices, currency }), itemizadoFileName(project.data?.name));
