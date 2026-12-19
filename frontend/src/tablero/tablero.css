@@ -1,0 +1,636 @@
+/*
+ * Tablero: the board of every project and the calendar. The calendar and the kanban are also used inside Gestión,
+ * so their rules do not depend on the page. Every kind of date has a color, an icon and a word: never only the color.
+ */
+
+/* ------------------------------------------------------------- Top bar link */
+
+.gw-tablero-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-chrome-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.gw-tablero-link svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.gw-tablero-link:hover {
+  color: var(--color-chrome-text);
+}
+
+.gw-tablero-link[aria-current='page'] {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-chrome-text);
+}
+
+@media (width < 720px) {
+  /* Only the icon: the name stays in the aria-label of the link. */
+  .gw-tablero-link {
+    justify-content: center;
+    width: var(--size-icon-btn);
+    height: var(--size-icon-btn);
+    padding: 0;
+  }
+
+  .gw-tablero-link__text {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------- Kinds */
+
+.gw-ev {
+  --ev-bg: var(--color-info-soft);
+  --ev-fg: var(--color-on-info-soft);
+  background: var(--ev-bg);
+  color: var(--ev-fg);
+}
+
+.gw-ev--cierre {
+  --ev-bg: var(--color-danger);
+  --ev-fg: var(--color-text-inverse);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-ev--hito {
+  --ev-bg: var(--color-warning-soft);
+  --ev-fg: var(--color-on-warning-soft);
+}
+
+.gw-ev--entregable {
+  --ev-bg: var(--color-success-soft);
+  --ev-fg: var(--color-on-success-soft);
+}
+
+.gw-ev--cotizacion {
+  --ev-bg: var(--color-surface-sunken);
+  --ev-fg: var(--color-text);
+  box-shadow: var(--ring-line);
+}
+
+.gw-ev--tarea {
+  --ev-bg: var(--color-info-soft);
+  --ev-fg: var(--color-on-info-soft);
+}
+
+.gw-ev__icon {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* ------------------------------------------------------------------ Page */
+
+.gw-tablero__figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-tablero__figure {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    'icon value'
+    'label label';
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.gw-tablero__figure > svg {
+  grid-area: icon;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--color-text-muted);
+}
+
+.gw-tablero__figure-value {
+  grid-area: value;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1.1;
+}
+
+.gw-tablero__figure-label {
+  grid-area: label;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-tablero__figure.is-late {
+  background: var(--color-danger-soft);
+}
+
+.gw-tablero__figure.is-late > svg,
+.gw-tablero__figure.is-late .gw-tablero__figure-value,
+.gw-tablero__figure.is-late .gw-tablero__figure-label {
+  color: var(--color-on-danger-soft);
+}
+
+.gw-tablero__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gw-tablero__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.gw-tablero__filters .gw-field {
+  flex: 1 1 11rem;
+  max-width: 16rem;
+}
+
+.gw-tablero__notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------ Quick entry */
+
+.gw-add {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 2fr) minmax(9rem, 11rem) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+/* ---------------------------------------------------------------- Por hacer */
+
+.gw-por-hacer {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gw-por-hacer__title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.gw-por-hacer__group.is-vencidas .gw-por-hacer__title {
+  color: var(--color-danger);
+}
+
+.gw-por-hacer__row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gw-por-hacer__check {
+  display: grid;
+  place-items: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+
+.gw-por-hacer__check input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.gw-por-hacer__main {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-por-hacer__link {
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+}
+
+.gw-por-hacer__link:hover {
+  text-decoration: underline;
+}
+
+.gw-por-hacer__sub {
+  font-size: var(--text-sm);
+}
+
+.gw-por-hacer__date {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.gw-por-hacer__row.is-done .gw-por-hacer__link {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+@media (width < 720px) {
+  .gw-tablero__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gw-tablero__filters .gw-field {
+    flex-basis: calc(50% - var(--space-3));
+    max-width: none;
+  }
+
+  .gw-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gw-por-hacer__row {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'check main badge'
+      'check date date';
+  }
+
+  .gw-por-hacer__check {
+    grid-area: check;
+  }
+
+  .gw-por-hacer__main {
+    grid-area: main;
+  }
+
+  .gw-por-hacer__date {
+    grid-area: date;
+    white-space: normal;
+  }
+
+  .gw-por-hacer__row > .gw-badge {
+    grid-area: badge;
+  }
+}
+
+/* ----------------------------------------------------------------- Calendar */
+
+.gw-cal {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-cal__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gw-cal__title {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: var(--text-xl);
+}
+
+.gw-cal__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.gw-cal__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-cal__legend > li,
+.gw-cal__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--size-badge);
+  padding: 0 var(--space-2-5);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.gw-cal__grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: var(--ring-line);
+  overflow: hidden;
+}
+
+.gw-cal__grid th {
+  padding: var(--space-2) 0;
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  text-transform: uppercase;
+}
+
+.gw-cal__day {
+  position: relative;
+  height: 6.5rem;
+  padding: var(--space-1);
+  border-top: 1px solid var(--color-divider);
+  border-left: 1px solid var(--color-divider);
+  vertical-align: top;
+}
+
+.gw-cal__day:first-child {
+  border-left: 0;
+}
+
+.gw-cal__day.is-outside {
+  background: var(--color-surface-sunken);
+}
+
+.gw-cal__day.is-outside .gw-cal__num {
+  color: var(--color-text-muted);
+}
+
+.gw-cal__day.is-selected {
+  box-shadow: var(--ring-focus-inset);
+}
+
+.gw-cal__num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* The whole cell is the target of the day, under the chips. */
+.gw-cal__num::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.gw-cal__day.is-today .gw-cal__num {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.gw-cal__chips {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-cal__chips > li {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.gw-cal__chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 1.375rem;
+  padding: 0 var(--space-1-5);
+  border: 0;
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.gw-cal__chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-cal__chip.is-done .gw-cal__chip-text,
+.gw-cal__agenda-item.is-done .gw-cal__agenda-title {
+  text-decoration: line-through;
+}
+
+.gw-cal__more {
+  padding: 0 var(--space-1-5);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-cal__marks {
+  display: none;
+}
+
+.gw-cal__agenda {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-cal__agenda h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.gw-cal__agenda-list {
+  display: grid;
+  gap: var(--space-1-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-cal__agenda-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-1-5) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  text-align: left;
+}
+
+.gw-cal__agenda-item:hover {
+  background: var(--color-surface-hover);
+  box-shadow: var(--ring-line);
+}
+
+.gw-cal__agenda-title {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.gw-cal__detail {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-cal__detail p {
+  margin: 0;
+}
+
+.gw-cal__detail .gw-cal__kind {
+  justify-self: start;
+}
+
+@media (width < 720px) {
+  .gw-cal__title {
+    flex-basis: 100%;
+    font-size: var(--text-lg);
+  }
+
+  .gw-cal__download {
+    margin-left: auto;
+  }
+
+  .gw-cal__day {
+    height: 3.5rem;
+    padding: 2px;
+  }
+
+  .gw-cal__num {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    font-size: var(--text-xs);
+  }
+
+  /* On a phone the day shows small marks (icon and color) and lists its dates underneath. */
+  .gw-cal__chips {
+    display: none;
+  }
+
+  .gw-cal__marks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-top: 2px;
+  }
+
+  .gw-cal__mark {
+    display: inline-grid;
+    place-items: center;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 4px;
+  }
+
+  .gw-cal__mark .gw-ev__icon {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+}
+
+/* ------------------------------------------------------------------- Kanban */
+
+.gw-kanban {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(12.5rem, 1fr);
+  gap: var(--space-3);
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+  scroll-snap-type: x proximity;
+}
+
+.gw-kanban__col {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  scroll-snap-align: start;
+}
+
+.gw-kanban__title {
+  margin: 0;
+  padding: var(--space-1) var(--space-1-5);
+  font-size: var(--text-md);
+}
+
+.gw-kanban__col.is-bloqueada .gw-kanban__title {
+  color: var(--color-danger);
+}
+
+.gw-kanban__empty {
+  margin: 0;
+  padding: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.gw-kanban__cards {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-kanban__card {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2-5) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.gw-kanban__card-title {
+  font-weight: var(--weight-medium);
+}
+
+.gw-kanban__card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-1);
+}
+
+@media (width < 720px) {
+  .gw-kanban {
+    grid-auto-columns: min(78vw, 17.5rem);
+    scroll-snap-type: x mandatory;
+  }
+}

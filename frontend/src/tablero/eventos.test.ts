@@ -48,8 +48,8 @@ describe('eventosDe', () => {
   it('the quotes bring the confirmation and the prices deadline of each request', () => {
     const cot = eventosDe([completo()], SIN, null).filter((event) => event.kind === 'cotizacion');
     expect(cot.map((event) => [event.day, event.title])).toEqual([
-      ['2026-12-21', 'Confirmar participación: Cerámica'],
-      ['2026-12-23', 'Precios de Cerámica'],
+      ['2026-12-21', 'Confirmar: Cerámica'],
+      ['2026-12-23', 'Precios: Cerámica'],
     ]);
   });
 
