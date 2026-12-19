@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { PageActionsSlot } from '../app/PageActions';
+import { PageActionsSlot, PageFiltersSlot } from '../app/PageActions';
 import { ProjectsViewTabs } from '../publicos/ViewTabs';
 
 /**
@@ -10,15 +10,22 @@ import { ProjectsViewTabs } from '../publicos/ViewTabs';
  */
 export function ProyectosLayout() {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
+  const [filters, setFilters] = useState<HTMLDivElement | null>(null);
   return (
     <div className="gw-page">
       <div className="gw-page__head">
         <h1>Proyectos</h1>
         <div ref={setSlot} className="gw-page__actions" />
       </div>
-      <ProjectsViewTabs />
+      {/* The tabs and, at the right end of their row, the filters of the view: no row of their own. */}
+      <div className="gw-viewbar">
+        <ProjectsViewTabs />
+        <div ref={setFilters} className="gw-viewbar__end" />
+      </div>
       <PageActionsSlot.Provider value={slot}>
-        <Outlet />
+        <PageFiltersSlot.Provider value={filters}>
+          <Outlet />
+        </PageFiltersSlot.Provider>
       </PageActionsSlot.Provider>
     </div>
   );
