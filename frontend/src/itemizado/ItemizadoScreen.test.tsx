@@ -53,13 +53,13 @@ describe('ItemizadoScreen', () => {
     expect(within(rowOf(/Radier/)).getByText('Sin precio')).toBeInTheDocument();
   });
 
-  it('shows the reason of a pending row, no subtotal, and the notice under the total', async () => {
+  it('shows the reason of a pending row, no subtotal, and the notice in the head of the project', async () => {
     await open();
     const cielo = rowOf(/Cielo/);
     const reason = within(cielo).getByText('Falta fijar la escala en A-102');
     expect(reason).toHaveClass('gw-badge--warning');
     expect(within(cielo).queryByText('Sin precio')).not.toBeInTheDocument();
-    expect(screen.getByText(/El costo directo no incluye 1 fila pendiente\./)).toBeInTheDocument();
+    expect(screen.getByTitle('El costo directo no incluye 1 fila pendiente.')).toHaveTextContent('1 fila pendiente');
   });
 
   it('multiplies quantity by price and adds the subtotals into the direct cost', async () => {
