@@ -26,6 +26,7 @@ import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { PublicosScreen } from '../publicos/PublicosScreen';
+import { SubgerenteScreen } from '../subgerente/SubgerenteScreen';
 import { TableroScreen } from '../tablero/TableroScreen';
 import { LazyVista3DScreen } from '../vista3d/LazyVista3DScreen';
 import { paths } from './paths';
@@ -60,7 +61,8 @@ export const routes: RouteObject[] = [
   {
     element: <Shell />,
     children: [
-      { index: true, element: <Navigate to={paths.projects()} replace /> },
+      { index: true, element: <Navigate to={paths.subgerente()} replace /> },
+      { path: 'agente', element: <SubgerenteScreen /> },
       {
         // Mis proyectos, Estudios, Equipo and Proyectos públicos share one head and one row of tabs, mounted once.
         // «estudios» and «equipo» are pages of the list, not projects: static paths win over projects/:projectId.

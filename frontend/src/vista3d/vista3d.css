@@ -487,3 +487,28 @@
 .gw-vista3d__stage-tag {
   white-space: nowrap;
 }
+
+/* Specialty filter under the stages, on its own row: it never joins the floating bar, which has one row on a phone. */
+.gw-vista3d__groups {
+  flex-wrap: wrap;
+  align-self: flex-start;
+  height: auto;
+  margin: 0;
+}
+
+.gw-vista3d__runs {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.gw-vista3d__run-height {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-vista3d__run-height input {
+  width: 6rem;
+}

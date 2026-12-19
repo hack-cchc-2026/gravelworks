@@ -4,7 +4,7 @@ import { priceOf } from '../cotizaciones/board';
 import type { AlertaCondicion } from '../cotizaciones/condiciones/alertas';
 import type { CotizacionesState, Invitee, QuoteRequest } from '../cotizaciones/model';
 import { estaVencido } from '../entregables/model';
-import { SOBRE_LABEL } from '../entregables/types';
+import { ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL } from '../entregables/types';
 import type { EntregablesState } from '../entregables/types';
 import { addDays, diffDays, formatDay, relativeDay, type Day } from '../gestion/dates';
 import { BOLETA_TIPO_LABEL, ESTADO_LABEL, type GestionState, type Persona } from '../gestion/types';
@@ -87,6 +87,7 @@ export function accionesDeBoletas(datos: DatosProyecto, hoy: Day): Accion[] {
           {
             id: `boletas:doc:${proyecto.id}:${alerta.id}`,
             area: 'garantias',
+            agente: 'analista-de-bases',
             riesgo: 'bajo',
             proyecto,
             titulo: 'Anotar la carta de la extensión aprobada',
@@ -125,6 +126,7 @@ export function accionesDeBoletas(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `boletas:${alerta.kind}:${proyecto.id}:${boleta.id}`,
           area: 'garantias',
+          agente: 'analista-de-bases',
           riesgo: 'alto',
           proyecto,
           titulo: seguimiento ? `Seguir con el banco la extensión de ${nombreBoleta(boleta)}` : `Pedir al banco la extensión de ${nombreBoleta(boleta)}`,
@@ -159,6 +161,7 @@ export function accionesDeGestion(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `gestion:vencida:${proyecto.id}:${tarea.id}`,
           area: 'equipo',
+          agente: 'analista-de-bases',
           riesgo: 'alto',
           proyecto,
           titulo: `Avisar a ${persona?.nombre.trim() || tarea.area || 'quien corresponda'} de su tarea vencida`,
@@ -183,6 +186,7 @@ export function accionesDeGestion(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `gestion:cierre:${proyecto.id}`,
           area: 'estudio',
+          agente: 'analista-de-bases',
           riesgo: 'bajo',
           proyecto,
           titulo: 'Agendar el cierre de la licitación',
@@ -215,10 +219,11 @@ export function accionesDeEntregables(datos: DatosProyecto, hoy: Day): Accion[] 
         {
           id: `entregables:vencido:${proyecto.id}:${item.id}`,
           area: 'equipo',
+          agente: 'analista-documental',
           riesgo: 'alto',
           proyecto,
           titulo: `Pedir «${item.nombre}», que las bases exigen`,
-          porque: `Venció el ${formatDay(item.vencimiento)}, hace ${plural(diffDays(item.vencimiento, hoy), 'día', 'días')}; está «${item.estado.replace(/-/g, ' ')}» y es del sobre ${sobre.toLowerCase()}. Responsable: ${persona?.nombre.trim() || 'sin asignar'}.`,
+          porque: `Venció el ${formatDay(item.vencimiento)}, hace ${plural(diffDays(item.vencimiento, hoy), 'día', 'días')}; está «${ESTADO_ENTREGABLE_LABEL[item.estado].toLowerCase()}» y es del ${sobre.toLowerCase()}. Responsable: ${persona?.nombre.trim() || 'sin asignar'}.`,
           impacto: { dias: diffDays(item.vencimiento, hoy) },
           vence: item.vencimiento,
           bloquea: true,
@@ -274,6 +279,7 @@ export function accionesDeCotizaciones(datos: DatosProyecto, hoy: Day): Accion[]
           {
             id: `cotizaciones:${sinRespuesta ? 'sin-respuesta' : 'sin-precios'}:${proyecto.id}:${request.id}:${invitee.id}`,
             area: 'cotizaciones',
+            agente: 'especialista-en-presupuestos',
             riesgo: 'alto',
             proyecto,
             titulo: sinRespuesta ? `Escribir a ${nombre}, que no respondió «${request.name}»` : `Recordar a ${nombre} sus precios de «${request.name}»`,
@@ -297,6 +303,7 @@ export function accionesDeCotizaciones(datos: DatosProyecto, hoy: Day): Accion[]
           {
             id: `cotizaciones:agenda:${proyecto.id}:${request.id}`,
             area: 'cotizaciones',
+            agente: 'especialista-en-presupuestos',
             riesgo: 'bajo',
             proyecto,
             titulo: `Agendar el plazo de «${request.name}»`,
@@ -335,6 +342,7 @@ export function accionesDeCondiciones(datos: DatosProyecto, hoy: Day): Accion[] 
         {
           id: `condiciones:${proyecto.id}:${clave}`,
           area: 'cotizaciones',
+          agente: 'especialista-en-presupuestos',
           riesgo: 'alto',
           proyecto,
           titulo: nombre ? `Aclarar con ${nombre} ${plural(alertas.length, 'condición', 'condiciones')} de su cotización` : 'Aclarar condiciones de las cotizaciones',
@@ -372,6 +380,7 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
           {
             id: `estudio:avance:${proyecto.id}`,
             area: 'estudio',
+            agente: 'analista-de-bases',
             riesgo: 'bajo',
             proyecto,
             titulo: `El cierre es ${relativeDay(hoy, cierre)} y el estudio va en ${total === null ? 'su primera etapa' : `${total} %`}`,
@@ -398,6 +407,7 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `consultas:${proyecto.id}`,
           area: 'estudio',
+          agente: 'gestor-de-consultas',
           riesgo: 'alto',
           proyecto,
           titulo: `Enviar al mandante ${plural(datos.consultasPendientes.length, 'consulta', 'consultas')} sin respuesta`,
@@ -420,6 +430,7 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `presupuesto:sin-precio:${proyecto.id}`,
           area: 'costos',
+          agente: 'especialista-en-itemizados',
           riesgo: 'bajo',
           proyecto,
           titulo: `Ponerle precio a ${plural(datos.sinPrecio, 'partida', 'partidas')}`,
@@ -439,6 +450,7 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
           {
             id: `presupuesto:comparar:${proyecto.id}`,
             area: 'costos',
+            agente: 'especialista-en-presupuestos',
             riesgo: 'bajo',
             proyecto,
             titulo: 'Comparar con obras similares',
@@ -460,6 +472,7 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `presupuesto:gastos:${proyecto.id}`,
           area: 'costos',
+          agente: 'especialista-en-presupuestos',
           riesgo: 'bajo',
           proyecto,
           titulo: 'Completar los gastos generales',
@@ -480,6 +493,7 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
         {
           id: `presupuesto:notas:${proyecto.id}`,
           area: 'estudio',
+          agente: 'especialista-en-presupuestos',
           riesgo: 'bajo',
           proyecto,
           titulo: 'Completar las notas del presupuesto',

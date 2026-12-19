@@ -6,6 +6,10 @@ import { useApi } from '../api/context';
 import { useProject } from '../api/queries';
 import type { Condition, Measurement, Page } from '../api/types';
 import { paths } from '../app/paths';
+import { DISCIPLINE_LABEL, GROUP_LABEL, GROUPS, type DisciplineId, type GroupId } from '../capas/disciplines';
+import { groupOfSheet, runHeight } from '../capas/resolve';
+import { useRuns } from '../capas/useRuns';
+import { useSheetLayers } from '../capas/useCapasView';
 import { useCompactBar } from '../app/useMediaQuery';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
@@ -109,6 +113,16 @@ export function Vista3DScreen() {
   const isBuilding = mode === 'edificio';
   const building = useBuilding(levelsApi.levels, view.conditions, isBuilding);
   const { page } = view;
+  // Specialty filter: the group of each solid is the one of its sheet (or of its level's sheet), plus the runs of the installations.
+  const { sheets: sheetLayers, capas } = useSheetLayers(projectId);
+  const [groupChoice, setGroupChoice] = useState<GroupId | 'todo'>('todo');
+  const runsMode = useMemo(() => (isBuilding ? ({ kind: 'edificio', levels: levelsApi.levels, lifts: building.lift?.levels } as const) : ({ kind: 'hoja', pageId: page?.id ?? '' } as const)), [isBuilding, levelsApi.levels, building.lift, page?.id]);
+  const runs = useRuns(projectId, runsMode);
+  const groupOfSolid = (solid: Solid): GroupId => {
+    const sheetId = isBuilding ? levelsApi.levels.find((level) => level.id === (solid as { levelId?: string }).levelId)?.pageId : page?.id;
+    const sheet = sheetId ? sheetLayers.get(sheetId) : undefined;
+    return sheet ? groupOfSheet(sheet) : 'arquitectura';
+  };
   // What the scene shows: the chosen sheet, or every level of the building.
   const lift = isBuilding ? building.lift : view.lift;
   // The maqueta reads the building without the levels left out; kept between renders so it is built once per change.
@@ -169,7 +183,11 @@ export function Vista3DScreen() {
   }
   const rows = view.conditions.filter((condition) => solidsByCondition.has(condition.id));
   const stageCounts = Object.fromEntries(STAGES.map((candidate) => [candidate, rows.filter((condition) => stageOfCondition[condition.id] === candidate).length])) as Record<Stage, number>;
-  const visibleSolids = (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId));
+  const presentGroups = GROUPS.filter((group) => (lift?.solids ?? []).some((solid) => groupOfSolid(solid) === group) || (group === 'instalaciones' && runs.length > 0));
+  const activeGroup = groupChoice === 'todo' || presentGroups.includes(groupChoice) ? groupChoice : 'todo';
+  const visibleSolids = (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId) && (activeGroup === 'todo' || groupOfSolid(solid) === activeGroup));
+  const visibleRuns = activeGroup === 'todo' || activeGroup === 'instalaciones' ? runs : [];
+  const runDisciplines = [...new Set(runs.map((run) => run.discipline))];
 
   function toggle(conditionId: string) {
     setHidden((current) => {
@@ -456,6 +474,18 @@ export function Vista3DScreen() {
                                 Grabar recorrido
                               </button>
                             )}
+                            {presentGroups.length > 1 && (
+                              <div className="gw-vista3d__option gw-vista3d__spec">
+                                <span id="gw-vista3d-spec">Especialidad</span>
+                                <div className="gw-segmented gw-vista3d__groups" role="group" aria-labelledby="gw-vista3d-spec">
+                                  {(['todo', ...presentGroups] as const).map((group) => (
+                                    <button key={group} type="button" aria-pressed={group === activeGroup} onClick={() => setGroupChoice(group)}>
+                                      {group === 'todo' ? 'Todo' : GROUP_LABEL[group]}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                           </>
                         )}
                       </BarOptions>
@@ -467,6 +497,7 @@ export function Vista3DScreen() {
                 <div className="gw-vista3d__canvas" role="img" aria-label={isBuilding ? 'Vista 3D del edificio' : `Vista 3D de la hoja ${page.name}`}>
                   <Vista3DScene
                     solids={visibleSolids}
+                    runs={visibleRuns}
                     colors={colors}
                     sheet={lift.sheet}
                     bounds={lift.bounds}
@@ -571,6 +602,28 @@ export function Vista3DScreen() {
                     );
                   })}
                 </ul>
+
+                {runDisciplines.length > 0 && (
+                  <div className="gw-vista3d__runs">
+                    <div className="gw-group-title">Instalaciones en tubos</div>
+                    <p className="gw-hint gw-vista3d__detail">Las líneas medidas se dibujan como tubos finos a una altura típica sobre el piso del nivel. Es un supuesto: edítalo.</p>
+                    {runDisciplines.map((discipline: DisciplineId) => (
+                      <label key={discipline} className="gw-vista3d__run-height">
+                        <span>{DISCIPLINE_LABEL[discipline]}: altura (m)</span>
+                        <input
+                          type="number"
+                          className="gw-input gw-input--sm"
+                          step={0.1}
+                          min={-5}
+                          max={30}
+                          value={runHeight(discipline, capas.state)}
+                          aria-label={'Altura de ' + DISCIPLINE_LABEL[discipline] + ' en metros'}
+                          onChange={(event) => event.target.value !== '' && Number.isFinite(Number(event.target.value)) && capas.setHeight(discipline, Number(event.target.value))}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
 
                 {isBuilding && rows.length > 0 && (
                   <p className="gw-hint gw-vista3d__detail">

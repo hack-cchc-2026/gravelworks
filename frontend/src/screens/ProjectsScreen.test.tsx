@@ -6,10 +6,15 @@ import { createMockClient, MOCK_SEED } from '../api/mock';
 import { renderApp } from '../test/utils';
 
 describe('projects screen', () => {
-  it('redirects / to the project list and shows the projects of the API', async () => {
+  // The home is the feed of the Orquestador (/agente); the list of projects lives at /projects.
+  it('redirects / to the agent home', async () => {
     const { router } = renderApp('/');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/agente'));
+  });
+
+  it('shows the projects of the API in the list', async () => {
+    renderApp('/projects');
     expect(await screen.findByRole('link', { name: /Sede vecinal Pudahuel/ })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/projects');
   });
 
   it('shows an empty state with a way to create the first project', async () => {

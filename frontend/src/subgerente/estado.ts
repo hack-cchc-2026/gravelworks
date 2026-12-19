@@ -1,8 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { addDays, isDay, type Day } from '../gestion/dates';
-import { AREAS, type Area, type Riesgo } from './types';
+import { AGENTES, AREAS, type Agente, type Area, type Riesgo } from './types';
 
-/** Todo lo que el subgerente recuerda, en `gw:subgerente`. Nada de esto sale del navegador. */
+/** Todo lo que el agente recuerda, en `gw:subgerente`. Nada de esto sale del navegador. */
 export type Deshacer =
   | { tipo: 'agenda'; id: string }
   | { tipo: 'tarea'; projectId: string; tareaId: string }
@@ -13,6 +13,7 @@ export type Hecha = {
   titulo: string;
   porque: string;
   area: Area;
+  agente?: Agente;
   riesgo: Riesgo;
   proyecto: { id: string; nombre: string };
   /** `auto`: lo hizo solo, por ser de bajo riesgo. `aprobada`: la persona hizo clic. */
@@ -68,6 +69,7 @@ function leerHecha(valor: unknown): Hecha | null {
     titulo: texto(valor.titulo),
     porque: texto(valor.porque),
     area,
+    ...(AGENTES.find((item) => item === valor.agente) ? { agente: valor.agente as Agente } : {}),
     riesgo: valor.riesgo === 'alto' ? 'alto' : 'bajo',
     proyecto,
     modo: valor.modo === 'auto' ? 'auto' : 'aprobada',
@@ -123,6 +125,13 @@ export function posponer(estado: EstadoSubgerente, id: string, hoy: Day, dias = 
   return { ...estado, pospuestas: { ...estado.pospuestas, [id]: addDays(hoy, dias) } };
 }
 
+/** Vuelve a mostrar una acción pospuesta. */
+export function quitarPospuesta(estado: EstadoSubgerente, id: string): EstadoSubgerente {
+  if (!(id in estado.pospuestas)) return estado;
+  const { [id]: _quitada, ...resto } = estado.pospuestas;
+  return { ...estado, pospuestas: resto };
+}
+
 export function descartar(estado: EstadoSubgerente, id: string, ahora: Date): EstadoSubgerente {
   return { ...estado, descartadas: { ...estado.descartadas, [id]: ahora.toISOString() } };
 }
@@ -139,7 +148,7 @@ export function quitarAgenda(estado: EstadoSubgerente, id: string): EstadoSubger
   return { ...estado, agenda: estado.agenda.filter((item) => item.id !== id) };
 }
 
-/** Lo hecho queda en el registro pero marcado como deshecho: el subgerente no lo vuelve a hacer solo. */
+/** Lo hecho queda en el registro pero marcado como deshecho: el agente no lo vuelve a hacer solo. */
 export function marcarDeshecha(estado: EstadoSubgerente, id: string): EstadoSubgerente {
   return { ...estado, hechas: estado.hechas.map((item) => (item.id === id ? { ...item, deshecha: true } : item)) };
 }
@@ -149,9 +158,12 @@ export function marcarVistas(estado: EstadoSubgerente, ids: readonly string[], a
   return { ...estado, vistas, ultimaVisita: ahora.toISOString() };
 }
 
-export const yaHecha = (estado: EstadoSubgerente, id: string): boolean => estado.hechas.some((item) => item.id === id);
+export const yaHecha = (estado: EstadoSubgerente, id: string): boolean => estado.hechas.some((item) => item.id === id && !item.deshecha);
 
-/** Una acción sigue pendiente si no se hizo (ni se deshizo, para que no se repita sola), ni se descartó, ni está pospuesta. */
+/** Si alguna vez se hizo (también si se deshizo): lo que se deshace no se vuelve a hacer solo. */
+export const seIntento = (estado: EstadoSubgerente, id: string): boolean => estado.hechas.some((item) => item.id === id);
+
+/** Una acción sigue pendiente si no está hecha, ni se descartó, ni está pospuesta. Lo deshecho vuelve a la lista, a la espera de la persona. */
 export function estaPendiente(estado: EstadoSubgerente, id: string, hoy: Day): boolean {
   if (yaHecha(estado, id) || id in estado.descartadas) return false;
   const hasta = estado.pospuestas[id];

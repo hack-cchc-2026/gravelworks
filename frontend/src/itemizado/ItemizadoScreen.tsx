@@ -1,9 +1,13 @@
 import { ClipboardList, Download, ListChecks } from 'lucide-react';
-import type { CSSProperties } from 'react';
+import { Fragment, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
+import { DisciplineFilter, type DisciplineChoice } from '../capas/DisciplineFilter';
+import { DISCIPLINE_LABEL } from '../capas/disciplines';
+import { disciplineOfRow, groupByDiscipline } from '../capas/porEspecialidad';
+import { useSheetLayers } from '../capas/useCapasView';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { ProjectActions } from '../project/ProjectLayout';
@@ -32,7 +36,13 @@ export function ItemizadoScreen() {
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const { prices, currency, setPrice, setCurrency } = usePrices(projectId);
-  const { rows } = itemizado;
+  const { sheets } = useSheetLayers(projectId);
+  const [choice, setChoice] = useState<DisciplineChoice>('todas');
+  const groups = groupByDiscipline(itemizado.rows, (row) => disciplineOfRow(row, sheets));
+  const present = groups.flatMap((group) => (group.discipline ? [group.discipline] : []));
+  // A specialty that no longer has rows (its sheet changed) is not a filter any more: back to all.
+  const rows = choice === 'todas' ? itemizado.rows : itemizado.rows.filter((row) => disciplineOfRow(row, sheets) === choice);
+  const shownGroups = choice === 'todas' && groups.length > 1 ? groupByDiscipline(rows, (row) => disciplineOfRow(row, sheets)) : [{ discipline: null, items: rows, flat: true }];
   const summary = summarize(rows, prices);
   const unit = CURRENCY_LABEL[currency];
   const compact = useActionsCollapsed();
@@ -67,6 +77,8 @@ export function ItemizadoScreen() {
       </ProjectActions>
 
       {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
+
+      {itemizado.rows.length > 0 && <DisciplineFilter options={present} value={choice === 'todas' || present.includes(choice) ? choice : 'todas'} onChange={setChoice} />}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -130,17 +142,28 @@ export function ItemizadoScreen() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <ItemRowView
-                    key={row.key}
-                    row={row}
-                    projectId={projectId}
-                    price={prices[row.key]}
-                    subtotal={subtotalOf(row, prices)}
-                    currency={currency}
-                    onPrice={(value) => setPrice(row.conditionId, row.qkey, value)}
-                    showQuantityName={rows.filter((other) => other.conditionId === row.conditionId).length > 1}
-                  />
+                {shownGroups.map((group) => (
+                  <Fragment key={group.discipline ?? 'sin'}>
+                    {!('flat' in group) && (
+                      <tr className="gw-itemizado__group">
+                        <th scope="colgroup" colSpan={7}>
+                          {group.discipline ? DISCIPLINE_LABEL[group.discipline] : 'Sin hoja medida'} · {group.items.length} {group.items.length === 1 ? 'partida' : 'partidas'}
+                        </th>
+                      </tr>
+                    )}
+                    {group.items.map((row) => (
+                      <ItemRowView
+                        key={row.key}
+                        row={row}
+                        projectId={projectId}
+                        price={prices[row.key]}
+                        subtotal={subtotalOf(row, prices)}
+                        currency={currency}
+                        onPrice={(value) => setPrice(row.conditionId, row.qkey, value)}
+                        showQuantityName={rows.filter((other) => other.conditionId === row.conditionId).length > 1}
+                      />
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
               <tfoot>

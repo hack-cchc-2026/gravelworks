@@ -4,6 +4,9 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
+import { DisciplineFilter, type DisciplineChoice } from '../capas/DisciplineFilter';
+import { disciplineOfRow } from '../capas/porEspecialidad';
+import { useSheetLayers } from '../capas/useCapasView';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { downloadCsv } from '../itemizado/csv';
 import { useItemizado } from '../itemizado/useItemizado';
@@ -60,7 +63,13 @@ export function MaterialesScreen() {
   const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, estimates: saved.estimates, losses: saved.losses, elements: saved.elements });
   const { partidas, lines, incomplete } = materiales;
   const loaded = !itemizado.isLoading && itemizado.error === null;
-  const groups = groupPartidas(partidas);
+  const { sheets } = useSheetLayers(projectId);
+  const [choice, setChoice] = useState<DisciplineChoice>('todas');
+  // The specialty of a partida is the one of the sheets where it was measured.
+  const disciplineOf = new Map(itemizado.rows.map((row) => [row.conditionId, disciplineOfRow(row, sheets)] as const));
+  const present = [...new Set([...disciplineOf.values()].flatMap((discipline) => (discipline ? [discipline] : [])))];
+  const shownChoice = choice === 'todas' || present.includes(choice) ? choice : 'todas';
+  const groups = groupPartidas(shownChoice === 'todas' ? partidas : partidas.filter((partida) => disciplineOf.get(partida.conditionId) === shownChoice));
   // With a single element the head would only repeat the list: the groups show up when there are two or more.
   const grouped = groups.length > 1;
 
@@ -152,6 +161,7 @@ export function MaterialesScreen() {
           {partidas.length > 0 && (
           <section className="gw-mat__partidas" aria-labelledby="gw-mat-partidas-title">
             <h2 id="gw-mat-partidas-title">Por partida</h2>
+            <DisciplineFilter options={present} value={shownChoice} onChange={setChoice} />
             {groups.map((group) => {
               const isFolded = grouped && folded.isFolded(group.element);
               return (

@@ -38,7 +38,7 @@ export function avisoEntregableVencido(input: { persona: string | null; entregab
     cuerpo: [
       saludo(input.persona),
       '',
-      `El entregable «${input.entregable}», del sobre ${input.sobre.toLowerCase()} de «${input.proyecto}», venció el ${formatDay(input.vencimiento)} (${relativeDay(input.hoy, input.vencimiento)}) y las bases lo exigen para presentar la oferta.`,
+      `El entregable «${input.entregable}», del ${input.sobre.toLowerCase()} de «${input.proyecto}», venció el ${formatDay(input.vencimiento)} (${relativeDay(input.hoy, input.vencimiento)}) y las bases lo exigen para presentar la oferta.`,
       '',
       'Necesito el documento o, si hay un impedimento, saber cuál es y para cuándo lo tendremos.',
       '',

@@ -4,6 +4,7 @@ import { EquipoNav } from '../equipo/EquipoNav';
 import { HelpButton } from '../help/HelpButton';
 import { PwaNotices } from '../pwa/PwaNotices';
 import { SearchBox } from '../search/SearchBox';
+import { SubgerenteLink } from '../subgerente/SubgerenteLink';
 import { TableroLink } from '../tablero/TableroLink';
 import { InAppHistoryProvider } from './InAppHistoryProvider';
 import { paths } from './paths';
@@ -35,6 +36,7 @@ export function Shell() {
           </Link>
           {/* Sample projects carry their «Ejemplo» tag inside the switcher, not in the bar. */}
           <ProjectSwitcher />
+          <SubgerenteLink />
           <TableroLink />
           <div className="gw-shell__tools">
             {/* «Preguntar» only on the views that mount the assistant; elsewhere nothing takes its place. */}
