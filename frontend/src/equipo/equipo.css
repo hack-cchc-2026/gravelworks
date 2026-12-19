@@ -1,0 +1,344 @@
+/* Directory of the company (EquipoScreen), the bell of the top bar and the picker of a project team. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+/* The title keeps its line when the three actions do not fit beside it: they go below, from the left. */
+.gw-dir .gw-page__head {
+  flex-wrap: wrap;
+}
+
+.gw-dir__head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-dir__lead {
+  margin: 0;
+}
+
+.gw-dir__notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.gw-dir__alerts {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-dir__alerts .gw-alert {
+  margin: 0;
+}
+
+.gw-dir__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gw-dir__yo {
+  min-width: min(100%, 220px);
+}
+
+.gw-dir__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-dir__card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2-5);
+  min-width: 0;
+}
+
+.gw-dir__card.is-inactive {
+  background: var(--color-surface-sunken);
+}
+
+.gw-dir__card.is-inactive h2 {
+  color: var(--color-text-soft);
+}
+
+.gw-dir__card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.gw-dir__card-title {
+  display: grid;
+  flex: 1;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-dir__card-title h2,
+.gw-dir__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-dir__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.gw-dir__contact {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+
+.gw-dir__contract {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+}
+
+.gw-dir__contract > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-0-5) var(--space-2);
+}
+
+.gw-dir__contract dt {
+  flex: 0 0 6.5rem;
+  color: var(--color-text-soft);
+}
+
+.gw-dir__contract dd {
+  display: inline-flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gw-dir__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-dir__load {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.gw-dir__aviso-info {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+/* Forms and dialogs */
+
+.gw-dir__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-dir__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-3);
+}
+
+.gw-dir__fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  box-shadow: var(--ring-line);
+}
+
+.gw-dir__fieldset legend {
+  padding: 0 var(--space-1);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-dir__aviso {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-dir__aviso p {
+  margin: 0;
+}
+
+.gw-dir__aviso-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.gw-dir__asunto {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-dir__preview {
+  max-height: 40vh;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gw-dir__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-dir__status {
+  font-size: var(--text-sm);
+}
+
+.gw-dir__status.is-error {
+  color: var(--color-danger);
+}
+
+.gw-dir__subtitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+}
+
+.gw-dir__todos,
+.gw-dir__import,
+.gw-dir__pick {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-dir__todos-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  box-shadow: var(--ring-line);
+}
+
+.gw-dir__todos-main,
+.gw-dir__pick-main,
+.gw-dir__import li {
+  display: grid;
+  flex: 1;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-dir__pick label {
+  align-items: center;
+}
+
+/* The link to the directory and the bell of the top bar */
+
+.gw-campana {
+  position: relative;
+}
+
+.gw-campana__count {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.gw-campana[aria-expanded='true'] {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.gw-campana__body {
+  display: grid;
+  gap: var(--space-2-5);
+  padding: var(--space-1) var(--space-2-5) var(--space-2);
+}
+
+.gw-campana__body p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-campana__who {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-campana__list {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-campana__list li {
+  display: grid;
+  gap: var(--space-0-5);
+  font-size: var(--text-sm);
+}
+
+.gw-campana__list a {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.gw-campana__late {
+  color: var(--color-danger);
+}
+
+/* Phone width: the bar keeps its one row next to the board link. The link to the directory folds into the bell's popover («Ver el equipo»). The compound selector wins over .gw-icon-btn whatever the order of the bundle. */
+@media (width < 720px) {
+  .gw-shell__tools .gw-equipo-nav {
+    display: none;
+  }
+}
