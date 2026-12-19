@@ -80,4 +80,10 @@ describe('a hole in an area', () => {
     // Every vertex is inside the L, but the edge from (0.45, 0.2) to (0.2, 0.45) cuts the notch.
     expect(holeFitsArea([p(0.45, 0.2), p(0.2, 0.45), p(0.15, 0.15)], [ell])).toBe(false);
   });
+
+  it('does not fit around another hole', () => {
+    const holed = [square, [p(0.2, 0.2), p(0.3, 0.2), p(0.3, 0.3), p(0.2, 0.3)]];
+    expect(holeFitsArea([p(0.15, 0.15), p(0.45, 0.15), p(0.45, 0.45), p(0.15, 0.45)], holed)).toBe(false);
+    expect(holeFitsArea([p(0.35, 0.35), p(0.45, 0.35), p(0.45, 0.45)], holed)).toBe(true);
+  });
 });

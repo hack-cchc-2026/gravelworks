@@ -127,10 +127,14 @@ export function edgeMeetsRings(a: Point, b: Point, rings: Point[][]): boolean {
   return rings.some((ring) => ring.some((c, i) => segmentsMeet(a, b, c, ring[(i + 1) % ring.length])));
 }
 
-/** A finished hole lies inside the area: every vertex inside, no edge touching its outline or other holes. */
+/**
+ * A finished hole lies inside the area: every vertex inside, no edge touching its outline or
+ * other holes, and no other hole inside it (it would be subtracted twice).
+ */
 export function holeFitsArea(hole: Point[], rings: Point[][]): boolean {
   if (!hole.every((point) => insideArea(point, rings))) return false;
-  return !hole.some((a, i) => edgeMeetsRings(a, hole[(i + 1) % hole.length], rings));
+  if (hole.some((a, i) => edgeMeetsRings(a, hole[(i + 1) % hole.length], rings))) return false;
+  return !rings.slice(1).some((other) => other.some((point) => insideRings(point, [hole])));
 }
 
 /** Distance between two plan points on screen, in pixels. */
