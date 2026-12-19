@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="280" viewBox="0 0 1000 280" role="img" aria-labelledby="title desc">
+<title id="title">De la lámina al itemizado</title>
+<desc id="desc">Lámina con escala, propuesta de marcas, revisión humana e itemizado por partida.</desc>
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+<path d="M24 0H0V24" fill="none" stroke="#d7e0d6" stroke-width="1"/>
+</pattern>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M0 0 L10 5 L0 10 Z" fill="#2b674e"/>
+</marker>
+</defs>
+<rect x="1" y="1" width="998" height="278" rx="18" fill="#f7f7ef" stroke="#b9cbbd"/>
+<rect x="12" y="12" width="976" height="256" rx="12" fill="url(#grid)" stroke="none"/>
+<text x="32" y="45" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#2b674e" font-weight="700" letter-spacing="2">01 / GRAVELWORKS</text>
+<text x="32" y="85" font-family="DejaVu Sans, sans-serif" font-size="32" fill="#202c25" font-weight="700" letter-spacing="0">De la lámina al itemizado</text>
+<rect x="32" y="113" width="214" height="130" rx="14" fill="#ffffff" stroke="#b9cbbd"/>
+<text x="48" y="142" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#2b674e" font-weight="700" letter-spacing="1">01</text>
+<g transform="translate(188 129)">
+<path d="M0 31V1H26V12H42V31H0M26 1V12M8 11H18V22H33" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="48" y="190" font-family="DejaVu Sans, sans-serif" font-size="24" fill="#202c25" font-weight="700" letter-spacing="0">Lámina</text>
+<text x="48" y="220" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Plano y escala</text>
+<path d="M248 179L269 179" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="273" y="113" width="214" height="130" rx="14" fill="#ffffff" stroke="#b9cbbd"/>
+<text x="289" y="142" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#2b674e" font-weight="700" letter-spacing="1">02</text>
+<g transform="translate(429 129)">
+<path d="M0 28L14 10L28 20L42 1M0 28V33H42" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="289" y="190" font-family="DejaVu Sans, sans-serif" font-size="24" fill="#202c25" font-weight="700" letter-spacing="0">Propuesta</text>
+<text x="289" y="220" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Marcas sugeridas</text>
+<path d="M489 179L510 179" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="514" y="113" width="214" height="130" rx="14" fill="#f5e3bb" stroke="#b9cbbd"/>
+<text x="530" y="142" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#2b674e" font-weight="700" letter-spacing="1">03</text>
+<g transform="translate(670 129)">
+<path d="M2 17L14 29L40 3" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="530" y="190" font-family="DejaVu Sans, sans-serif" font-size="24" fill="#202c25" font-weight="700" letter-spacing="0">Revisión</text>
+<text x="530" y="220" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Corrige o aplica</text>
+<path d="M730 179L751 179" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="755" y="113" width="214" height="130" rx="14" fill="#e1eddf" stroke="#b9cbbd"/>
+<text x="771" y="142" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#2b674e" font-weight="700" letter-spacing="1">04</text>
+<g transform="translate(911 129)">
+<path d="M2 3H42V31H2ZM2 12H42M2 21H42M27 3V31" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+</g>
+<text x="771" y="190" font-family="DejaVu Sans, sans-serif" font-size="24" fill="#202c25" font-weight="700" letter-spacing="0">Itemizado</text>
+<text x="771" y="220" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Cantidad y unidad</text>
+</svg>
