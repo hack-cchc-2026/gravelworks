@@ -403,7 +403,7 @@ describe('PlanCanvas', () => {
       usePlanPointer({ onClick: (point) => clicks.push(point) });
       return null;
     }
-    const { frame, stage, scroller, box } = setup(<Tool />);
+    const { stage, scroller, box } = setup(<Tool />);
     expect(screen.getByText('100%')).toBeInTheDocument();
     const at = { clientX: AREA.left + 400, clientY: AREA.top + 300 };
     const tap = (point: { clientX: number; clientY: number }) => {
