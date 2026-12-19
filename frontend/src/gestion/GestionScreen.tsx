@@ -1,14 +1,18 @@
 import { ListChecks, Plus, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
+import { BoletasSection } from '../boleta/BoletasSection';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { calcularAlertas, resumenCorto } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
 import { Conexiones } from './Conexiones';
-import { CronogramaView } from './CronogramaView';
+import { CronogramaSection } from './cronograma/CronogramaSection';
+import { enfocarFila } from './cronograma/focus';
 import { todayDay, type Day } from './dates';
+import { ElegirDelDirectorio } from '../equipo/ElegirDelDirectorio';
+import { agregarAlProyecto } from '../equipo/proyecto';
 import { EquipoCard } from './EquipoCard';
 import { FechasCard } from './FechasCard';
 import { EntregaDialog, PersonaForm, TareaForm, type PersonaValues, type TareaValues } from './Forms';
@@ -41,7 +45,7 @@ import { AREAS, type Clave, type Estado, type Persona, type Tarea } from './type
 import { SIN_FILTRO, type Filtro } from './vistas';
 import './gestion.css';
 
-type Vista = 'lista' | 'persona' | 'cronograma';
+type Vista = 'lista' | 'persona';
 
 /** The views that come from the board: the kanban by state and the calendar of the project. */
 type VistaTablero = 'tablero' | 'calendario';
@@ -51,7 +55,6 @@ const VISTAS: { id: Vista | VistaTablero; label: string }[] = [
   { id: 'tablero', label: 'Tablero' },
   { id: 'calendario', label: 'Calendario' },
   { id: 'persona', label: 'Por persona' },
-  { id: 'cronograma', label: 'Cronograma' },
 ];
 
 type Dialog =
@@ -76,6 +79,12 @@ export function GestionScreen() {
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // The task the cronograma sent us to, once the list is on screen.
+  // An object, so going to the same task twice runs the effect twice.
+  const [irA, setIrA] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (irA !== null) enfocarFila('data-tarea-id', irA.id);
+  }, [irA]);
 
   // Read at every render: the screen is only alive while someone looks at it.
   const today: Day = todayDay();
@@ -164,8 +173,22 @@ export function GestionScreen() {
           onAdd={() => setDialog({ kind: 'persona', persona: null })}
           onEdit={(persona) => setDialog({ kind: 'persona', persona })}
           onDelete={(persona) => setDialog({ kind: 'borrar-persona', persona })}
+          action={<ElegirDelDirectorio equipo={state.equipo} onAgregar={(personas) => update((current) => agregarAlProyecto(current, personas))} />}
         />
       </div>
+
+      <BoletasSection state={state} today={today} update={update} />
+
+      <CronogramaSection
+        projectId={projectId}
+        state={state}
+        today={today}
+        onVerTarea={(tareaId) => {
+          setVista('lista');
+          setFiltro(SIN_FILTRO);
+          setIrA({ id: tareaId });
+        }}
+      />
 
       <section className="gw-gest__tasks" aria-labelledby="gw-gest-tareas">
         <div className="gw-gest__tasks-head">
@@ -213,10 +236,8 @@ export function GestionScreen() {
           <CalendarioProyecto projectId={projectId} projectName={project.data?.name ?? ''} state={state} today={today} />
         ) : vista === 'lista' ? (
           <ListaView state={state} today={today} areas={areas} filtro={filtro} onFiltro={setFiltro} actions={actions} />
-        ) : vista === 'persona' ? (
-          <PersonasView state={state} today={today} />
         ) : (
-          <CronogramaView state={state} today={today} />
+          <PersonasView state={state} today={today} />
         )}
       </section>
 

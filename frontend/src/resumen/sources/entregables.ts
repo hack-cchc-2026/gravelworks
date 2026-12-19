@@ -1,6 +1,6 @@
 import { cifras, estaVencido, type Cifras } from '../../entregables/model';
 import { getEntregablesStore } from '../../entregables/store';
-import type { EntregablesState, EstadoEntregable } from '../../entregables/types';
+import type { EntregablesState, EstadoEntregable, SobreEntregable } from '../../entregables/types';
 import type { Day } from '../days';
 import type { ResumenSource } from './source';
 
@@ -8,11 +8,11 @@ import type { ResumenSource } from './source';
  * Entregables (`gw:entregables:<projectId>`): what the bases ask to deliver in each envelope. It is in this app, so it is
  * read with its own store. `null` while the list is empty: the module has nothing for the project.
  */
-export type EntregablesData = { items: { vencimiento: Day | null; estado: EstadoEntregable }[] };
+export type EntregablesData = { items: { vencimiento: Day | null; estado: EstadoEntregable; sobre: SobreEntregable; responsableId: string | null }[] };
 
 export function summarizeEntregables(state: EntregablesState): EntregablesData | null {
   if (state.items.length === 0) return null;
-  return { items: state.items.map((item) => ({ vencimiento: item.vencimiento, estado: item.estado })) };
+  return { items: state.items.map((item) => ({ vencimiento: item.vencimiento, estado: item.estado, sobre: item.sobre, responsableId: item.responsableId })) };
 }
 
 export const entregablesSource: ResumenSource<EntregablesData> = {

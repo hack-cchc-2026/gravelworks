@@ -1,11 +1,14 @@
 import { ClipboardList, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { formatMoney } from '../itemizado/money';
 import { usePrices } from '../itemizado/prices';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { BoardPanel } from './BoardPanel';
 import { ComparisonPanel } from './ComparisonPanel';
+import { AlertasCondiciones, TiposDeCambioDeHoy } from './condiciones/AlertasCondiciones';
+import { contextoDeAlertas, descartar, monedasConValor, setTipoDeCambio, useAjustes } from './condiciones/ajustes';
+import { alertasDeCondiciones } from './condiciones/alertas';
 import { RowActions } from './ConfirmAction';
 import './cotizaciones.css';
 import { InviteesPanel } from './InviteesPanel';
@@ -44,7 +47,10 @@ export function CotizacionesScreen() {
   const { projectId = '' } = useParams();
   const { requests, update } = useCotizaciones(projectId);
   const { prices, currency, setPrice } = usePrices(projectId);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The cronograma of Gestión links here with ?solicitud=<id>.
+  const [params] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() => params.get('solicitud'));
+  const ajustes = useAjustes(projectId);
   const [section, setSection] = useState<Section>('tablero');
   const [mode, setMode] = useState<Mode>({ name: 'view' });
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,6 +58,11 @@ export function CotizacionesScreen() {
   const today = todayOf();
   const selected = requests.find((request) => request.id === selectedId) ?? requests[0] ?? null;
   const board = selected ? summarizeRequest(selected, today) : null;
+  // What the notes of the quotes say that deserves a look; the person's dismissals are already left out.
+  const alertas = selected
+    ? alertasDeCondiciones(selected, contextoDeAlertas(projectId, selected, ajustes, { hoy: today, preciosItemizado: prices, moneda: currency }))
+    : [];
+  const dismissAlerta = (alertaId: string) => ajustes.update((actual) => descartar(actual, alertaId));
 
   function create(values: RequestFormValues) {
     const request: QuoteRequest = { id: newId('sol'), ...values, items: [], invitees: [] };
@@ -185,7 +196,17 @@ export function CotizacionesScreen() {
               ))}
             </div>
 
-            {section === 'tablero' && <BoardPanel request={selected} board={board} />}
+            {section === 'tablero' && (
+              <>
+                <AlertasCondiciones alertas={alertas} onDismiss={dismissAlerta} />
+                <TiposDeCambioDeHoy
+                  monedas={monedasConValor(selected, ajustes, today)}
+                  ajustes={ajustes}
+                  onChange={(moneda, valor) => ajustes.update((actual) => setTipoDeCambio(actual, moneda, valor))}
+                />
+                <BoardPanel request={selected} board={board} />
+              </>
+            )}
             {section === 'items' && (
               <ItemsPanel
                 projectId={projectId}
@@ -206,6 +227,8 @@ export function CotizacionesScreen() {
             {section === 'precios' && (
               <PricesPanel
                 request={selected}
+                projectId={projectId}
+                onNotes={(inviteeId, notes) => update((state) => updateInvitee(state, selected.id, inviteeId, { notes }))}
                 onPrice={(inviteeId, itemId, value) => update((state) => setQuotePrice(state, selected.id, inviteeId, itemId, value, todayOf()))}
                 onReceivedAt={(inviteeId, day) => update((state) => updateInvitee(state, selected.id, inviteeId, { receivedAt: day }))}
               />
@@ -216,6 +239,8 @@ export function CotizacionesScreen() {
                 currency={currency}
                 prices={prices}
                 notice={notice}
+                alertas={alertas}
+                onDismissAlerta={dismissAlerta}
                 onUsePrice={(item, price, inviteeName) => {
                   if (!item.link) return;
                   setPrice(item.link.conditionId, item.link.qkey, price);

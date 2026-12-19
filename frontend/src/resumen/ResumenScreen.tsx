@@ -2,6 +2,7 @@ import { LayoutDashboard } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { AlertsCard } from './AlertsCard';
+import { AvanceEstudioCard } from './AvanceEstudioCard';
 import { todayDay } from './days';
 import { Model3dCard } from './Model3dCard';
 import { SheetsCard } from './SheetsCard';
@@ -10,6 +11,7 @@ import { LicitarCard, MedirCard, PresupuestarCard } from './StageCards';
 import { UpcomingCard } from './UpcomingCard';
 import { useOverview } from './useOverview';
 import { paths } from '../app/paths';
+import { EstudioSection } from '../estudios/EstudioSection';
 import './resumen.css';
 
 /**
@@ -20,6 +22,16 @@ import './resumen.css';
  */
 export function ResumenScreen() {
   const { projectId = '' } = useParams();
+  // The study (type, state, cierre, permit documents) goes first; the progress of the work follows.
+  return (
+    <>
+      <EstudioSection projectId={projectId} />
+      <ResumenAvance projectId={projectId} />
+    </>
+  );
+}
+
+function ResumenAvance({ projectId }: { projectId: string }) {
   const { overview, isLoading, error, refetch } = useOverview(projectId);
   const today = todayDay();
 
@@ -74,6 +86,7 @@ export function ResumenScreen() {
 
   return (
     <div className="gw-resumen">
+      <AvanceEstudioCard avance={overview.avance} />
       {medir && <MedirCard projectId={projectId} medir={medir} />}
       {presupuestar && <PresupuestarCard projectId={projectId} presupuestar={presupuestar} />}
       {licitar && <LicitarCard projectId={projectId} licitar={licitar} />}

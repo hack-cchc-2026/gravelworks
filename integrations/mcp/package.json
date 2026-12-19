@@ -1,0 +1,13 @@
+{
+  "name": "gravelworks-mcp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "MCP server (stdio) that lets an agent read, and carefully write, GravelWorks takeoffs next to Autodesk's Revit and AutoCAD MCP servers. No dependencies.",
+  "engines": { "node": ">=20" },
+  "bin": { "gravelworks-mcp": "bin/gravelworks-mcp.mjs" },
+  "scripts": {
+    "start": "node bin/gravelworks-mcp.mjs",
+    "test": "node --test"
+  }
+}

@@ -38,11 +38,20 @@ describe('help of the top bar', () => {
     expect(helpButton()).toHaveAttribute('aria-expanded', 'false');
     const user = await openHelp();
     expect(helpButton()).toHaveAttribute('aria-expanded', 'true');
-    expect(sectionTitles()).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar']);
+    expect(sectionTitles()).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar', 'Trabaja desde Revit o AutoCAD con tu agente']);
 
     await user.click(within(popover()).getByRole('button', { name: 'Cerrar la ayuda' }));
     expect(screen.queryByRole('dialog', { name: 'Cómo leer esta vista' })).not.toBeInTheDocument();
     expect(helpButton()).toHaveFocus();
+  });
+
+  it('the projects help shows the MCP configuration in a block to copy', async () => {
+    renderApp(paths.projects());
+    await openHelp();
+    const block = within(popover()).getByLabelText('Configuración: Trabaja desde Revit o AutoCAD con tu agente');
+    expect(block.tagName).toBe('PRE');
+    expect(block).toHaveTextContent('"gravelworks"');
+    expect(block).toHaveTextContent('gravelworks-mcp.mjs');
   });
 
   it('Escape closes it and gives the focus back to the button', async () => {
