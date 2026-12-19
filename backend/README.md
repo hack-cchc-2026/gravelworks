@@ -103,3 +103,16 @@ en referencias evaluables, --review recibe JSON con scope, scope_basis,
 required_item_ids y verified_offer_item_ids. Solo estos últimos aportan
 comparaciones; todos los requeridos siguen en el denominador de cobertura.
 Nunca pasar ese resultado al wrapper de Astra.
+
+### Ejecutar Río Negro desde el Llavero de macOS
+
+En Acceso a Llaveros, selecciona el llavero de inicio de sesión y crea
+un ítem de contraseña: nombre `GravelWorks OpenAI API`, cuenta
+`gravelworks`, contraseña = la clave API de tu proyecto. No pongas la
+clave en un comando ni en el repositorio. Luego desde el worktree:
+
+    zsh backend/run_rio_negro_live.zsh
+
+Autoriza el acceso del comando al ítem si macOS lo pide. El resultado
+se guarda en `data/_eval/` solo si la API devuelve un itemizado válido.
+Úsalo solo en un entorno autorizado para enviar los planos a OpenAI.
