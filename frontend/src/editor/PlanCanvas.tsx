@@ -19,7 +19,16 @@ import { createScrollTracker } from './scrollTracker';
 import { useToolStore } from './toolStore';
 import { useViewerKeys } from './useViewerKeys';
 import { PlanViewContext, type PlanPointerHandlers, type PlanView } from './viewContext';
-import { clampZoom, wheelDeltaPx, wheelZoomFactor, ZOOM_BUTTON_STEP, ZOOM_MIN, zoomAt } from './zoom';
+import {
+  clampZoom,
+  refitScroll,
+  refitZoom,
+  wheelDeltaPx,
+  wheelZoomFactor,
+  ZOOM_BUTTON_STEP,
+  ZOOM_MIN,
+  zoomAt,
+} from './zoom';
 import { PlanZoomContext, type PlanZoom } from './zoomContext';
 
 type Props = {
@@ -142,15 +151,41 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [syncStage, tracker],
   );
 
-  // A new container size keeps the zoom and refits the sheet.
+  // A new container size (window, side panel, assistant) refits the sheet. At «Ajustar» the
+  // view stays fitted; zoomed in, the person's view is kept: same size on screen, same centre.
   useLayoutEffect(() => {
+    const previous = live.current.container;
     live.current.container = container;
+    const el = scrollRef.current;
     const box = boxRef.current;
-    if (!box) return;
-    box.style.width = `${container.width * live.current.zoom}px`;
-    box.style.height = `${container.height * live.current.zoom}px`;
+    if (!el || !box) return;
+    const image = { width: imageWidth, height: imageHeight };
+    const zoomed = live.current.zoom > ZOOM_MIN && previous.width > 0 && previous.height > 0;
+    const before = zoomed ? fitPlan(previous, image) : null;
+    const after = fitPlan(container, image);
+    const view = { zoom: live.current.zoom, scroll: tracker.read(el) };
+    const nextZoom = before ? refitZoom(view.zoom, before, after) : live.current.zoom;
+    box.style.width = `${container.width * nextZoom}px`;
+    box.style.height = `${container.height * nextZoom}px`;
+    if (before) {
+      // Reading the client size lays out the new box. The scrollbars, there before and after
+      // when zoomed in, take the same room from the old visible area as from the new one.
+      const visible = { width: el.clientWidth, height: el.clientHeight };
+      const bars = { width: container.width - visible.width, height: container.height - visible.height };
+      const scroll = refitScroll(
+        view,
+        { fit: before, visible: { width: previous.width - bars.width, height: previous.height - bars.height } },
+        nextZoom,
+        { fit: after, container, visible },
+      );
+      live.current.zoom = nextZoom;
+      tracker.write(el, scroll);
+      setZoom(nextZoom);
+      const inner = stageSize(el, container);
+      setVisible((current) => (sameSize(current, inner) ? current : inner));
+    }
     syncStage();
-  }, [container, syncStage]);
+  }, [container, imageWidth, imageHeight, syncStage, tracker]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
