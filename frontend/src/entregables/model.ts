@@ -1,5 +1,5 @@
 import { addDays, diffDays, type Day } from '../gestion/dates';
-import type { Persona } from '../gestion/types';
+import type { Estado, Persona, Sobre, Tarea } from '../gestion/types';
 import { ESTADOS_ENTREGABLE, SOBRES_ENTREGABLE, type Entregable, type EntregablesState, type EstadoEntregable, type SobreEntregable } from './types';
 
 /** Days before the closing of the tender that an item expires when nobody chose another date. */
@@ -114,5 +114,44 @@ export function removeEntregable(state: EntregablesState, id: string): Entregabl
 
 /** The list replaced by the one of the simulated reading. */
 export const reemplazarItems = (state: EntregablesState, items: Entregable[]): EntregablesState => ({ ...state, items });
+
+/** The envelope of an item as Gestión writes it. */
+const SOBRE_DE_GESTION: Record<SobreEntregable, Sobre> = { administrativo: 'Administrativo', tecnico: 'Técnico', economico: 'Económico' };
+
+/**
+ * The id of the task of Gestión made from an item. It comes from the item, so asking twice finds the same task instead of
+ * making another one, and nothing has to be added to the saved tasks to know where they came from.
+ */
+export const idTareaDeEntregable = (entregableId: string): string => `tarea:de-${entregableId}`;
+
+/** The task of Gestión for an item, if it exists (it is gone once someone deletes it there). */
+export const tareaDeEntregable = (item: Pick<Entregable, 'id'>, tareas: readonly Pick<Tarea, 'id'>[]): string | null => {
+  const id = idTareaDeEntregable(item.id);
+  return tareas.some((tarea) => tarea.id === id) ? id : null;
+};
+
+/**
+ * A task of Gestión with the same name, responsable and expiry as the item. An item still being prepared starts the task
+ * «en curso»; any other starts «pendiente», because the task has no document yet.
+ */
+export function tareaDesdeEntregable(item: Entregable, equipo: readonly Persona[], today: Day): Tarea {
+  const responsableId = responsableVigente(item, equipo);
+  const persona = equipo.find((candidate) => candidate.id === responsableId);
+  const estado: Estado = item.estado === 'en-preparacion' ? 'en-curso' : 'pendiente';
+  return {
+    id: idTareaDeEntregable(item.id),
+    titulo: item.nombre,
+    sobre: SOBRE_DE_GESTION[item.sobre],
+    area: persona?.area ?? '',
+    responsableId,
+    fecha: item.vencimiento,
+    estado,
+    nota: item.fuente,
+    entregado: '',
+    propuesta: false,
+    clave: null,
+    estadoDesde: today,
+  };
+}
 
 export const isEstado = (value: unknown): value is EstadoEntregable => ESTADOS_ENTREGABLE.includes(value as EstadoEntregable);

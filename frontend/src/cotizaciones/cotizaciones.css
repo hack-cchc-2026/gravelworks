@@ -19,7 +19,7 @@
   list-style: none;
 }
 
-.gw-cot__request {
+.gw-list__row.gw-cot__request {
   display: grid;
   gap: var(--space-1);
   width: 100%;

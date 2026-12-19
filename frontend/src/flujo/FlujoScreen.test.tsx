@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paths } from '../app/paths';
 import { getPriceStore, setPriceStore } from '../itemizado/prices';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
+import { openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { readParams } from './store';
 import { DEFAULT_PARAMS } from './model';
@@ -54,6 +55,55 @@ describe('FlujoScreen', () => {
     expect(screen.getByText('$609.667')).toBeInTheDocument();
   });
 
+  it('says where the amount comes from, and lets the person use another one and go back to the budget', async () => {
+    getPriceStore().set(PROJECT_ID, 'c-radier', 'areaNoBackouts.SM', 10000);
+    const { user } = await open();
+    const toggle = screen.getByRole('switch', { name: 'Usar otro monto' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(/Sale de Presupuesto: \$512\.325/)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Monto del contrato sin IVA' })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    // It starts from the amount of the budget, so the flow does not jump.
+    const amount = screen.getByRole('textbox', { name: 'Monto del contrato sin IVA' });
+    expect(amount).toHaveValue('512.325');
+    expect(screen.getByText(/Monto escrito a mano\. El presupuesto da \$512\.325/)).toBeInTheDocument();
+
+    await user.clear(amount);
+    await user.type(amount, '600000');
+    expect(await screen.findByText('Monto escrito a mano. Presupuesto: $512.325.')).toBeInTheDocument();
+    expect(screen.getByText('Contrato')).toBeInTheDocument();
+    expect(screen.queryByText('Contrato parcial')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total parcial')).not.toBeInTheDocument();
+    expect(tableRows().at(-1) && cellsOf(tableRows().at(-1)!).at(-1)).toBe('$600.000');
+    expect(JSON.parse(localStorage.getItem(`gw:flujo:${PROJECT_ID}`)!)).toMatchObject({ useManual: true, manualAmount: 600000 });
+
+    await user.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(screen.queryByRole('textbox', { name: 'Monto del contrato sin IVA' })).not.toBeInTheDocument();
+    expect(screen.getByText('Contrato parcial')).toBeInTheDocument();
+    expect(cellsOf(tableRows().at(-1)!).at(-1)).toBe('$512.325');
+  });
+
+  it('has no switch while the budget has no total: the amount is typed', async () => {
+    await open();
+    expect(screen.queryByRole('switch', { name: 'Usar otro monto' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Monto del contrato sin IVA' })).toBeInTheDocument();
+  });
+
+  it('keeps one visible action in the head and the rest in the ⋮, like the other tabs', async () => {
+    getPriceStore().set(PROJECT_ID, 'c-radier', 'areaNoBackouts.SM', 10000);
+    const { user } = await open();
+    const actions = within(screen.getByTestId('project-actions'));
+    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeEnabled();
+    const menu = await openMenu(user, 'Más acciones', screen.getByTestId('project-actions'));
+    expect(within(menu).getByRole('menuitem', { name: 'Ver Presupuesto' })).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Restablecer parámetros' }));
+    expect(JSON.parse(localStorage.getItem(`gw:flujo:${PROJECT_ID}`)!).months).toBe(12);
+  });
+
   it('lists the months, closes the table at the contract and saves the parameters', async () => {
     getPriceStore().set(PROJECT_ID, 'c-radier', 'areaNoBackouts.SM', 10000);
     const { user } = await open();
@@ -102,7 +152,7 @@ describe('readParams', () => {
   });
 
   it('keeps the valid values', () => {
-    const read = readParams(JSON.stringify({ months: 18, advancePercent: 20, retentionPercent: 10, retentionCapPercent: 3, returnAfter: 2, curve: 'linear', manualAmount: 5000 }));
-    expect(read).toEqual({ months: 18, advancePercent: 20, retentionPercent: 10, retentionCapPercent: 3, returnAfter: 2, curve: 'linear', manualAmount: 5000 });
+    const read = readParams(JSON.stringify({ months: 18, advancePercent: 20, retentionPercent: 10, retentionCapPercent: 3, returnAfter: 2, curve: 'linear', manualAmount: 5000, useManual: true }));
+    expect(read).toEqual({ months: 18, advancePercent: 20, retentionPercent: 10, retentionCapPercent: 3, returnAfter: 2, curve: 'linear', manualAmount: 5000, useManual: true });
   });
 });
