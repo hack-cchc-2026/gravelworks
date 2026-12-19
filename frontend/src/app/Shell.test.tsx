@@ -81,6 +81,21 @@ describe('Shell top bar on a phone-wide viewport', () => {
     expect(toggle).toHaveFocus();
   });
 
+  it('folds the search, cleared, when the focus leaves it', async () => {
+    stubViewport(true);
+    const user = userEvent.setup();
+    renderApp(paths.projects(), { client: fixtureClient() });
+    await screen.findByRole('heading', { name: 'Proyectos' });
+
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    await user.keyboard('Torre');
+    await user.click(screen.getByRole('heading', { name: 'Proyectos' }));
+    expect(searchField()).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Buscar' }));
+    expect(searchField()).toHaveValue('');
+  });
+
   it('«/» unfolds the search and focuses its field', async () => {
     stubViewport(true);
     const user = userEvent.setup();

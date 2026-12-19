@@ -48,6 +48,12 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
   const [focused, setFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [unfolded, setUnfolded] = useState(false);
+  // A bar that stops being compact (a phone turned) leaves the search folded for the next time.
+  const [wasCompact, setWasCompact] = useState(compact);
+  if (compact !== wasCompact) {
+    setWasCompact(compact);
+    setUnfolded(false);
+  }
   const input = useRef<HTMLInputElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const listboxId = useId();
@@ -122,10 +128,12 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
     if (compact && unfolded) input.current?.focus();
   }, [compact, unfolded]);
 
-  /** Folds the compact search back into its button, which gets the focus. */
-  function fold() {
+  /** Folds the compact search back into its button, cleared; `returnFocus` gives the button the focus. */
+  function fold(returnFocus: boolean) {
+    setQuery('');
+    setActiveIndex(0);
     setUnfolded(false);
-    toggle.current?.focus();
+    if (returnFocus) toggle.current?.focus();
   }
 
   function leave() {
@@ -178,7 +186,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
         event.preventDefault();
         event.stopPropagation();
         leave();
-        if (compact) fold();
+        if (compact) fold(true);
         break;
     }
   }
@@ -297,7 +305,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
           onBlur={(event: FocusEvent<HTMLDivElement>) => {
             // Leaving the search (a tap elsewhere) folds it; moving between the field and «Cerrar» does not.
             if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) {
-              setUnfolded(false);
+              fold(false);
             }
           }}
           onKeyDown={(event) => {
@@ -305,7 +313,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
             if (event.key !== 'Escape') return;
             event.preventDefault();
             event.stopPropagation();
-            fold();
+            fold(true);
           }}
         >
           <div className="gw-menu-anchor gw-search__field">
@@ -318,10 +326,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
             aria-label="Cerrar la búsqueda"
             // Keeps the focus in the field until the click lands.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              leave();
-              fold();
-            }}
+            onClick={() => fold(true)}
           >
             <X aria-hidden="true" />
           </button>

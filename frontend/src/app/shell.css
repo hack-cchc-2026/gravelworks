@@ -8,8 +8,9 @@
  * One row, always: the top bar is a single row of --header-height at every width and never wraps.
  * What does not fit shrinks (min-width: 0, ellipsis) or folds into its icon; nothing grows the bar.
  * Below 720px (COMPACT_BAR_QUERY in useMediaQuery.ts) the brand keeps only its mark, the switcher
- * takes at most 40vw, «Preguntar» keeps only its icon and the search folds into a round button that
- * unfolds over the bar (SearchBox `compact`, search.css), so the row fits down to 360px.
+ * takes at most --width-switcher-compact (40vw), «Preguntar» keeps only its icon and the search
+ * folds into a round button that unfolds over the bar (SearchBox `compact`, search.css), so the
+ * row fits down to 360px.
  */
 .gw-shell__bar {
   display: flex;
@@ -68,7 +69,7 @@
   }
 
   .gw-shell__bar .gw-switcher__button {
-    max-width: min(40vw, var(--width-switcher));
+    max-width: min(var(--width-switcher-compact), var(--width-switcher));
   }
 
   /* The switcher's popover hangs from the bar, inside its gutters, instead of from the button. */
@@ -83,6 +84,7 @@
 
   /* «Preguntar»: only the icon, round, the size of the other icons of the bar. Its name stays in aria-label. */
   .gw-shell__bar .gw-ask {
+    flex: none;
     width: var(--size-icon-btn);
     height: var(--size-icon-btn);
     padding: 0;
