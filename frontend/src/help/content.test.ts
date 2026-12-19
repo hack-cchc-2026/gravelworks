@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
-import { helpFor, MATERIALES } from './content';
+import { FLUJO, helpFor, MATERIALES } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -8,7 +8,7 @@ const textOf = (sections: { title: string; text: string }[], title: string) =>
 
 describe('helpFor', () => {
   it('has two to four short sections on every screen', () => {
-    for (const view of ['projects', 'project', 'gestion', 'entregables', 'itemizado', 'materiales', 'cotizaciones', 'pendientes', '3d', 'editor', 'other'] as const) {
+    for (const view of ['projects', 'project', 'gestion', 'entregables', 'itemizado', 'materiales', 'flujo', 'cotizaciones', 'pendientes', '3d', 'editor', 'other'] as const) {
       const sections = helpFor(view, { hasScale: true, activeKind: null });
       expect(sections.length).toBeGreaterThanOrEqual(2);
       expect(sections.length).toBeLessThanOrEqual(4);
@@ -78,6 +78,14 @@ describe('MATERIALES', () => {
   });
 });
 
+describe('FLUJO', () => {
+  it('has three short sections with no ellipsis, and is the help of the cash flow tab', () => {
+    expect(titles(FLUJO)).toEqual(['Flujo de caja', 'Pagos', 'Curva']);
+    for (const section of FLUJO) expect(section.text).not.toMatch(/…|\.\.\./);
+    expect(helpFor('flujo')).toBe(FLUJO);
+  });
+});
+
 describe('viewOf', () => {
   it('reads the screen and its ids from the path', () => {
     expect(viewOf('/projects')).toEqual({ name: 'projects' });
@@ -86,6 +94,7 @@ describe('viewOf', () => {
     expect(viewOf('/projects/p1/gestion')).toEqual({ name: 'gestion', projectId: 'p1' });
     expect(viewOf('/projects/p1/entregables')).toEqual({ name: 'entregables', projectId: 'p1' });
     expect(viewOf('/projects/p1/materiales')).toEqual({ name: 'materiales', projectId: 'p1' });
+    expect(viewOf('/projects/p1/flujo')).toEqual({ name: 'flujo', projectId: 'p1' });
     expect(viewOf('/projects/p1/pendientes')).toEqual({ name: 'pendientes', projectId: 'p1' });
     expect(viewOf('/projects/p1/3d')).toEqual({ name: '3d', projectId: 'p1' });
     expect(viewOf('/projects/p1/pages/s1')).toEqual({ name: 'editor', projectId: 'p1', pageId: 's1' });
