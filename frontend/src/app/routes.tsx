@@ -1,6 +1,8 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
+import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
+import { ProjectLayout } from '../project/ProjectLayout';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
@@ -15,10 +17,18 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
-      { path: 'projects/:projectId', element: <ProjectDetailScreen /> },
-      { path: 'projects/:projectId/itemizado', element: <ItemizadoScreen /> },
-      { path: 'projects/:projectId/pendientes', element: <PendientesScreen /> },
-      { path: 'projects/:projectId/3d', element: <LazyVista3DScreen /> },
+      {
+        // The head and the tabs of the project mount once; each tab is a child route below them.
+        path: 'projects/:projectId',
+        element: <ProjectLayout />,
+        children: [
+          { index: true, element: <ProjectDetailScreen /> },
+          { path: 'itemizado', element: <ItemizadoScreen /> },
+          { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
+          { path: 'pendientes', element: <PendientesScreen /> },
+          { path: '3d', element: <LazyVista3DScreen /> },
+        ],
+      },
       { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true, assistant: true } },
       { path: '*', element: <NotFoundScreen /> },
     ],

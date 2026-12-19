@@ -47,6 +47,18 @@ const ITEMIZADO: HelpSection[] = [
   { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
 ];
 
+const PENDIENTES: HelpSection[] = [
+  { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
+  { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
+  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; Descargar las baja en un CSV.' },
+];
+
+const VISTA_3D: HelpSection[] = [
+  { title: 'Vista 3D', text: 'Lo que mediste en una hoja, levantado con el alto o el espesor de su partida. No es un modelo generado del plano.' },
+  { title: 'Sin alto o espesor', text: 'Una partida a la que le falta ese dato se dibuja plana o queda fuera, y se avisa. Nunca se inventa.' },
+  { title: 'Mover la vista', text: 'Arrastra para girar, usa la rueda para acercar y el botón derecho para desplazar.' },
+];
+
 const CALIBRATE = 'Para calibrar, haz clic en los dos extremos de una cota conocida del plano y escribe cuánto mide.';
 
 function scaleSection(hasScale: boolean | null): HelpSection {
@@ -93,6 +105,10 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PROJECT;
     case 'itemizado':
       return ITEMIZADO;
+    case 'pendientes':
+      return PENDIENTES;
+    case '3d':
+      return VISTA_3D;
     case 'editor':
       return editorSections(state ?? { hasScale: null, activeKind: null });
     case 'projects':

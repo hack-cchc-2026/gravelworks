@@ -1,14 +1,5 @@
 /* Itemizado screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-.gw-itemizado__actions {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
 /* The card is an item of the page grid: without this it would grow to the width of the table instead of scrolling it. */
 .gw-itemizado {
   min-width: 0;
@@ -17,12 +8,12 @@
 /* The table scrolls sideways inside its card when the window is narrow. */
 .gw-itemizado__scroll {
   overflow-x: auto;
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-radius: var(--radius-lg);
 }
 
 .gw-itemizado__table {
   width: 100%;
-  min-width: 920px;
+  min-width: var(--width-table-min);
   border-collapse: collapse;
   font-size: var(--text-md);
   text-align: left;
@@ -51,11 +42,11 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   white-space: nowrap;
-  box-shadow: 0 1px 0 var(--color-divider);
+  box-shadow: var(--ring-bottom);
 }
 
 .gw-itemizado__table tbody tr + tr > * {
-  box-shadow: 0 -1px 0 var(--color-divider);
+  box-shadow: var(--ring-top);
 }
 
 .gw-itemizado__table tbody tr:hover > * {
@@ -73,8 +64,28 @@
   white-space: nowrap;
 }
 
+/* Columns: the name takes what is left; the others have the width of what they hold, so nothing opens a gap. */
 .gw-itemizado__name {
-  min-width: 220px;
+  min-width: var(--width-col-name);
+}
+
+.gw-itemizado__table th.gw-itemizado__fit,
+.gw-itemizado__table td.gw-itemizado__fit {
+  width: 1%;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+
+.gw-itemizado__sheets-col {
+  width: var(--width-col-sheets);
+}
+
+.gw-itemizado__price-col {
+  width: var(--width-col-price);
+}
+
+.gw-itemizado__subtotal-col {
+  width: var(--width-col-num);
 }
 
 .gw-itemizado__cell {
@@ -106,7 +117,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  max-width: 168px; /* a long sheet name wraps instead of widening the column */
+  max-width: var(--width-col-sheets); /* a long sheet name wraps instead of widening the column */
 }
 
 .gw-itemizado__sheets .gw-btn {
@@ -122,38 +133,30 @@
 .gw-itemizado__price {
   display: grid;
   gap: var(--space-1);
-  min-width: 120px;
+  min-width: var(--width-col-num);
 }
 
 .gw-itemizado__price-input {
   text-align: right;
 }
 
+/* Total: a clean row with a thin line above, in line with the Subtotal column. No band, no card of its own. */
 .gw-itemizado__table tfoot th,
 .gw-itemizado__table tfoot td {
   padding-top: var(--space-4);
   padding-bottom: var(--space-4);
-  background: var(--color-surface-sunken);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
+  border-top: var(--hairline) solid var(--color-border);
   text-align: right;
 }
 
+.gw-itemizado__table tfoot th {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
 .gw-itemizado__total {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
   white-space: nowrap;
-}
-
-.gw-itemizado__note {
-  padding: var(--space-3) var(--space-5) var(--space-4);
-  font-size: var(--text-sm);
-}
-
-.gw-itemizado__note:empty {
-  display: none;
-}
-
-@media (width <= 1100px) {
-  .gw-itemizado__actions {
-    justify-content: flex-start;
-  }
 }
