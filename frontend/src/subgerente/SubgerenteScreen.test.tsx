@@ -39,7 +39,7 @@ describe('Portada del agente', () => {
   it('abre con el saludo, los proyectos en riesgo y las secciones del feed', async () => {
     seed();
     await abrir();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy te propongo \d+ cosas?\.$/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy te propongo (\d+ cosas?|\d+ de \d+)\.$/);
     expect(screen.getByRole('list', { name: 'Proyectos en riesgo' })).toHaveTextContent('Sede vecinal Pudahuel');
     for (const name of ['Mientras no estabas hice esto', 'Necesito tu aprobación', 'Lo que viene', 'Ya hecho hoy']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
@@ -170,6 +170,21 @@ describe('Portada del agente', () => {
     expect(within(mcp).getByRole('button', { name: 'Cómo conectarlo' })).toBeInTheDocument();
   });
 
+  it('el título, el conteo de «Necesito tu aprobación» y sus tarjetas dicen la misma cifra', async () => {
+    seed();
+    await abrir();
+    const titulo = screen.getByRole('heading', { level: 1 }).textContent ?? '';
+    const delDia = Number(/Hoy te propongo (\d+)/.exec(titulo)?.[1]);
+    const seccion = screen.getByRole('heading', { level: 2, name: 'Necesito tu aprobación' }).closest('section')!;
+    expect(within(seccion).getAllByRole('article')).toHaveLength(delDia);
+    const conteo = within(seccion).getByText(/^\d+( de \d+)?$/);
+    expect(Number(/^\d+/.exec(conteo.textContent ?? '')?.[0])).toBe(delDia);
+    // The figure at the top is the total: the count of the section names it when it shows only part of it.
+    const total = Number(/^\d+/.exec(within(screen.getByRole('list', { name: 'Cifras del día' })).getAllByRole('listitem')[1].textContent ?? '')?.[0]);
+    expect(conteo).toHaveTextContent(total > delDia ? `${delDia} de ${total}` : `${delDia}`);
+    if (total > delDia) expect(titulo).toContain(`${delDia} de ${total}`);
+  });
+
   it('sin propuestas, el título lo dice y las cifras quedan en cero', async () => {
     seed();
     renderApp(`${paths.subgerente()}?proyecto=otro`, { client: client() });
@@ -184,7 +199,7 @@ describe('Portada del agente', () => {
     await abrir();
     const cifras = screen.getByRole('list', { name: 'Cifras del día' });
     const textos = within(cifras).getAllByRole('listitem').map((item) => item.textContent);
-    expect(textos).toEqual([expect.stringMatching(/^\d+urgentes?$/), expect.stringMatching(/^\d+por aprobar$/), expect.stringMatching(/^\d+vencimientos? en 7 días$/), expect.stringMatching(/^\d+hecho hoy$/)]);
+    expect(textos).toEqual([expect.stringMatching(/^\d+urgentes?$/), expect.stringMatching(/^\d+por aprobar$/), expect.stringMatching(/^\d+vencen? en 7 días$/), expect.stringMatching(/^\d+hecho hoy$/)]);
     for (const name of ['Proyectos en riesgo', 'Lo que viene', 'Mientras no estabas hice esto', 'Ya hecho hoy', 'Revit y AutoCAD']) {
       expect(screen.getByRole('region', { name })).toHaveClass('gw-card');
     }

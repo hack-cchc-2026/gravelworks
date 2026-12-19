@@ -90,14 +90,16 @@ export function SubgerenteScreen() {
           {saludo(ahora)}.{' '}
           {portada.delDia.length === 0
             ? 'Hoy no tengo nada que proponerte.'
-            : `Hoy te propongo ${portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.`}
+            : portada.restantes.length > 0
+              ? `Hoy te propongo ${portada.delDia.length} de ${portada.pendientes.length}.`
+              : `Hoy te propongo ${portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.`}
         </h1>
       </header>
 
       <StatGrid label="Cifras del día">
         <StatCard label={portada.porPrioridad[1] === 1 ? 'urgente' : 'urgentes'} value={portada.porPrioridad[1]} tone={portada.porPrioridad[1] > 0 ? 'danger' : undefined} />
         <StatCard label="por aprobar" value={portada.pendientes.length} />
-        <StatCard label={sub.venideros.length === 1 ? 'vencimiento en 7 días' : 'vencimientos en 7 días'} value={sub.venideros.length} />
+        <StatCard label={sub.venideros.length === 1 ? 'vence en 7 días' : 'vencen en 7 días'} value={sub.venideros.length} />
         <StatCard label="hecho hoy" value={hechoHoy} />
       </StatGrid>
 
@@ -169,7 +171,7 @@ export function SubgerenteScreen() {
 
       <div className="gw-sub__widgets">
         <section className="gw-sub__widget gw-sub__widget--main" aria-labelledby="sub-aprobacion">
-          <WidgetHead id="sub-aprobacion" title="Necesito tu aprobación" count={portada.pendientes.length} />
+          <WidgetHead id="sub-aprobacion" title="Necesito tu aprobación" count={visibles.length} of={portada.pendientes.length} />
           {visibles.length === 0 ? (
             <p className="gw-muted">{sub.cargando ? 'Cargando.' : 'Nada pendiente con estos filtros.'}</p>
           ) : (
@@ -194,7 +196,7 @@ export function SubgerenteScreen() {
             </div>
           )}
           {portada.restantes.length > 0 && (
-            <button type="button" className="gw-btn" onClick={() => setTodas((actual) => !actual)} aria-expanded={todas}>
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm gw-sub__widget-link" onClick={() => setTodas((actual) => !actual)} aria-expanded={todas}>
               <ChevronDown aria-hidden="true" />
               {todas ? 'Ver solo lo más importante' : `Ver ${plural(portada.restantes.length, 'propuesta más', 'propuestas más')}`}
             </button>
@@ -284,11 +286,12 @@ export function SubgerenteScreen() {
 }
 
 /** The head of a widget: its title and how many items it has. */
-function WidgetHead({ id, title, count }: { id: string; title: string; count: number }) {
+function WidgetHead({ id, title, count, of }: { id: string; title: string; count: number; of?: number }) {
   return (
     <div className="gw-sub__widget-head">
       <h2 id={id}>{title}</h2>
-      {count > 0 && <span className="gw-badge gw-num">{count}</span>}
+      {/* «9 de 52» when the widget shows part of what it has: the same figure as the title of the page. */}
+      {count > 0 && <span className="gw-badge gw-num">{of !== undefined && of > count ? `${count} de ${of}` : count}</span>}
     </div>
   );
 }
