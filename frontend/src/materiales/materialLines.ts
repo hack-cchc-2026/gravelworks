@@ -6,7 +6,7 @@ import type { ConditionKind } from '../api/types';
 import type { ItemRow } from '../itemizado/rows';
 import { roundQuantity } from '../lib/quantities';
 import { ELEMENTS, elementOf, fold, type ElementKey } from './elements';
-import type { MaterialItem, MaterialUnit } from './store';
+import type { MaterialEstimate, MaterialItem, MaterialUnit } from './store';
 
 /** What a material shows as its specification while the attribute it needs is not written. Never guessed. */
 export const MISSING_SPEC = 'Falta especificar';
@@ -64,6 +64,8 @@ export type MaterialLinesInput = {
   /** The quantities of every condition as the backend gives them (the itemizado rows), in condition order. */
   rows: readonly ItemRow[];
   items: readonly MaterialItem[];
+  /** Estimated quantities of other modules (Estructura). They make lines of their own, marked as estimates. */
+  estimates?: readonly MaterialEstimate[];
   /** Waste in percent by the `key` of a line. */
   losses: Readonly<Record<string, number>>;
   /** Element a condition was moved to, by condition id. The others keep the one their name says. */
@@ -94,6 +96,8 @@ export type MaterialListLine = {
   partidas: string[];
   /** "Cielo: Falta fijar la escala en A-102". `null` when every base is measured. */
   pending: string | null;
+  /** The line is an estimate (a pre-design), not a measure. Never mixed with a measured line. */
+  estimated?: boolean;
 };
 
 function missingOf(item: MaterialItem, base: ItemRow | null): Missing | null {
@@ -209,11 +213,41 @@ export function buildMaterialLines(input: MaterialLinesInput): MaterialListLine[
     };
   });
 
-  return done.sort(
+  const measured = done.sort(
     (a, b) =>
       a.material.localeCompare(b.material, 'es', { sensitivity: 'base' }) ||
       Number(b.specified) - Number(a.specified) ||
       a.specification.localeCompare(b.specification, 'es', { sensitivity: 'base', numeric: true }) ||
       a.unit.localeCompare(b.unit, 'es'),
   );
+  return [...measured, ...buildEstimateLines(input.estimates ?? [], input.losses)];
+}
+
+/** What an estimated line shows as its source: it says it is not measured. */
+export const ESTIMATE_LABEL = 'Predimensionado';
+
+/**
+ * The lines of the estimates: one per material, grade and unit, added up across elements, after the measured ones and
+ * under keys of their own (`estimado|...`), so they never add to or replace a measured line.
+ */
+export function buildEstimateLines(estimates: readonly MaterialEstimate[], losses: Readonly<Record<string, number>>): MaterialListLine[] {
+  const lines = new Map<string, MaterialListLine>();
+  for (const estimate of estimates) {
+    const key = `estimado|${fold(estimate.material)}|${fold(estimate.grade)}|${estimate.unit}`;
+    let line = lines.get(key);
+    if (!line) {
+      const loss = losses[key] ?? 0;
+      line = { key, material: tidy(estimate.material), specification: tidy(estimate.grade), specified: tidy(estimate.grade) !== '', unit: estimate.unit, quantity: 0, loss, total: 0, byElement: [], partidas: [ESTIMATE_LABEL], pending: null, estimated: true };
+      lines.set(key, line);
+    }
+    line.quantity = (line.quantity ?? 0) + estimate.quantity;
+    const part = line.byElement.find((item) => item.element === estimate.element);
+    if (part) part.quantity = (part.quantity ?? 0) + estimate.quantity;
+    else line.byElement.push({ element: estimate.element, quantity: estimate.quantity });
+  }
+  for (const line of lines.values()) {
+    line.byElement.sort((a, b) => ELEMENTS.indexOf(a.element) - ELEMENTS.indexOf(b.element));
+    line.total = (line.quantity ?? 0) * (1 + line.loss / 100);
+  }
+  return [...lines.values()].sort((a, b) => a.material.localeCompare(b.material, 'es', { sensitivity: 'base' }) || a.unit.localeCompare(b.unit, 'es'));
 }

@@ -63,8 +63,8 @@ def main():
         fail('Application OIDC trust does not match this environment')
     if app.get('enable_federation') is not True:
         fail('Application federation must be explicit')
-    if any(type(app.get(key)) is not bool for key in ('enable_service', 'enable_assistant', 'enable_database', 'enable_gcs_uploads')):
-        fail('Application service, assistant, database, and upload settings must be explicit')
+    if any(type(app.get(key)) is not bool for key in ('enable_service', 'enable_assistant', 'enable_openai', 'enable_database', 'enable_gcs_uploads')):
+        fail('Application service, assistant, OpenAI, database, and upload settings must be explicit')
     if not isinstance(app.get('browser_origins'), list):
         fail('Browser origins must be explicit')
     if app['enable_service'] and (not isinstance(app.get('iap_members'), list) or not app['iap_members'] or not app.get('image')):

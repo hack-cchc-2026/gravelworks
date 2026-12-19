@@ -14,7 +14,7 @@ import type { Snapshot } from './snapshot';
 import type { AclaracionesData } from './sources/aclaraciones';
 import type { ConsultasData } from './sources/consultas';
 import type { CotizacionesData } from './sources/cotizaciones';
-import type { FrenteData } from './sources/pluggable';
+import type { FrenteData } from './sources/modulos';
 import type { Cifras } from '../entregables/model';
 import { flujoFigures, type FlujoFigures, type FlujoInput } from './flujoFigures';
 import type { EntregablesData } from './sources/entregables';

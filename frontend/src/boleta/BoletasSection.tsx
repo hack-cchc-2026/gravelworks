@@ -228,21 +228,23 @@ function BoletaCard({ boleta, cierre, today, alertas, onEstado, onEditar, onBorr
     <li className="gw-boletas__item" data-boleta-id={boleta.id}>
       <div className="gw-boletas__head">
         <h3 className="gw-boletas__title">{nombre}</h3>
-        <span className={ESTADO_TONE[boleta.estado]}>{BOLETA_ESTADO_LABEL[boleta.estado]}</span>
-        <select className="gw-select gw-input--sm gw-boletas__estado" aria-label={`Estado de ${nombre}`} value={boleta.estado} onChange={(event) => onEstado(event.target.value as BoletaEstado)}>
-          {BOLETA_ESTADOS.map((estado) => (
-            <option key={estado} value={estado}>
-              {BOLETA_ESTADO_LABEL[estado]}
-            </option>
-          ))}
-        </select>
-        <OverflowMenu
-          label={`Más acciones de ${nombre}`}
-          items={[
-            { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEditar },
-            { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: onBorrar },
-          ]}
-        />
+        <div className="gw-boletas__controls">
+          <span className={ESTADO_TONE[boleta.estado]}>{BOLETA_ESTADO_LABEL[boleta.estado]}</span>
+          <select className="gw-select gw-input--sm gw-boletas__estado" aria-label={`Estado de ${nombre}`} value={boleta.estado} onChange={(event) => onEstado(event.target.value as BoletaEstado)}>
+            {BOLETA_ESTADOS.map((estado) => (
+              <option key={estado} value={estado}>
+                {BOLETA_ESTADO_LABEL[estado]}
+              </option>
+            ))}
+          </select>
+          <OverflowMenu
+            label={`Más acciones de ${nombre}`}
+            items={[
+              { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEditar },
+              { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: onBorrar },
+            ]}
+          />
+        </div>
       </div>
 
       <dl className="gw-boletas__facts">
@@ -260,18 +262,18 @@ function BoletaCard({ boleta, cierre, today, alertas, onEstado, onEditar, onBorr
         </div>
         <div>
           <dt className="gw-muted">Emisión</dt>
-          <dd className="gw-num">{formatDay(boleta.emision) || 'Sin fecha'}</dd>
+          <dd>{formatDay(boleta.emision) || 'Sin fecha'}</dd>
         </div>
         <div>
           <dt className="gw-muted">Vencimiento</dt>
-          <dd className="gw-num">
+          <dd>
             {formatDay(vence) || 'Sin fecha'}
             {extendida && <span className="gw-muted"> (extendido, antes {formatDay(original)})</span>}
           </dd>
         </div>
         <div>
           <dt className="gw-muted">Vigencia mínima exigida</dt>
-          <dd className="gw-num">{formatDay(minima) || 'Sin fecha'}</dd>
+          <dd>{formatDay(minima) || 'Sin fecha'}</dd>
         </div>
       </dl>
 
@@ -318,26 +320,28 @@ function BoletaCard({ boleta, cierre, today, alertas, onEstado, onEditar, onBorr
                     {extension.nuevoVencimiento !== null && diffDays(today, extension.nuevoVencimiento) < 0 && ' · ya pasó'}
                   </span>
                 </div>
-                <span className={EXTENSION_TONE[extension.estado]}>{EXTENSION_ESTADO_LABEL[extension.estado]}</span>
-                <select
-                  className="gw-select gw-input--sm gw-boletas__estado"
-                  aria-label={`Estado de la extensión ${extension.motivo}`}
-                  value={extension.estado}
-                  onChange={(event) => onExtensionEstado(extension, event.target.value as ExtensionEstado)}
-                >
-                  {EXTENSION_ESTADOS.map((estado) => (
-                    <option key={estado} value={estado}>
-                      {EXTENSION_ESTADO_LABEL[estado]}
-                    </option>
-                  ))}
-                </select>
-                <OverflowMenu
-                  label={`Más acciones de la extensión ${extension.motivo}`}
-                  items={[
-                    { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: () => onExtension(extension) },
-                    { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => onBorrarExtension(extension) },
-                  ]}
-                />
+                <div className="gw-boletas__controls">
+                  <span className={EXTENSION_TONE[extension.estado]}>{EXTENSION_ESTADO_LABEL[extension.estado]}</span>
+                  <select
+                    className="gw-select gw-input--sm gw-boletas__estado"
+                    aria-label={`Estado de la extensión ${extension.motivo}`}
+                    value={extension.estado}
+                    onChange={(event) => onExtensionEstado(extension, event.target.value as ExtensionEstado)}
+                  >
+                    {EXTENSION_ESTADOS.map((estado) => (
+                      <option key={estado} value={estado}>
+                        {EXTENSION_ESTADO_LABEL[estado]}
+                      </option>
+                    ))}
+                  </select>
+                  <OverflowMenu
+                    label={`Más acciones de la extensión ${extension.motivo}`}
+                    items={[
+                      { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: () => onExtension(extension) },
+                      { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => onBorrarExtension(extension) },
+                    ]}
+                  />
+                </div>
               </li>
             ))}
           </ul>

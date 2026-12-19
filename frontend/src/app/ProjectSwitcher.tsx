@@ -13,7 +13,7 @@ import { filterProjects } from './projectFilter';
 import './projectSwitcher.css';
 
 const TITLE = 'Cambiar de proyecto';
-const SAMPLE_IDS: readonly string[] = [MOCK_SEED.projectId, MOCK_SEED.buildingProjectId];
+const SAMPLE_IDS: readonly string[] = [MOCK_SEED.projectId, MOCK_SEED.buildingProjectId, MOCK_SEED.condominiumProjectId];
 
 /**
  * Project switcher of the top bar: the name of the open project («Proyectos» outside one),

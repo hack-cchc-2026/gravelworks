@@ -24,6 +24,7 @@ export const paths = {
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  estructura: (projectId: string) => `/projects/${projectId}/estructura`,
   /** The detail of the gastos generales of the offer. */
   gastos: (projectId: string) => `/projects/${projectId}/gastos`,
   /** The general and technical notes of the budget. */
@@ -35,6 +36,8 @@ export const paths = {
   /** The history of aclaraciones of the project, with one of them in focus. */
   aclaracion: (projectId: string, aclaracionId: string) =>
     `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
+  /** The value chain of the developer, from the award to the after-sale; with a view (cadena, pagos, ventas, postventa). */
+  inmobiliaria: (projectId: string, vista?: string) => (vista ? `/projects/${projectId}/inmobiliaria?vista=${vista}` : `/projects/${projectId}/inmobiliaria`),
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>
