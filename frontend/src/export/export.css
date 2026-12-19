@@ -57,7 +57,7 @@ button.gw-export__item {
   font-size: var(--text-sm);
 }
 
-.gw-export__item:hover,
+.gw-export__item:hover:not([aria-disabled='true']),
 .gw-export__item:focus-visible {
   background: var(--color-surface-sunken);
   outline: 0;

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
@@ -169,7 +169,7 @@ describe('ExportMenu in the editor', () => {
     const { page, project } = await openEditor();
     await user.click(exportButton());
 
-    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
+    expect(screen.getAllByRole('menuitem')).toHaveLength(5);
     const pdf = screen.getByRole('menuitem', { name: 'PDF de la hoja' });
     expect(pdf).toHaveAttribute('title', 'Esta hoja con sus mediciones (PDF)');
     expect(pdf).toHaveAttribute('href', `/api/pages/${page.id}/export.pdf`);
@@ -195,7 +195,26 @@ describe('ExportMenu in the editor', () => {
     expect(text).toMatch(/\r\n  0\r\nPOLYLINE\r\n/);
     expect(text.endsWith('  0\r\nEOF\r\n')).toBe(true);
     await vi.waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(exportButton()).toHaveFocus();
     await vi.waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:dxf'));
+  });
+
+  it('says it failed with a message of its own when the shapes cannot be read, and logs the raw error', async () => {
+    const user = userEvent.setup();
+    const raw = new Error('raw server text');
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await openEditor({ getTakeoff: async () => Promise.reject(raw) });
+    const caught = catchDownload();
+    await user.click(exportButton());
+    await user.click(screen.getByRole('menuitem', { name: 'DXF para AutoCAD' }));
+
+    const menu = screen.getByRole('menu', { name: 'Exportar' });
+    expect(await within(menu).findByRole('alert')).toHaveTextContent('Algo salió mal. Inténtalo de nuevo.');
+    expect(screen.queryByText(/raw server text/)).not.toBeInTheDocument();
+    expect(logged).toHaveBeenCalledWith(raw);
+    expect(caught.fileName).toBeUndefined();
+    // The menu stays open so the message can be read.
+    expect(menu).toBeInTheDocument();
   });
 
   it('keeps the DXF disabled, with the reason, when the sheet has no scale', async () => {
@@ -211,8 +230,8 @@ describe('ExportMenu in the editor', () => {
     await user.click(dxf);
     expect(caught.fileName).toBeUndefined();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
-    // The arrows still reach it.
-    await user.keyboard('{End}');
+    // The arrows still reach it (End goes to the IFC option, the last one).
+    await user.keyboard('{End}{ArrowUp}');
     expect(dxf).toHaveFocus();
   });
 

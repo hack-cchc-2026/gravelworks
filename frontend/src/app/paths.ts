@@ -6,6 +6,7 @@ export const paths = {
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
+  versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   vista3d: (projectId: string) => `/projects/${projectId}/3d`,
   /** The editor of a sheet with a condition already active: the evidence of an itemizado row. */
   pageEvidence: (projectId: string, pageId: string, conditionId: string) =>

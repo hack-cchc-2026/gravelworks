@@ -26,3 +26,13 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Terraform state and local configuration can contain sensitive values.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+gha-creds-*.json

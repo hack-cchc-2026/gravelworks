@@ -23,13 +23,3 @@ export function AskButton() {
     </button>
   );
 }
-
-/** The place of «Preguntar» on the views that do not have it: same size, invisible, out of the focus order. */
-export function AskButtonSpace() {
-  return (
-    <span className="gw-btn gw-btn--sm gw-ask gw-ask--space" aria-hidden="true" data-testid="assistant_toggle_space">
-      <Sparkles aria-hidden="true" />
-      {TEXTS.toggle}
-    </span>
-  );
-}

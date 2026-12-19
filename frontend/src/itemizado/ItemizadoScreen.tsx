@@ -1,4 +1,4 @@
-import { Download, ListChecks } from 'lucide-react';
+import { ClipboardList, Download, ListChecks } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -44,6 +44,10 @@ export function ItemizadoScreen() {
             </button>
           ))}
         </div>
+        <Link to={paths.licitacion(projectId)} className="gw-btn" title="Completar el itemizado que entrega el mandante">
+          <ClipboardList aria-hidden="true" />
+          Itemizado de la licitación
+        </Link>
         <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0} title="Descargar el itemizado en CSV">
           <Download aria-hidden="true" />
           Descargar

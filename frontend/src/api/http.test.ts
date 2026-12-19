@@ -9,6 +9,45 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
+describe('http client: DWG conversion', () => {
+  const dwg = new File([new Uint8Array([65, 67, 49, 48, 51, 50])], 'Planta niño.dwg');
+
+  it('posts the DWG to /cad/dwg-to-pdf with its name and returns the PDF', async () => {
+    const fetchFn = vi.fn(async () => new Response('%PDF-1.4', { status: 200, headers: { 'Content-Type': 'application/pdf' } }));
+    const signal = new AbortController().signal;
+    const result = await createHttpClient({ fetchFn }).convertDwg(dwg, signal);
+
+    expect(await result.text()).toBe('%PDF-1.4');
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/cad/dwg-to-pdf');
+    expect(init).toMatchObject({ method: 'POST', body: dwg, signal });
+    expect((init.headers as Record<string, string>)['x-file-name']).toBe(encodeURIComponent('Planta niño.dwg'));
+  });
+
+  it('turns a 503, a failure and an empty answer into one error code, retryable by the queue', async () => {
+    for (const fetchFn of [
+      vi.fn(async () => new Response('{"code":"aps_not_configured"}', { status: 503 })),
+      vi.fn(async () => new Response('{}', { status: 502 })),
+      vi.fn(async () => new Response(null, { status: 200 })),
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      }),
+    ]) {
+      const error = await createHttpClient({ fetchFn }).convertDwg(dwg).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ code: 'dwg_conversion_failed' });
+    }
+  });
+
+  it('lets an abort through as an abort', async () => {
+    const fetchFn = vi.fn(async () => {
+      throw new DOMException('aborted', 'AbortError');
+    });
+    const error = await createHttpClient({ fetchFn }).convertDwg(dwg).catch((e: unknown) => e);
+    expect(error).toMatchObject({ name: 'AbortError' });
+  });
+});
+
 describe('http client', () => {
   it('calls the API on the same origin under /api', async () => {
     const fetchFn = vi.fn(async () => jsonResponse(200, []));

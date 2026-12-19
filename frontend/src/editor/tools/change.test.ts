@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { Shape } from '../../api/types';
 import {
   affectedConditionIds,
+  deletedIds,
+  isEmptyChange,
+  removeShapes,
+  upsertShapes,
   applyChange,
   EMPTY_HISTORY,
   HISTORY_CAP,
@@ -136,5 +140,53 @@ describe('history', () => {
     const taken = takeRedo(history)!;
     history = pushUndo(taken.history, taken.change);
     expect(history.redo.map((c) => c.after[0].id)).toEqual(['b']);
+  });
+});
+
+describe('isEmptyChange', () => {
+  it('is empty only with nothing before and nothing after', () => {
+    expect(isEmptyChange({ before: [], after: [] })).toBe(true);
+    expect(isEmptyChange(create('a'))).toBe(false);
+    expect(isEmptyChange({ before: [shape('a')], after: [] })).toBe(false);
+  });
+});
+
+describe('deletedIds', () => {
+  it('lists the ids that were before and are not after, in order', () => {
+    expect(deletedIds({ before: [shape('a'), shape('b'), shape('c')], after: [shape('b')] })).toEqual(['a', 'c']);
+  });
+
+  it('an edited shape (same id) is not deleted, and a creation deletes nothing', () => {
+    expect(deletedIds({ before: [shape('a')], after: [shape('a', 'c1', 0.9)] })).toEqual([]);
+    expect(deletedIds(create('a'))).toEqual([]);
+    expect(deletedIds({ before: [], after: [] })).toEqual([]);
+  });
+});
+
+describe('removeShapes and upsertShapes', () => {
+  it('removeShapes with no ids returns the same list, and ignores ids that are not there', () => {
+    const list = [shape('a'), shape('b')];
+    expect(removeShapes(list, [])).toBe(list);
+    expect(removeShapes(list, ['zzz']).map((s) => s.id)).toEqual(['a', 'b']);
+    expect(removeShapes(list, ['a']).map((s) => s.id)).toEqual(['b']);
+    expect(list.map((s) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('upsertShapes with nothing incoming returns the same list and does not mutate it', () => {
+    const list = [shape('a')];
+    expect(upsertShapes(list, [])).toBe(list);
+    upsertShapes(list, [shape('a', 'c1', 0.7), shape('b')]);
+    expect(list).toEqual([shape('a')]);
+  });
+
+  it('upsertShapes replaces in place and appends the new ones in the order they come', () => {
+    const result = upsertShapes([shape('a'), shape('b')], [shape('n1'), shape('b', 'c1', 0.4), shape('n2')]);
+    expect(result.map((s) => s.id)).toEqual(['a', 'b', 'n1', 'n2']);
+    expect(result[1].points[0].x).toBe(0.4);
+  });
+
+  it('a history that has nothing to undo or redo gives null', () => {
+    expect(takeUndo(EMPTY_HISTORY)).toBeNull();
+    expect(takeRedo(EMPTY_HISTORY)).toBeNull();
   });
 });

@@ -12,12 +12,6 @@
   display: none;
 }
 
-/* «Preguntar» in the app header, at the left of the search. Where it is not offered its place stays, invisible. */
-.gw-ask--space {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 .gw-assistant__head {
   gap: var(--space-2);
 }
