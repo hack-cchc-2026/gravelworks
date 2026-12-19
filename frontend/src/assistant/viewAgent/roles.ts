@@ -23,6 +23,7 @@ export const VIEW_ROLES = {
   resumen: 'Orquestador',
   gestion: 'Orquestador',
   inmobiliaria: 'Orquestador',
+  revision: 'Revisor técnico',
   hojas: 'Analista documental',
   versiones: 'Analista documental',
   entregables: 'Analista documental',

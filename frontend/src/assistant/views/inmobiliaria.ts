@@ -113,7 +113,7 @@ export function buildInmobiliariaView({ projectId, cadena, today }: Inmobiliaria
           const list = garantias(cadena, today);
           const text = list.map((item) => {
             if (item.vence === null) return `${item.label}: ${plural(item.anos, 'año', 'años')} desde ${item.desde}, que todavía no tiene fecha`;
-            const state = item.estado === 'vencida' ? 'venció' : item.estado === 'por-vencer' ? 'vence pronto, el' : 'vence el';
+            const state = item.estado === 'vencida' ? 'venció' : item.estado === 'por-vencer' ? 'está por vencer, el' : 'vence el';
             return `${item.label}: ${state} ${formatDay(item.vence)}`;
           });
           const open = cadena.reclamos.filter((reclamo) => !reclamo.cierre).length;
