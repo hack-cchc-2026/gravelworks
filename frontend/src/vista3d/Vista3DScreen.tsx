@@ -9,6 +9,7 @@ import { paths } from '../app/paths';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
+import { isMeasuredPiece } from './closure';
 import { COMPARE_BIRD_REASON, COMPARE_RECORD_REASON, compareBlocker, type PixelRect } from './compare';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
@@ -43,11 +44,16 @@ const PIECE_WORD = {
   box: ['pieza', 'piezas'],
 } as const;
 
-/** What a partida lifted on this sheet: how many pieces and which flags they carry. */
+/**
+ * What a partida lifted on this sheet: how many pieces and which flags they carry. Only measured pieces are counted:
+ * the glass and lintels the closed model adds to a window or a door are not pieces of the partida.
+ */
 function describeSolids(solids: Solid[]): string {
-  const [singular, pluralForm] = PIECE_WORD[solids[0].kind];
+  const pieces = solids.filter(isMeasuredPiece);
+  // A door is a count item, even when it is drawn as a leaf.
+  const [singular, pluralForm] = PIECE_WORD[pieces[0].role === 'door' ? 'box' : pieces[0].kind];
   const flags = new Set(solids.flatMap((solid) => solid.flags));
-  return [plural(solids.length, singular, pluralForm) + '.', ...[...flags].map((flag) => FLAG_TEXT[flag])].join(' ');
+  return [plural(pieces.length, singular, pluralForm) + '.', ...[...flags].map((flag) => FLAG_TEXT[flag])].join(' ');
 }
 
 /** The first quantity of the partida, as the backend measured it on this sheet. */

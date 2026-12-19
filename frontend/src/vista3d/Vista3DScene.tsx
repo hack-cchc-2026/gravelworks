@@ -39,6 +39,12 @@ import { elapsedSeconds, orbitPath, orbitPosition, pickMimeType, RECORD_BITRATE,
 
 /** Flat footprints sit a hair above the ground so they never fight with the floor or a slab. */
 const FLAT_LIFT = 0.01;
+/** A wall shorter than this (a wall fully cut by a window) is not drawn. */
+const MIN_DRAWN_M = 0.005;
+/** Colors of the closed model that no partida has: the glass of a window (translucent) and the leaf of a door. */
+const GLASS_COLOR = '#8ec9e8';
+const GLASS_OPACITY = 0.35;
+const DOOR_COLOR = '#9a6b3f';
 /** The reference floor sits below every solid. */
 const FLOOR_DROP = -0.02;
 /** Edges between faces sharper than this angle, in degrees, are drawn. */
@@ -199,28 +205,33 @@ function GhostMesh({ geometry, color, edge }: { geometry: BufferGeometry; color:
 
 type SolidProps = { color: string; edge: string; shadows: boolean; stage: Stage };
 
-function Walls({ solid, color, edge, shadows, stage }: SolidProps & { solid: WallSolid }) {
-  const dx = solid.b.x - solid.a.x;
-  const dz = solid.b.y - solid.a.y;
+/** `opacity` under 1 draws the wall translucent (the glass of a window): it casts no shadow and has no outline. */
+function Walls({ solid, color, edge, shadows, stage, opacity = 1 }: SolidProps & { solid: WallSolid; opacity?: number }) {
+  // A wall closed against its neighbors (or cut by a window) is drawn with `display`; its measured ends stay in `a`, `b`.
+  const { a, b, length } = solid.display ?? solid;
+  const dx = b.x - a.x;
+  const dz = b.y - a.y;
   const turn = -Math.atan2(dz, dx);
-  const middle = { x: (solid.a.x + solid.b.x) / 2, z: (solid.a.y + solid.b.y) / 2 };
+  const middle = { x: (a.x + b.x) / 2, z: (a.y + b.y) / 2 };
   const flat = solid.height === 0;
+  const glass = opacity < 1;
   const geometry = useMemo(
-    () => (flat ? new BoxGeometry(solid.length, FLAT_LIFT, solid.thickness) : new BoxGeometry(solid.length, solid.height, solid.thickness)),
-    [flat, solid.length, solid.height, solid.thickness],
+    () => (flat ? new BoxGeometry(length, FLAT_LIFT, solid.thickness) : new BoxGeometry(length, solid.height, solid.thickness)),
+    [flat, length, solid.height, solid.thickness],
   );
   useDispose(geometry);
   const { rise, ghost } = useRiseNode(stage, 'y');
+  if (length < MIN_DRAWN_M) return null;
   const center = flat ? FLAT_LIFT / 2 : solid.height / 2;
   // The outer group stands on the base and turns; `rise` is what grows from there; the inner one centers the box.
   return (
     <group position={[middle.x, flat ? 0 : solid.base, middle.z]} rotation={[0, turn, 0]}>
       <group ref={rise}>
         <group position={[0, center, 0]}>
-          <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
-            <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+          <mesh geometry={geometry} castShadow={shadows && !glass} receiveShadow={shadows && !glass}>
+            <meshStandardMaterial color={color} transparent={glass} opacity={opacity} depthWrite={!glass} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
           </mesh>
-          {!flat && <Outline geometry={geometry} color={edge} />}
+          {!flat && !glass && <Outline geometry={geometry} color={edge} />}
         </group>
       </group>
       <group ref={ghost} position={[0, center, 0]}>
@@ -987,7 +998,14 @@ export function Vista3DScene({
   // Born flat when the rise will play, so the model never shows standing for a frame before it starts.
   const [registry] = useState(() => (shouldPlay(animationOff) ? new RiseRegistry(LEVELS_FLAT, false) : new RiseRegistry(stageLevels(stage), true)));
   const markerMin = bounds ? Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * MARKER_MIN_SHARE : 0;
-  const colorOf = (solid: Solid) => (diorama ? MAQUETA_COLOR[solid.kind] : (colors[solid.conditionId] ?? fallback.getStyle()));
+  const colorOf = (solid: Solid) => {
+    if (solid.role === 'glass') return GLASS_COLOR;
+    if (solid.role === 'door') return diorama ? MAQUETA_PALETTE.building : DOOR_COLOR;
+    if (diorama) return MAQUETA_COLOR[solid.kind];
+    // A sill or a lintel takes the color of the wall that holds it, not that of its own partida.
+    const own = solid.role === 'sill' || solid.role === 'lintel' ? (solid.hostId ?? solid.conditionId) : solid.conditionId;
+    return colors[own] ?? fallback.getStyle();
+  };
   const edge = diorama ? MAQUETA_PALETTE.edge : edgeColor;
 
   // The maqueta frames the model with part of the lawn around it; the box of the terrain follows the box of the model.
@@ -1014,7 +1032,9 @@ export function Vista3DScene({
       <RiseContext.Provider value={registry}>
         {solids.map((solid) => {
           const color = colorOf(solid);
-          if (solid.kind === 'wall') return <Walls key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} stage={stageOf(solid)} />;
+          if (solid.kind === 'wall') {
+            return <Walls key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} stage={stageOf(solid)} opacity={solid.role === 'glass' ? GLASS_OPACITY : 1} />;
+          }
           if (solid.kind === 'slab') return <Slab key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} stage={stageOf(solid)} />;
           return <Box key={solid.id} solid={solid} color={color} edge={edge} markerMin={markerMin} shadows={diorama} stage={stageOf(solid)} />;
         })}
