@@ -144,3 +144,12 @@ describe('narrow canvas', () => {
     expect(narrow).toMatch(/\.gw-scale__chip \.gw-toolbar__label \{\s*display: inline;/);
   });
 });
+
+describe('bridge to the 3D view', () => {
+  it('offers «Ver en 3D», which opens the 3D view on this sheet', async () => {
+    const { project, page } = await openEditor();
+    const link = screen.getByRole('link', { name: 'Ver en 3D' });
+    expect(link).toHaveAttribute('href', paths.vista3d(project.id, page.id));
+    expect(link.parentElement).toHaveClass('gw-float--top-right');
+  });
+});

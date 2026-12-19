@@ -10,6 +10,8 @@ import { sheetsWithNewRevision } from './revisions';
 import type { Snapshot } from './snapshot';
 import type { AclaracionesData } from './sources/aclaraciones';
 import type { CotizacionesData } from './sources/cotizaciones';
+import type { Cifras } from '../entregables/model';
+import { flujoFigures, type FlujoFigures, type FlujoInput } from './flujoFigures';
 import type { EntregablesData } from './sources/entregables';
 import type { GestionData } from './sources/gestion';
 import type { PresupuestoData } from './sources/presupuesto';
@@ -33,6 +35,10 @@ export type OverviewInput = {
   cotizaciones: CotizacionesData | null;
   /** Optional: without it the summary has no alert about the deliverables. */
   entregables?: EntregablesData | null;
+  /** The figures of the head of Entregables. Optional: without them the summary has no Entregables card. */
+  entregablesCifras?: Cifras | null;
+  /** The contract of the Flujo de caja tab. Optional: without it the summary has no Flujo de caja card. */
+  flujo?: FlujoInput | null;
   aclaraciones: AclaracionesData | null;
   presupuesto: PresupuestoData | null;
   licitacion: TenderState | null;
@@ -49,6 +55,10 @@ export type Overview = {
   readySheets: Page[];
   /** Whether there is something to see in 3D: at least one ready sheet. */
   has3d: boolean;
+  /** Ready out of the total and overdue; `null` while the list is empty (the card asks to load it). */
+  entregables: Cifras | null;
+  /** `null` while there is no contract (the card says what is missing). */
+  flujo: FlujoFigures | null;
   snapshot: Snapshot;
 };
 
@@ -76,6 +86,8 @@ export function buildOverview(input: OverviewInput): Overview {
     alertCount: alertTotal(alerts),
     readySheets,
     has3d: readySheets.length > 0,
+    entregables: input.entregablesCifras ?? null,
+    flujo: input.flujo ? flujoFigures(input.flujo) : null,
     snapshot: { sheets: medir?.sheets.total ?? null, medir: medir?.sheets ?? null, presupuestar: presupuestar?.priced ?? null, sinPrecio, revisionNueva },
   };
 }
