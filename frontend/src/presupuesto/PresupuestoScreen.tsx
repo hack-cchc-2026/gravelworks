@@ -6,6 +6,7 @@ import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { useCompactBar } from '../app/useMediaQuery';
 import { UOM_LABEL } from '../domain/quantityMatrix';
+import { useDetailedGg } from '../gastos/useDetailedGg';
 import { downloadCsv } from '../itemizado/csv';
 import { CurrencyToggle } from '../itemizado/CurrencyToggle';
 import { CURRENCY_LABEL, formatMoney, type Currency } from '../itemizado/money';
@@ -13,6 +14,7 @@ import { usePrices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
+import { useNotasImprimibles } from '../notas/useNotasImprimibles';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { apuTotal, copyApu, followsApu, PRICE_SOURCE_LABEL, priceFromApu, priceSource, type Apu, type PriceSource } from './apu';
@@ -66,7 +68,9 @@ export function PresupuestoScreen() {
   // The itemizado holds the price that counts, so both screens add up the same direct cost. A price typed by hand
   // there is never overwritten here: it stays until the person asks for "Usar APU".
   const summary = summarize(rows, prices);
-  const offer = summarizeOffer(summary.directCost, settings, currency);
+  const ggDetail = useDetailedGg(projectId, summary.directCost, currency);
+  const offer = summarizeOffer(summary.directCost, settings, currency, ggDetail);
+  const notas = useNotasImprimibles(projectId, rows);
   const missing = missingRows(summary);
 
   const candidates = areaCandidates(rows);
@@ -132,7 +136,7 @@ export function PresupuestoScreen() {
   const anyApu = rows.some((row) => apus[row.key]);
 
   function downloadPresupuesto() {
-    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings }), presupuestoFileName(project.data?.name));
+    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings, ggPercent: ggDetail, notas }), presupuestoFileName(project.data?.name));
   }
 
   function downloadApus() {
@@ -335,7 +339,13 @@ export function PresupuestoScreen() {
                         <span className="gw-muted gw-presupuesto__hint"> · {PERCENT_HINT[field]}</span>
                       </th>
                       <td className="gw-presupuesto__num">
-                        <PercentField label={`Porcentaje de ${label.toLowerCase()}`} value={settings[field]} onChange={(value) => update({ [field]: value })} />
+                        {field === 'gg' && ggDetail !== null ? (
+                          <Link to={paths.gastos(projectId)} className="gw-presupuesto__gg-source" title="Ver el detalle de los gastos generales">
+                            GG detallado: {formatPercent(ggDetail)}
+                          </Link>
+                        ) : (
+                          <PercentField label={`Porcentaje de ${label.toLowerCase()}`} value={settings[field]} onChange={(value) => update({ [field]: value })} />
+                        )}
                       </td>
                       <td className="gw-presupuesto__num">{formatMoney(offer[field], currency)}</td>
                       <td colSpan={2} />

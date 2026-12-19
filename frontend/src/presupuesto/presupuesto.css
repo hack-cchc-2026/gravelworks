@@ -413,3 +413,9 @@
 .gw-presupuesto__price {
   flex-wrap: wrap;
 }
+
+/* The percentage of gastos generales when it comes from the detail of the Gastos tab. */
+.gw-presupuesto__gg-source {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
