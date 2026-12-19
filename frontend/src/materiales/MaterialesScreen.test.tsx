@@ -84,19 +84,27 @@ describe('MaterialesScreen', () => {
     expect(screen.getByRole('textbox', { name: `Rendimiento de ${which}` })).toHaveValue('0,1');
   });
 
-  it('adds the same material and grade across conditions by element, and keeps another grade apart', async () => {
+  it('adds the same material and grade across conditions, broken down by element', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
     await addMaterial(user, 'Radier', { name: 'Malla', grade: 'C139', rate: '1', unit: 'm²' });
     await addMaterial(user, 'Muro perimetral', { name: 'malla ', grade: 'c139', rate: '1', unit: 'm²', base: 'surfaceAreaSingleSide.SM' });
-    await addMaterial(user, 'Muro perimetral', { name: 'Malla', grade: 'C188', rate: '1', unit: 'm²', base: 'surfaceAreaSingleSide.SM' });
 
-    const rows = totalsTable().getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(2);
+    expect(totalsTable().getAllByRole('row').slice(1)).toHaveLength(1);
     const c139 = totalRow(/C139/i);
     expect(within(c139).getAllByText('290,50')).toHaveLength(2);
     const byElement = within(within(c139).getByRole('list', { name: /^Por elemento/ }));
     expect(byElement.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Fundaciones 40,50', 'Muros 250,00']);
+  });
+
+  it('keeps another grade of the same material on its own line', async () => {
+    const user = open();
+    await screen.findByRole('heading', { name: 'Radier', level: 3 });
+    await addMaterial(user, 'Radier', { name: 'Malla', grade: 'C139', rate: '1', unit: 'm²' });
+    await addMaterial(user, 'Muro perimetral', { name: 'Malla', grade: 'C188', rate: '1', unit: 'm²', base: 'surfaceAreaSingleSide.SM' });
+
+    expect(totalsTable().getAllByRole('row').slice(1)).toHaveLength(2);
+    expect(within(totalRow(/C139/)).getAllByText('40,50')).toHaveLength(3);
     expect(within(totalRow(/C188/)).getAllByText('250,00')).toHaveLength(3);
   });
 
