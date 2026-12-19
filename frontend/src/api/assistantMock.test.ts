@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AssistantEvent, AssistantMessageInput } from './assistant';
 import { isTerminalEvent } from './assistant';
 import type { ApiClient } from './client';
-import { createMockClient } from './mock';
+import { createMockClient, MOCK_SEED } from './mock';
 
 async function setup() {
   const api = createMockClient({ seed: true });
-  const [project] = await api.listProjects();
+  const project = await api.getProject(MOCK_SEED.projectId);
   const [page] = await api.listPages(project.id);
   return { api, projectId: project.id, pageId: page.id };
 }

@@ -164,7 +164,7 @@
   /* Sizes */
   --header-height: 56px; /* the same bar in every view */
   --header-gutter: var(--space-4);
-  --control-height: 40px;
+  --control-height: 36px;
   --control-height-sm: 32px;
   --icon-size: 16px;
   --icon-size-sm: 14px;

@@ -10,13 +10,13 @@
   justify-content: center;
   gap: var(--space-2);
   height: var(--control-height);
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--ring-line), var(--shadow-xs);
   color: var(--color-text);
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   line-height: 1;
   text-decoration: none;
@@ -309,7 +309,7 @@
   min-height: var(--size-textarea-min);
   padding: var(--space-3);
   line-height: var(--leading-body);
-  resize: vertical;
+  resize: none;
 }
 
 /* Native select with a token-colored chevron */

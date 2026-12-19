@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
-import { createMockClient } from '../api/mock';
+import { createMockClient, MOCK_SEED } from '../api/mock';
 import type { ConditionKind } from '../api/types';
 import { paths } from '../app/paths';
 import { METRIC_DEFAULT_QUANTITY } from '../domain/quantityMatrix';
@@ -19,7 +19,7 @@ beforeEach(() => resetConditionsStore());
 /** Opens the editor of a sheet of the sample project (sheet 1 has a scale and shapes, sheet 2 has neither). */
 async function openSheet(options: { client?: ApiClient; sheet?: number; prepare?: (client: ApiClient, pageId: string) => Promise<unknown> } = {}) {
   const client = options.client ?? createMockClient({ seed: true });
-  const [project] = await client.listProjects();
+  const project = await client.getProject(MOCK_SEED.projectId);
   const pages = await client.listPages(project.id);
   const page = pages[options.sheet ?? 0];
   await options.prepare?.(client, page.id);
@@ -71,7 +71,7 @@ describe('conditions panel: list', () => {
   it('explains a missing dimension', async () => {
     const { list } = await openSheet({
       prepare: async (client) => {
-        const [project] = await client.listProjects();
+        const project = await client.getProject(MOCK_SEED.projectId);
         const conditions = await client.listConditions(project.id);
         await client.updateCondition(conditions[1].id, { height_in: null });
       },
@@ -83,7 +83,7 @@ describe('conditions panel: list', () => {
   it('shows an empty state with a way to create the first condition', async () => {
     const { user } = await openSheet({
       prepare: async (client) => {
-        const [project] = await client.listProjects();
+        const project = await client.getProject(MOCK_SEED.projectId);
         for (const condition of await client.listConditions(project.id)) await client.deleteCondition(condition.id);
       },
     });
@@ -380,7 +380,7 @@ describe('conditions panel: edit and delete', () => {
   it('explains a repeated name when renaming', async () => {
     const { list, user } = await openSheet({
       prepare: async (client) => {
-        const [project] = await client.listProjects();
+        const project = await client.getProject(MOCK_SEED.projectId);
         await client.createCondition(project.id, { name: 'Tabique', kind: 'linear' });
       },
     });
