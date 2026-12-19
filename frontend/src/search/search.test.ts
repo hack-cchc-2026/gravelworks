@@ -76,7 +76,7 @@ describe('normalize, edges', () => {
   });
 
   it('leaves digits, dashes and symbols alone', () => {
-    expect(normalize('A-101 (2º piso)')).toBe('a-101 (2º piso)');
+    expect(normalize('A-101 (2º piso)')).toBe('a-101 (2o piso)');
   });
 });
 
@@ -113,5 +113,19 @@ describe('search, edges', () => {
 
   it('is not case or accent sensitive for the word typed with the accent', () => {
     expect(search('ÁREA', { conditions: [condition('area techo')] })[0].items).toHaveLength(1);
+  });
+});
+
+describe('search, ordinal marks', () => {
+  it('«º» and «ª» are read as «o» and «a», both ways', () => {
+    expect(normalize('2º piso 1ª etapa')).toBe('2o piso 1a etapa');
+    expect(search('2o piso', { pages: [page('Planta 2º piso')] })[0].items.map((i) => i.label)).toEqual(['Planta 2º piso']);
+    expect(search('2º piso', { pages: [page('Planta 2o piso')] })[0].items).toHaveLength(1);
+    expect(search('1a etapa', { conditions: [condition('Radier 1ª etapa')] })[0].items).toHaveLength(1);
+    expect(search('1ª', { conditions: [condition('Radier 1a etapa')] })[0].items).toHaveLength(1);
+  });
+
+  it('does not match a different number', () => {
+    expect(search('3o piso', { pages: [page('Planta 2º piso')] })).toEqual([]);
   });
 });
