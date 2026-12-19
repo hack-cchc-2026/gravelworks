@@ -6,6 +6,7 @@ import type { Prices } from '../itemizado/prices';
 import type { ItemRow } from '../itemizado/rows';
 import { apuTotal, priceSource, type Apu, type ApuMap } from '../presupuesto/apu';
 import { rowTitle } from '../presupuesto/csv';
+import { plural } from '../lib/format';
 import { formatPercent } from '../presupuesto/summary';
 import { SAMPLE_LABEL, type BaseProject } from './base';
 import { Sources } from './Sources';
@@ -15,6 +16,8 @@ import {
   differencePercent,
   estimateUnitPrice,
   fromPesos,
+  INSUFFICIENT_LABEL,
+  MIN_COMPARABLES,
   planUse,
   toPesos,
   type EngineOptions,
@@ -46,30 +49,25 @@ export function PartidasComparadas({ rows, target, base, options, ufToday, curre
 
   if (rows.length === 0) return <p className="gw-muted">Todavía no hay partidas para comparar.</p>;
 
+  const results = rows.map((row) => ({ row, estimate: estimateUnitPrice(row, target, base, options) }));
+  const withEstimate = results.flatMap(({ row, estimate }) => (estimate.status === 'ok' ? [{ row, estimate }] : []));
+  const without = results.flatMap(({ row, estimate }) => (estimate.status === 'insufficient' ? [{ row, estimate }] : []));
+
   return (
-    <ul className="gw-comp__list">
-      {rows.map((row) => {
-        const estimate = estimateUnitPrice(row, target, base, options);
-        const price = prices[row.key];
-        const title = rowTitle(row, rows);
-        return (
-          <li key={row.key} className="gw-comp__item">
-            <div className="gw-comp__item-head">
-              <h4>{title}</h4>
-              <span className="gw-muted">{UOM_LABEL[row.uom] ?? row.uom}</span>
-            </div>
-            {estimate.status === 'insufficient' ? (
-              <p className="gw-comp__none">
-                <strong>{estimate.label}</strong>
-                <span className="gw-muted">
-                  {estimate.found === 1 ? ' Solo 1 obra tiene esta partida.' : ' Hace falta que 2 obras similares tengan esta partida.'} No se inventa un precio.
-                </span>
-              </p>
-            ) : (
+    <>
+      <ul className="gw-comp__list">
+        {withEstimate.map(({ row, estimate }) => {
+          const title = rowTitle(row, rows);
+          return (
+            <li key={row.key} className="gw-comp__item">
+              <div className="gw-comp__item-head">
+                <h4>{title}</h4>
+                <span className="gw-muted">{UOM_LABEL[row.uom] ?? row.uom}</span>
+              </div>
               <Estimated
                 title={title}
                 estimate={estimate}
-                price={price}
+                price={prices[row.key]}
                 apu={apus[row.key]}
                 currency={currency}
                 ufToday={ufToday}
@@ -87,11 +85,29 @@ export function PartidasComparadas({ rows, target, base, options, ufToday, curre
                   setApplied(row.key);
                 }}
               />
-            )}
-          </li>
-        );
-      })}
-    </ul>
+            </li>
+          );
+        })}
+      </ul>
+      {without.length > 0 && (
+        <details className="gw-comp__item gw-comp__without">
+          <summary>
+            {INSUFFICIENT_LABEL}: {plural(without.length, 'partida', 'partidas')}
+          </summary>
+          <p className="gw-muted gw-comp__small">Hacen falta {MIN_COMPARABLES} obras similares con la misma partida y unidad. No se inventa un precio.</p>
+          <ul className="gw-comp__why">
+            {without.map(({ row, estimate }) => (
+              <li key={row.key}>
+                <span>{rowTitle(row, rows)}</span>
+                <span className="gw-muted">
+                  {UOM_LABEL[row.uom] ?? row.uom} · {estimate.found === 1 ? '1 obra' : `${estimate.found} obras`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   );
 }
 

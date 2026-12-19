@@ -58,7 +58,9 @@ describe('Comparar con proyectos similares', () => {
 
   it('says «Sin comparables suficientes» for a partida the base does not have', async () => {
     await openPanel();
-    expect(within(cardOf(/^Muro de hormigón e=20 cm · Largo/)).getByText('Sin comparables suficientes')).toBeInTheDocument();
+    const group = screen.getByText(/^Sin comparables suficientes: \d+ partidas?$/).closest('details') as HTMLElement;
+    expect(within(group).getByText('Muro de hormigón e=20 cm · Largo')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 4, name: /Largo/ })).not.toBeInTheDocument();
   });
 
   it('saves the data of the project in this browser, by project', async () => {
