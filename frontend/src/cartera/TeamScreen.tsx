@@ -6,7 +6,6 @@ import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { formatDayShort, relativeDay, type Day } from '../resumen/days';
 import { ESTADO_LABEL, getGestionBridge, type GestionWriter } from '../resumen/sources/gestion';
-import { CarteraTabs } from './CarteraTabs';
 import { buildTeam, personKey, type PersonLoad, type TeamSource, type TeamTask } from './team';
 import { useCarteraRows } from './useCarteraRows';
 import './cartera.css';
@@ -34,11 +33,6 @@ export function TeamScreen() {
 
   return (
     <div className="gw-page">
-      <div className="gw-page__head">
-        <h1>Proyectos</h1>
-      </div>
-      <CarteraTabs showEquipo={hasTeam} />
-
       {projects.isError && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(projects.error)}</span>

@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { ProyectosLayout } from '../cartera/ProyectosLayout';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IS_MOCK } from '../api';
 import { chooseFromMenu } from '../test/menus';
@@ -21,7 +22,8 @@ const PROJECTS: PublicProject[] = [
 function start(projects: PublicProject[] = PROJECTS, lookup?: (code: string) => Promise<LookupResult>) {
   setPublicosStore(createLocalStoragePublicosStore(localStorage));
   localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
-  const router = createMemoryRouter([{ path: '/publicos', element: <PublicosScreen lookup={lookup} /> }], { initialEntries: ['/publicos'] });
+  // Inside the section layout, as in the app: the title and the tabs come from ProyectosLayout.
+  const router = createMemoryRouter([{ element: <ProyectosLayout />, children: [{ path: '/publicos', element: <PublicosScreen lookup={lookup} /> }] }], { initialEntries: ['/publicos'] });
   render(<RouterProvider router={router} />);
   return userEvent.setup();
 }
