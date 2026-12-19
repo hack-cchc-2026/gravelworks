@@ -8,6 +8,7 @@ import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { TeamScreen } from '../cartera/TeamScreen';
+import { EstudiosScreen } from '../estudios/EstudiosScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { NotasScreen } from '../notas/NotasScreen';
@@ -57,6 +58,7 @@ export const routes: RouteObject[] = [
       { path: 'tablero', element: <TableroScreen /> },
       // Before the project route: «equipo» is a page of the list, not a project.
       { path: 'projects/equipo', element: <TeamScreen /> },
+      { path: 'projects/estudios', element: <EstudiosScreen /> },
       {
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',
