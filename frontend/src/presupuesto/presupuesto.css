@@ -414,6 +414,12 @@
   flex-wrap: wrap;
 }
 
+/* The percentage of gastos generales when it comes from the detail of the Gastos tab. */
+.gw-presupuesto__gg-source {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
 /* Head of a group of rows: it folds them and carries their subtotal. */
 .gw-presupuesto__table > tbody > .gw-presupuesto__section > * {
   padding-top: var(--space-2);

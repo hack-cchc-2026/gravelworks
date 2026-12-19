@@ -26,11 +26,14 @@ export type OfferSummary = {
  * - utilidades: % of the direct cost plus gastos generales;
  * - imprevistos: % of the direct cost;
  * - neto: the four lines added; IVA: 19 % of the neto; total: neto plus IVA.
+ *
+ * `ggPercent` is the percentage of gastos generales that comes from the detail of the Gastos tab. A number takes the
+ * place of `percentages.gg`; `null` or nothing keeps the flat one.
  */
-export function summarizeOffer(directCost: number, percentages: Percentages, currency: Currency): OfferSummary {
+export function summarizeOffer(directCost: number, percentages: Percentages, currency: Currency, ggPercent: number | null = null): OfferSummary {
   const base = roundMoney(directCost, currency);
   const of = (amount: number, percent: number) => roundMoney((amount * percent) / 100, currency);
-  const gg = of(base, percentages.gg);
+  const gg = of(base, ggPercent ?? percentages.gg);
   const utilidades = of(base + gg, percentages.utilidades);
   const imprevistos = of(base, percentages.imprevistos);
   const neto = roundMoney(base + gg + utilidades + imprevistos, currency);
