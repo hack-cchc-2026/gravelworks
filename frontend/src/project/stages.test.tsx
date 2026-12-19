@@ -46,7 +46,7 @@ describe('stages data', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
       ['Medir', ['Hojas', '3D']],
       ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
-      ['Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
+      ['Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']],
     ]);
   });
 
@@ -98,8 +98,9 @@ describe('the stages in the head of the project', () => {
     [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
     [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
     [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Flujo de caja']],
-    [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
-    [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
+    [paths.norma(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']],
+    [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']],
+    [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']],
   ])('on %s marks %s and lists only its tabs', async (path, stage, names) => {
     renderApp(path, { client: fixtureClient() });
     await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 });

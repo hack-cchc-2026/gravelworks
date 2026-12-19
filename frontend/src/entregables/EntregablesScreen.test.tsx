@@ -60,7 +60,7 @@ describe('EntregablesScreen: encaje', () => {
   it('is a tab of Licitar right after Gestión, with its action and its ⋮ in the project head', async () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']);
     expect(within(tabs).getByRole('link', { name: 'Entregables' })).toHaveAttribute('aria-current', 'page');
     expect(headerActions().getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
     expect(headerActions().getByRole('button', { name: 'Más acciones' })).toBeVisible();
