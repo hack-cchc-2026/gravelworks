@@ -4,6 +4,7 @@ import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { FlujoScreen } from '../flujo/FlujoScreen';
 import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
+import { EquipoScreen } from '../equipo/EquipoScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
@@ -55,6 +56,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'publicos', element: <PublicosScreen /> },
+      { path: 'equipo', element: <EquipoScreen /> },
       { path: 'tablero', element: <TableroScreen /> },
       // Before the project route: «equipo» is a page of the list, not a project.
       { path: 'projects/equipo', element: <TeamScreen /> },
