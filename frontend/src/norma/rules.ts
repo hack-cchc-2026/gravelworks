@@ -19,7 +19,7 @@ export const DESTINOS: readonly Destino[] = ['vivienda', 'colectiva', 'publico',
 export const DESTINO_LABEL: Record<Destino, string> = {
   vivienda: 'Vivienda unifamiliar',
   colectiva: 'Edificio colectivo de viviendas',
-  publico: 'Edificio de uso público, oficinas o comercio',
+  publico: 'Edificio de uso público (más de 100 personas de carga de ocupación)',
   escolar: 'Local escolar',
 };
 
@@ -99,7 +99,7 @@ export const REGLAS: readonly Regla[] = [
     aplicaA: ['vivienda', 'colectiva', 'publico', 'escolar'],
     reservas: {
       escolar:
-        'En un local escolar, para los recintos docentes manda el art. 4.5.6 (2,20 m); los demás locales habitables siguen este artículo y la partida de muros no los distingue.',
+        'En un local escolar, para los recintos docentes manda el art. 4.5.6 (2,20 m). El art. 4.1.1 no nombra a los locales escolares y la partida de muros no distingue recintos: esta regla no se evalúa.',
     },
     alcance:
       'Locales habitables de edificaciones de vivienda, hospedaje, oficinas y comercio (en locales escolares prevalece el art. 4.5.6)',
@@ -228,7 +228,7 @@ export const REGLAS: readonly Regla[] = [
     titulo: 'Ancho de la hoja de las puertas de recintos docentes',
     articulo: 'OGUC art. 4.5.13',
     cita: 'El ancho mínimo de la hoja de puerta será el que se indica en la tabla siguiente',
-    limite: '0,90 m (0,80 m en parvularios)',
+    limite: '0,90 m (0,80 m en parvularios); en dos hojas, 0,60 m cada una',
     aplicaA: ['escolar'],
     alcance: 'Puertas de los recintos docentes y de los hogares estudiantiles',
     dato: 'Ancho de la partida de puertas',

@@ -191,7 +191,10 @@ describe('NormaScreen', () => {
 
   it('only counts the partidas that have shapes on the sheet', async () => {
     const { user } = await open();
-    await user.selectOptions(screen.getByLabelText('Tipo de edificación'), 'Edificio de uso público, oficinas o comercio');
+    await user.selectOptions(
+      screen.getByLabelText('Tipo de edificación'),
+      'Edificio de uso público (más de 100 personas de carga de ocupación)',
+    );
     // «Pasillo» has no shape on any sheet: its rules stay without data.
     expect(screen.getAllByText('La hoja no tiene una partida de pasillos.').length).toBeGreaterThan(0);
   });
