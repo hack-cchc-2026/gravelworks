@@ -315,6 +315,13 @@
   border-left: 4px solid var(--color-border-strong);
 }
 
+/* Phone: the card has no box (components.css), but its colour line stays, so the text keeps its distance from it. As specific as the rule of components.css, plus one class, so it wins whatever the order. */
+@media (width < 720px) {
+  .gw-shell__main .gw-card--pad.gw-sub-card:not([role="dialog"]) {
+    padding-left: var(--space-3);
+  }
+}
+
 .gw-sub-card--p1 {
   border-left-color: var(--color-danger);
 }
