@@ -181,10 +181,11 @@
 /* A stage or a section: head, table, foot */
 .gw-inm__etapa-head {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
 .gw-inm__etapa-head p {
@@ -342,11 +343,6 @@
   gap: var(--space-3);
 }
 
-.gw-inm__field-row {
-  max-width: 320px;
-  padding: 0 var(--space-5) var(--space-3);
-}
-
 /* Bars of the cash flow: dark for what goes out, accent for what comes in */
 .gw-inm__bars {
   display: grid;
@@ -433,8 +429,7 @@
   }
 
   .gw-inm__empty,
-  .gw-inm__note,
-  .gw-inm__field-row {
+  .gw-inm__note {
     padding-inline: var(--space-4);
   }
 }

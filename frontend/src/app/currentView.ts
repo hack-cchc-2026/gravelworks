@@ -13,6 +13,7 @@ export type CurrentView =
   | { name: 'cotizaciones'; projectId: string }
   | { name: 'pendientes'; projectId: string }
   | { name: '3d'; projectId: string }
+  | { name: 'inmobiliaria'; projectId: string }
   | { name: 'editor'; projectId: string; pageId: string }
   | { name: 'other' };
 
@@ -25,6 +26,8 @@ export function viewOf(pathname: string): CurrentView {
   if (matchPath('/projects/equipo', pathname)) return { name: 'projects' };
   const resumen = matchPath('/projects/:projectId/resumen', pathname);
   if (resumen?.params.projectId) return { name: 'resumen', projectId: resumen.params.projectId };
+  const inmobiliaria = matchPath('/projects/:projectId/inmobiliaria', pathname);
+  if (inmobiliaria?.params.projectId) return { name: 'inmobiliaria', projectId: inmobiliaria.params.projectId };
   const gestion = matchPath('/projects/:projectId/gestion', pathname);
   if (gestion?.params.projectId) return { name: 'gestion', projectId: gestion.params.projectId };
   const entregables = matchPath('/projects/:projectId/entregables', pathname);

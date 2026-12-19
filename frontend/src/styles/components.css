@@ -238,6 +238,11 @@
   white-space: nowrap;
 }
 
+.gw-filters .gw-input {
+  width: auto;
+  height: var(--control-height-sm);
+}
+
 .gw-filters .gw-select {
   field-sizing: content; /* as wide as the value chosen, not as its longest option */
   width: auto;

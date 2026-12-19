@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { paths } from '../app/paths';
 import { getCarteraStore, setCarteraStore } from '../cartera/store';
 import { todayDay } from '../gestion/dates';
+import { INMOBILIARIA } from '../help/content';
 import { getPriceStore, setPriceStore } from '../itemizado/prices';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
 import { renderApp } from '../test/utils';
@@ -201,14 +202,16 @@ describe('Ventas', () => {
 });
 
 describe('Postventa', () => {
-  it('shows the three legal guarantees, citing the law and with the years as editable assumptions', async () => {
+  it('shows the three legal guarantees, with the law in the help and the years as editable assumptions', async () => {
     seed();
     const { user } = await open('postventa');
     const table = await screen.findByRole('table', { name: 'Garantías legales y su vencimiento' });
     expect(within(table).getAllByRole('row').map((row) => row.textContent)).toEqual(
       expect.arrayContaining([expect.stringContaining('Estructura soportante'), expect.stringContaining('Elementos constructivos e instalaciones'), expect.stringContaining('Terminaciones y acabados')]),
     );
-    expect(screen.getByText(/Artículo 18 de la Ley General de Urbanismo y Construcciones/)).toBeInTheDocument();
+    // The law goes in the help (?) of the top bar, not in the view.
+    expect(screen.queryByText(/Artículo 18 de la Ley General de Urbanismo y Construcciones/)).not.toBeInTheDocument();
+    expect(INMOBILIARIA.map((section) => section.text).join(' ')).toMatch(/Artículo 18 de la Ley General de Urbanismo y Construcciones/);
     // Still no recepción: the guarantees do not run, and it says so in words.
     expect(within(table).getAllByText('Aún no corre').length).toBeGreaterThan(0);
 
