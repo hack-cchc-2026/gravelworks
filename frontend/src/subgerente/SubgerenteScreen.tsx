@@ -29,7 +29,7 @@ function descargar(nombre: string, tipo: string, contenido: string) {
 
 type Aviso = { texto: string; deshacer?: () => void };
 
-/** La portada: lo que hizo solo tu subgerente, lo que necesita que apruebes y lo que viene. */
+/** La portada: lo que hizo solo el agente, lo que necesita que apruebes y lo que viene. */
 export function SubgerenteScreen() {
   const [params, setParams] = useSearchParams();
   const [ahora] = useState(() => new Date());
@@ -77,10 +77,10 @@ export function SubgerenteScreen() {
       <header className="gw-sub__head">
         <p className="gw-sub__kicker">
           <Sparkles aria-hidden="true" />
-          Tu subgerente de construcción e inmobiliario
+          Agente
         </p>
         <h1 className="gw-sub__title">
-          {saludo(ahora)}. Hoy te propongo {portada.pendientes.length === 1 ? '1 cosa' : `${portada.pendientes.length} cosas`}.
+          {saludo(ahora)}. Hoy te propongo {portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.
         </h1>
         {enRiesgo.length > 0 ? (
           <ul className="gw-sub__risk" aria-label="Proyectos en riesgo">
@@ -133,7 +133,7 @@ export function SubgerenteScreen() {
           <button
             type="button"
             className="gw-btn"
-            onClick={() => descargar(`subgerente-${hoy}.ics`, 'text/calendar;charset=utf-8', icsDelSubgerente({ eventos: sub.eventos, agenda: estado.agenda, pendientes: portada.pendientes, ahora: new Date() }))}
+            onClick={() => descargar(`agente-${hoy}.ics`, 'text/calendar;charset=utf-8', icsDelSubgerente({ eventos: sub.eventos, agenda: estado.agenda, pendientes: portada.pendientes, ahora: new Date() }))}
           >
             <CalendarPlus aria-hidden="true" />
             Vencimientos en el calendario (.ics)

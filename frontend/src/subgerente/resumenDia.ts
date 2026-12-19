@@ -47,7 +47,7 @@ export function textoResumenDelDia(input: { hoy: Day; pendientes: readonly Accio
   return lineas.join('\n');
 }
 
-export const asuntoResumen = (hoy: Day): string => `Resumen del día de tu subgerente, ${formatDay(hoy)}`;
+export const asuntoResumen = (hoy: Day): string => `Resumen del día del agente, ${formatDay(hoy)}`;
 
 /** El .ics: las fechas de los módulos, lo que se agendó y el plazo de cada acción pendiente. */
 export function icsDelSubgerente(input: { eventos: readonly TableroEvent[]; agenda: readonly ItemAgenda[]; pendientes: readonly Accion[]; ahora: Date }): string {
@@ -69,7 +69,7 @@ export function icsDelSubgerente(input: { eventos: readonly TableroEvent[]; agen
   ];
   const todos = [...input.eventos, ...delSubgerente];
   const unicos = new Map(todos.map((evento) => [evento.id, evento]));
-  return construirIcs([...unicos.values()], { now: input.ahora, nombre: 'Tu subgerente (GravelWorks)' });
+  return construirIcs([...unicos.values()], { now: input.ahora, nombre: 'Agente (GravelWorks)' });
 }
 
 /** Días hasta el plazo, para decir «en 3 días» o «vencida». */

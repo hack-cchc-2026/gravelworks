@@ -35,7 +35,7 @@ async function abrir(path = paths.subgerente()) {
   return { ...view, user: userEvent.setup() };
 }
 
-describe('Portada del subgerente', () => {
+describe('Portada del agente', () => {
   it('abre con el saludo, los proyectos en riesgo y las secciones del feed', async () => {
     seed();
     await abrir();
@@ -44,8 +44,8 @@ describe('Portada del subgerente', () => {
     for (const name of ['Mientras no estabas hice esto', 'Necesito tu aprobación', 'Lo que viene', 'Ya hecho hoy']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
-    expect(screen.getByRole('link', { name: /Subgerente/ })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('Tu subgerente de construcción e inmobiliario')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Agente/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getAllByText('Agente').length).toBeGreaterThan(0);
   });
 
   it('la tarjeta muestra el porqué con cifras, el borrador editable y la prioridad con texto', async () => {
@@ -141,13 +141,13 @@ describe('Portada del subgerente', () => {
   it('el aviso de la barra cuenta las urgentes nuevas y se apaga al abrir la portada', async () => {
     seed();
     renderApp(paths.tablero(), { client: client() });
-    const aviso = await screen.findByTestId('subgerente-aviso');
+    const aviso = await screen.findByTestId('agente-aviso');
     expect(aviso).toHaveTextContent(/\d/);
-    expect(screen.getByRole('link', { name: /Subgerente, \d+ urgentes? nuevas?/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Agente, \d+ urgentes? nuevas?/ })).toBeInTheDocument();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('link', { name: /Subgerente, \d+/ }));
+    await user.click(screen.getByRole('link', { name: /Agente, \d+/ }));
     await screen.findByRole('heading', { level: 1, name: /Hoy te propongo/ });
-    await waitFor(() => expect(screen.queryByTestId('subgerente-aviso')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByTestId('agente-aviso')).not.toBeInTheDocument());
   });
 
   it('el resumen del día se puede bajar como .ics y como correo listo', async () => {
@@ -171,8 +171,8 @@ describe('Dentro de un proyecto', () => {
   it('el Resumen muestra la tarjeta «El subgerente propone» con lo de ese proyecto', async () => {
     seed();
     renderApp(paths.resumen(PROJECT_ID), { client: client() });
-    const tarjeta = await screen.findByRole('region', { name: 'El subgerente propone' });
+    const tarjeta = await screen.findByRole('region', { name: 'El agente propone' });
     expect(await within(tarjeta).findByText(/Avisar a Ana Rojas/)).toBeInTheDocument();
-    expect(within(tarjeta).getByRole('link', { name: 'Abrir en la portada' })).toHaveAttribute('href', paths.subgerente(PROJECT_ID));
+    expect(within(tarjeta).getByRole('link', { name: 'Ver todo' })).toHaveAttribute('href', paths.subgerente(PROJECT_ID));
   });
 });

@@ -119,9 +119,9 @@ const COTIZACIONES: HelpSection[] = [
 ];
 
 const SUBGERENTE: HelpSection[] = [
-  { title: 'Tu subgerente', text: 'Revisa todos tus proyectos por su cuenta, decide qué es lo más importante hoy y deja cada acción preparada. Tú apruebas: nunca envía ni cambia nada sin tu clic.' },
+  { title: 'El agente', text: 'Revisa todos tus proyectos por su cuenta, decide qué es lo más importante hoy y deja cada acción preparada. Tú apruebas: nunca envía ni cambia nada sin tu clic.' },
   { title: 'Qué hace solo y qué espera tu aprobación', text: 'Solo hace lo de bajo riesgo que ocurre dentro de la app y se puede deshacer, como anotar una fecha en tu calendario. Todo lo que sale a un tercero (mandante, proveedor, banco), cambia un precio o toca plazos y dinero espera tu «Aprobar». En «Qué hace solo» puedes apagarlo por área.' },
-  { title: 'Sin envío real', text: 'No hay servidor de correo ni backend del subgerente: «Aprobar» abre tu correo con el borrador listo o lo copia, y el envío lo haces tú. Lo aprobado, lo pospuesto y lo descartado se guardan solo en este navegador.' },
+  { title: 'Sin envío real', text: 'No hay servidor de correo ni backend del agente: «Aprobar» abre tu correo con el borrador listo o lo copia, y el envío lo haces tú. Lo aprobado, lo pospuesto y lo descartado se guardan solo en este navegador.' },
   { title: 'Calendario y resumen', text: 'El resumen del día se baja como correo listo o como texto, y los vencimientos como archivo .ics para tu calendario.' },
   { title: 'Revit y AutoCAD', text: 'GravelWorks no los reemplaza ni los imita. Se trabajan por el MCP de GravelWorks (carpeta integrations/mcp del repositorio), junto a los servidores MCP de Autodesk: el agente lee las partidas y cantidades de aquí y crea partidas con tu confirmación. Se conecta desde Claude Desktop o Claude Code; la app no puede detectar si está conectado.' },
 ];

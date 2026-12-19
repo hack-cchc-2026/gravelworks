@@ -54,7 +54,7 @@ export const routes: RouteObject[] = [
     element: <Shell />,
     children: [
       { index: true, element: <Navigate to={paths.subgerente()} replace /> },
-      { path: 'subgerente', element: <SubgerenteScreen /> },
+      { path: 'agente', element: <SubgerenteScreen /> },
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'publicos', element: <PublicosScreen /> },
       { path: 'tablero', element: <TableroScreen /> },

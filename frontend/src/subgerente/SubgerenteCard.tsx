@@ -10,13 +10,13 @@ export function SubgerenteCard({ projectId }: { projectId: string }) {
   const { portada, cargando } = useSubgerente({ projectId });
   const primeras = portada.pendientes.slice(0, 3);
   return (
-    <section className="gw-card gw-card--pad gw-resumen__card gw-resumen__card--wide gw-sub-mini" aria-label="El subgerente propone">
+    <section className="gw-card gw-card--pad gw-resumen__card gw-resumen__card--full gw-sub-mini" aria-label="El agente propone">
       <div className="gw-resumen__head">
         <h2>
-          <Sparkles aria-hidden="true" /> El subgerente propone
+          <Sparkles aria-hidden="true" /> El agente propone
         </h2>
         <Link to={paths.subgerente(projectId)} className="gw-link">
-          Abrir en la portada
+          Ver todo
         </Link>
       </div>
       {primeras.length === 0 ? (
@@ -34,7 +34,11 @@ export function SubgerenteCard({ projectId }: { projectId: string }) {
               </li>
             ))}
           </ul>
-          {portada.pendientes.length > primeras.length && <p className="gw-muted">Y {portada.pendientes.length - primeras.length} más en la portada.</p>}
+          {portada.pendientes.length > primeras.length && (
+            <p className="gw-muted">
+              <Link to={paths.subgerente(projectId)}>Y {portada.pendientes.length - primeras.length} más en la portada</Link>
+            </p>
+          )}
         </>
       )}
     </section>

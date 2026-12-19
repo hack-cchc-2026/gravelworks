@@ -22,7 +22,7 @@ export function viewOf(pathname: string): CurrentView {
   if (editor?.params.projectId && editor.params.pageId) {
     return { name: 'editor', projectId: editor.params.projectId, pageId: editor.params.pageId };
   }
-  if (matchPath('/subgerente', pathname)) return { name: 'subgerente' };
+  if (matchPath('/agente', pathname)) return { name: 'subgerente' };
   // The team view is a page of the list of projects, not a project called «equipo».
   if (matchPath('/projects/equipo', pathname)) return { name: 'projects' };
   const resumen = matchPath('/projects/:projectId/resumen', pathname);

@@ -4,7 +4,7 @@ import { priceOf } from '../cotizaciones/board';
 import type { AlertaCondicion } from '../cotizaciones/condiciones/alertas';
 import type { CotizacionesState, Invitee, QuoteRequest } from '../cotizaciones/model';
 import { estaVencido } from '../entregables/model';
-import { SOBRE_LABEL } from '../entregables/types';
+import { ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL } from '../entregables/types';
 import type { EntregablesState } from '../entregables/types';
 import { addDays, diffDays, formatDay, relativeDay, type Day } from '../gestion/dates';
 import { BOLETA_TIPO_LABEL, ESTADO_LABEL, type GestionState, type Persona } from '../gestion/types';
@@ -218,7 +218,7 @@ export function accionesDeEntregables(datos: DatosProyecto, hoy: Day): Accion[] 
           riesgo: 'alto',
           proyecto,
           titulo: `Pedir «${item.nombre}», que las bases exigen`,
-          porque: `Venció el ${formatDay(item.vencimiento)}, hace ${plural(diffDays(item.vencimiento, hoy), 'día', 'días')}; está «${item.estado.replace(/-/g, ' ')}» y es del sobre ${sobre.toLowerCase()}. Responsable: ${persona?.nombre.trim() || 'sin asignar'}.`,
+          porque: `Venció el ${formatDay(item.vencimiento)}, hace ${plural(diffDays(item.vencimiento, hoy), 'día', 'días')}; está «${ESTADO_ENTREGABLE_LABEL[item.estado].toLowerCase()}» y es del ${sobre.toLowerCase()}. Responsable: ${persona?.nombre.trim() || 'sin asignar'}.`,
           impacto: { dias: diffDays(item.vencimiento, hoy) },
           vence: item.vencimiento,
           bloquea: true,
