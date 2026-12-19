@@ -5,6 +5,11 @@
   min-width: 0;
 }
 
+/* The two sheets, in the head: their whole name, since two versions of a sheet differ only at its end («rev. B»). */
+.gw-filters .gw-select.gw-compare__sheet {
+  max-width: none;
+}
+
 .gw-compare__plans {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

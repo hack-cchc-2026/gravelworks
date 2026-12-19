@@ -48,6 +48,7 @@
  */
 .gw-project__filters {
   flex: none;
+  max-width: 100%; /* never wider than the row: its fields wrap instead */
   margin-left: auto;
 }
 

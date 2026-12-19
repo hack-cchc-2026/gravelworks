@@ -270,7 +270,7 @@ function SheetSelect({ label, pages, value, onChange }: { label: string; pages: 
       <label className="gw-label" htmlFor={id}>
         {label}
       </label>
-      <select id={id} className="gw-select" value={value} onChange={(event) => onChange(event.target.value)}>
+      <select id={id} className="gw-select gw-compare__sheet" value={value} onChange={(event) => onChange(event.target.value)}>
         {pages.map((page) => (
           <option key={page.id} value={page.id}>
             {page.name}
