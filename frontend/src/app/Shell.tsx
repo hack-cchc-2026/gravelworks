@@ -1,6 +1,7 @@
 import { Link, Outlet, useMatches } from 'react-router-dom';
 import { AskButton } from '../assistant/AskButton';
 import { HelpButton } from '../help/HelpButton';
+import { PwaNotices } from '../pwa/PwaNotices';
 import { SearchBox } from '../search/SearchBox';
 import { TableroLink } from '../tablero/TableroLink';
 import { InAppHistoryProvider } from './InAppHistoryProvider';
@@ -44,6 +45,7 @@ export function Shell() {
         <main className={fullBleed ? 'gw-shell__main gw-shell__main--bleed' : 'gw-shell__main'}>
           <Outlet />
         </main>
+        <PwaNotices />
       </div>
     </InAppHistoryProvider>
   );
