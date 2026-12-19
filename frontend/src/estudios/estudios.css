@@ -5,12 +5,18 @@
 }
 
 .gw-estudios__figure {
+  flex-wrap: nowrap; /* the number and what it counts on one line; a long label wraps beside the number, never under it */
   cursor: default;
 }
 
 @media (max-width: 720px) {
   .gw-estudios__figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* No box on a phone (components.css), so no side padding either: the figures line up with the page and fit. */
+  .gw-estudios__figure {
+    padding-inline: 0;
   }
 }
 
@@ -92,11 +98,6 @@
 /* An area with nothing counted is an empty track: no fill, not even a sliver. */
 .gw-areas__bar.is-empty::before {
   display: none;
-}
-
-.gw-areas__legend {
-  margin: 0;
-  font-size: var(--text-sm);
 }
 
 @media (max-width: 720px) {
