@@ -19,8 +19,17 @@ import { createScrollTracker } from './scrollTracker';
 import { useToolStore } from './toolStore';
 import { useViewerKeys } from './useViewerKeys';
 import { PlanViewContext, type PlanPointerHandlers, type PlanView } from './viewContext';
-import { clampZoom, wheelDeltaPx, wheelZoomFactor, ZOOM_BUTTON_STEP, ZOOM_MIN, zoomAt } from './zoom';
-import { ZoomControl } from './ZoomControl';
+import {
+  clampZoom,
+  refitScroll,
+  refitZoom,
+  wheelDeltaPx,
+  wheelZoomFactor,
+  ZOOM_BUTTON_STEP,
+  ZOOM_MIN,
+  zoomAt,
+} from './zoom';
+import { PlanZoomContext, type PlanZoom } from './zoomContext';
 
 type Props = {
   image: HTMLImageElement;
@@ -31,7 +40,7 @@ type Props = {
   label: string;
   /** Ctrl/Cmd + wheel zooms the plan anywhere over this element (the viewer with its floating controls). */
   wheelArea: RefObject<HTMLElement | null>;
-  /** DOM rendered over the canvas, inside the view context: the toolbar and what it opens. */
+  /** DOM rendered over the canvas, inside the view and zoom contexts: the toolbar (its zoom pill is ToolbarZoom) and what it opens. */
   overlay?: ReactNode;
   /** Konva nodes drawn over the image, in pixels of the fitted plan (see viewContext.ts). */
   children?: ReactNode;
@@ -87,8 +96,10 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [container, imageWidth, imageHeight],
   );
 
-  // What the event handlers read: they act between renders.
-  const live = useRef({ zoom: ZOOM_MIN, container: EMPTY, fit, panMode });
+  // What the event handlers read: they act between renders. `scroll` is the last offset seen
+  // while the canvas still had the size of `container`: once it grows, the browser clamps the
+  // offset to the old box before the refit runs, and that clamped offset is not the person's view.
+  const live = useRef({ zoom: ZOOM_MIN, container: EMPTY, fit, panMode, scroll: { x: 0, y: 0 } as ScreenPoint });
   const [tracker] = useState(createScrollTracker);
   const [listeners] = useState(() => new Set<PlanPointerHandlers>());
 
@@ -103,6 +114,8 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const group = groupRef.current;
     if (!el || !group) return;
     const scroll = tracker.read(el);
+    const rect = el.getBoundingClientRect();
+    if (sameSize({ width: rect.width, height: rect.height }, live.current.container)) live.current.scroll = scroll;
     group.setAttrs({ x: -scroll.x, y: -scroll.y, scaleX: live.current.zoom, scaleY: live.current.zoom });
     group.getLayer()?.batchDraw();
   }, [tracker]);
@@ -142,15 +155,42 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [syncStage, tracker],
   );
 
-  // A new container size keeps the zoom and refits the sheet.
+  // A new container size (window, side panel, assistant) refits the sheet. At «Ajustar» the
+  // view stays fitted; zoomed in, the person's view is kept: same size on screen, same centre.
   useLayoutEffect(() => {
+    const previous = live.current.container;
     live.current.container = container;
+    const el = scrollRef.current;
     const box = boxRef.current;
-    if (!box) return;
-    box.style.width = `${container.width * live.current.zoom}px`;
-    box.style.height = `${container.height * live.current.zoom}px`;
+    if (!el || !box) return;
+    const image = { width: imageWidth, height: imageHeight };
+    const zoomed = live.current.zoom > ZOOM_MIN && previous.width > 0 && previous.height > 0;
+    const before = zoomed ? fitPlan(previous, image) : null;
+    const after = fitPlan(container, image);
+    // Not the element's offset: a wider canvas has already clamped it to the old box.
+    const view = { zoom: live.current.zoom, scroll: live.current.scroll };
+    const nextZoom = before ? refitZoom(view.zoom, before, after) : live.current.zoom;
+    box.style.width = `${container.width * nextZoom}px`;
+    box.style.height = `${container.height * nextZoom}px`;
+    if (before) {
+      // Reading the client size lays out the new box. The scrollbars, there before and after
+      // when zoomed in, take the same room from the old visible area as from the new one.
+      const visible = { width: el.clientWidth, height: el.clientHeight };
+      const bars = { width: container.width - visible.width, height: container.height - visible.height };
+      const scroll = refitScroll(
+        view,
+        { fit: before, visible: { width: previous.width - bars.width, height: previous.height - bars.height } },
+        nextZoom,
+        { fit: after, container, visible },
+      );
+      live.current.zoom = nextZoom;
+      tracker.write(el, scroll);
+      setZoom(nextZoom);
+      const inner = stageSize(el, container);
+      setVisible((current) => (sameSize(current, inner) ? current : inner));
+    }
     syncStage();
-  }, [container, syncStage]);
+  }, [container, imageWidth, imageHeight, syncStage, tracker]);
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -286,6 +326,17 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [fit, zoom, clientToPlan, planToClient, subscribePointer],
   );
 
+  // The zoom buttons live in the overlay: see ToolbarZoom.
+  const zoomControls = useMemo<PlanZoom>(
+    () => ({
+      zoom,
+      zoomIn: () => zoomTo(live.current.zoom * ZOOM_BUTTON_STEP),
+      zoomOut: () => zoomTo(live.current.zoom / ZOOM_BUTTON_STEP),
+      fit: () => zoomTo(ZOOM_MIN),
+    }),
+    [zoom, zoomTo],
+  );
+
   // No stage without a size: Konva needs a real canvas, and a test environment has neither.
   const ready = visible.width > 0 && visible.height > 0 && fit.width > 0;
 
@@ -330,13 +381,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
           </div>
         </div>
       </div>
-      {overlay}
-      <ZoomControl
-        zoom={zoom}
-        onZoomIn={() => zoomTo(live.current.zoom * ZOOM_BUTTON_STEP)}
-        onZoomOut={() => zoomTo(live.current.zoom / ZOOM_BUTTON_STEP)}
-        onFit={() => zoomTo(ZOOM_MIN)}
-      />
+      <PlanZoomContext.Provider value={zoomControls}>{overlay}</PlanZoomContext.Provider>
     </PlanViewContext.Provider>
   );
 }

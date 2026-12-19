@@ -44,6 +44,12 @@ export interface ApiClient {
   /** Poll every second until `done` or `failed`. */
   getUpload(sourceFileId: string): Promise<UploadStatus>;
 
+  /**
+   * Converts an AutoCAD DWG to a PDF with all its layouts, through the small CAD service (`services/cad`).
+   * Not part of the backend contract. Fails with an `ApiError` of code `dwg_conversion_failed`.
+   */
+  convertDwg(file: File, signal?: AbortSignal): Promise<Blob>;
+
   /** Sorted by `page_number`. */
   listPages(projectId: string): Promise<Page[]>;
   getPage(pageId: string): Promise<Page>;

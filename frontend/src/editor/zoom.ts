@@ -1,4 +1,4 @@
-import type { ScreenPoint, Size } from './fit';
+import type { FitRect, ScreenPoint, Size } from './fit';
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 20;
@@ -73,6 +73,44 @@ export function zoomAt(
       x: clamp((view.scroll.x + pointer.x) * ratio - pointer.x, 0, container.width * zoom - visible.width),
       y: clamp((view.scroll.y + pointer.y) * ratio - pointer.y, 0, container.height * zoom - visible.height),
     },
+  };
+}
+
+/**
+ * Zoom after the container changes size (the side panel or the assistant opened or closed),
+ * which refits the sheet. At the minimum the view was «Ajustar» and stays fitted. Zoomed in,
+ * the sheet keeps its size on screen: the zoom follows the change of the fit, within the range.
+ */
+export function refitZoom(zoom: number, before: FitRect, after: FitRect): number {
+  if (zoom <= ZOOM_MIN || !(before.width > 0) || !(after.width > 0)) return ZOOM_MIN;
+  return clampZoom((zoom * before.width) / after.width);
+}
+
+/**
+ * Scroll after that change: the plan point that was at the centre of the visible area goes
+ * back to its centre, clamped to the new content. At the minimum zoom, the origin.
+ */
+export function refitScroll(
+  view: ViewState,
+  before: { fit: FitRect; visible: Size },
+  nextZoom: number,
+  after: { fit: FitRect; container: Size; visible: Size },
+): ScreenPoint {
+  if (nextZoom <= ZOOM_MIN || !(before.fit.width > 0 && before.fit.height > 0)) return { x: 0, y: 0 };
+  // The centre as a fraction of the sheet, which does not change when the sheet is refitted.
+  const u = ((view.scroll.x + before.visible.width / 2) / view.zoom - before.fit.offset.x) / before.fit.width;
+  const v = ((view.scroll.y + before.visible.height / 2) / view.zoom - before.fit.offset.y) / before.fit.height;
+  return {
+    x: clamp(
+      (u * after.fit.width + after.fit.offset.x) * nextZoom - after.visible.width / 2,
+      0,
+      after.container.width * nextZoom - after.visible.width,
+    ),
+    y: clamp(
+      (v * after.fit.height + after.fit.offset.y) * nextZoom - after.visible.height / 2,
+      0,
+      after.container.height * nextZoom - after.visible.height,
+    ),
   };
 }
 

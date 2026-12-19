@@ -3,6 +3,8 @@ import { planToScreen, screenToPlan } from './coords';
 import { fitPlan } from './fit';
 import {
   clampZoom,
+  refitScroll,
+  refitZoom,
   WHEEL_MAX_FACTOR,
   wheelDeltaPx,
   wheelZoomFactor,
@@ -152,5 +154,59 @@ describe('zoomPercent', () => {
     expect(zoomPercent(1)).toBe(100);
     expect(zoomPercent(1.1 * 1.1)).toBe(121);
     expect(zoomPercent(20)).toBe(2000);
+  });
+});
+
+describe('refitZoom and refitScroll', () => {
+  const image = { width: 7200, height: 4800 };
+  const wide = { width: 1400, height: 700 };
+  const narrow = { width: 700, height: 700 };
+
+  it('stays fitted at the minimum zoom, whatever the new size', () => {
+    const before = fitPlan(wide, image);
+    const after = fitPlan(narrow, image);
+    expect(refitZoom(1, before, after)).toBe(ZOOM_MIN);
+    const view = { zoom: 1, scroll: { x: 0, y: 0 } };
+    expect(refitScroll(view, { fit: before, visible: wide }, 1, { fit: after, container: narrow, visible: narrow })).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it('keeps a zoomed view: the sheet keeps its size on screen and the centre stays the centre', () => {
+    const before = fitPlan(narrow, image);
+    const after = fitPlan(wide, image);
+    const view: ViewState = { zoom: 4, scroll: { x: 900, y: 1100 } };
+    const zoom = refitZoom(view.zoom, before, after);
+    expect(zoom * after.width).toBeCloseTo(view.zoom * before.width, 9);
+    const scroll = refitScroll(view, { fit: before, visible: narrow }, zoom, { fit: after, container: wide, visible: wide });
+    const centreBefore = screenToPlan({ x: 350, y: 350 }, { x: -view.scroll.x, y: -view.scroll.y }, view.zoom, before);
+    const centreAfter = screenToPlan({ x: 700, y: 350 }, { x: -scroll.x, y: -scroll.y }, zoom, after);
+    expect(centreAfter.x).toBeCloseTo(centreBefore.x, 9);
+    expect(centreAfter.y).toBeCloseTo(centreBefore.y, 9);
+  });
+
+  it('falls back to the fitted view when the kept size would be below 100 %', () => {
+    const before = fitPlan(narrow, image);
+    const after = fitPlan(wide, image);
+    const zoom = refitZoom(1.05, before, after);
+    expect(zoom).toBe(ZOOM_MIN);
+    const view = { zoom: 1.05, scroll: { x: 20, y: 20 } };
+    expect(refitScroll(view, { fit: before, visible: narrow }, zoom, { fit: after, container: wide, visible: wide })).toEqual({
+      x: 0,
+      y: 0,
+    });
+  });
+
+  it('keeps the scroll inside the new content', () => {
+    const before = fitPlan(wide, image);
+    const after = fitPlan(narrow, image);
+    const view: ViewState = { zoom: 20, scroll: { x: 1400 * 20 - 1400, y: 700 * 20 - 700 } };
+    const zoom = refitZoom(view.zoom, before, after);
+    expect(zoom).toBe(ZOOM_MAX);
+    const scroll = refitScroll(view, { fit: before, visible: wide }, zoom, { fit: after, container: narrow, visible: narrow });
+    expect(scroll.x).toBeGreaterThanOrEqual(0);
+    expect(scroll.x).toBeLessThanOrEqual(700 * zoom - 700);
+    expect(scroll.y).toBeLessThanOrEqual(700 * zoom - 700);
   });
 });

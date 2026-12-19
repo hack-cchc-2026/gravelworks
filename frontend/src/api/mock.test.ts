@@ -87,6 +87,33 @@ describe('mock api: projects and uploads', () => {
     expect(pages.every((p) => p.status === 'ready' && p.width_px === MOCK_PLAN.width && p.scale === null)).toBe(true);
   });
 
+  it('simulates the DWG conversion with a hand-written, valid minimal PDF', async () => {
+    const api = createMockClient();
+    const blob = await api.convertDwg(new File([new Uint8Array(10)], 'plano.dwg'));
+    expect(blob.type).toBe('application/pdf');
+    expect(blob.size).toBeGreaterThan(0);
+    const text = await blob.text();
+    expect(text.startsWith('%PDF-1.4\n')).toBe(true);
+    expect(text.endsWith('%%EOF\n')).toBe(true);
+    // Every xref entry points at the start of its object, and startxref at the table.
+    const startxref = Number(/startxref\n(\d+)\n/.exec(text)?.[1]);
+    expect(text.slice(startxref, startxref + 4)).toBe('xref');
+    const offsets = [...text.slice(startxref).matchAll(/^(\d{10}) 00000 n $/gm)].map((match) => Number(match[1]));
+    expect(offsets).toHaveLength(3);
+    offsets.forEach((offset, index) => expect(text.slice(offset).startsWith(`${index + 1} 0 obj`)).toBe(true));
+    // The client has no cost for a DWG that does not exist, and it can be uploaded as a PDF.
+    const project = await api.createProject('Obra');
+    await expect(api.createUpload(project.id, { name: 'plano.pdf', mime: 'application/pdf', size: blob.size })).resolves.toBeDefined();
+  });
+
+  it('aborts the simulated conversion when asked', async () => {
+    const api = createMockClient({ delayMs: 5 });
+    const controller = new AbortController();
+    const pending = api.convertDwg(new File([new Uint8Array(10)], 'plano.dwg'), controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
   it('completing twice does not duplicate pages', async () => {
     const { api, project, ticket } = await projectWithPage();
     await expect(api.completeUpload(ticket.source_file_id)).resolves.toEqual({ source_file_id: ticket.source_file_id });

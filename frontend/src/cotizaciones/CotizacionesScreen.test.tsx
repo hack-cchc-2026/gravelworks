@@ -51,7 +51,7 @@ describe('CotizacionesScreen', () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Cotizaciones' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Cotizaciones', 'Pendientes', '3D']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
   });
