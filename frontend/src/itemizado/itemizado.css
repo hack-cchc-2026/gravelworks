@@ -1,5 +1,10 @@
 /* Itemizado screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
+/* $ or UF at the top of the screen on a phone (CurrencyToggle): as wide as its options, at the start of the row. */
+.gw-currency-toggle {
+  justify-self: start;
+}
+
 /* The card is an item of the page grid: without this it would grow to the width of the table instead of scrolling it. */
 .gw-itemizado {
   min-width: 0;

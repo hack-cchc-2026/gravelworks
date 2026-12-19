@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useApi } from '../api/context';
 import { MOCK_SEED } from '../api/mock';
@@ -24,7 +24,10 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
   const api = useApi();
   const navigate = useNavigate();
   const view = useCurrentView();
-  const projectId = 'projectId' in view ? view.projectId : '';
+  const { pathname } = useLocation();
+  // Any project screen counts, also the ones `useCurrentView` does not list (Presupuesto, Versiones, Licitación).
+  const section = matchPath('/projects/:projectId/:section/*', pathname);
+  const projectId = 'projectId' in view ? view.projectId : (section?.params.projectId ?? '');
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
