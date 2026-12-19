@@ -15,7 +15,7 @@ export function AvanceAreas({ porArea }: { porArea: AvancePorArea }) {
         return (
           <li key={area} className="gw-areas__item" title={areaTexto(area, percent)} data-area={area}>
             <span
-              className="gw-meter gw-areas__bar"
+              className={shown ? 'gw-meter gw-areas__bar' : 'gw-meter gw-areas__bar is-empty'}
               aria-hidden="true"
               style={
                 {
