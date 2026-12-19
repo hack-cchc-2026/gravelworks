@@ -40,7 +40,7 @@ type Props = {
   label: string;
   /** Ctrl/Cmd + wheel zooms the plan anywhere over this element (the viewer with its floating controls). */
   wheelArea: RefObject<HTMLElement | null>;
-  /** DOM rendered over the canvas, inside the view and zoom contexts: the toolbar (with ToolbarZoom) and what it opens. */
+  /** DOM rendered over the canvas, inside the view and zoom contexts: the toolbar, the zoom rail (ZoomRail) and what they open. */
   overlay?: ReactNode;
   /** Konva nodes drawn over the image, in pixels of the fitted plan (see viewContext.ts). */
   children?: ReactNode;
@@ -321,7 +321,7 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [fit, zoom, clientToPlan, planToClient, subscribePointer],
   );
 
-  // The zoom buttons live in the toolbar (the overlay): see ToolbarZoom.
+  // The zoom buttons live in the overlay: see ZoomRail.
   const zoomControls = useMemo<PlanZoom>(
     () => ({
       zoom,

@@ -8,7 +8,7 @@ import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
 import { wheelZoomFactor, zoomPercent } from './zoom';
-import { ToolbarZoom } from './ZoomControl';
+import { ZoomRail } from './ZoomControl';
 
 /**
  * Konva needs a real canvas, so the stage is replaced by plain elements and a stand-in
@@ -64,7 +64,7 @@ function Harness({ children }: { children?: ReactNode }) {
         imageHeight={4800}
         label="Plano A-101"
         wheelArea={frame}
-        overlay={<ToolbarZoom />}
+        overlay={<ZoomRail />}
       >
         {children}
       </PlanCanvas>
@@ -423,19 +423,19 @@ describe('PlanCanvas', () => {
       return null;
     }
     const { frame, stage } = setup(<Tool />);
-    // The fitted sheet is 930 × 620 at (35, 64): below the toolbar band, centred across.
+    // The fitted sheet sits between the toolbar band, the panel tab and the zoom rail.
     const fit = fitPlan(AREA, { width: 7200, height: 4800 });
-    expect([fit.offset.x, fit.offset.y, fit.width, fit.height].map(Math.round)).toEqual([35, 64, 930, 620]);
-    const centre = { clientX: AREA.left + 35 + 465, clientY: AREA.top + 64 + 310 };
+    const corner = { x: fit.offset.x, y: fit.offset.y };
+    const centre = { clientX: AREA.left + corner.x + fit.width / 2, clientY: AREA.top + corner.y + fit.height / 2 };
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, ...centre });
     fireEvent.click(stage, { button: 0, ...centre });
     expect(clicks).toHaveLength(1);
     expect(clicks[0].x).toBeCloseTo(0.5, 9);
     expect(clicks[0].y).toBeCloseTo(0.5, 9);
 
-    ctrlWheel(frame, -100, { x: 35, y: 64 }); // the corner of the sheet stays under the pointer
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 35, clientY: AREA.top + 64 });
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 35, clientY: AREA.top + 64 });
+    ctrlWheel(frame, -100, corner); // the corner of the sheet stays under the pointer
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + corner.x, clientY: AREA.top + corner.y });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + corner.x, clientY: AREA.top + corner.y });
     await nextFrame();
     expect(moves).toHaveLength(1);
     expect(moves[0].x).toBeCloseTo(0, 9);

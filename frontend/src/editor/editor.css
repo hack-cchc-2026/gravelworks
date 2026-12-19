@@ -44,15 +44,14 @@
 }
 
 /*
- * The plan toolbar: one compact floating bar, top centre, with the tools, undo and redo, the
- * scale and the zoom. It looks like the shared gw-toolbar (see styles/components.css), at the
- * height of a control (--control-height, like Exportar beside it): small buttons plus a thin
- * padding. Everything in it shares one height, whatever class family it uses.
+ * The floating controls of the plan, all at --editor-pill-height (32 px buttons in an even
+ * padding) like every floating piece of the canvas: the toolbar at the top centre (tools,
+ * undo and redo, the scale) and the zoom rail on the right edge, vertically centred, like
+ * the zoom of a map. They look like the shared gw-toolbar (see styles/components.css).
  */
-.gw-viewer__toolbar {
+.gw-viewer__toolbar,
+.gw-viewer__rail {
   position: absolute;
-  top: var(--editor-gap);
-  left: 50%;
   z-index: var(--z-float);
   display: flex;
   align-items: center;
@@ -61,12 +60,25 @@
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--shadow-float);
+}
+
+.gw-viewer__toolbar {
+  top: var(--editor-gap);
+  left: 50%;
   transform: translateX(-50%);
 }
 
-/* The zoom, at the end of the toolbar: a group, not a pill of its own. */
+/* Right edge, clear of a panel docked on the right (properties). */
+.gw-viewer__rail {
+  top: 50%;
+  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+
 .gw-viewer__zoom {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: var(--space-0-5);
 }
@@ -80,15 +92,25 @@
   background: var(--color-border);
 }
 
-.gw-viewer__zoom-value {
-  min-width: var(--size-value);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  text-align: center;
+.gw-viewer__rail .gw-viewer__sep {
+  width: var(--size-sep);
+  height: var(--hairline);
+  margin: var(--space-1) 0;
 }
 
-/* A button of the plan toolbar. */
+/* The percentage, between + and −: small, so it fits the width of a button. */
+.gw-viewer__zoom-value {
+  width: var(--control-height-sm);
+  padding: var(--space-0-5) 0;
+  color: var(--color-text);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* A button of the floating controls. */
 .gw-viewer__tool {
   display: inline-flex;
   flex: none;
@@ -107,7 +129,8 @@
   cursor: pointer;
   transition:
     background-color var(--dur) var(--ease-out),
-    color var(--dur) var(--ease-out);
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .gw-viewer__tool--icon {
@@ -132,6 +155,10 @@
   color: var(--color-text);
 }
 
+.gw-viewer__tool:active:not([aria-disabled='true']) {
+  transform: scale(var(--press-scale-icon));
+}
+
 /* The active tool is amber: selection is what amber is for */
 .gw-viewer__tool[aria-pressed='true'] {
   background: var(--color-accent);
@@ -150,12 +177,9 @@
 }
 
 /*
- * The top row of the canvas also holds Exportar and Pantalla completa at the right
- * (--editor-corner-width). The canvas is a container, so these follow its real width,
- * side panel and assistant included. Tool names, the percentage and the scale stay in
- * the accessible names; the scale chip always keeps its text.
- *
- * 1100px: the tools keep only their icons (like Exportar).
+ * Narrow canvas: the tools keep only their icons. The canvas is a container, so this follows
+ * its real width, side panel and assistant included. Tool names stay in the accessible name and
+ * in the title; text-only buttons and the scale chip keep their text.
  */
 @container (max-width: 1100px) {
   .gw-viewer__toolbar .gw-viewer__tool:not(.gw-viewer__tool--icon):has(> svg) {
@@ -166,54 +190,12 @@
   }
 }
 
-/* 640px: the toolbar leaves the centre for the left edge, stops short of the corner buttons
-   and hides the zoom percentage from sight (screen readers still read it in the group). */
-@container (max-width: 640px) {
-  .gw-viewer__toolbar {
-    left: var(--editor-gap);
-    max-width: calc(100% - 2 * var(--editor-gap) - var(--space-2) - var(--editor-corner-width));
-    transform: none;
-  }
-
-  .gw-viewer__zoom-value {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* 520px: the separators go too, and «Fija la escala» keeps only its icon in the warning tone
-   (the editor bar still says «Sin escala»; a scale such as 1:100 always keeps its text). */
-@container (max-width: 520px) {
-  .gw-viewer__toolbar :is(.gw-viewer__sep, .gw-toolbar__sep) {
-    display: none;
-  }
-
-  .gw-viewer__toolbar .gw-toolbar__btn.gw-scale__chip--missing {
-    gap: 0;
-    width: var(--control-height-sm);
-    padding: 0;
-  }
-
-  .gw-viewer__toolbar .gw-scale__chip--missing .gw-toolbar__label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* Narrow viewport: the toolbar moves to the left edge, and the floating editor bar of the
-   frame moves below this row (styles/editor.css). */
+/* Narrow viewport: the toolbar moves to the left edge, short of Exportar in the corner, and the
+   floating title pill of the frame moves below this row (styles/editor.css). */
 @media (max-width: 1100px) {
   .gw-viewer__toolbar {
     left: var(--editor-gap);
-    max-width: calc(100% - 2 * var(--editor-gap) - var(--space-2) - var(--editor-corner-width));
+    max-width: calc(100% - 3 * var(--editor-gap) - var(--editor-pill-height));
     transform: none;
   }
 }

@@ -208,14 +208,18 @@
   --z-toast: 90;
 
   /* Editor frame */
-  --editor-float-offset: 72px; /* side panels start below the top toolbar: gap + toolbar + gap */
   --editor-gap: 16px; /* margin of every floating piece to the canvas edge */
+  /* Every floating piece of the canvas (toolbar, zoom rail, Exportar, the floating title pill):
+     32 px buttons inside an even 4 px padding, so their tops and bottoms line up. */
+  --editor-pill-height: calc(var(--control-height-sm) + 2 * var(--space-1));
+  /* Side panels start below the top toolbar: gap + toolbar + gap */
+  --editor-float-offset: calc(2 * var(--editor-gap) + var(--editor-pill-height));
+  /* Tab on the left edge of the canvas that hides and shows the side panel: a half circle */
+  --editor-edge-tab-width: calc(var(--editor-pill-height) / 2);
   --editor-side-width: 320px;
   --editor-bar-height: 56px;
   --editor-assistant-width: 400px;
   --editor-props-width: 320px;
-  /* Top-right corner of the canvas: Exportar (icon only on a narrow canvas) and Pantalla completa */
-  --editor-corner-width: calc(2 * var(--control-height) + var(--space-2));
 
   /* Where toasts centre in the editor: the canvas runs between these insets of the viewport.
      These are the defaults (side panel shown, assistant closed); styles/editor.css switches them
@@ -228,10 +232,8 @@
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
    *   1100px  viewport: smaller frame measures (below), plan toolbar to the left edge,
    *           floating editor bar under the toolbar row
-   *   1100px  canvas (@container): Exportar and the plan toolbar tools keep only their icons
+   *   1100px  canvas (@container): the plan toolbar tools keep only their icons
    *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
-   *    640px  canvas (@container): plan toolbar to the left edge, zoom percentage hidden from sight
-   *    520px  canvas (@container): plan toolbar without separators
    */
 }
 

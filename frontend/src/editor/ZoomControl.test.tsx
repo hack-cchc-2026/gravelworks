@@ -16,9 +16,15 @@ function expectUnavailable(button: HTMLElement) {
 }
 
 describe('ZoomControl', () => {
-  it('shows the zoom as a percentage', () => {
+  it('shows the zoom as a percentage between + and −, then Ajustar', () => {
     setup(1.21);
-    expect(screen.getByText('121 %')).toBeInTheDocument();
+    const group = screen.getByRole('group', { name: 'Zoom del plano' });
+    expect(group).toHaveTextContent('121 %');
+    const order = Array.from(group.querySelectorAll('button, .gw-viewer__zoom-value')).map(
+      (el) => el.getAttribute('aria-label') ?? el.textContent,
+    );
+    expect(order).toEqual(['Acercar', '121 %', 'Alejar', 'Ajustar']);
+    expect(screen.getByRole('button', { name: 'Ajustar' })).toHaveAttribute('title', 'Ajustar el plano a la ventana');
   });
 
   it('zooms in, zooms out and fits', async () => {
@@ -54,6 +60,8 @@ describe('ZoomControl', () => {
   it('keeps the focus on the button that reaches its limit from the keyboard', async () => {
     const user = userEvent.setup();
     const handlers = setup(1.1);
+    await user.tab(); // the rail goes top to bottom: Acercar, then Alejar
+    expect(screen.getByRole('button', { name: 'Acercar' })).toHaveFocus();
     await user.tab();
     const zoomOut = screen.getByRole('button', { name: 'Alejar' });
     expect(zoomOut).toHaveFocus();
