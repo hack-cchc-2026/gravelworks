@@ -33,6 +33,30 @@
   white-space: nowrap;
 }
 
+/* The DXF option is a button (built in the browser), not a link: same look */
+button.gw-export__item {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.gw-export__item[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-export__item[aria-busy='true'] {
+  cursor: progress;
+}
+
+.gw-export__error {
+  max-width: calc(var(--width-menu) + var(--space-6) * 2);
+  padding: var(--space-1-5) var(--space-2-5);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
 .gw-export__item:hover,
 .gw-export__item:focus-visible {
   background: var(--color-surface-sunken);

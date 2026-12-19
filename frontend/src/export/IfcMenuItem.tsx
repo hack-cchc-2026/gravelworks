@@ -4,8 +4,7 @@ import { useMemo, useState } from 'react';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import { downloadText, ifcOfSheet, prepareIfc } from '../vista3d/ifc/exportIfc';
-import { ifcFileName } from './filenames';
-import './ifc-item.css';
+import { sheetFileName } from './filenames';
 
 export type IfcMenuItemProps = {
   projectId: string;
@@ -46,7 +45,7 @@ export function IfcMenuItem({ projectId, pageId, projectName, onDone }: IfcMenuI
         queryClient.fetchQuery({ queryKey: queryKeys.conditions(projectId), queryFn: () => api.listConditions(projectId), staleTime: 0 }),
       ]);
       const text = ifcOfSheet(fresh.page, fresh.shapes, partidas, projectName ?? 'Proyecto', new Date());
-      downloadText(text, ifcFileName(projectName, fresh.page.name), IFC_MIME);
+      downloadText(text, sheetFileName(projectName, fresh.page.name, 'ifc'), IFC_MIME);
       onDone();
     } catch {
       setFailed(true);
@@ -60,7 +59,7 @@ export function IfcMenuItem({ projectId, pageId, projectName, onDone }: IfcMenuI
       <button
         type="button"
         role="menuitem"
-        className="gw-export__item gw-export__item--button"
+        className="gw-export__item"
         aria-disabled={reason !== null || busy}
         title={reason ?? 'Descarga lo medido en esta hoja como modelo 3D, para abrirlo en Revit o en un visor BIM'}
         onClick={() => void download()}
@@ -69,7 +68,7 @@ export function IfcMenuItem({ projectId, pageId, projectName, onDone }: IfcMenuI
         Modelo 3D (IFC)
       </button>
       {failed && (
-        <p className="gw-export__note" role="alert">
+        <p className="gw-export__error" role="alert">
           No se pudo armar el modelo. Intenta de nuevo.
         </p>
       )}
