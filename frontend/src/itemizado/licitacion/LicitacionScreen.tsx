@@ -1,10 +1,13 @@
-import { Download, Replace } from 'lucide-react';
+import { ArrowLeft, Download, Replace } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../../api';
 import { useProject } from '../../api/queries';
+import { paths } from '../../app/paths';
+import { plural } from '../../lib/format';
+import { ProjectActions, ProjectNote } from '../../project/ProjectLayout';
 import { downloadCsv } from '../csv';
-import { CURRENCIES, CURRENCY_LABEL } from '../money';
+import { CURRENCIES, CURRENCY_LABEL, formatMoney } from '../money';
 import { usePrices } from '../prices';
 import { useItemizado } from '../useItemizado';
 import { lineOf, totalsOf } from './compute';
@@ -51,6 +54,38 @@ export function LicitacionScreen() {
 
   return (
     <div className="gw-licitacion">
+      <ProjectActions>
+        <Link to={paths.itemizado(projectId)} className="gw-btn gw-btn--text">
+          <ArrowLeft aria-hidden="true" />
+          Volver al itemizado
+        </Link>
+        {state !== null && !replacing && (
+          <>
+            <div className="gw-segmented" role="group" aria-label="Moneda">
+              {CURRENCIES.map((option) => (
+                <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
+                  {CURRENCY_LABEL[option]}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="gw-btn" onClick={() => setReplacing(true)}>
+              <Replace aria-hidden="true" />
+              Cargar otro
+            </button>
+            <button type="button" className="gw-btn" onClick={download}>
+              <Download aria-hidden="true" />
+              Descargar CSV
+            </button>
+          </>
+        )}
+      </ProjectActions>
+
+      {state !== null && !replacing && !itemizado.isLoading && (
+        <ProjectNote>
+          <span>{totals.unlinked > 0 ? plural(totals.unlinked, 'fila sin enlazar', 'filas sin enlazar') : `Costo directo ${formatMoney(totals.directCost, currency)}`}</span>
+        </ProjectNote>
+      )}
+
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(itemizado.error)}</span>
@@ -83,23 +118,6 @@ export function LicitacionScreen() {
               <input type="checkbox" checked={onlyUnlinked} onChange={(event) => setOnlyUnlinked(event.target.checked)} />
               Solo sin enlazar
             </label>
-            <div className="gw-licitacion__bar-end">
-              <div className="gw-segmented" role="group" aria-label="Moneda">
-                {CURRENCIES.map((option) => (
-                  <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
-                    {CURRENCY_LABEL[option]}
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="gw-btn gw-btn--sm" onClick={() => setReplacing(true)}>
-                <Replace aria-hidden="true" />
-                Cargar otro
-              </button>
-              <button type="button" className="gw-btn gw-btn--sm" onClick={download}>
-                <Download aria-hidden="true" />
-                Descargar CSV
-              </button>
-            </div>
           </div>
 
           {itemizado.isLoading ? (
