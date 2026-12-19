@@ -22,7 +22,16 @@ export function exampleState(today: Day): CotizacionesState {
     status: Invitee['status'],
     receivedAgo: number | null,
     prices: Record<string, number> = {},
-  ): Invitee => ({ id, name, contact, status, receivedAt: receivedAgo === null ? null : addDays(today, -receivedAgo), prices });
+    notes = '',
+  ): Invitee => ({
+    id,
+    name,
+    contact,
+    status,
+    receivedAt: receivedAgo === null ? null : addDays(today, -receivedAgo),
+    prices,
+    ...(notes === '' ? {} : { notes }),
+  });
   const specialized = (request: QuoteRequest, specialty: string): QuoteRequest => ({ ...request, invitees: request.invitees.map((each) => ({ ...each, specialty })) });
 
   const tiles: QuoteItem[] = [
@@ -58,12 +67,12 @@ export function exampleState(today: Day): CotizacionesState {
             'ej-cer-3': 1450,
             'ej-cer-4': 55,
             'ej-cer-5': 2900,
-          }),
+          }, 'Oferta válida por 15 días. Precios considerados con dólar a 950, pueden variar. No incluye flete a obra.'),
           invitee('ej-cer-b', 'Proveedor Dos', 'cotizaciones@proveedor-dos.example', 'cotizo', 1, {
             'ej-cer-1': 12400,
             'ej-cer-2': 5900,
             'ej-cer-3': 1500,
-          }),
+          }, 'Valores netos, IVA no incluido. Validez 30 días corridos. Entrega en 10 días hábiles. 50 % anticipo.'),
           invitee('ej-cer-c', 'Proveedor Tres', '+56 9 0000 0000', 'sin-respuesta', null),
         ],
         },
@@ -83,7 +92,7 @@ export function exampleState(today: Day): CotizacionesState {
             'ej-san-1': 18500000,
             'ej-san-2': 9800000,
             'ej-san-3': 145000,
-          }),
+          }, 'La cotización dura 15 días y el precio considerado es 950 el dólar (puede variar).'),
           invitee('ej-san-b', 'Contratista Dos', 'obras@contratista-dos.example', 'confirmo', null),
           invitee('ej-san-c', 'Contratista Tres', '+56 9 0000 0001', 'declino', null),
           invitee('ej-san-d', 'Contratista Cuatro', 'info@contratista-cuatro.example', 'declino', null),

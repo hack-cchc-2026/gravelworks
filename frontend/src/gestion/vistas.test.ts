@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
 import { HOY, conTareas, ejemplo, persona, tarea } from './testData';
-import { EMPTY_BOLETA, EMPTY_STATE } from './types';
+import { boleta } from '../boleta/testData';
+import { EMPTY_STATE } from './types';
 import { agruparPorSobre, armarCronograma, cargaPorPersona, filtrar, SIN_RESPONSABLE } from './vistas';
 
 describe('lista', () => {
@@ -65,7 +66,8 @@ describe('armarCronograma', () => {
       tarea('sin'),
     ],
     {
-      fechas: { cierre: addDays(HOY, 10), consultas: addDays(HOY, 2), respuestas: null, visita: null, boleta: { ...EMPTY_BOLETA, emision: addDays(HOY, 6) } },
+      fechas: { cierre: addDays(HOY, 10), consultas: addDays(HOY, 2), respuestas: null, visita: null },
+      boletas: [boleta('b', { emision: addDays(HOY, 6) })],
     },
   );
   const crono = armarCronograma(state, HOY);

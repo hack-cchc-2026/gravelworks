@@ -12,6 +12,15 @@ export type Snapshot = {
   sheets: number | null;
   medir: Bar | null;
   presupuestar: Bar | null;
+  /** Partidas with a unit price or an APU, out of all of them. */
+  precios: Bar | null;
+  /** Materials of the list with a complete specification, out of all of them, and the first ones that lack it. */
+  materiales: Bar | null;
+  faltanMateriales: string[];
+  /** Materials of the list that are an item of a quote request, out of all of them. */
+  cotizadas: Bar | null;
+  /** Partidas whose price has support (an APU, a quote or similar projects), out of all of them. */
+  respaldadas: Bar | null;
   sinPrecio: number | null;
   revisionNueva: number | null;
 };
@@ -34,7 +43,7 @@ export function readSnapshot(projectId: string): Snapshot | null {
     const raw = storage()?.getItem(key(projectId)) ?? null;
     const data: unknown = raw === null ? null : JSON.parse(raw);
     if (!isRecord(data)) return null;
-    return { sheets: count(data.sheets), medir: bar(data.medir), presupuestar: bar(data.presupuestar), sinPrecio: count(data.sinPrecio), revisionNueva: count(data.revisionNueva) };
+    return { sheets: count(data.sheets), medir: bar(data.medir), presupuestar: bar(data.presupuestar), precios: bar(data.precios), respaldadas: bar(data.respaldadas), materiales: bar(data.materiales), faltanMateriales: Array.isArray(data.faltanMateriales) ? data.faltanMateriales.filter((name): name is string => typeof name === 'string') : [], cotizadas: bar(data.cotizadas), sinPrecio: count(data.sinPrecio), revisionNueva: count(data.revisionNueva) };
   } catch {
     return null;
   }

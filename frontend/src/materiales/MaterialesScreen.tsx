@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Download, Layers, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -128,25 +128,23 @@ export function MaterialesScreen() {
 
       {loaded && !costs && partidas.length > 0 && (
         <>
-          <section className="gw-card gw-mat__totals" aria-labelledby="gw-mat-totals-title">
-            <div className="gw-card__head">
-              <h2 id="gw-mat-totals-title">Materiales</h2>
-            </div>
-            {lines.length === 0 ? (
-              <div className="gw-empty gw-empty--compact gw-mat__empty">
-                <Layers aria-hidden="true" />
-                <div>
-                  <h3>Sin materiales</h3>
-                  <p className="gw-muted">Agrega materiales en cada partida.</p>
-                </div>
-              </div>
-            ) : (
-              <ListTable lines={lines} onLoss={saved.setLoss} />
-            )}
-            <p className="gw-mat__note gw-muted" aria-live="polite">
-              {incomplete > 0 && `${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}
+          {/* With no material yet there is nothing to total: one line says where they go, not an empty card. */}
+          {lines.length === 0 ? (
+            <p className="gw-mat__hint gw-muted" aria-live="polite">
+              <span>Agrega materiales en cada partida; aquí se suman.</span>
+              {incomplete > 0 && <span>{`${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}</span>}
             </p>
-          </section>
+          ) : (
+            <section className="gw-card gw-mat__totals" aria-labelledby="gw-mat-totals-title">
+              <div className="gw-card__head">
+                <h2 id="gw-mat-totals-title">Materiales</h2>
+              </div>
+              <ListTable lines={lines} onLoss={saved.setLoss} />
+              <p className="gw-mat__note gw-muted" aria-live="polite">
+                {incomplete > 0 && `${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}
+              </p>
+            </section>
+          )}
 
           <section className="gw-mat__partidas" aria-labelledby="gw-mat-partidas-title">
             <h2 id="gw-mat-partidas-title">Por partida</h2>

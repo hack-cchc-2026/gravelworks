@@ -1,11 +1,13 @@
-import { ChevronDown, ChevronRight, ChevronUp, Download, FileText, ListChecks } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Download, FileText, GitCompareArrows, ListChecks } from 'lucide-react';
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { useCompactBar } from '../app/useMediaQuery';
+import { CompararPanel } from '../comparables/CompararPanel';
 import { UOM_LABEL } from '../domain/quantityMatrix';
+import { useDetailedGg } from '../gastos/useDetailedGg';
 import { downloadCsv } from '../itemizado/csv';
 import { CurrencyToggle } from '../itemizado/CurrencyToggle';
 import { CURRENCY_LABEL, formatMoney, type Currency } from '../itemizado/money';
@@ -13,6 +15,7 @@ import { usePrices, type Prices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
+import { useNotasImprimibles } from '../notas/useNotasImprimibles';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { useMateriales } from '../materiales/store';
@@ -66,6 +69,7 @@ export function PresupuestoScreen() {
   const { settings, update } = usePresupuestoSettings(projectId);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
   const [printing, setPrinting] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const { elements } = useMateriales(projectId);
@@ -77,7 +81,9 @@ export function PresupuestoScreen() {
   // The itemizado holds the price that counts, so both screens add up the same direct cost. A price typed by hand
   // there is never overwritten here: it stays until the person asks for "Usar APU".
   const summary = summarize(rows, prices);
-  const offer = summarizeOffer(summary.directCost, settings, currency);
+  const ggDetail = useDetailedGg(projectId, summary.directCost, currency);
+  const offer = summarizeOffer(summary.directCost, settings, currency, ggDetail);
+  const notas = useNotasImprimibles(projectId, rows);
   const missing = missingRows(summary);
 
   const candidates = areaCandidates(rows);
@@ -143,7 +149,7 @@ export function PresupuestoScreen() {
   const anyApu = rows.some((row) => apus[row.key]);
 
   function downloadPresupuesto() {
-    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings }), presupuestoFileName(project.data?.name));
+    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings, ggPercent: ggDetail, notas }), presupuestoFileName(project.data?.name));
   }
 
   function downloadApus() {
@@ -163,6 +169,7 @@ export function PresupuestoScreen() {
           { label: 'Descargar presupuesto', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: downloadPresupuesto },
           { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
           { label: 'Descargar PDF', icon: <FileText aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setPrinting(true) },
+          { label: 'Comparar con proyectos similares', icon: <GitCompareArrows aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setComparing(true) },
           IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
         ]}
       >
@@ -172,6 +179,10 @@ export function PresupuestoScreen() {
             Cargar APU de ejemplo
           </button>
         )}
+        <button type="button" className="gw-btn" onClick={() => setComparing(true)} disabled={rows.length === 0} aria-expanded={comparing}>
+          <GitCompareArrows aria-hidden="true" />
+          Comparar con proyectos similares
+        </button>
         <button type="button" className="gw-btn" onClick={downloadApus} disabled={!anyApu}>
           <Download aria-hidden="true" />
           Descargar APU
@@ -200,6 +211,8 @@ export function PresupuestoScreen() {
           prices={prices}
           currency={currency}
           percentages={settings}
+          ggPercent={ggDetail}
+          notas={notas}
           offer={offer}
           missing={missing}
           onClose={() => {
@@ -251,6 +264,8 @@ export function PresupuestoScreen() {
           </Link>
         </div>
       )}
+
+      {comparing && rows.length > 0 && <CompararPanel projectId={projectId} projectName={project.data?.name} area={area} onClose={() => setComparing(false)} />}
 
       {rows.length > 0 && (
         <>
@@ -384,7 +399,13 @@ export function PresupuestoScreen() {
                         <span className="gw-muted gw-presupuesto__hint"> · {PERCENT_HINT[field]}</span>
                       </th>
                       <td className="gw-presupuesto__num">
-                        <PercentField label={`Porcentaje de ${label.toLowerCase()}`} value={settings[field]} onChange={(value) => update({ [field]: value })} />
+                        {field === 'gg' && ggDetail !== null ? (
+                          <Link to={paths.gastos(projectId)} className="gw-presupuesto__gg-source" title="Ver el detalle de los gastos generales">
+                            GG detallado: {formatPercent(ggDetail)}
+                          </Link>
+                        ) : (
+                          <PercentField label={`Porcentaje de ${label.toLowerCase()}`} value={settings[field]} onChange={(value) => update({ [field]: value })} />
+                        )}
                       </td>
                       <td className="gw-presupuesto__num">{formatMoney(offer[field], currency)}</td>
                       <td colSpan={2} />

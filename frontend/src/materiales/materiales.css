@@ -129,8 +129,12 @@
   display: none;
 }
 
-.gw-mat__empty h3 {
-  margin-bottom: var(--space-2);
+/* The line that stands for the totals while there is no material: what to do, and what does not add up yet. */
+.gw-mat__hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
 }
 
 .gw-mat__partidas {

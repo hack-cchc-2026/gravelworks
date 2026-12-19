@@ -1,3 +1,4 @@
+import { boletaSeriedad } from '../boleta/model';
 import { addDays, diffDays, formatDay, type Day } from './dates';
 import { POR_VENCER_DIAS } from './alertas';
 import { SOBRES, type GestionState, type Persona, type Sobre, type Tarea } from './types';
@@ -116,7 +117,7 @@ export function armarCronograma(state: GestionState, today: Day): Cronograma {
     { id: 'visita', label: 'Visita a terreno', day: fechas.visita },
     { id: 'consultas', label: 'Cierre de consultas', day: fechas.consultas },
     { id: 'respuestas', label: 'Respuestas', day: fechas.respuestas },
-    { id: 'emision', label: 'Emisión de la boleta', day: fechas.boleta.emision },
+    { id: 'emision', label: 'Emisión de la boleta', day: boletaSeriedad(state.boletas)?.emision ?? null },
     { id: 'cierre', label: 'Cierre de la licitación', day: fechas.cierre },
   ];
   const conFecha = state.tareas.filter((tarea): tarea is Tarea & { fecha: Day } => tarea.fecha !== null).sort(porFecha);

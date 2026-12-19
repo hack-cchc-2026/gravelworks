@@ -1,5 +1,6 @@
-import { addDays, diffDays, formatDay, relativeDay, type Day } from './dates';
-import type { Fechas, GestionState, Tarea } from './types';
+import { alertasBoletas, type AlertaBoletaKind } from '../boleta/alertas';
+import { diffDays, formatDay, relativeDay, type Day } from './dates';
+import type { GestionState, Tarea } from './types';
 
 /** Days before the cierre by which the boleta must be asked to the bank. */
 export const BOLETA_PEDIR_DIAS = 10;
@@ -8,7 +9,7 @@ export const POR_VENCER_DIAS = 3;
 /** «Acusó recibo» for more than this many days, with no progress, is a warning. */
 export const ACUSO_SIN_AVANCE_DIAS = 2;
 
-export type AlertaKind = 'boleta-vigencia' | 'boleta-pedir' | 'vencida' | 'por-vencer' | 'acuso-sin-avance';
+export type AlertaKind = AlertaBoletaKind | 'boleta-pedir' | 'vencida' | 'por-vencer' | 'acuso-sin-avance';
 
 export type Alerta = {
   /** Stable, so a list of alerts keeps its identity between renders. */
@@ -16,40 +17,18 @@ export type Alerta = {
   kind: AlertaKind;
   tone: 'danger' | 'warning';
   text: string;
-  /** The task it is about, to open it. `null` for the boleta of the dates. */
+  /** The task it is about, to open it. `null` for the boletas. */
   tareaId: string | null;
 };
 
 /** Delivered tasks are done: nothing about them is late. Acknowledging receipt is not delivering. */
 const abierta = (tarea: Tarea) => tarea.estado !== 'entregada';
 
-/** What a boleta issued on its date leaves of validity after the cierre. */
-export type VigenciaBoleta = {
-  /** Last day the boleta is valid: its emisión plus its duration. */
-  vence: Day;
-  /** Days it stays valid after the cierre; negative if it expires before. */
-  despuesDelCierre: number;
-  exigida: number;
-  cumple: boolean;
-};
-
-/**
- * The rule: the bases ask the boleta to be valid for `vigenciaExigida` days after the cierre. The boleta is
- * valid until its emisión plus its `duracion`. It fits when that date is at least `vigenciaExigida` days after
- * the cierre. Without all four data (cierre, exigida, emisión, duración) it cannot be known: `null`.
- */
-export function vigenciaBoleta(fechas: Fechas): VigenciaBoleta | null {
-  const { cierre, boleta } = fechas;
-  if (cierre === null || boleta.emision === null || boleta.vigenciaExigida === null || boleta.duracion === null) return null;
-  const vence = addDays(boleta.emision, boleta.duracion);
-  const despuesDelCierre = diffDays(cierre, vence);
-  return { vence, despuesDelCierre, exigida: boleta.vigenciaExigida, cumple: despuesDelCierre >= boleta.vigenciaExigida };
-}
-
 /** Whether the boleta was already asked to the bank, or is in hand. */
 export function boletaPedida(state: GestionState, today: Day): boolean {
-  const { emision } = state.fechas.boleta;
-  if (emision !== null && emision <= today) return true;
+  // An issued boleta whose emisión is still ahead is a plan, not an order to the bank.
+  const enCurso = state.boletas.some((boleta) => boleta.tipo === 'seriedad' && boleta.estado !== 'por-pedir' && !(boleta.estado === 'emitida' && boleta.emision !== null && boleta.emision > today));
+  if (enCurso) return true;
   const pedir = state.tareas.find((tarea) => tarea.clave === 'boleta-pedir');
   const tener = state.tareas.find((tarea) => tarea.clave === 'boleta-tener');
   return (pedir !== undefined && pedir.estado !== 'pendiente') || tener?.estado === 'entregada';
@@ -66,18 +45,9 @@ export function calcularAlertas(state: GestionState, today: Day): Alerta[] {
   const alertas: Alerta[] = [];
   const { cierre } = state.fechas;
 
-  const vigencia = vigenciaBoleta(state.fechas);
-  if (vigencia && !vigencia.cumple) {
-    const { emision } = state.fechas.boleta;
-    const resto = vigencia.despuesDelCierre >= 0 ? `${vigencia.despuesDelCierre} días después del cierre` : 'antes del cierre';
-    alertas.push({
-      id: 'boleta-vigencia',
-      kind: 'boleta-vigencia',
-      tone: 'danger',
-      text: `La boleta emitida el ${formatDay(emision)} vence el ${formatDay(vigencia.vence)}, ${resto}, y las bases piden ${vigencia.exigida} días. Cambia la fecha de emisión o su duración.`,
-      tareaId: null,
-    });
-  }
+  // The boletas: validity against what the bases ask, expiry without an extension, and approved extensions without their letter.
+  const deBoletas = alertasBoletas(state.boletas, cierre, today).map((alerta): Alerta => ({ id: alerta.id, kind: alerta.kind, tone: alerta.tone, text: alerta.text, tareaId: null }));
+  alertas.push(...deBoletas.filter((alerta) => alerta.tone === 'danger'));
 
   if (cierre !== null) {
     const faltan = diffDays(today, cierre);
@@ -126,6 +96,8 @@ export function calcularAlertas(state: GestionState, today: Day): Alerta[] {
     });
   }
 
+  // The warnings of the boletas go with the other warnings, after what is serious.
+  alertas.push(...deBoletas.filter((alerta) => alerta.tone === 'warning'));
   return alertas;
 }
 
