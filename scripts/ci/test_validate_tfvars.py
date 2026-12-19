@@ -60,5 +60,34 @@ class TerraformInputTest(unittest.TestCase):
         self.assertNotEqual(self.run_validation().returncode, 0)
 
 
+    def enable_takeoff(self, **overrides):
+        self.app.update({'enable_takeoff': True, 'takeoff_github_repository_id': '789', 'takeoff_github_owner_id': '456',
+                         'takeoff_github_workflow_ref': 'other/takeoff/.github/workflows/deploy-gcp.yml@refs/heads/dev', **overrides})
+
+    def test_defaults_missing_takeoff_flag_to_false(self):
+        result = self.run_validation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((self.root / 'private' / 'app.tfvars.json').read_text())
+        self.assertIs(config['enable_takeoff'], False)
+
+    def test_accepts_takeoff_trust_for_this_branch(self):
+        self.enable_takeoff()
+        result = self.run_validation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_takeoff_trust_for_other_branch(self):
+        self.enable_takeoff(takeoff_github_workflow_ref='other/takeoff/.github/workflows/deploy-gcp.yml@refs/heads/main')
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_takeoff_trust_pointing_to_this_repository(self):
+        self.enable_takeoff(takeoff_github_repository_id='123')
+        self.assertNotEqual(self.run_validation().returncode, 0)
+        self.enable_takeoff(takeoff_github_workflow_ref='owner/repo/.github/workflows/deploy-gcp.yml@refs/heads/dev')
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_non_numeric_takeoff_ids(self):
+        self.enable_takeoff(takeoff_github_owner_id='maramir6')
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
 if __name__ == '__main__':
     unittest.main()

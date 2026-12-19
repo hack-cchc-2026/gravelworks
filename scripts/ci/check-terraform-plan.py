@@ -9,6 +9,9 @@ PROTECTED_TYPES = {
     'google_iam_workload_identity_pool', 'google_iam_workload_identity_pool_provider',
 }
 PUBLIC_MEMBERS = {'allUsers', 'allAuthenticatedUsers'}
+# Private API behind the main service's same-origin proxy: no IAP, but only the main runtime
+# identity may invoke it (public IAM grants are still rejected below).
+INTERNAL_SERVICES = {'gravelworks-takeoff-api'}
 
 
 def has_public_member(value):
@@ -38,7 +41,8 @@ def check(plan):
             raise ValueError(f'Deleting or replacing a protected resource requires a separate manual review: {address}')
         if kind == 'google_service_account_key' and any(action in actions for action in ('create', 'update')):
             raise ValueError(f'Long-lived service-account keys are not allowed: {address}')
-        if kind == 'google_cloud_run_v2_service' and after and after.get('iap_enabled') is not True:
+        if (kind == 'google_cloud_run_v2_service' and after and after.get('iap_enabled') is not True
+                and after.get('name') not in INTERNAL_SERVICES):
             raise ValueError(f'Cloud Run must have IAP enabled: {address}')
         if kind == 'google_storage_bucket' and after and after.get('public_access_prevention') != 'enforced':
             raise ValueError(f'Storage public access prevention must be enforced: {address}')

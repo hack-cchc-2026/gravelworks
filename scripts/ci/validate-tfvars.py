@@ -68,6 +68,22 @@ def main():
         fail('Application service, assistant, OpenAI, database, and upload settings must be booleans')
     if not isinstance(app.get('browser_origins'), list):
         fail('Browser origins must be explicit')
+    app.setdefault('enable_takeoff', False)
+    if type(app['enable_takeoff']) is not bool:
+        fail('The takeoff setting must be a boolean')
+    if app['enable_takeoff']:
+        takeoff_repo_id = app.get('takeoff_github_repository_id')
+        takeoff_owner_id = app.get('takeoff_github_owner_id')
+        if not isinstance(takeoff_repo_id, str) or not takeoff_repo_id.isdigit() or takeoff_repo_id == repo_id:
+            fail('The takeoff repository ID must be numeric and not this repository')
+        if not isinstance(takeoff_owner_id, str) or not takeoff_owner_id.isdigit():
+            fail('The takeoff owner ID must be numeric')
+        takeoff_ref = app.get('takeoff_github_workflow_ref')
+        if not isinstance(takeoff_ref, str) or not re.fullmatch(
+                rf'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/deploy-gcp\.yml@refs/heads/{branch}', takeoff_ref):
+            fail('Takeoff OIDC trust does not match this environment')
+        if takeoff_ref.startswith(f'{repo}/'):
+            fail('Takeoff OIDC trust must point to the takeoff repository')
     if app['enable_service'] and (not isinstance(app.get('iap_members'), list) or not app['iap_members'] or not app.get('image')):
         fail('An image and explicit IAP members are required for Cloud Run')
 

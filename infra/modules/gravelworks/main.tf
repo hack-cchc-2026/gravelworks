@@ -259,10 +259,10 @@ resource "google_cloud_run_v2_service" "app" {
         value = "1"
       }
       dynamic "env" {
-        for_each = var.takeoff_backend_url == "" ? [] : [1]
+        for_each = local.takeoff_backend_url == "" ? [] : [1]
         content {
           name  = "GW_BACKEND_URL"
-          value = var.takeoff_backend_url
+          value = local.takeoff_backend_url
         }
       }
       dynamic "env" {

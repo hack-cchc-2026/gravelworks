@@ -119,3 +119,43 @@ variable "takeoff_backend_url" {
     error_message = "takeoff_backend_url must be empty or an https://….run.app URL without a path."
   }
 }
+
+variable "enable_takeoff" {
+  type        = bool
+  description = "Create the private takeoff API service and the GitHub trust for maramir6/gravelworks-takeoff."
+  default     = false
+}
+
+variable "takeoff_github_repository_id" {
+  type        = string
+  description = "Numeric GitHub ID of the takeoff repository (not its name)."
+  default     = ""
+}
+
+variable "takeoff_github_owner_id" {
+  type        = string
+  description = "Numeric GitHub ID of the takeoff repository owner."
+  default     = ""
+}
+
+variable "takeoff_github_workflow_ref" {
+  type        = string
+  description = "Exact workflow_ref claim of the takeoff deployment workflow, e.g. OWNER/REPO/.github/workflows/deploy-gcp.yml@refs/heads/dev."
+  default     = ""
+}
+
+variable "takeoff_image" {
+  type        = string
+  description = "Image for the first creation of the takeoff service; later images come from the takeoff workflow."
+  default     = "us-docker.pkg.dev/cloudrun/container/hello"
+}
+
+variable "takeoff_assistant_backend" {
+  type        = string
+  description = "Assistant backend of the takeoff API: anthropic or openai."
+  default     = "anthropic"
+  validation {
+    condition     = contains(["anthropic", "openai"], var.takeoff_assistant_backend)
+    error_message = "takeoff_assistant_backend must be anthropic or openai."
+  }
+}
