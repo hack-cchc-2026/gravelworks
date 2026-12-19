@@ -69,6 +69,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-0-5);
+  min-width: var(--editor-pill-height);
   padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
@@ -237,8 +238,11 @@
   overflow-y: auto;
 }
 
-/* The calibration strip is as wide as its content, within the same room. */
+/* The calibration strip is as wide as its content, within the same room, and as high as the
+   other floating pieces: its 32 px buttons in a 4 px track. */
 .gw-viewer__rail .gw-scale__popover--strip {
+  height: var(--editor-pill-height);
+  padding-block: var(--space-1);
   width: max-content;
   max-width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
 }

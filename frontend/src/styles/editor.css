@@ -208,6 +208,11 @@ body:has(.gw-editor) .gw-toast-region {
   left: calc((100vw + var(--editor-toast-left) - var(--editor-toast-right)) / 2);
 }
 
+/* Over the canvas a toast is a floating piece: the height of the others, its action in the track. */
+body:has(.gw-editor) .gw-toast {
+  height: var(--editor-pill-height);
+}
+
 /* Floating pieces: inside .gw-editor__canvas */
 .gw-float {
   position: absolute;
