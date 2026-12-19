@@ -103,14 +103,14 @@ describe('assistant in the editor', () => {
     const { user } = await openEditor();
     const ask = screen.getByRole('button', { name: 'Preguntar' });
     expect(ask).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('region', { name: 'Cubicador' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Agente' })).not.toBeInTheDocument();
 
     await user.click(ask);
-    expect(screen.getByRole('region', { name: 'Cubicador' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Agente' })).toBeInTheDocument();
     expect(frame()).toHaveClass('gw-editor--assistant-open');
 
     await user.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('region', { name: 'Cubicador' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Agente' })).not.toBeInTheDocument();
     expect(frame()).not.toHaveClass('gw-editor--assistant-open');
     expect(ask).toHaveFocus();
   });

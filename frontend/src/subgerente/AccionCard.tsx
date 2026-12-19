@@ -1,4 +1,4 @@
-import { Bot, CalendarClock, Clock, Copy, ExternalLink, Mail, OctagonAlert, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { CalendarClock, Clock, Copy, ExternalLink, Mail, OctagonAlert, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmPrompt } from '../cotizaciones/ConfirmAction';
@@ -7,7 +7,7 @@ import { clp } from './borradores';
 import { describirEjecucion } from './describir';
 import type { Edicion } from './ejecutar';
 import { PRIORIDAD_LABEL } from './prioridad';
-import { AGENTE_LABEL, AREA_LABEL, type Accion, type Agente, type Prioridad } from './types';
+import { AREA_LABEL, type Accion, type Prioridad } from './types';
 
 const PRIORIDAD_ICONO: Record<Prioridad, ReactNode> = {
   1: <OctagonAlert aria-hidden="true" />,
@@ -21,16 +21,6 @@ export function PrioridadTag({ prioridad }: { prioridad: Prioridad }) {
     <span className={`gw-sub-prio gw-sub-prio--${prioridad}`}>
       {PRIORIDAD_ICONO[prioridad]}
       {PRIORIDAD_LABEL[prioridad]}
-    </span>
-  );
-}
-
-/** Qué agente especialista se ocupa: un chip chico, con ícono y nombre. */
-export function AgenteChip({ agente }: { agente: Agente }) {
-  return (
-    <span className="gw-sub-agent">
-      <Bot aria-hidden="true" />
-      {AGENTE_LABEL[agente]}
     </span>
   );
 }
@@ -88,7 +78,6 @@ export function AccionCard({ accion, hoy, abierta = false, alAprobar, alPosponer
     <article className={`gw-card gw-card--pad gw-sub-card gw-sub-card--p${accion.prioridad}`} aria-label={accion.titulo}>
       <div className="gw-sub-card__tags">
         <PrioridadTag prioridad={accion.prioridad} />
-        <AgenteChip agente={accion.agente} />
         <span className="gw-sub-tag">{AREA_LABEL[accion.area]}</span>
         <span className="gw-sub-tag">{accion.proyecto.nombre}</span>
         <RiesgoTag riesgo={accion.riesgo} />
