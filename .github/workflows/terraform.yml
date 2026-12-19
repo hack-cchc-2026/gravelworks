@@ -56,5 +56,5 @@ jobs:
           OWNER_ID: ${{ github.repository_owner_id }}
           DEPLOY_BRANCH: dev
           TF_BOOTSTRAP_CONFIG: ${{ secrets.GCP_TF_BOOTSTRAP_CONFIG }}
-          TF_APP_CONFIG: ${{ secrets.GCP_TF_APP_CONFIG }}
+          TF_APP_CONFIG: ${{ vars.GCP_TF_APP_CONFIG }}
         run: bash scripts/ci/apply-terraform.sh
