@@ -153,7 +153,7 @@ describe('LicitacionScreen', () => {
     expect(await screen.findByText('OBRA GRUESA')).toBeInTheDocument();
   });
 
-  // The example is only offered in the simulated app (VITE_API_MOCK=1, as in CI); the check follows the build.
+  // CI runs the tests with VITE_API_MOCK=1, so this checks whichever side the build is on.
   it('offers the example only in the simulated app', async () => {
     await open();
     const example = screen.queryByRole('button', { name: 'Cargar ejemplo' });
