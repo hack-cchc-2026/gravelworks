@@ -11,6 +11,9 @@ import './help.css';
 
 const TITLE = 'Cómo leer esta vista';
 
+/** Dispatch this on `window` to open the help of the screen on view. */
+export const OPEN_HELP_EVENT = 'gw:abrir-ayuda';
+
 /**
  * Round button of the top bar that opens a short help of the screen on view.
  * «Centro de ayuda» only shows when a help URL is configured (`VITE_HELP_URL`).

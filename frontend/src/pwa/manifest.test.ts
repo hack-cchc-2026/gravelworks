@@ -12,7 +12,7 @@ type Icon = { src: string; sizes: string; type: string; purpose?: string };
 
 describe('manifest.webmanifest', () => {
   it('has what a browser needs to offer the installation', () => {
-    expect(manifest.name).toBe('GravelWorks, tu subgerente de construcción');
+    expect(manifest.name).toBe('GravelWorks, tu agente de construcción');
     expect(manifest.short_name).toBe('GravelWorks');
     expect(manifest.lang).toBe('es-CL');
     expect(manifest.start_url).toBe('/');

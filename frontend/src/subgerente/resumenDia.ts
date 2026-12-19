@@ -11,7 +11,7 @@ export const DIAS_PROXIMOS = 7;
 
 export type Venidero = { id: string; dia: Day; titulo: string; proyecto: string; to: string | null };
 
-/** Lo que viene en los próximos 7 días: las fechas de los módulos y lo que el subgerente agendó, sin repetir. */
+/** Lo que viene en los próximos 7 días: las fechas de los módulos y lo que el agente agendó, sin repetir. */
 export function loQueViene(eventos: readonly TableroEvent[], agenda: readonly ItemAgenda[], hoy: Day, dias = DIAS_PROXIMOS): Venidero[] {
   const limite = addDays(hoy, dias);
   const lista: Venidero[] = [
@@ -47,7 +47,7 @@ export function textoResumenDelDia(input: { hoy: Day; pendientes: readonly Accio
   return lineas.join('\n');
 }
 
-export const asuntoResumen = (hoy: Day): string => `Resumen del día de tu subgerente, ${formatDay(hoy)}`;
+export const asuntoResumen = (hoy: Day): string => `Resumen del día del agente, ${formatDay(hoy)}`;
 
 /** El .ics: las fechas de los módulos, lo que se agendó y el plazo de cada acción pendiente. */
 export function icsDelSubgerente(input: { eventos: readonly TableroEvent[]; agenda: readonly ItemAgenda[]; pendientes: readonly Accion[]; ahora: Date }): string {
@@ -56,7 +56,7 @@ export function icsDelSubgerente(input: { eventos: readonly TableroEvent[]; agen
     ...input.pendientes
       .filter((accion) => accion.vence !== undefined)
       .map((accion): TableroEvent => ({
-        id: `subgerente:${accion.id}`,
+        id: `agente:${accion.id}`,
         kind: 'hito',
         day: accion.vence as Day,
         title: accion.titulo,
@@ -69,7 +69,7 @@ export function icsDelSubgerente(input: { eventos: readonly TableroEvent[]; agen
   ];
   const todos = [...input.eventos, ...delSubgerente];
   const unicos = new Map(todos.map((evento) => [evento.id, evento]));
-  return construirIcs([...unicos.values()], { now: input.ahora, nombre: 'Tu subgerente (GravelWorks)' });
+  return construirIcs([...unicos.values()], { now: input.ahora, nombre: 'Agente (GravelWorks)' });
 }
 
 /** Días hasta el plazo, para decir «en 3 días» o «vencida». */

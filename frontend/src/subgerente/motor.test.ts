@@ -15,7 +15,7 @@ import { crearAlmacenSubgerente } from './estado';
 import { armarPortada } from './portada';
 import { compararAcciones, prioridadDe, puntaje } from './prioridad';
 import { FUENTES_REGISTRABLES, FUENTE_COSTOS, FUENTE_INMOBILIARIA, FUENTE_PLANOS, limpiarFuentes, nombresRegistrados, registrarFuente } from './registro';
-import type { Accion } from './types';
+import { AGENTES, type Accion } from './types';
 
 const HOY: Day = '2026-12-19';
 const ARAUCARIAS = { id: MOCK_SEED.buildingProjectId, nombre: 'Edificio Las Araucarias' };
@@ -58,7 +58,7 @@ describe('prioridad', () => {
   });
 
   it('ordena por prioridad y después por el plazo más cercano', () => {
-    const base = { area: 'estudio', riesgo: 'alto', proyecto: ARAUCARIAS, titulo: '', porque: '', ejecutar: { tipo: 'link', to: '/' }, fuente: 'x' } as const;
+    const base = { area: 'estudio', agente: 'analista-de-bases', riesgo: 'alto', proyecto: ARAUCARIAS, titulo: '', porque: '', ejecutar: { tipo: 'link', to: '/' }, fuente: 'x' } as const;
     const a: Accion = { ...base, id: 'a', prioridad: 2, vence: '2026-12-25' };
     const b: Accion = { ...base, id: 'b', prioridad: 2, vence: '2026-12-22' };
     const c: Accion = { ...base, id: 'c', prioridad: 1, vence: '2026-12-30' };
@@ -193,6 +193,15 @@ describe('accionesPropuestas con los proyectos de la simulación', () => {
     expect(new Set(acciones.map((accion) => accion.id)).size).toBe(acciones.length);
   });
 
+  it('cada acción dice qué agente especialista se ocupa, y las de cada fuente van al agente que corresponde', () => {
+    const acciones = accionesPropuestas({ hoy: HOY });
+    expect(acciones.every((accion) => AGENTES.includes(accion.agente))).toBe(true);
+    const de = (prefijo: string) => new Set(acciones.filter((accion) => accion.id.startsWith(prefijo)).map((accion) => accion.agente));
+    expect(de('entregables:')).toEqual(new Set(['analista-documental']));
+    expect(de('cotizaciones:')).toEqual(new Set(['especialista-en-presupuestos']));
+    expect(de('boletas:')).toEqual(new Set(['analista-de-bases']));
+  });
+
   it('con un proyecto, solo trae lo de ese proyecto', () => {
     const acciones = accionesPropuestas({ projectId: PUDAHUEL.id, hoy: HOY });
     expect(acciones.length).toBeGreaterThan(0);
@@ -206,7 +215,7 @@ describe('accionesPropuestas con los proyectos de la simulación', () => {
   });
 
   it('una fuente registrada aporta acciones y una que falla no tumba a las demás', () => {
-    const extra: Accion = { id: 'costos:x', prioridad: 1, area: 'costos', riesgo: 'bajo', proyecto: ARAUCARIAS, titulo: 'Subió el cemento', porque: 'El cemento subió 8 % en 30 días.', ejecutar: { tipo: 'crear-tarea', titulo: 'Revisar el cemento', fecha: null }, fuente: FUENTE_COSTOS };
+    const extra: Accion = { id: 'costos:x', prioridad: 1, area: 'costos', agente: 'especialista-en-presupuestos', riesgo: 'bajo', proyecto: ARAUCARIAS, titulo: 'Subió el cemento', porque: 'El cemento subió 8 % en 30 días.', ejecutar: { tipo: 'crear-tarea', titulo: 'Revisar el cemento', fecha: null }, fuente: FUENTE_COSTOS };
     registrarFuente(FUENTE_COSTOS, () => [extra]);
     registrarFuente(FUENTE_PLANOS, () => {
       throw new Error('rota');

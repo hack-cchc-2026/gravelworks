@@ -78,7 +78,7 @@ export type EntradaAcciones = {
 };
 
 /**
- * Lo que el subgerente propone hoy: lo que ya detectan los módulos, más lo que registraron las fuentes de otras ramas.
+ * Lo que el agente propone hoy: lo que ya detectan los módulos, más lo que registraron las fuentes de otras ramas.
  * Una fuente que falla no tumba a las demás.
  */
 export function accionesPropuestas({ projectId, hoy = todayDay(), proyectos }: EntradaAcciones = {}): Accion[] {
@@ -90,7 +90,7 @@ export function accionesPropuestas({ projectId, hoy = todayDay(), proyectos }: E
     try {
       return [leerDatosProyecto(proyecto, hoy)];
     } catch (error) {
-      console.warn(`El subgerente no pudo leer el proyecto ${proyecto.id}`, error);
+      console.warn(`El agente no pudo leer el proyecto ${proyecto.id}`, error);
       return [];
     }
   });
@@ -98,7 +98,7 @@ export function accionesPropuestas({ projectId, hoy = todayDay(), proyectos }: E
     try {
       return fn(contexto).filter((accion) => projectId === undefined || accion.proyecto.id === projectId);
     } catch (error) {
-      console.warn(`La fuente «${nombre}» del subgerente falló`, error);
+      console.warn(`La fuente «${nombre}» del agente falló`, error);
       return [];
     }
   });
