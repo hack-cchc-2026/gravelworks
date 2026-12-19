@@ -333,6 +333,9 @@ export function Vista3DScreen() {
                 <div className="gw-vista3d__toolbar">
                   {compact ? (
                     <div className="gw-vista3d__toolbar-row gw-vista3d__toolbar-row--compact">
+                      {/* «Hoja / Edificio» stays in sight on a phone too: it changes what the whole view shows. */}
+                      <ModeSwitch mode={mode} onChange={changeMode} />
+                      <span className="gw-vista3d__sep" aria-hidden="true" />
                       <button type="button" className="gw-icon-btn gw-icon-btn--sm" onClick={centre} aria-label="Centrar" title="Volver al encuadre inicial">
                         <Focus aria-hidden="true" />
                       </button>

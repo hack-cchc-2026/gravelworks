@@ -214,6 +214,11 @@
   overflow: auto;
 }
 
+/* The title of the list starts where its checkboxes start: the inline padding of a dense row. */
+.gw-vista3d__side > .gw-card__head {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+
 .gw-vista3d__row {
   cursor: pointer;
 }
@@ -448,6 +453,34 @@
 
 .gw-vista3d__stages-reason {
   margin: 0;
+}
+
+/* On a phone the four stages share the width of the card and never run past it: no numbers, the names fit. */
+@media (width < 720px) {
+  .gw-vista3d__stages {
+    padding-inline: var(--space-3);
+  }
+
+  .gw-vista3d__stages-bar {
+    display: flex;
+    width: 100%;
+  }
+
+  .gw-vista3d__stage-opt {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  .gw-vista3d__stage-num {
+    display: none;
+  }
+
+  .gw-vista3d__help {
+    padding-inline: var(--space-3);
+  }
 }
 
 /* The stage of a partida, next to its detail in the list. */
