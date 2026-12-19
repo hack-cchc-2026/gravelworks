@@ -201,8 +201,10 @@ function Pill({ x, texto, clase, lado }: { x: number; texto: string; clase: stri
   );
 }
 
+/** What a letter of a title takes on screen, to tell how many fit. */
+const LETRA_PX = 6;
 /** The title, cut only when the room in pixels is not enough for it. */
-const enEspacio = (titulo: string, px: number) => recortarTitulo(titulo, Math.max(2, Math.min(ETIQUETA_MAX, Math.floor(px / CARACTER_PX))));
+const enEspacio = (titulo: string, px: number) => recortarTitulo(titulo, Math.max(2, Math.min(ETIQUETA_MAX, Math.floor(px / LETRA_PX))));
 
 function ItemSvg({ item, lane, dia, total }: { item: ItemCrono; lane: CarrilGeo; dia: number; total: number }) {
   const box = cajaDe(item, lane, dia);
