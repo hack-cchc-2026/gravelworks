@@ -17,6 +17,7 @@ vi.mock('./Vista3DScene', () => ({
     showFloor: boolean;
     floorImage?: string | null;
     recenter: number;
+    riseKey?: string;
     bird?: boolean;
     diorama?: boolean;
     recording?: boolean;
@@ -31,6 +32,7 @@ vi.mock('./Vista3DScene', () => ({
       data-floor={String(props.showFloor)}
       data-image={props.floorImage ?? ''}
       data-recenter={String(props.recenter)}
+      data-rise-key={props.riseKey ?? ''}
       data-solids={props.solids.map((solid) => solid.id).join(',')}
     >
       <button type="button" onClick={() => props.onRecorded?.(new Blob(['video'], { type: 'video/webm' }))}>
@@ -178,6 +180,43 @@ describe('Vista3DScreen', () => {
     expect(await screen.findByTestId('escena')).toHaveAttribute('data-recenter', '0');
     await user.click(screen.getByRole('button', { name: 'Centrar' }));
     expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '1');
+  });
+
+  it('raises the model from the plan when the view opens and again with "Levantar desde el plano"', async () => {
+    const { user } = await open();
+    const scene = await screen.findByTestId('escena');
+    expect(scene).toHaveAttribute('data-rise-key', 'pg-ok:0');
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:1');
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:2');
+    // It is a replay, not a re-frame: "Centrar" is untouched.
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '0');
+  });
+
+  it('plays the rise on the aerial view\'s way back to the usual framing: the button leaves the aerial view', async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Vista de pájaro' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'true');
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'false');
+  });
+
+  it('asks for a new rise when the sheet changes', async () => {
+    const { user } = await open();
+    await solidsInScene();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+    await screen.findByRole('complementary', { name: 'Partidas de la hoja' });
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-pendiente:0');
+  });
+
+  it('does not offer to raise the model while the orbit is recorded', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    expect(screen.getByRole('button', { name: 'Levantar desde el plano' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Levantar desde el plano' })).toBeEnabled();
   });
 
   it('offers the aerial view, the maqueta and the recording in the bar of the view', async () => {

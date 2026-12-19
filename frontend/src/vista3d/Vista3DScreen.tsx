@@ -1,4 +1,4 @@
-import { Bird, Box, Focus, Video, X } from 'lucide-react';
+import { ArrowUpFromLine, Bird, Box, Focus, Video, X } from 'lucide-react';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -66,6 +66,7 @@ export function Vista3DScreen() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [showFloor, setShowFloor] = useState(true);
   const [recenter, setRecenter] = useState(0);
+  const [rise, setRise] = useState(0);
   const [bird, setBird] = useState(false);
   const [diorama, setDiorama] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -183,6 +184,7 @@ export function Vista3DScreen() {
                     showFloor={showFloor}
                     floorImage={api.pageImageUrl(page)}
                     recenter={recenter}
+                    riseKey={`${page.id}:${rise}`}
                     bird={bird}
                     diorama={diorama}
                     recording={isRecording}
@@ -217,6 +219,19 @@ export function Vista3DScreen() {
                     >
                       <Focus aria-hidden="true" />
                       Centrar
+                    </button>
+                    <button
+                      type="button"
+                      className="gw-btn gw-btn--sm"
+                      disabled={isRecording}
+                      onClick={() => {
+                        setBird(false);
+                        setRise((count) => count + 1);
+                      }}
+                      title="Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas"
+                    >
+                      <ArrowUpFromLine aria-hidden="true" />
+                      Levantar desde el plano
                     </button>
                   </div>
                   <div className="gw-vista3d__float-row">

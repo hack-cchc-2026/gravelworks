@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   BoxGeometry,
   BufferGeometry,
@@ -9,6 +9,7 @@ import {
   EdgesGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
+  type Group,
   type InstancedMesh,
   Object3D,
   Path,
@@ -23,6 +24,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { levelsFor, MAQUETA_PALETTE, roadDashes, shadowReach, sceneryBounds, sunPosition, terrainFor, TREE, treeBaseScale, treePositions, type Rect, type Terrain, type Tree } from './diorama';
 import { BIRD_AZIMUTH, BIRD_ELEVATION, frameBounds } from './framing';
+import { groupOf, isRiseOver, RISE_DONE, RISE_START, risePose, riseValues, shouldPlay, turnProgress, type RiseGroup, type RiseValues } from './rise';
 import type { Bounds, BoxSolid, SlabSolid, Solid, Vec2, WallSolid } from './geometry';
 import { elapsedSeconds, orbitPath, orbitPosition, pickMimeType, RECORD_BITRATE, RECORD_FPS, RECORD_HEIGHT, RECORD_SECONDS, RECORD_WIDTH } from './recording';
 
@@ -57,6 +59,10 @@ type SceneProps = {
   floorImage?: string | null;
   /** Changes every time the person asks to center the model again. */
   recenter: number;
+  /** The model rises from the plan each time this changes (the sheet, or "Levantar desde el plano"), and once when the scene opens. */
+  riseKey?: string;
+  /** While true the rise does not play: the model is standing from the start (comparing with the plan). */
+  still?: boolean;
   /** Aerial three-quarter view on a plain background, to capture the render. */
   bird?: boolean;
   /** "Modo maqueta": terrain, paths, street, trees and sun shadows around the model, in the colors of a scale model. */
@@ -96,6 +102,58 @@ function Outline({ geometry, color }: { geometry: BufferGeometry; color: string 
   );
 }
 
+/** The smallest scale a solid is given: a scale of exactly 0 makes a matrix that cannot be inverted. */
+const MIN_RISE_SCALE = 0.0001;
+
+type RiseNode = { group: RiseGroup; object: Group; axis: 'y' | 'z' };
+
+/**
+ * The solids that rise and how far each group has gone. The animation writes the scale of the nodes directly, every
+ * frame, and never rebuilds a geometry. A solid that appears later (a partida shown again) takes the current values.
+ */
+class RiseRegistry {
+  values: RiseValues;
+  private nodes = new Set<RiseNode>();
+
+  constructor(values: RiseValues) {
+    this.values = values;
+  }
+
+  add(node: RiseNode) {
+    this.nodes.add(node);
+    this.place(node);
+  }
+
+  remove(node: RiseNode) {
+    this.nodes.delete(node);
+  }
+
+  set(values: RiseValues) {
+    this.values = values;
+    for (const node of this.nodes) this.place(node);
+  }
+
+  private place(node: RiseNode) {
+    node.object.scale[node.axis] = Math.max(this.values[node.group], MIN_RISE_SCALE);
+  }
+}
+
+const RiseContext = createContext<RiseRegistry | null>(null);
+
+/** A group whose scale grows from its own origin (the base of the solid) with the rise of `group`. `axis` is the local axis that points up. */
+function useRiseNode(group: RiseGroup, axis: 'y' | 'z') {
+  const registry = useContext(RiseContext);
+  const ref = useRef<Group>(null);
+  useLayoutEffect(() => {
+    const object = ref.current;
+    if (!registry || !object) return;
+    const node: RiseNode = { group, object, axis };
+    registry.add(node);
+    return () => registry.remove(node);
+  }, [registry, group, axis]);
+  return ref;
+}
+
 function Walls({ solid, color, edge, shadows }: { solid: WallSolid; color: string; edge: string; shadows: boolean }) {
   const dx = solid.b.x - solid.a.x;
   const dz = solid.b.y - solid.a.y;
@@ -107,12 +165,18 @@ function Walls({ solid, color, edge, shadows }: { solid: WallSolid; color: strin
     [flat, solid.length, solid.height, solid.thickness],
   );
   useDispose(geometry);
+  const rise = useRiseNode(groupOf('wall'), 'y');
+  // The outer group stands on the base and turns; the middle one is what grows from there; the inner one centers the box.
   return (
-    <group position={[middle.x, flat ? FLAT_LIFT / 2 : solid.base + solid.height / 2, middle.z]} rotation={[0, turn, 0]}>
-      <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
-        <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
-      </mesh>
-      {!flat && <Outline geometry={geometry} color={edge} />}
+    <group position={[middle.x, flat ? 0 : solid.base, middle.z]} rotation={[0, turn, 0]}>
+      <group ref={rise}>
+        <group position={[0, flat ? FLAT_LIFT / 2 : solid.height / 2, 0]}>
+          <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
+            <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+          </mesh>
+          {!flat && <Outline geometry={geometry} color={edge} />}
+        </group>
+      </group>
     </group>
   );
 }
@@ -131,8 +195,10 @@ function Slab({ solid, color, edge, shadows }: { solid: SlabSolid; color: string
     [solid.outline, solid.holes, solid.thickness, flat],
   );
   useDispose(geometry);
+  // The extrusion goes up the group's local Z (the group is laid down), so the slab grows in Z from its base.
+  const rise = useRiseNode(groupOf('slab'), 'z');
   return (
-    <group position={[0, solid.base + (flat ? FLAT_LIFT : 0), 0]} rotation={[-Math.PI / 2, 0, 0]}>
+    <group ref={rise} position={[0, solid.base + (flat ? FLAT_LIFT : 0), 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
         <meshStandardMaterial color={color} side={DoubleSide} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
       </mesh>
@@ -152,12 +218,17 @@ function Box({ solid, color, edge, markerMin, shadows }: { solid: BoxSolid; colo
     [marker, size, height, solid.width, solid.height, solid.depth],
   );
   useDispose(geometry);
+  const rise = useRiseNode(groupOf('box'), 'y');
   return (
-    <group position={[solid.center.x, solid.base + height / 2, solid.center.y]}>
-      <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
-        <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
-      </mesh>
-      <Outline geometry={geometry} color={edge} />
+    <group position={[solid.center.x, solid.base, solid.center.y]}>
+      <group ref={rise}>
+        <group position={[0, height / 2, 0]}>
+          <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
+            <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
+          </mesh>
+          <Outline geometry={geometry} color={edge} />
+        </group>
+      </group>
     </group>
   );
 }
@@ -282,6 +353,114 @@ function Controls({
     invalidate();
     // `recenter` is the trigger of the "Centrar" button: it is not read, it only re-runs this.
   }, [bounds, sheet, recenter, bird, hasSize, get, invalidate, orbitRef]);
+
+  return null;
+}
+
+/**
+ * "Levantar desde el plano": the camera starts straight above the plan, the solids grow from height 0 (slabs, then
+ * walls, then pieces) and then the camera turns to the isometric view. It plays when the scene opens, when the sheet
+ * changes and when `riseKey` changes. It ends at once with a click, a drag or the wheel on the canvas, when the
+ * framing changes, and while recording or comparing. With `prefers-reduced-motion` the model is simply standing.
+ */
+function Rise({
+  registry,
+  riseKey,
+  off,
+  box,
+  bird,
+  recenter,
+  orbitRef,
+}: {
+  registry: RiseRegistry;
+  riseKey: string | undefined;
+  off: boolean;
+  box: Bounds | null;
+  bird: boolean;
+  recenter: number;
+  orbitRef: MutableRefObject<OrbitControls | null>;
+}) {
+  const get = useThree((state) => state.get);
+  const dom = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  const hasSize = useThree((state) => state.size.width > 0 && state.size.height > 0);
+  const run = useRef<{ start: number } | null>(null);
+  const latest = useRef({ box, bird });
+  const framing = useRef({ box, bird, recenter });
+
+  useLayoutEffect(() => {
+    latest.current = { box, bird };
+  });
+
+  /** The camera at `turn` of its way from the plan view to the final framing, as `Controls` would place it. */
+  const place = useCallback(
+    (turn: number) => {
+      const orbit = orbitRef.current;
+      const { box: current, bird: aerial } = latest.current;
+      if (!orbit || !current) return;
+      const { camera, size } = get();
+      const pose = risePose(current, { fov: (camera as PerspectiveCamera).fov, aspect: size.width / size.height, ...(aerial ? { azimuth: BIRD_AZIMUTH, elevation: BIRD_ELEVATION } : {}) }, turn);
+      camera.position.set(...pose.position);
+      orbit.target.set(...pose.target);
+      orbit.update();
+    },
+    [get, orbitRef],
+  );
+
+  const finish = useCallback(() => {
+    if (!run.current) return;
+    run.current = null;
+    registry.set(RISE_DONE);
+    place(1);
+    invalidate();
+  }, [registry, place, invalidate]);
+
+  // A change of the framing (the maqueta, the aerial view, "Centrar") ends the rise; the start below may begin a new one.
+  useLayoutEffect(() => {
+    const before = framing.current;
+    if (before.box === box && before.bird === bird && before.recenter === recenter) return;
+    framing.current = { box, bird, recenter };
+    finish();
+  }, [box, bird, recenter, finish]);
+
+  useLayoutEffect(() => {
+    if (!hasSize) return;
+    if (!shouldPlay(off)) {
+      finish();
+      registry.set(RISE_DONE);
+      invalidate();
+      return;
+    }
+    run.current = { start: performance.now() };
+    registry.set(RISE_START);
+    place(0);
+    invalidate();
+    // `riseKey` is the trigger: it is not read, it only starts the rise again.
+  }, [riseKey, hasSize, off, registry, finish, place, invalidate]);
+
+  // A click, a drag or the wheel on the canvas ends it at once. In the capture phase, so the camera is already
+  // where it ends before the orbit controls read it.
+  useEffect(() => {
+    dom.addEventListener('pointerdown', finish, true);
+    dom.addEventListener('wheel', finish, true);
+    return () => {
+      dom.removeEventListener('pointerdown', finish, true);
+      dom.removeEventListener('wheel', finish, true);
+    };
+  }, [dom, finish]);
+
+  useFrame(() => {
+    const current = run.current;
+    if (!current) return;
+    const elapsed = performance.now() - current.start;
+    if (isRiseOver(elapsed)) {
+      finish();
+      return;
+    }
+    registry.set(riseValues(elapsed));
+    place(turnProgress(elapsed));
+    invalidate();
+  });
 
   return null;
 }
@@ -545,13 +724,16 @@ const FILL_LIGHT = new Vector3(-0.8, 0.35, -0.4).multiplyScalar(60).toArray();
 /** The model, as a scale model: white volumes. Only what is drawn changes, never what was measured. */
 const MAQUETA_COLOR: Record<Solid['kind'], string> = { wall: MAQUETA_PALETTE.building, slab: MAQUETA_PALETTE.slab, box: MAQUETA_PALETTE.building };
 
-export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorImage, recenter, bird = false, diorama = false, recording = false, onElapsed, onRecorded, onRecordError }: SceneProps) {
+export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorImage, recenter, riseKey, still = false, bird = false, diorama = false, recording = false, onElapsed, onRecorded, onRecordError }: SceneProps) {
   const floorColor = useMemo(() => tokenColor('--color-surface-sunken'), []);
   const gridColor = useMemo(() => tokenColor('--color-border-strong', '#8a8478'), []);
   const edgeColor = useMemo(() => tokenColor('--color-ink', '#222222').getStyle(), []);
   const surface = useMemo(() => tokenColor('--color-surface', '#ffffff').getStyle(), []);
   const fallback = useMemo(() => tokenColor('--color-text-muted'), []);
   const orbitRef = useRef<OrbitControls | null>(null);
+  const riseOff = recording || still;
+  // Born flat when the rise will play, so the model never shows standing for a frame before it starts.
+  const [riseRegistry] = useState(() => new RiseRegistry(shouldPlay(riseOff) ? RISE_START : RISE_DONE));
   const markerMin = bounds ? Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) * MARKER_MIN_SHARE : 0;
   const colorOf = (solid: Solid) => (diorama ? MAQUETA_COLOR[solid.kind] : (colors[solid.conditionId] ?? fallback.getStyle()));
   const edge = diorama ? MAQUETA_PALETTE.edge : edgeColor;
@@ -571,15 +753,18 @@ export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorIm
       {!diorama && <directionalLight position={KEY_LIGHT as [number, number, number]} intensity={2.2} />}
       <directionalLight position={FILL_LIGHT as [number, number, number]} intensity={diorama ? 0.35 : 0.5} />
       <Controls bounds={frame} sheet={sheet} recenter={recenter} bird={bird} orbitRef={orbitRef} />
+      <Rise registry={riseRegistry} riseKey={riseKey} off={riseOff} box={recordBox} bird={bird} recenter={recenter} orbitRef={orbitRef} />
       <Recorder recording={recording} box={recordBox} orbitRef={orbitRef} onElapsed={onElapsed} onRecorded={onRecorded} onError={onRecordError} />
       {diorama && terrain && <Diorama terrain={terrain} />}
       {showFloor && !diorama && sheet && <Floor sheet={sheet} image={floorImage} surface={floorColor.getStyle()} line={gridColor.getStyle()} />}
-      {solids.map((solid) => {
-        const color = colorOf(solid);
-        if (solid.kind === 'wall') return <Walls key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} />;
-        if (solid.kind === 'slab') return <Slab key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} />;
-        return <Box key={solid.id} solid={solid} color={color} edge={edge} markerMin={markerMin} shadows={diorama} />;
-      })}
+      <RiseContext.Provider value={riseRegistry}>
+        {solids.map((solid) => {
+          const color = colorOf(solid);
+          if (solid.kind === 'wall') return <Walls key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} />;
+          if (solid.kind === 'slab') return <Slab key={solid.id} solid={solid} color={color} edge={edge} shadows={diorama} />;
+          return <Box key={solid.id} solid={solid} color={color} edge={edge} markerMin={markerMin} shadows={diorama} />;
+        })}
+      </RiseContext.Provider>
     </Canvas>
   );
 }
