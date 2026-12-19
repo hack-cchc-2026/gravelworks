@@ -16,7 +16,7 @@ import './project.css';
 /** The room the head promises to the name: about 28 characters, with the back button. A longer name goes on two lines. */
 const TITLE_CAP_REM = 22;
 
-/** The names the tabs, the editor and the tests know the parts of the head by. */
+/** The names the tabs (revision.css) and the tests know the parts of the head by. */
 const HEAD_PARTS = {
   title: { className: 'gw-project__title' },
   nav: { className: 'gw-project__nav', testId: 'project-nav' },
