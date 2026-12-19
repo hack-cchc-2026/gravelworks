@@ -7,11 +7,11 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 | Archivo | Qué contiene |
 | --- | --- |
 | `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min`, `--width-col-*` (columnas del itemizado) y `--width-price-input` (el precio de una fila), `--ring-bottom` (línea fina bajo una fila). |
-| `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
+| `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-wrap`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
 | `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. Siempre una sola fila, a cualquier ancho: bajo 720 px la marca queda solo con su ícono, el selector de proyecto llega hasta 40vw, «Preguntar» queda solo con su ícono y el buscador se pliega en un botón redondo «Buscar» que lo despliega sobre toda la barra (Esc lo cierra y el foco vuelve al botón). «Preguntar» aparece solo en las vistas que lo ofrecen, a la izquierda del buscador; en las demás no queda hueco y el buscador va a la derecha, junto a la ayuda. Junto a la marca va el selector de proyecto (`ProjectSwitcher.tsx` y `projectSwitcher.css`, `gw-switcher*`): el nombre del proyecto abierto («Proyectos» fuera de uno, hasta `--width-switcher` y después con puntos suspensivos) y, al abrirlo, un buscador, la lista (hasta `--height-switcher-list`) y «Ver todos los proyectos»; con datos de ejemplo, los proyectos de muestra llevan la insignia «Ejemplo» ahí y no en la barra. |
-| `../project/project.css` | El encabezado del proyecto (`ProjectLayout`): una sola fila de alto fijo (`--size-project-bar`): volver, nombre, Resumen, las tres etapas (Medir, Presupuestar, Licitar), las pestañas de la etapa y, a la derecha, las acciones. Para que quepa, el nombre cede primero (puntos suspensivos hasta `--width-project-title-min`, con el nombre completo en el `title`); si aun así no cabe (una ventana angosta o una pestaña con acciones largas), las acciones pasan a una segunda fila propia, alineadas a la derecha y dentro del mismo margen. La nota solo cabe en pantallas anchas (desde 1500 px). Bajo 720 px (`COMPACT_BAR_QUERY`) va en dos filas, con los mismos nodos: arriba volver, el nombre (con puntos suspensivos si no cabe) y un solo «⋮» con todas las acciones de la pestaña; abajo Resumen, las etapas y las pestañas en una línea que se desplaza de lado, sin barra visible, con la pestaña actual a la vista; la nota, si hay, va debajo en una línea. Ahí el margen lateral de la barra y de las páginas baja a 16 px (`--header-gutter`; el editor sigue en 24). Las etapas y sus pestañas salen de `../project/stages.ts`. Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. `<ProjectActions compactItems={…}>` da las mismas acciones como opciones del «⋮» del teléfono; el selector $/UF no va ahí: en el teléfono queda a la vista arriba de la pantalla (`CurrencyToggle` con `inBody`). |
+| `../project/project.css` | El encabezado del proyecto (`ProjectLayout`), igual en todas las pestañas, en dos filas. Arriba: volver, el nombre completo (pasa a una segunda línea antes que cortarse; solo un nombre más largo que eso termina en puntos suspensivos), la nota de la pestaña en una línea y, a la derecha, sus acciones; esa fila mide al menos `--size-project-bar`, con la que se alinea el editor. Abajo, la navegación: un solo control segmentado con Resumen y las tres etapas (Medir, Presupuestar, Licitar), y a su lado las pestañas de la etapa. Bajo 720 px (`COMPACT_BAR_QUERY`): arriba volver, el nombre y un solo «⋮» con todas las acciones de la pestaña; abajo el control segmentado, siempre a la vista, y debajo las pestañas en una línea propia que se desplaza de lado, sin barra visible, con la pestaña actual a la vista; la nota, si hay, va al final en una línea. Ahí el margen lateral de la barra y de las páginas baja a 16 px (`--header-gutter`; el editor sigue en 24). Las etapas y sus pestañas salen de `../project/stages.ts`. Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. `<ProjectActions compactItems={…}>` da las mismas acciones como opciones del «⋮» del teléfono; el selector $/UF no va ahí: en el teléfono queda a la vista arriba de la pantalla (`CurrencyToggle` con `inBody`). |
 | `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
 Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla no importa CSS de estilos compartidos; si necesita CSS propio, lo pone junto a su componente y **solo con variables de `tokens.css`**.
@@ -25,6 +25,21 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 - Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
 - Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs`, `gw-toolbar` y, en el teléfono, la tira de Resumen, etapas y pestañas del encabezado del proyecto las ocultan del todo).
+
+## Densidad: solo lo necesario
+
+Regla de la Dirección. Cada vista muestra solo lo que hace falta para trabajar; el área de trabajo manda.
+
+- **Las explicaciones van en la ayuda (?) de la barra superior**, no en la vista: artículos de ley, qué hace un campo, cómo se usa una pestaña. En la vista cabe a lo más una pista de una línea, y solo si sin ella no se puede actuar.
+- **Un campo suelto va en la línea de su título**: la etiqueta a la izquierda y el control a la derecha, sin pista debajo.
+- **Los filtros van en la fila de las pestañas**, a la derecha, compactos: etiqueta en línea y control de 32 px (`gw-filter`). Nunca en una fila propia con la etiqueta arriba.
+- **Espacios cortos y de una sola escala**: tarjetas con 16 px de relleno (`gw-card--pad`), 12 px entre bloques de la página (`gw-page`), chips chicos (`gw-badge`). La barra superior usa un solo espacio entre sus elementos y una sola altura de control.
+- **Totales y filas de grupo sin banda de color**: una línea arriba y el texto en semibold. `--color-surface-sunken` no pinta filas de tabla.
+- **Una cifra «X de Y» es una barra de avance** (`gw-meter`) con los dos montos, no dos líneas de texto.
+- **Una tabla más ancha que la pantalla hace scroll en su propia caja**; la página nunca hace scroll lateral.
+- **En una tabla, una cifra o un precio nunca se parte en dos líneas** (`gw-num`, `white-space: nowrap`), y el relleno lateral de la tabla es el mismo de la tarjeta, no el doble.
+- **El encabezado de una tabla queda fijo** (`position: sticky`) al hacer scroll, para saber siempre qué es cada columna. Para eso la tabla no va dentro de una caja con `overflow` propio salvo que esa caja tenga alto y haga el scroll vertical.
+- **Un texto que se repite fila tras fila es un chip** (`gw-badge`, una o dos palabras: «Crédito», «Contado»), no una frase en cada fila.
 
 ## Qué clase usar para cada cosa
 
@@ -122,6 +137,12 @@ El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m,
 ```
 
 Una barra fina para una parte de un total (`--share`, de 0 a 100 %, es un dato como `--swatch`). Siempre con `role="progressbar"` y el número escrito al lado («3 de 8»); sin total no hay barra, nunca una al 0 %. El ancho de la mini barra de tres tramos de la lista de proyectos es `--width-mini-meter`.
+
+Proyectado contra presupuestado, en dos colores: `gw-meter gw-meter--delta` con `--share` (la parte común, en tinta) y `--delta` (la diferencia), y `is-over` cuando el proyectado se pasa (rojo) o `is-under` cuando queda bajo (verde, lo que sobra del presupuesto). Con una de esas dos clases la diferencia nunca baja de un punto visible, por chica que sea. La barra mide el mayor de los dos montos, y al lado van los dos montos escritos.
+
+```html
+<div class="gw-meter gw-meter--delta is-over" role="img" aria-label="Proyectado $2.635 millones de $2.633 millones presupuestados: 0,1 % sobre" style="--share: 99.9%; --delta: 0.1%"></div>
+```
 
 ### Pestañas y selector segmentado
 
@@ -227,3 +248,5 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 - No quites el anillo de foco (`:focus-visible`). En campos y botones ya está resuelto.
 - No cambies `gw-editor`, `gw-shell` ni `gw-page` desde una función: son del marco. Pide el cambio.
 - No agregues modo oscuro ni paquetes de estilos.
+- No subrayes nada (`text-decoration: underline`), ni enlaces ni al pasar el mouse: un enlace se reconoce por su peso, su color o su ícono.
+- No expliques en la vista lo que va en la ayuda, ni pongas filtros en una fila propia, ni pintes filas de tabla con un fondo (ver «Densidad»).

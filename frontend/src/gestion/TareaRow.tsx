@@ -25,7 +25,7 @@ export function TareaRow({ tarea, persona, today, actions, showSobre = false }: 
     <li className={`gw-list__row gw-gest__row is-${tarea.estado}`} data-tarea-id={tarea.id}>
       <div className="gw-gest__row-main">
         <span className="gw-list__title gw-gest__row-title">
-          {tarea.titulo}
+          <span className="gw-wrap">{tarea.titulo}</span>
           {tarea.propuesta && <span className="gw-badge gw-badge--outline">Propuesta</span>}
         </span>
         <span className="gw-muted gw-gest__row-sub">

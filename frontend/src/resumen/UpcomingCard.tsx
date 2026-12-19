@@ -18,8 +18,8 @@ export function UpcomingCard({ items, today }: { items: readonly UpcomingItem[];
                 <span className="gw-muted">{relativeDay(today, item.day)}</span>
               </span>
               <span className="gw-resumen__what">
-                <span className="gw-truncate">{item.label}</span>
-                {item.who && <span className="gw-muted gw-truncate">{item.who}</span>}
+                <span className="gw-wrap">{item.label}</span>
+                {item.who && <span className="gw-muted gw-wrap">{item.who}</span>}
               </span>
               {item.overdue && <span className="gw-badge gw-badge--danger">Vencida</span>}
               {item.estado && <span className="gw-badge">{item.estado}</span>}

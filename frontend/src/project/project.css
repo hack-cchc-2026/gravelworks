@@ -9,42 +9,49 @@
 }
 
 /*
- * One row when it fits: [back] [title] [overview] [stages] [tabs of the stage] ... [note] [actions].
- * The name gives way first: it ends in an ellipsis down to --width-project-title-min. Only when the row still does
- * not fit (a narrow window, or a tab with long actions) the actions go to a second row of their own, at its right end
- * (their auto margin), under the tabs and inside the same gutter.
+ * Two rows, the same in every tab:
+ *   1. [back] [name, whole: it wraps to a second line before it is cut] [note] [actions of the tab]
+ *   2. [Resumen | Medir | Presupuestar | Licitar] [tabs of the stage]
  */
 .gw-project__bar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-areas:
+    'title . note actions'
+    'nav nav nav nav';
+  /*
+   * The actions take their whole width (ProjectLayout puts them in the ⋮ when they would squeeze the name). The name
+   * and the note share the rest: each grows up to its own width, the empty track between them takes what is left, and
+   * when the row is short both wrap between words, never narrower than their longest one, so nothing is ever cut.
+   */
+  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) minmax(min-content, max-content) max-content;
   align-items: center;
   gap: var(--space-2) var(--space-3);
-  min-height: var(--size-project-bar);
 }
 
-/* Grows up to the whole name and shrinks, with an ellipsis, before anything else of the row wraps. */
 .gw-project__title {
-  flex: 1 1 0;
-  min-width: min(var(--width-project-title-min), 100%);
-  max-width: max-content;
+  grid-area: title;
+  min-height: var(--size-project-bar); /* the editor lines its top floats up with this row */
 }
 
-/* The note takes only what the row has left over, and it is dropped before it can push the actions down. */
+/*
+ * The whole name, never cut: a long one wraps. The selector is as specific as the one of .gw-backnav (single line),
+ * which it must beat whatever the order of the style sheets.
+ */
+.gw-project__bar .gw-project__title > h1 {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* The note sits beside the actions. When it does not fit on one line it wraps into balanced lines. */
 .gw-project__note {
-  display: none;
-  flex: 1 1 0;
+  grid-area: note;
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-sm);
+  line-height: var(--leading-tight);
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-@media (min-width: 1500px) {
-  .gw-project__note:not(:empty) {
-    display: block;
-  }
+  text-wrap: balance;
 }
 
 .gw-project__actions:empty {
@@ -53,9 +60,7 @@
 
 .gw-project__actions {
   display: flex;
-  flex: 0 1 auto;
-  max-width: 100%; /* on a narrow screen the buttons wrap inside their own box instead of overflowing */
-  margin-left: auto;
+  grid-area: actions;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -66,40 +71,25 @@
   text-decoration: none;
 }
 
-/* The stages: the segmented control of components.css, sized like the tabs under it. */
+/* The navigation: one segmented control (Resumen and the stages) and, beside it, the tabs of the stage. */
+.gw-project__nav {
+  display: flex;
+  grid-area: nav;
+  flex-wrap: nowrap; /* one line at every width: the tabs shrink and scroll, the head never grows a row */
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  min-height: var(--size-project-bar); /* as high with the tabs as without them (Resumen), so nothing jumps */
+}
+
 .gw-project-stages {
   flex: none;
   max-width: 100%;
 }
 
-.gw-project-stages > button {
+.gw-project-stages > :is(button, a) {
   padding-inline: var(--space-3);
   font-size: var(--text-md);
-}
-
-/* Resumen: before the stages and outside of them, a pill of its own that is pressed when it is the current view. */
-.gw-project-overview {
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-  padding: var(--space-2-5) var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-soft);
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.gw-project-overview:hover {
-  color: var(--color-text);
-}
-
-.gw-project-overview[aria-current='page'] {
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  color: var(--color-text);
 }
 
 /* The tabs of the stage, as tight as the stages beside them, so a stage of five tabs and its actions fit in one row. */
@@ -107,15 +97,17 @@
   padding-inline: var(--space-3);
 }
 
-/* Resumen, the stages and the tabs. On a wide screen the box is not there: they are items of the row like before. */
-.gw-project__nav {
-  display: contents;
+/* Narrower than the stage and all its tabs (the agent docked beside the page): the tabs scroll in their own line. */
+.gw-project__nav > .gw-project-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
 }
 
 /*
- * Phone (below 720px, COMPACT_BAR_QUERY in app/useMediaQuery.ts): two rows, same nodes.
- *   1. [back] [title, cut with an ellipsis] ... [⋮ with every action of the tab]
- *   2. [Resumen] [stages] [tabs of the stage], one line that scrolls sideways (its current tab is scrolled into view)
+ * Phone (below 720px, COMPACT_BAR_QUERY in app/useMediaQuery.ts): the same two rows, tighter.
+ *   1. [back] [name] ... [⋮ with every action of the tab]
+ *   2. [Resumen | Medir | Presupuestar | Licitar], always in sight
+ *      [tabs of the stage], a line of its own that scrolls sideways (its current tab is scrolled into view)
  * The note, when the tab has one, goes under them on one line. Nothing is wider than the page.
  */
 @media (width < 720px) {
@@ -125,54 +117,44 @@
   }
 
   .gw-project__bar {
-    gap: var(--space-2);
-  }
-
-  .gw-project__title {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .gw-project__actions {
-    order: 1;
-    flex: none;
-    flex-wrap: nowrap;
+    grid-template-areas:
+      'title actions'
+      'nav nav'
+      'note note';
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
   }
 
   /*
-   * Room on every side, taken back by the margin, so the scroll box does not cut the shadow of the pills or the focus ring.
-   * Its margin box is the whole row, so it always goes under the title, also when the tab has no actions (Resumen).
+   * A tab that still shows more than its ⋮ on a phone (it gave no compactItems) puts its actions on a row of their own,
+   * where they wrap, so they never push the page wider than the window.
    */
-  .gw-project__nav {
-    display: flex;
-    order: 2;
-    flex: 0 0 calc(100% + 2 * var(--space-1));
-    align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
-    margin: calc(-1 * var(--space-1));
-    padding: var(--space-1);
-    overflow-x: auto;
-    scrollbar-width: none;
+  .gw-project__bar:has(.gw-project__actions > :nth-child(2)) {
+    grid-template-areas:
+      'title title'
+      'actions actions'
+      'nav nav'
+      'note note';
   }
 
-  .gw-project__nav > * {
-    flex: none;
-  }
-
-  .gw-project__nav > .gw-project-stages,
-  .gw-project__nav > .gw-project-tabs {
-    max-width: none;
-  }
-
-  .gw-project__nav > .gw-project-tabs {
-    overflow: visible;
-  }
-
-  .gw-project__note:not(:empty) {
-    display: block;
-    order: 3;
-    flex: 0 0 100%;
+  .gw-project__note {
     text-align: left;
+  }
+
+  .gw-project__note:empty {
+    display: none;
+  }
+
+  .gw-project__actions {
+    min-width: 0;
+  }
+
+  .gw-project__nav {
+    flex-wrap: wrap; /* the stages on one line, the tabs on the next */
+  }
+
+  .gw-project__nav > .gw-project-tabs {
+    flex: 0 0 100%;
+    min-width: 0;
+    scrollbar-width: none;
   }
 }

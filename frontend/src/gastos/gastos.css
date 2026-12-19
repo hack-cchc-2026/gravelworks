@@ -1,0 +1,209 @@
+/* Gastos generales tab (its head and actions are the project layout's). Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-gastos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-section);
+  min-width: 0;
+}
+
+.gw-gastos > * {
+  min-width: 0;
+}
+
+/* Summary: total, share of the direct cost, avance and the switch. */
+.gw-gastos__summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+
+.gw-gastos__stat {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gw-gastos__stat-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-gastos__stat-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.gw-gastos__partial {
+  font-size: var(--text-xs);
+}
+
+.gw-gastos__switch-field {
+  grid-column: 1 / -1;
+  max-width: 640px;
+}
+
+.gw-gastos__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm, 32px);
+  cursor: pointer;
+}
+
+.gw-gastos__switch input {
+  accent-color: var(--color-primary);
+}
+
+/* The question when the template would meet rows that are already there. */
+.gw-gastos__ask {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-gastos__ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A group of rows. */
+.gw-gastos__group {
+  min-width: 0;
+}
+
+.gw-gastos__group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-2);
+}
+
+.gw-gastos__group-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-gastos__group-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+.gw-gastos__subtotal {
+  flex: none;
+  font-size: var(--text-lg);
+  white-space: nowrap;
+}
+
+.gw-gastos__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-gastos__rows > li {
+  padding: var(--space-3) var(--space-5);
+  box-shadow: 0 -1px 0 var(--color-divider);
+}
+
+.gw-gastos__group-foot {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  box-shadow: 0 -1px 0 var(--color-divider);
+}
+
+/* A row: name, then the numbers, then the amount. On a phone the cells wrap in two columns. */
+.gw-gastos__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.gw-gastos__cell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gw-gastos__cell--name {
+  grid-column: 1 / -1;
+}
+
+.gw-gastos__cell--amount {
+  justify-items: end;
+  text-align: right;
+}
+
+.gw-gastos__cell-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-gastos__example {
+  justify-self: start;
+}
+
+.gw-gastos__number {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.gw-gastos__number .gw-input {
+  width: 100%;
+  text-align: right;
+}
+
+.gw-gastos__amount {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height-sm, 32px);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.gw-gastos__na {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: var(--control-height-sm, 32px);
+}
+
+.gw-gastos__remove {
+  justify-self: end;
+  align-self: end;
+  grid-column: 2;
+  grid-row: auto;
+}
+
+.gw-gastos__notes {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--text-sm);
+}
+
+@media (min-width: 900px) {
+  .gw-gastos__row {
+    grid-template-columns: minmax(200px, 2fr) 84px 76px 96px minmax(130px, 1fr) minmax(110px, 0.9fr) var(--control-height-sm);
+  }
+
+  .gw-gastos__cell--name {
+    grid-column: auto;
+  }
+
+  .gw-gastos__remove {
+    grid-column: auto;
+  }
+}

@@ -1,15 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { ArrowUp, CircleCheck, CircleX, MessageSquarePlus, Mic, MicOff, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AssistantMessage } from '../api/assistant';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
+import { useMediaQuery } from '../app/useMediaQuery';
 import { useActiveCondition } from '../conditions/queries';
 import { STAGES, type StageId } from '../project/stages';
 import './assistant.css';
 import { Markdown } from './markdown';
 import { ASSISTANT_BUTTON_ID, ASSISTANT_PANEL_ID, useAssistantStore } from './store';
 import { assistantSuggestions, stageSuggestions } from './suggestions';
+import { propuestasDe, type AccionPropuesta } from './viewAgent/acciones';
+import { AgentReply } from './viewAgent/AgentReply';
+import { currentViewContext, useViewAgentStore } from './viewAgent/registry';
+import { routeText } from './viewAgent/route';
+import { EYEBROW } from './viewAgent/roles';
+import { useAgentThread, type ThreadEntry } from './viewAgent/useAgentThread';
 import {
   clock,
   confirmationSubline,
@@ -27,12 +35,21 @@ const WRITING_MS = 3000;
 const MAX_LENGTH = 8000;
 /** Spending is shown only from this share of the cap: before that it is noise. */
 const USAGE_SHOWN_FROM = 0.6;
+/** Below this width the docked panel covers the page instead of sitting beside it (assistant.css says the same). */
+const DOCK_NARROW_QUERY = '(width < 1100px)';
 
 export type AssistantPanelProps = UseAssistantOptions & {
   projectId: string;
   pageId: string;
   /** The stage of the project the assistant is in: adds three example prompts for it. Without it, none. */
   stage?: StageId;
+  /**
+   * Whether an assistant with a model stands behind the panel (the editor). Without it the panel only answers the
+   * questions of the view from the data of the project, and never asks the API anything.
+   */
+  backend?: boolean;
+  /** `column`: a column of the editor. `dock`: beside the page of a view of the project (a drawer when narrow). */
+  placement?: 'column' | 'dock';
 };
 
 /**
@@ -45,7 +62,7 @@ export function AssistantPanel({ projectId, pageId, ...options }: AssistantPanel
   return <AssistantChat key={projectId} projectId={projectId} pageId={pageId} {...options} />;
 }
 
-function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps) {
+function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placement = 'column' }: AssistantPanelProps) {
   const api = useApi();
   const isOpen = useAssistantStore((s) => s.isOpen);
   const closePanel = useAssistantStore((s) => s.close);
@@ -54,7 +71,14 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const newConversationRef = useRef<HTMLButtonElement>(null);
   const keepConversationRef = useRef<HTMLButtonElement>(null);
-  const { state, messages, send, decide, stop, stopBusy, reset, undo, reload, dismissError } = useAssistant(projectId, pageId, { sleep });
+  const { state, messages, send, decide, stop, stopBusy, reset, undo, reload, dismissError } = useAssistant(projectId, pageId, { sleep, enabled: backend });
+  const view = useViewAgentStore((s) => s.view);
+  const thread = useAgentThread(view?.id ?? null);
+  const narrow = useMediaQuery(DOCK_NARROW_QUERY);
+  // A load that failed leaves no assistant to ask; the questions of the view are still answered.
+  const backendAvailable = backend && state.phase !== 'loadFailed';
+  // A conversation that failed to load still has the questions of the view to answer.
+  const canAsk = state.phase === 'idle' || (state.phase === 'loadFailed' && view !== null);
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId), enabled: pageId !== '' });
   const condition = useActiveCondition(projectId);
 
@@ -94,8 +118,14 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
 
   /** A new conversation deletes the current one: ask first, unless there is nothing to lose. */
   function requestReset() {
-    if (messages.length === 0) void reset();
+    if (messages.length === 0 && thread.entries.length === 0) startOver();
     else setConfirmingReset(true);
+  }
+
+  /** The thread of the view goes; the conversation of the backend goes only if there is one. */
+  function startOver() {
+    thread.clear();
+    if (backend) void reset();
   }
 
   function keepConversation() {
@@ -105,7 +135,7 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
 
   function confirmReset() {
     setConfirmingReset(false);
-    void reset();
+    startOver();
     inputRef.current?.focus();
   }
 
@@ -119,11 +149,19 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
   function submit() {
     // What is on screen is what is sent, the words still being heard included.
     const text = shown.trim();
-    if (!text || state.phase !== 'idle' || capReached) return;
+    if (!text || !canAsk || capReached) return;
     cancelDictation();
     dictation.clearError();
     setDraft('');
-    send(text);
+    const route = routeText(text, currentViewContext(), backendAvailable);
+    if (route.kind === 'backend') {
+      send(text);
+    } else if (route.kind === 'local') {
+      // Computed now, from the data of this moment; nothing is sent anywhere.
+      thread.add(text, { kind: 'answer', answer: route.question.answer() }, messages.length);
+    } else {
+      thread.add(text, { kind: 'unavailable', labels: view?.labels ?? [], hasView: (view?.labels.length ?? 0) > 0 }, messages.length);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
@@ -153,75 +191,18 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
   const lastReceiptId = [...messages].reverse().find((m) => m.role === 'receipt')?.id;
   const lastCardIndex = messages.findLastIndex((m) => m.role === 'confirmation');
   const lastUserIndex = messages.findLastIndex((m) => m.role === 'user');
-  const inputDisabled = state.phase === 'loading' || state.phase === 'loadFailed' || capReached;
+  // Without the view's questions a failed load leaves nothing to ask; with them, those are still answered.
+  const loadBlocked = backend && (state.phase === 'loading' || (state.phase === 'loadFailed' && !view));
+  const inputDisabled = loadBlocked || capReached;
+  const viewPrompts = view && view.labels.length > 0 ? { label: TEXTS.viewSuggestions(view.name), prompts: view.labels } : null;
+  const title = view?.title ?? TEXTS.title;
+  const proposals = inputDisabled ? [] : propuestasDe(projectId);
+  const docked = placement === 'dock';
+  /** Other questions of the view to try, in the panels that have nothing but them. */
+  const asked = new Set(thread.entries.map((entry) => entry.user));
+  const followUps = !backend && thread.entries.length > 0 ? (view?.labels ?? []).filter((label) => !asked.has(label)).slice(0, 3) : [];
 
-  return (
-    <section
-      id={ASSISTANT_PANEL_ID}
-      className="gw-panel gw-editor__assistant gw-assistant"
-      aria-label={TEXTS.title}
-      hidden={!isOpen}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        // Escape first ends the dictation; a second one closes the panel.
-        if (dictation.listening) dictation.stop();
-        else close();
-      }}
-    >
-      <header className="gw-panel__head gw-assistant__head">
-        <Sparkles className="gw-assistant__mark" aria-hidden="true" />
-        <h2 className="gw-panel__title">{TEXTS.title}</h2>
-        <button
-          ref={newConversationRef}
-          type="button"
-          className="gw-icon-btn gw-icon-btn--sm"
-          aria-label={TEXTS.newConversation}
-          title={TEXTS.newConversation}
-          aria-expanded={confirmingReset}
-          disabled={state.phase !== 'idle'}
-          onClick={requestReset}
-        >
-          <MessageSquarePlus aria-hidden="true" />
-        </button>
-        <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={TEXTS.close} title={TEXTS.close} onClick={close}>
-          <X aria-hidden="true" />
-        </button>
-      </header>
-
-      {confirmingReset && (
-        <div
-          role="alertdialog"
-          aria-label={TEXTS.newConversation}
-          aria-describedby={`${ASSISTANT_PANEL_ID}-reset`}
-          className="gw-assistant__confirm"
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return;
-            // Escape answers the question; it does not close the panel.
-            event.stopPropagation();
-            keepConversation();
-          }}
-        >
-          <p id={`${ASSISTANT_PANEL_ID}-reset`}>{TEXTS.resetQuestion}</p>
-          <div className="gw-assistant__confirm-actions">
-            <button ref={keepConversationRef} type="button" className="gw-btn gw-btn--sm" onClick={keepConversation}>
-              {TEXTS.cancel}
-            </button>
-            <button type="button" className="gw-btn gw-btn--sm gw-btn--danger-solid" onClick={confirmReset}>
-              {TEXTS.resetConfirm}
-            </button>
-          </div>
-        </div>
-      )}
-
-      <Transcript
-        loading={state.phase === 'loading'}
-        empty={messages.length === 0 && !running && state.phase !== 'loading'}
-        suggestions={inputDisabled ? [] : suggestions}
-        stagePrompts={inputDisabled ? null : stagePrompts}
-        onSuggest={suggest}
-        status={running ? <StatusLine phase={state.phase} reconnecting={state.reconnecting} startedAt={state.live?.startedAt ?? 0} lastDeltaAt={state.live?.lastDeltaAt ?? null} activities={state.live?.activities ?? []} /> : null}
-      >
-        {messages.map((message, index) => {
+  function renderMessage(message: AssistantMessage, index: number): ReactNode {
           if (message.role === 'user') {
             if (isDecisionEcho(message, messages[index - 1])) return null;
             return (
@@ -258,7 +239,96 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
               onUndo={(turnId) => void undo(turnId)}
             />
           );
-        })}
+  }
+
+  /** The questions answered from the data that were asked when the conversation had `index` messages (the last position takes the rest). */
+  function answersAt(index: number): ReactNode {
+    const here = thread.entries.filter((entry) => (index >= messages.length ? entry.anchor >= messages.length : entry.anchor === index));
+    return here.map((entry) => <LocalExchange key={entry.id} entry={entry} onSuggest={suggest} thread={thread} onLeave={() => narrow && closePanel()} />);
+  }
+
+  return (
+    <section
+      id={ASSISTANT_PANEL_ID}
+      className={docked ? 'gw-panel gw-assistant gw-assistant--dock' : 'gw-panel gw-editor__assistant gw-assistant'}
+      aria-label={title}
+      hidden={!isOpen}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        // Escape first ends the dictation; a second one closes the panel.
+        if (dictation.listening) dictation.stop();
+        else close();
+      }}
+    >
+      <header className="gw-panel__head gw-assistant__head">
+        <Sparkles className="gw-assistant__mark" aria-hidden="true" />
+        <div className="gw-assistant__titles">
+          {view && <p className="gw-assistant__eyebrow">{EYEBROW}</p>}
+          <h2 className="gw-panel__title">{title}</h2>
+          {view && <p className="gw-assistant__subtitle">{view.heading}</p>}
+        </div>
+        <button
+          ref={newConversationRef}
+          type="button"
+          className="gw-icon-btn gw-icon-btn--sm"
+          aria-label={TEXTS.newConversation}
+          title={TEXTS.newConversation}
+          aria-expanded={confirmingReset}
+          disabled={state.phase !== 'idle' || (!backend && thread.entries.length === 0)}
+          onClick={requestReset}
+        >
+          <MessageSquarePlus aria-hidden="true" />
+        </button>
+        <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={TEXTS.close} title={TEXTS.close} onClick={close}>
+          <X aria-hidden="true" />
+        </button>
+      </header>
+
+      {confirmingReset && (
+        <div
+          role="alertdialog"
+          aria-label={TEXTS.newConversation}
+          aria-describedby={`${ASSISTANT_PANEL_ID}-reset`}
+          className="gw-assistant__confirm"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') return;
+            // Escape answers the question; it does not close the panel.
+            event.stopPropagation();
+            keepConversation();
+          }}
+        >
+          <p id={`${ASSISTANT_PANEL_ID}-reset`}>{TEXTS.resetQuestion}</p>
+          <div className="gw-assistant__confirm-actions">
+            <button ref={keepConversationRef} type="button" className="gw-btn gw-btn--sm" onClick={keepConversation}>
+              {TEXTS.cancel}
+            </button>
+            <button type="button" className="gw-btn gw-btn--sm gw-btn--danger-solid" onClick={confirmReset}>
+              {TEXTS.resetConfirm}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <Transcript
+        loading={backend && state.phase === 'loading'}
+        empty={messages.length === 0 && thread.entries.length === 0 && !running && !(backend && state.phase === 'loading')}
+        suggestions={inputDisabled || !backend ? [] : suggestions}
+        stagePrompts={inputDisabled || !backend ? null : stagePrompts}
+        viewPrompts={inputDisabled ? null : viewPrompts}
+        followUps={followUps}
+        proposals={proposals}
+        onLeave={() => narrow && closePanel()}
+        noQuestions={!backend && !viewPrompts}
+        onSuggest={suggest}
+        status={running ? <StatusLine phase={state.phase} reconnecting={state.reconnecting} startedAt={state.live?.startedAt ?? 0} lastDeltaAt={state.live?.lastDeltaAt ?? null} activities={state.live?.activities ?? []} /> : null}
+      >
+        {messages.map((message, index) => (
+          <Fragment key={message.id}>
+            {answersAt(index)}
+            {renderMessage(message, index)}
+          </Fragment>
+        ))}
+        {answersAt(messages.length)}
       </Transcript>
 
       {state.error && (
@@ -292,7 +362,7 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
             data-testid="assistant_message_input"
             rows={1}
             maxLength={MAX_LENGTH}
-            placeholder={TEXTS.placeholder}
+            placeholder={backend ? TEXTS.placeholder : TEXTS.placeholderLocal}
             value={shown}
             disabled={inputDisabled}
             readOnly={dictation.listening}
@@ -333,7 +403,7 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
                 aria-label={TEXTS.send}
                 title={TEXTS.send}
                 data-testid="assistant_send_button"
-                disabled={shown.trim() === '' || state.phase !== 'idle' || capReached}
+                disabled={shown.trim() === '' || !canAsk || capReached}
                 onClick={submit}
               >
                 <ArrowUp aria-hidden="true" />
@@ -347,7 +417,7 @@ function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps)
           </p>
         )}
         <p className="gw-assistant__note">
-          {TEXTS.note}
+          {backend ? TEXTS.note : TEXTS.noteLocal}
           {usage && cap > 0 && spent >= cap * USAGE_SHOWN_FROM && (
             <span className="gw-assistant__usage gw-assistant__usage--high">{usageText(spent, cap)}</span>
           )}
@@ -362,6 +432,11 @@ function Transcript({
   empty,
   suggestions,
   stagePrompts,
+  viewPrompts,
+  followUps,
+  proposals,
+  onLeave,
+  noQuestions,
   onSuggest,
   status,
   children,
@@ -370,6 +445,15 @@ function Transcript({
   empty: boolean;
   suggestions: string[];
   stagePrompts: { label: string; prompts: readonly string[] } | null;
+  /** The questions of the view that is open, answered from the data of the project. */
+  viewPrompts: { label: string; prompts: readonly string[] } | null;
+  /** More questions of the view, under the answers. */
+  followUps: readonly string[];
+  /** What the agent proposes in this project, at the top. */
+  proposals: readonly AccionPropuesta[];
+  onLeave: () => void;
+  /** A panel with no model and no question of its own to offer. */
+  noQuestions: boolean;
   onSuggest: (text: string) => void;
   status: ReactNode;
   children: ReactNode;
@@ -392,6 +476,7 @@ function Transcript({
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_DISTANCE_PX;
       }}
     >
+      {proposals.length > 0 && <Proposals proposals={proposals} onLeave={onLeave} />}
       {loading && (
         <div className="gw-assistant__loading" role="status">
           <div className="gw-skeleton" />
@@ -402,6 +487,18 @@ function Transcript({
       {empty && (
         <div className="gw-assistant__empty">
           <h3>{TEXTS.emptyTitle}</h3>
+          {viewPrompts && (
+            <ul className="gw-assistant__suggestions" aria-label={viewPrompts.label}>
+              {viewPrompts.prompts.map((text) => (
+                <li key={text}>
+                  <button type="button" className="gw-assistant__suggestion" onClick={() => onSuggest(text)}>
+                    {text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {noQuestions && <p className="gw-muted">{TEXTS.noViewQuestions}</p>}
           {suggestions.length > 0 && (
             <ul className="gw-assistant__suggestions" aria-label={TEXTS.suggestions}>
               {suggestions.map((text) => (
@@ -427,8 +524,61 @@ function Transcript({
         </div>
       )}
       {children}
+      {followUps.length > 0 && (
+        <ul className="gw-assistant__suggestions gw-assistant__follow-ups" aria-label={TEXTS.moreQuestions}>
+          {followUps.map((text) => (
+            <li key={text}>
+              <button type="button" className="gw-assistant__suggestion" onClick={() => onSuggest(text)}>
+                {text}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {status}
     </div>
+  );
+}
+
+/** «Lo que propongo aquí»: up to three things the agent would do now, each with its reason. */
+function Proposals({ proposals, onLeave }: { proposals: readonly AccionPropuesta[]; onLeave: () => void }) {
+  return (
+    <section className="gw-assistant__proposals" aria-label={TEXTS.proposals} data-testid="agent_proposals">
+      <h3>{TEXTS.proposals}</h3>
+      <ul>
+        {proposals.map((proposal) => (
+          <li key={proposal.id}>
+            <p className="gw-assistant__proposal-title">{proposal.titulo}</p>
+            <p className="gw-muted">{proposal.porque}</p>
+            {proposal.to && (
+              <Link to={proposal.to} className="gw-btn gw-btn--sm" aria-label={`Ver: ${proposal.titulo}`} onClick={onLeave}>
+                Ver
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** One question answered from the data, with its answer. */
+function LocalExchange({
+  entry,
+  onSuggest,
+  thread,
+  onLeave,
+}: {
+  entry: ThreadEntry;
+  onSuggest: (text: string) => void;
+  thread: ReturnType<typeof useAgentThread>;
+  onLeave: () => void;
+}) {
+  return (
+    <>
+      <div className="gw-assistant__user">{entry.user}</div>
+      <AgentReply entry={entry} onSuggest={onSuggest} onAction={(index, state) => thread.setAction(entry.id, index, state)} onLeave={onLeave} />
+    </>
   );
 }
 

@@ -124,6 +124,7 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-0: 0px;
+  --gap-section: var(--space-3); /* between the blocks of a view, the same everywhere */
   --space-0-5: 2px;
   --space-1-5: 6px;
   --space-2-5: 10px;
@@ -156,7 +157,6 @@
   --ring-bottom: 0 1px 0 var(--color-divider);
   --focus-width: 2px;
   --focus-offset: 2px;
-  --underline-offset: 3px;
   --opacity-disabled: 0.45;
   --opacity-busy: 0.8;
   --press-scale: 0.98;
@@ -171,29 +171,26 @@
   --control-height-sm: 32px;
   --icon-size: 16px;
   --icon-size-sm: 14px;
+  --icon-size-xs: 12px; /* inside a badge */
   --icon-size-lg: 20px;
   --size-icon-btn: 36px;
   --size-icon-btn-compact: 34px;
   --size-chip: 24px;
-  --size-badge: 22px;
+  --size-badge: 20px;
+  --width-filter: 14rem; /* the longest value of a filter, cut beyond */
   --size-kbd: 20px;
   --size-swatch: 12px;
   --size-swatch-lg: 20px;
   --size-dot: 6px;
   --size-tile: 48px;
   --size-logo: 28px;
-  --size-project-bar: 41px; /* the row of the project head: tabs height, so nothing jumps between tabs */
-  --width-project-title-min: 180px; /* the back button and the project name shrink to this (ellipsis) before the head wraps */
+  --size-project-bar: 41px; /* the first row of the project head (back, name, actions), so nothing jumps between tabs */
   --size-title-skeleton: 28px; /* a title that is still loading */
   --width-table-min: 920px; /* the itemizado scrolls sideways below this */
   --width-col-name: 220px;
   --width-col-name-max: 360px; /* the Partida column of the itemizado; past it the name wraps */
   --width-col-num: 112px;
-  --width-crono-label: 220px; /* the names of the tasks, at the left of the cronograma */
-  --width-crono-day: 22px; /* one day of the cronograma; it scrolls sideways when the span is long */
-  --size-crono-row: 40px;
-  --size-crono-mark: 14px;
-  --size-crono-bar: 6px;
+  --size-crono-bar: 6px; /* the bar of a task in the key of the cronograma */
   --width-price-input: 120px; /* the unit price field of a row */
   --size-sep: 20px;
   --size-toast: 44px;
@@ -209,11 +206,11 @@
   --width-popover: 340px; /* a menu that holds text: the help of the top bar */
   --size-meter: 6px; /* the thin bar of a share (gw-meter) */
   --width-mini-meter: 96px; /* the three-segment bar of a project in the list */
+  --width-list-date: 11ch; /* the date column of a list («18 dic 2026»), so dates line up from row to row */
   --width-thumb: 148px; /* a plan thumbnail of the summary */
   --width-search: 280px; /* search field of the top bar; its results take the same width */
   --height-search-menu: 420px;
-  --width-switcher: 240px; /* project switcher of the top bar: a longer name ends in an ellipsis */
-  --width-switcher-compact: 40vw; /* and at most this on the compact top bar (below 720px) */
+  --width-switcher: 240px; /* project switcher of the wide top bar: a longer name ends in an ellipsis (the compact bar shows its icon) */
   --height-switcher-list: 320px; /* its list of projects scrolls past this */
   --width-page-narrow: 560px;
   --width-upload-dialog: 35rem; /* upload dialog: room for a long file name with its size */

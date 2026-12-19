@@ -1,8 +1,14 @@
 import type { ConditionKind } from '../api/types';
 import type { CurrentView } from '../app/currentView';
+import { AREA_IDS, AREA_LABEL } from '../estudios/areas';
 
 /** One short block of the help popover: a bold title and one or two sentences. */
-export type HelpSection = { title: string; text: string };
+export type HelpSection = {
+  title: string;
+  text: string;
+  /** Optional snippet shown under the text, in a block to copy (configuration of the MCP). */
+  code?: string;
+};
 
 /** What the editor shows right now. `hasScale` is `null` while the sheet is loading. */
 export type EditorHelpState = {
@@ -16,6 +22,28 @@ const SEARCH: HelpSection = {
   text: 'Pulsa / para buscar proyectos y, dentro de uno, sus hojas y partidas.',
 };
 
+/** The entry to paste in the agent's MCP configuration (Claude Desktop or Claude Code). */
+export const MCP_CONFIG = JSON.stringify(
+  {
+    mcpServers: {
+      gravelworks: {
+        command: 'node',
+        args: ['RUTA/integrations/mcp/bin/gravelworks-mcp.mjs'],
+        env: { GW_API_URL: 'http://127.0.0.1:8000/api' },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+/** Help of the projects list. Exported for its test. */
+export const MCP_HELP: HelpSection = {
+  title: 'Trabaja desde Revit o AutoCAD con tu agente',
+  text: 'Agrega esta entrada a la configuración de tu agente (Claude Desktop o Claude Code), junto al servidor MCP de Autodesk, y cambia RUTA por la carpeta de GravelWorks. Tu agente podrá leer las partidas y las cantidades, y crear partidas solo si se lo pides. La guía completa está en integrations/mcp/README.md.',
+  code: MCP_CONFIG,
+};
+
 const PROJECTS: HelpSection[] = [
   {
     title: 'Proyectos',
@@ -23,6 +51,7 @@ const PROJECTS: HelpSection[] = [
   },
   { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG, PNG o DWG.' },
   SEARCH,
+  MCP_HELP,
 ];
 
 const RESUMEN: HelpSection[] = [
@@ -84,6 +113,25 @@ export const MATERIALES: HelpSection[] = [
   { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
 ];
 
+/** Help of the list of studies. Exported for its test. */
+export const ESTUDIOS: HelpSection[] = [
+  { title: 'Estudios', text: 'Cada estudio del equipo con su tipo, su mandante, su estado, su cierre y su avance. Filtra por tipo y estado arriba a la derecha.' },
+  {
+    title: 'Avance por área',
+    text: `Las nueve barras de cada estudio son sus áreas, en este orden: ${AREA_IDS.map((area) => AREA_LABEL[area]).join(', ')}. Pasa el puntero sobre una barra para ver su área y su avance; una barra vacía es un área sin nada contado.`,
+  },
+];
+
+/** Help of the value chain of a development (inmobiliaria). Exported for its test. */
+export const INMOBILIARIA: HelpSection[] = [
+  { title: 'Cadena', text: 'Las etapas de la obra hasta la postventa, con sus hitos, su presupuesto y su avance. La desviación compara el costo proyectado con el presupuestado.' },
+  { title: 'Ventas', text: 'Cada unidad con su precio en UF y su estado, de la promesa a la entrega. «Crédito» marca las que el comprador paga con crédito hipotecario.' },
+  {
+    title: 'Garantías legales',
+    text: 'Artículo 18 de la Ley General de Urbanismo y Construcciones (Ley 20.016): 10 años para la estructura soportante, 5 para elementos constructivos e instalaciones y 3 para terminaciones. Corren desde la recepción municipal definitiva, que se llena sola al cumplir ese hito en la cadena. Los años se pueden editar; confírmalos con tu asesor legal.',
+  },
+];
+
 /** Help of the cash flow tab. Exported for its test. */
 export const FLUJO: HelpSection[] = [
   { title: 'Flujo de caja', text: 'Cuánta plata entra y cuándo. El monto es la oferta de Presupuesto sin IVA; si no tiene total, escribe uno a mano.' },
@@ -95,6 +143,15 @@ const COTIZACIONES: HelpSection[] = [
   { title: 'Cotizaciones', text: 'Pide materiales a adquisiciones y especialidades completas a contratistas, y sigue quién respondió y qué falta.' },
   { title: 'Tablero', text: 'Muestra cuántos ítems tienen precio, cuáles faltan, quién no respondió y cuántos días quedan. Lo que falta no se cuenta como cero.' },
   { title: 'Comparativo', text: 'Ítems por invitados, con el menor precio marcado. «Usar este precio» lo escribe en el itemizado, solo si lo confirmas.' },
+];
+
+const SUBGERENTE: HelpSection[] = [
+  { title: 'El agente', text: 'Revisa todos tus proyectos por su cuenta, decide qué es lo más importante hoy y deja cada acción preparada. Tú apruebas: nunca envía ni cambia nada sin tu clic.' },
+  { title: 'Qué hace solo y qué espera tu aprobación', text: 'Solo hace lo de bajo riesgo que ocurre dentro de la app y se puede deshacer, como anotar una fecha en tu calendario. Todo lo que sale a un tercero (mandante, proveedor, banco), cambia un precio o toca plazos y dinero espera tu «Aprobar». En «Qué hace solo» puedes apagarlo por área.' },
+  { title: 'Orquestador y especialistas', text: 'El Orquestador decide qué hacer hoy, en qué orden y con qué evidencia. Cada propuesta lleva el chip del agente que se ocupa: Analista documental, Analista de bases, Especialista en itemizados, Cubicador, Motor de cálculo, Revisor técnico, Especialista en presupuestos o Gestor de consultas.' },
+  { title: 'Sin envío real', text: 'No hay servidor de correo ni backend del agente: «Aprobar» abre tu correo con el borrador listo o lo copia, y el envío lo haces tú. Lo aprobado, lo pospuesto y lo descartado se guardan solo en este navegador.' },
+  { title: 'Calendario y resumen', text: 'El resumen del día se baja como correo listo o como texto, y los vencimientos como archivo .ics para tu calendario.' },
+  { title: 'Revit y AutoCAD', text: 'GravelWorks no los reemplaza ni los imita. Se trabajan por el MCP de GravelWorks (carpeta integrations/mcp del repositorio), junto a los servidores MCP de Autodesk: el agente lee las partidas y cantidades de aquí y crea partidas con tu confirmación. Se conecta desde Claude Desktop o Claude Code; la app no puede detectar si está conectado.' },
 ];
 
 const PENDIENTES: HelpSection[] = [
@@ -183,8 +240,14 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PENDIENTES;
     case '3d':
       return VISTA_3D;
+    case 'inmobiliaria':
+      return INMOBILIARIA;
     case 'editor':
       return editorSections(state ?? { hasScale: null, activeKind: null });
+    case 'subgerente':
+      return SUBGERENTE;
+    case 'estudios':
+      return ESTUDIOS;
     case 'projects':
     case 'other':
       return PROJECTS;

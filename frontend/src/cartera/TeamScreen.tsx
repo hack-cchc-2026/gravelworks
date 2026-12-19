@@ -2,11 +2,11 @@ import { Users } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { PageFilters } from '../app/PageActions';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { formatDayShort, relativeDay, type Day } from '../resumen/days';
 import { ESTADO_LABEL, getGestionBridge, type GestionWriter } from '../resumen/sources/gestion';
-import { CarteraTabs } from './CarteraTabs';
 import { buildTeam, personKey, type PersonLoad, type TeamSource, type TeamTask } from './team';
 import { useCarteraRows } from './useCarteraRows';
 import './cartera.css';
@@ -34,11 +34,6 @@ export function TeamScreen() {
 
   return (
     <div className="gw-page">
-      <div className="gw-page__head">
-        <h1>Proyectos</h1>
-      </div>
-      <CarteraTabs showEquipo={hasTeam} />
-
       {projects.isError && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(projects.error)}</span>
@@ -65,7 +60,8 @@ export function TeamScreen() {
 
       {projects.isSuccess && hasTeam && (
         <div className="gw-equipo">
-          <div className="gw-equipo__controls">
+          <PageFilters>
+          <div className="gw-equipo__controls gw-filters">
             <div className="gw-field">
               <label className="gw-label" htmlFor={meId}>
                 Yo soy
@@ -96,6 +92,7 @@ export function TeamScreen() {
               </button>
             </div>
           </div>
+          </PageFilters>
 
           <div className="gw-equipo__people">
             {people.map((person) => (
@@ -185,8 +182,8 @@ function TaskRow({ task, today, writer, onChanged }: { task: TeamTask; today: Da
           )}
         </span>
         <span className="gw-task__what">
-          <span className="gw-truncate">{tarea.titulo || 'Tarea sin título'}</span>
-          <Link to={paths.resumen(task.projectId)} className="gw-muted gw-truncate">
+          <span className="gw-wrap">{tarea.titulo || 'Tarea sin título'}</span>
+          <Link to={paths.resumen(task.projectId)} className="gw-muted gw-wrap">
             {task.projectName}
           </Link>
         </span>

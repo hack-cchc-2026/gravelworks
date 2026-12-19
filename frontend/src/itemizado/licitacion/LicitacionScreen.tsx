@@ -4,9 +4,9 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../../api';
 import { useProject } from '../../api/queries';
 import { paths } from '../../app/paths';
-import { useCompactBar } from '../../app/useMediaQuery';
 import { plural } from '../../lib/format';
 import { ProjectActions, ProjectNote } from '../../project/ProjectLayout';
+import { useActionsCollapsed } from '../../project/slots';
 import { OverflowMenu, type OverflowMenuItem } from '../../ui/OverflowMenu';
 import { downloadCsv } from '../csv';
 import { CurrencyToggle } from '../CurrencyToggle';
@@ -21,6 +21,8 @@ import { LicitacionTable } from './LicitacionTable';
 import { candidatesOf } from './match';
 import { useLicitacion } from './store';
 import './licitacion.css';
+import { useViewAgent } from '../../assistant/viewAgent/registry';
+import { useLicitacionView } from '../../assistant/views/licitacion';
 
 /**
  * The itemizado that the mandante hands out, filled in with what the plan measured: each row is linked to a measured
@@ -29,13 +31,14 @@ import './licitacion.css';
  */
 export function LicitacionScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useLicitacionView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const { prices, currency, setPrice, setCurrency } = usePrices(projectId);
   const { state, replace, setLink, setManualPrice } = useLicitacion(projectId);
   const [replacing, setReplacing] = useState(false);
   const [onlyUnlinked, setOnlyUnlinked] = useState(false);
-  const compact = useCompactBar();
+  const compact = useActionsCollapsed();
 
   const { rows } = itemizado;
   const candidates = useMemo(() => candidatesOf(rows), [rows]);

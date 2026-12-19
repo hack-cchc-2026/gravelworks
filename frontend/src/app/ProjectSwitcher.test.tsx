@@ -87,6 +87,19 @@ describe('project switcher of the top bar', () => {
     expect(await screen.findByRole('button', { name: 'Bodega Quilicura' })).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
+  it('keeps the name in aria-label, for the compact bar that shows only the icon', async () => {
+    renderSwitcher(paths.itemizado('p-mid'));
+    expect(await screen.findByRole('button', { name: 'Bodega Quilicura' })).toHaveAttribute('aria-label', 'Bodega Quilicura');
+  });
+
+  it('shows every project name whole in the list, never cut with an ellipsis', async () => {
+    const user = userEvent.setup();
+    renderSwitcher(paths.projects());
+    await user.click(screen.getByRole('button', { name: 'Proyectos' }));
+    await waitFor(() => expect(options()).toHaveLength(3));
+    for (const option of options()) expect(option.querySelector('.gw-switcher__name')).not.toHaveClass('gw-switcher__label');
+  });
+
   it.each([
     ['Presupuesto', paths.presupuesto('p-mid')],
     ['Versiones', paths.versiones('p-mid')],

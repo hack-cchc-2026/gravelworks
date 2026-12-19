@@ -1,7 +1,7 @@
 /* Compare versions: only the body of the screen; the title and tabs come from the project layout. */
 .gw-compare {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--gap-section);
   min-width: 0;
 }
 

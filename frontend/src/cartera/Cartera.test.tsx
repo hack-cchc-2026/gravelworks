@@ -5,6 +5,7 @@ import { MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { addDays, todayDay } from '../resumen/days';
 import { createLocalStorageCotizacionesStore, setCotizacionesStore } from '../cotizaciones/store';
+import { createLocalStorageEntregablesStore, setEntregablesStore } from '../entregables/store';
 import { setGestionBridge, type GestionWriter } from '../resumen/sources/gestion';
 import { renderApp } from '../test/utils';
 import { setCarteraStore } from './store';
@@ -19,11 +20,14 @@ beforeEach(() => {
   setGestionBridge({ read: () => null, writer: null });
   // Without the example quotes of the sample projects: every alert in these tests is one the test saved.
   setCotizacionesStore(createLocalStorageCotizacionesStore());
+  // Same for the example deliverables (two of them are overdue).
+  setEntregablesStore(createLocalStorageEntregablesStore());
 });
 
 afterEach(() => {
   setGestionBridge(null);
   setCotizacionesStore(null);
+  setEntregablesStore(null);
 });
 
 const save = (key: string, projectId: string, value: unknown) => localStorage.setItem(`${key}:${projectId}`, JSON.stringify(value));
@@ -50,7 +54,6 @@ describe('list of projects', () => {
     expect(within(row).queryByRole('img', { name: /Avance/ })).not.toBeInTheDocument();
     expect(row).not.toHaveTextContent(/\b0 %|sin dato|pronto/i);
     // With no team, the views of the page are only Mis proyectos and Proyectos públicos.
-    expect(within(screen.getByRole('navigation', { name: 'Vistas de proyectos' })).queryByRole('link', { name: 'Equipo' })).not.toBeInTheDocument();
   });
 
   it('keeps the name as the name of the link, and the rest as its description', async () => {
@@ -138,15 +141,12 @@ describe('list of projects', () => {
     expect(within(await list()).getAllByRole('link')).toHaveLength(2);
   });
 
-  it('shows the Equipo tab only when some project has people or tasks', async () => {
-    const first = renderApp(paths.projects());
-    await list();
-    expect(screen.queryByRole('link', { name: 'Equipo' })).not.toBeInTheDocument();
-    first.unmount();
-
-    save('gw:gestion', HALL, gestion([{ id: 'a', nombre: 'Ana Rojas' }], []));
+  // The four views are always there, so the menu does not change while moving between them.
+  it('always shows the same four tabs of Proyectos', async () => {
     renderApp(paths.projects());
     await list();
+    const tabs = within(screen.getByRole('navigation', { name: 'Vistas de proyectos' })).getAllByRole('link');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Mis proyectos', 'Estudios', 'Equipo', 'Proyectos públicos']);
     expect(screen.getByRole('link', { name: 'Equipo' })).toHaveAttribute('href', paths.equipo());
   });
 });
@@ -207,7 +207,6 @@ describe('team view', () => {
   it('says there is no team when nothing was saved', async () => {
     renderApp(paths.equipo());
     expect(await screen.findByRole('heading', { name: 'Todavía no hay equipo' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Equipo' })).not.toBeInTheDocument();
   });
 
   describe('with Gestión in the app', () => {

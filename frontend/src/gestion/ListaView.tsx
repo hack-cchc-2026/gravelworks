@@ -22,10 +22,10 @@ export function ListaView({ state, today, areas, filtro, onFiltro, actions }: Pr
 
   return (
     <div className="gw-gest__view">
-      <div className="gw-gest__filters">
+      <div className="gw-gest__filters gw-filters" role="group" aria-label="Filtros de tareas">
         <div className="gw-field">
           <label className="gw-label" htmlFor="gw-gest-filtro-area">
-            Filtrar por área
+            Área
           </label>
           <select id="gw-gest-filtro-area" className="gw-select gw-input--sm" value={filtro.area} onChange={(event) => onFiltro({ ...filtro, area: event.target.value })}>
             <option value="">Todas las áreas</option>
@@ -38,7 +38,7 @@ export function ListaView({ state, today, areas, filtro, onFiltro, actions }: Pr
         </div>
         <div className="gw-field">
           <label className="gw-label" htmlFor="gw-gest-filtro-responsable">
-            Filtrar por responsable
+            Responsable
           </label>
           <select
             id="gw-gest-filtro-responsable"

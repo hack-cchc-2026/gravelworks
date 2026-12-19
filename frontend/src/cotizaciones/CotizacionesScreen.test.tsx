@@ -57,9 +57,17 @@ describe('CotizacionesScreen', () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Cotizaciones' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
+  });
+
+  it('shows a long request name whole: it wraps, it is never cut', async () => {
+    const name = 'Cotización de instalaciones sanitarias, eléctricas y de climatización para el módulo A de la sede vecinal con entrega en obra';
+    seed(sampleRequest({ name }));
+    await open();
+    const title = within(screen.getByRole('list', { name: 'Solicitudes' })).getByText(name);
+    expect(title).toHaveClass('gw-wrap');
   });
 
   it('starts with an empty state that asks for the first request', async () => {
@@ -518,7 +526,9 @@ describe('CotizacionesScreen', () => {
       seed(...withExample().requests);
       const { user } = await open();
       const list = screen.getByRole('list', { name: 'Solicitudes' });
-      expect(within(list).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      const buttons = within(list).getAllByRole('button');
+      expect(buttons.length).toBe(withExample().requests.length);
+      expect(buttons.map((button) => button.textContent).slice(0, 2)).toEqual([
         'Terminaciones: cerámica de pisoMateriales5 de 5 con precio',
         'Especialidad: instalaciones sanitariasEspecialidad3 de 5 con precio',
       ]);

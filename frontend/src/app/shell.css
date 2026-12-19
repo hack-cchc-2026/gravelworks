@@ -1,5 +1,6 @@
 .gw-shell {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the window, whatever is inside */
   grid-template-rows: var(--header-height) minmax(0, 1fr);
   height: 100%;
 }
@@ -8,7 +9,7 @@
  * One row, always: the top bar is a single row of --header-height at every width and never wraps.
  * What does not fit shrinks (min-width: 0, ellipsis) or folds into its icon; nothing grows the bar.
  * Below 720px (COMPACT_BAR_QUERY in useMediaQuery.ts) the brand keeps only its mark, the switcher
- * takes at most --width-switcher-compact (40vw), «Preguntar» keeps only its icon and the search
+ * and «Preguntar» keep only their icons (the page head shows the project's name) and the search
  * folds into a round button that unfolds over the bar (SearchBox `compact`, search.css), so the
  * row fits down to 360px.
  */
@@ -16,7 +17,7 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-3); /* one gap between every item of the bar */
   min-width: 0;
   padding: 0 var(--header-gutter);
   background: var(--color-chrome);
@@ -27,7 +28,8 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
+  margin-right: var(--space-2); /* the brand closes its group: one step more before the project */
   border-radius: var(--radius-sm);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
@@ -61,15 +63,36 @@
   /* The unfolded search and the switcher's popover are placed on the whole bar. */
   .gw-shell__bar {
     position: relative;
-    gap: var(--space-3);
+    gap: var(--space-1); /* every icon of the bar fits 390 px */
   }
 
   .gw-shell__brand-name {
     display: none;
   }
 
+  .gw-shell__brand {
+    margin-right: 0;
+  }
+
+  .gw-shell__tools {
+    gap: var(--space-1);
+  }
+
+  /* The switcher: only its icon, round, the size of the other icons of the bar. The name stays in aria-label. */
   .gw-shell__bar .gw-switcher__button {
-    max-width: min(var(--width-switcher-compact), var(--width-switcher));
+    flex: none;
+    width: var(--size-icon-btn);
+    height: var(--size-icon-btn);
+    padding: 0;
+    justify-content: center;
+  }
+
+  .gw-shell__bar .gw-switcher__button > :not(.gw-switcher__icon) {
+    display: none;
+  }
+
+  .gw-shell__bar .gw-switcher__button .gw-switcher__icon {
+    display: block;
   }
 
   /* The switcher's popover hangs from the bar, inside its gutters, instead of from the button. */
@@ -95,9 +118,27 @@
   }
 }
 
+/*
+ * The only box that scrolls the page. It is positioned so that whatever is placed absolutely inside it (the hidden
+ * headings of a table, gw-sr-only) scrolls with it instead of making the document scroll too.
+ */
 .gw-shell__main {
-  overflow: auto;
+  position: relative;
+  /* Down only: a page is never wider than the window; what is wider (a table) scrolls sideways in its own box. */
+  overflow: hidden auto;
   padding: var(--space-3) var(--header-gutter) var(--space-5);
+}
+
+/*
+ * With a mouse the scrollbar of the main area takes --scrollbar-size at its right: its place is always kept and the
+ * right padding gives it back, so the page has the same margin on both sides. Touch screens draw the bar over the
+ * page and keep the plain padding.
+ */
+@media (pointer: fine) {
+  .gw-shell__main:not(.gw-shell__main--bleed) {
+    scrollbar-gutter: stable;
+    padding-right: calc(var(--header-gutter) - var(--scrollbar-size));
+  }
 }
 
 .gw-shell__main--bleed {
@@ -108,7 +149,7 @@
 /* Page: the whole width of the main area, with the same side margin as the top bar. It rises once, when it mounts. */
 .gw-page {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--gap-section);
   width: 100%;
   margin: 0 auto;
   animation: gw-rise var(--dur-panel) var(--ease-out);
@@ -130,6 +171,13 @@
   justify-content: space-between;
   gap: var(--space-4);
   min-height: var(--control-height);
+}
+
+/* The actions of the view under a section head (PageActions): same row as the title, no wrap of their own. */
+.gw-page__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .gw-page__head h1,

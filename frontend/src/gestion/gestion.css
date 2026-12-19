@@ -48,15 +48,6 @@
 
 /* Alerts */
 
-.gw-gest__alerts {
-  align-items: flex-start;
-}
-
-.gw-gest__alerts > svg {
-  flex: none;
-  width: var(--icon-size-lg);
-  height: var(--icon-size-lg);
-}
 
 .gw-gest__alert-list {
   display: grid;
@@ -150,20 +141,10 @@
 
 .gw-gest__view {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
-.gw-gest__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.gw-gest__filters .gw-field {
-  min-width: 200px;
-}
 
 .gw-gest__group {
   display: grid;
@@ -180,11 +161,18 @@
 }
 
 /* One task: title and context, date, state, actions. It wraps to two lines on a narrow screen. */
-.gw-gest__row {
+/* Two classes, so the grid wins over the flex of `.gw-list__row` whatever the order the CSS loads in. */
+.gw-list__row.gw-gest__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) 150px auto;
   align-items: center;
   gap: var(--space-2) var(--space-4);
+}
+
+/* The task a link points to, for a moment of attention. */
+.gw-gest__row.is-destacada {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+  background: var(--color-info-soft);
 }
 
 .gw-gest__row-main {
@@ -277,7 +265,7 @@
 }
 
 @media (width <= 900px) {
-  .gw-gest__row {
+  .gw-list__row.gw-gest__row {
     grid-template-columns: minmax(0, 1fr) 150px;
   }
 
@@ -343,171 +331,6 @@
 .gw-gest__person-task-title {
   grid-column: 1 / -1;
   font-weight: var(--weight-medium);
-}
-
-/* Cronograma: a CSS grid of days. Positions come in as custom properties (--col, --row, --from, --to). */
-
-.gw-gest__crono-scroll {
-  overflow-x: auto;
-  padding: var(--space-3) var(--space-4);
-}
-
-.gw-gest__crono {
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--width-crono-label) repeat(var(--crono-days), minmax(var(--width-crono-day), 1fr));
-  grid-template-rows: auto;
-  grid-auto-rows: var(--size-crono-row);
-  min-width: calc(var(--width-crono-label) + var(--crono-days) * var(--width-crono-day));
-}
-
-.gw-gest__crono-tick {
-  grid-column: var(--col) / span var(--span);
-  grid-row: 1;
-  padding-bottom: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.gw-gest__crono-row {
-  display: contents;
-}
-
-.gw-gest__crono-label {
-  display: grid;
-  grid-column: 1;
-  grid-row: var(--row);
-  align-content: center;
-  min-width: 0;
-  padding-right: var(--space-3);
-  box-shadow: var(--ring-bottom);
-}
-
-.gw-gest__crono-name,
-.gw-gest__crono-who {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.gw-gest__crono-name {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.gw-gest__crono-who {
-  font-size: var(--text-xs);
-}
-
-.gw-gest__crono-bar {
-  grid-column: var(--from) / var(--to);
-  grid-row: var(--row);
-  align-self: center;
-  height: var(--size-crono-bar);
-  border-radius: var(--radius-pill);
-  background: var(--color-border-strong);
-}
-
-.gw-gest__crono-bar.is-late {
-  background: var(--color-danger-line);
-}
-
-.gw-gest__crono-mark {
-  z-index: 1;
-  grid-column: var(--col);
-  grid-row: var(--row);
-  align-self: center;
-  justify-self: center;
-  width: var(--size-crono-mark);
-  height: var(--size-crono-mark);
-  border-radius: 50%;
-  background: var(--color-surface);
-  box-shadow: inset 0 0 0 var(--stroke) var(--color-text-muted);
-}
-
-.gw-gest__crono-mark.is-solicitada {
-  box-shadow: inset 0 0 0 var(--stroke) var(--color-on-info-soft);
-}
-
-.gw-gest__crono-mark.is-acuso {
-  background: var(--color-warning-soft);
-  box-shadow: inset 0 0 0 var(--stroke) var(--color-on-warning-soft);
-}
-
-.gw-gest__crono-mark.is-en-curso {
-  background: var(--color-text-muted);
-}
-
-.gw-gest__crono-mark.is-entregada {
-  background: var(--color-on-success-soft);
-  box-shadow: none;
-}
-
-.gw-gest__crono-mark.is-bloqueada,
-.gw-gest__crono-mark.is-late {
-  background: var(--color-danger);
-  box-shadow: none;
-}
-
-.gw-gest__crono-line {
-  grid-column: var(--col);
-  grid-row: 1 / span var(--crono-rows);
-  justify-self: center;
-  width: var(--stroke);
-  background: var(--color-border-strong);
-  pointer-events: auto;
-}
-
-.gw-gest__crono-line.is-hoy {
-  background: var(--color-accent);
-}
-
-.gw-gest__crono-line.is-cierre {
-  background: var(--color-danger);
-}
-
-.gw-gest__crono-line.is-emision {
-  background: var(--color-on-info-soft);
-}
-
-.gw-gest__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-}
-
-.gw-gest__legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.gw-gest__legend-line {
-  width: var(--stroke);
-  height: var(--icon-size);
-  background: var(--color-border-strong);
-}
-
-.gw-gest__legend-line.is-hoy {
-  background: var(--color-accent);
-}
-
-.gw-gest__legend-line.is-cierre {
-  background: var(--color-danger);
-}
-
-.gw-gest__legend-line.is-emision {
-  background: var(--color-on-info-soft);
-}
-
-.gw-gest__nodate {
-  margin: 0;
-  padding-left: var(--space-5);
 }
 
 /* Links to other tabs */

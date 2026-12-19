@@ -33,7 +33,7 @@ describe('ProjectTabs', () => {
   it('lists Gestión, Pendientes, Versiones and Cotizaciones in Licitar and opens them', async () => {
     const { router } = renderApp(paths.pendientes(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('list', { name: 'Pendientes' }, { timeout: 5000 });
-    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
 
     await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Versiones' })));
     expect(router.state.location.pathname).toBe(paths.versiones(PROJECT_ID));

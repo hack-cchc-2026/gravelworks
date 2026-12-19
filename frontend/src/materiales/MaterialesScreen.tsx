@@ -1,24 +1,45 @@
-import { Download, Layers, ListChecks, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
+import { DisciplineFilter, type DisciplineChoice } from '../capas/DisciplineFilter';
+import { disciplineOfRow } from '../capas/porEspecialidad';
+import { useSheetLayers } from '../capas/useCapasView';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { downloadCsv } from '../itemizado/csv';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { useCollapsedGroups } from '../ui/useCollapsedGroups';
+import { CostosPanel } from './CostosPanel';
 import { buildCsv, materialesFileName } from './csv';
-import { ELEMENT_LABEL, ELEMENTS, elementFromName, isElement } from './elements';
+import { ELEMENT_LABEL, ELEMENTS, elementFromName, isElement, type ElementKey } from './elements';
 import { MISSING_SPEC, MISSING_TEXT, type MaterialListLine, type MaterialUse, type PartidaUses } from './materialLines';
 import './materiales.css';
 import { NumberInput } from './NumberInput';
 import { baseChange, buildMateriales, defaultUnit, formatAmount } from './rows';
 import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useMaterialesView } from '../assistant/views/materiales';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
+
+/** The conditions of one element, with how many materials they declare and how many of those add nothing yet. */
+type PartidaGroup = { element: ElementKey; partidas: PartidaUses[]; materials: number; partial: number };
+
+/** The conditions split by element, in the order of the elements; an element with no conditions is left out. */
+function groupPartidas(partidas: readonly PartidaUses[]): PartidaGroup[] {
+  return ELEMENTS.map((element) => {
+    const inside = partidas.filter((partida) => partida.element === element);
+    const uses = inside.flatMap((partida) => partida.uses);
+    // A material adds nothing while something is missing in it or its base is not measured.
+    const partial = uses.filter((use) => use.missing !== null || use.pending !== null).length;
+    return { element, partidas: inside, materials: uses.length, partial };
+  }).filter((group) => group.partidas.length > 0);
+}
 
 /**
  * Materials of the project, the body of its tab: each condition declares its materials (name, specification, unit
@@ -28,15 +49,29 @@ const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
  */
 export function MaterialesScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useMaterialesView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const saved = useMateriales(projectId);
   // The material just added: its first field takes the focus.
   const [added, setAdded] = useState<string | null>(null);
+  const folded = useCollapsedGroups(projectId, 'materiales');
+  const [params, setParams] = useSearchParams();
+  const costs = params.get('vista') === 'costos';
+  const show = (view: 'cantidades' | 'costos') => setParams(view === 'costos' ? { vista: 'costos' } : {}, { replace: true });
 
-  const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, losses: saved.losses, elements: saved.elements });
+  const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, estimates: saved.estimates, losses: saved.losses, elements: saved.elements });
   const { partidas, lines, incomplete } = materiales;
   const loaded = !itemizado.isLoading && itemizado.error === null;
+  const { sheets } = useSheetLayers(projectId);
+  const [choice, setChoice] = useState<DisciplineChoice>('todas');
+  // The specialty of a partida is the one of the sheets where it was measured.
+  const disciplineOf = new Map(itemizado.rows.map((row) => [row.conditionId, disciplineOfRow(row, sheets)] as const));
+  const present = [...new Set([...disciplineOf.values()].flatMap((discipline) => (discipline ? [discipline] : [])))];
+  const shownChoice = choice === 'todas' || present.includes(choice) ? choice : 'todas';
+  const groups = groupPartidas(shownChoice === 'todas' ? partidas : partidas.filter((partida) => disciplineOf.get(partida.conditionId) === shownChoice));
+  // With a single element the head would only repeat the list: the groups show up when there are two or more.
+  const grouped = groups.length > 1;
 
   function download() {
     downloadCsv(buildCsv(materiales), materialesFileName(project.data?.name));
@@ -60,7 +95,7 @@ export function MaterialesScreen() {
           Descargar CSV
         </button>
       </ProjectActions>
-      {loaded && lines.length > 0 && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
+      {loaded && lines.length > 0 && !costs && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -77,7 +112,20 @@ export function MaterialesScreen() {
         </div>
       )}
 
-      {loaded && partidas.length === 0 && (
+      {loaded && (
+        <div className="gw-segmented gw-mat__views" role="group" aria-label="Qué ver de los materiales">
+          <button type="button" aria-pressed={!costs} onClick={() => show('cantidades')}>
+            Cantidades
+          </button>
+          <button type="button" aria-pressed={costs} onClick={() => show('costos')}>
+            Costos
+          </button>
+        </div>
+      )}
+
+      {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
+
+      {loaded && !costs && partidas.length === 0 && lines.length === 0 && (
         <div className="gw-card gw-empty">
           <ListChecks aria-hidden="true" />
           <div>
@@ -90,45 +138,56 @@ export function MaterialesScreen() {
         </div>
       )}
 
-      {loaded && partidas.length > 0 && (
+      {loaded && !costs && (partidas.length > 0 || lines.length > 0) && (
         <>
-          <section className="gw-card gw-mat__totals" aria-labelledby="gw-mat-totals-title">
-            <div className="gw-card__head">
-              <h2 id="gw-mat-totals-title">Materiales</h2>
-            </div>
-            {lines.length === 0 ? (
-              <div className="gw-empty gw-empty--compact gw-mat__empty">
-                <Layers aria-hidden="true" />
-                <div>
-                  <h3>Sin materiales</h3>
-                  <p className="gw-muted">Agrega materiales en cada partida.</p>
-                </div>
-              </div>
-            ) : (
-              <ListTable lines={lines} onLoss={saved.setLoss} />
-            )}
-            <p className="gw-mat__note gw-muted" aria-live="polite">
-              {incomplete > 0 && `${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}
+          {/* With no material yet there is nothing to total: one line says where they go, not an empty card. */}
+          {lines.length === 0 ? (
+            <p className="gw-mat__hint gw-muted" aria-live="polite">
+              <span>Agrega materiales en cada partida; aquí se suman.</span>
+              {incomplete > 0 && <span>{`${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}</span>}
             </p>
-          </section>
+          ) : (
+            <section className="gw-card gw-mat__totals" aria-labelledby="gw-mat-totals-title">
+              <div className="gw-card__head">
+                <h2 id="gw-mat-totals-title">Materiales</h2>
+              </div>
+              <ListTable lines={lines} onLoss={saved.setLoss} />
+              <p className="gw-mat__note gw-muted" aria-live="polite">
+                {incomplete > 0 && `${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}
+              </p>
+            </section>
+          )}
 
+          {partidas.length > 0 && (
           <section className="gw-mat__partidas" aria-labelledby="gw-mat-partidas-title">
             <h2 id="gw-mat-partidas-title">Por partida</h2>
-            <ul className="gw-mat__partida-list">
-              {partidas.map((partida) => (
-                <PartidaCard
-                  key={partida.conditionId}
-                  partida={partida}
-                  saved={saved}
-                  focusId={added}
-                  onAdd={() => {
-                    const first = partida.bases[0];
-                    if (first) setAdded(saved.add(partida.conditionId, first.qkey, defaultUnit(first.uom)));
-                  }}
-                />
-              ))}
-            </ul>
+            <DisciplineFilter options={present} value={shownChoice} onChange={setChoice} />
+            {groups.map((group) => {
+              const isFolded = grouped && folded.isFolded(group.element);
+              return (
+                <div key={group.element} className="gw-mat__group">
+                  {grouped && <GroupHead group={group} folded={isFolded} onToggle={() => folded.toggle(group.element)} />}
+                  {!isFolded && (
+                    <ul className="gw-mat__partida-list">
+                      {group.partidas.map((partida) => (
+                        <PartidaCard
+                          key={partida.conditionId}
+                          partida={partida}
+                          saved={saved}
+                          focusId={added}
+                          onAdd={() => {
+                            const first = partida.bases[0];
+                            if (first) setAdded(saved.add(partida.conditionId, first.qkey, defaultUnit(first.uom)));
+                          }}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
           </section>
+          )}
         </>
       )}
     </div>
@@ -164,6 +223,7 @@ function ListTable({ lines, onLoss }: { lines: MaterialListLine[]; onLoss: UseMa
                 <th scope="row">
                   <div className="gw-mat__cell">
                     <span>{line.material}</span>
+                    {line.estimated && <span className="gw-badge gw-badge--info gw-mat__badge">Predimensionado</span>}
                     {line.pending !== null && <span className="gw-badge gw-badge--warning gw-mat__badge">{line.pending}</span>}
                   </div>
                 </th>
@@ -188,6 +248,29 @@ function ListTable({ lines, onLoss }: { lines: MaterialListLine[]; onLoss: UseMa
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+type GroupHeadProps = { group: PartidaGroup; folded: boolean; onToggle: () => void };
+
+/** The head of an element: it folds its conditions, and counts their materials, partial while some adds nothing yet. */
+function GroupHead({ group, folded, onToggle }: GroupHeadProps) {
+  const label = ELEMENT_LABEL[group.element];
+  return (
+    <div className="gw-mat__group-head">
+      <button type="button" className="gw-mat__group-toggle" aria-expanded={!folded} onClick={onToggle}>
+        {folded ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+        <span>{label}</span>
+      </button>
+      <span className="gw-muted gw-mat__group-count">
+        {plural(group.partidas.length, 'partida', 'partidas')} · {plural(group.materials, 'material', 'materiales')}
+      </span>
+      {group.partial > 0 && (
+        <span className="gw-badge gw-badge--warning" title={`${plural(group.partial, 'material no suma', 'materiales no suman')} todavía: falta completarlos o medir su base.`}>
+          parcial
+        </span>
+      )}
     </div>
   );
 }

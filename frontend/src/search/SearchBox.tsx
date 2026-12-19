@@ -257,7 +257,7 @@ export function SearchBox({ compact = false }: { compact?: boolean }) {
                     {item.type === 'condition' && (
                       <span className="gw-swatch" style={{ '--swatch': item.color } as CSSProperties} aria-hidden="true" />
                     )}
-                    <span className="gw-truncate">{item.label}</span>
+                    <span className="gw-wrap">{item.label}</span>
                   </div>
                 );
               })}

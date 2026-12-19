@@ -4,7 +4,8 @@ import type { Alert } from './alerts';
 
 /**
  * What needs attention, one line per kind, each leading to the tab where it is solved. With no alerts it says so.
- * `full` takes the whole row, for when two columns would leave the rest of it empty.
+ * The dot gives the severity; the count is already in the text. `full` takes the whole row, for when two columns would
+ * leave the rest of it empty.
  */
 export function AlertsCard({ alerts, full = false }: { alerts: readonly Alert[]; full?: boolean }) {
   return (
@@ -18,11 +19,9 @@ export function AlertsCard({ alerts, full = false }: { alerts: readonly Alert[];
         <ul className="gw-resumen__rows">
           {alerts.map((alert) => (
             <li key={alert.kind}>
-              <Link to={alert.to} className="gw-resumen__row">
-                <span className={alert.tone === 'danger' ? 'gw-badge gw-badge--danger gw-badge--dot' : 'gw-badge gw-badge--warning gw-badge--dot'}>{alert.count}</span>
-                <span className="gw-resumen__what">
-                  <span className="gw-truncate">{alert.text}</span>
-                </span>
+              <Link to={alert.to} className="gw-resumen__row gw-resumen__row--alert">
+                <span className={`gw-resumen__dot gw-resumen__dot--${alert.tone}`} aria-hidden="true" />
+                <span className="gw-wrap">{alert.text}</span>
                 <ChevronRight aria-hidden="true" />
               </Link>
             </li>

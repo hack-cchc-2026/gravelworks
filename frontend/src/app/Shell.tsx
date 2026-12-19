@@ -1,7 +1,13 @@
+import { useEffect } from 'react';
 import { Link, Outlet, useMatches } from 'react-router-dom';
 import { AskButton } from '../assistant/AskButton';
+import { EquipoNav } from '../equipo/EquipoNav';
 import { HelpButton } from '../help/HelpButton';
+import { PwaNotices } from '../pwa/PwaNotices';
 import { SearchBox } from '../search/SearchBox';
+import { conectarPanel } from '../subgerente/panel';
+import { SubgerenteLink } from '../subgerente/SubgerenteLink';
+import { TableroLink } from '../tablero/TableroLink';
 import { InAppHistoryProvider } from './InAppHistoryProvider';
 import { paths } from './paths';
 import { ProjectSwitcher } from './ProjectSwitcher';
@@ -13,6 +19,8 @@ type RouteHandle = { fullBleed?: boolean; assistant?: boolean };
 
 /** App frame: top bar and the routed screen. The editor uses the full viewport. */
 export function Shell() {
+  // The panel of each view shows what the Orquestador proposes for the project, the same as the home.
+  useEffect(() => conectarPanel(), []);
   const matches = useMatches();
   const fullBleed = matches.some((match) => (match.handle as RouteHandle | undefined)?.fullBleed);
   const assistant = matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
@@ -32,16 +40,20 @@ export function Shell() {
           </Link>
           {/* Sample projects carry their «Ejemplo» tag inside the switcher, not in the bar. */}
           <ProjectSwitcher />
+          <SubgerenteLink />
+          <TableroLink />
           <div className="gw-shell__tools">
             {/* «Preguntar» only on the views that mount the assistant; elsewhere nothing takes its place. */}
             {assistant && <AskButton />}
             <SearchBox compact={compact} />
+            <EquipoNav />
             <HelpButton />
           </div>
         </header>
         <main className={fullBleed ? 'gw-shell__main gw-shell__main--bleed' : 'gw-shell__main'}>
           <Outlet />
         </main>
+        <PwaNotices />
       </div>
     </InAppHistoryProvider>
   );

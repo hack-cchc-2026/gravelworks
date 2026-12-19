@@ -13,6 +13,22 @@
   color: var(--color-text-muted);
 }
 
+/* Only on the compact bar (shell.css), where it stands for the name. */
+.gw-switcher__button .gw-switcher__icon {
+  display: none;
+}
+
+/*
+ * Approved cut (styles/noEllipsis.test.ts): the top bar is one row of fixed height, so a name longer than
+ * --width-switcher ends in an ellipsis there; it is whole in title, in aria-label and in the page head.
+ */
+.gw-switcher__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .gw-switcher__button[aria-expanded='true'] {
   background: var(--color-surface-sunken);
 }
@@ -32,8 +48,11 @@
   overflow-y: auto;
 }
 
-.gw-switcher__option .gw-truncate {
+/* Every name whole: a long one wraps instead of ending in an ellipsis. */
+.gw-switcher__option .gw-switcher__name {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .gw-switcher__option .gw-badge,

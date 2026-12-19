@@ -23,12 +23,28 @@ const gestion = (tareas: GestionTarea[], fechas: Partial<GestionData['fechas']> 
   fechas: { cierre: null, consultas: null, respuestas: null, visita: null, boletaVence: null, ...fechas },
   equipo: [{ id: 'p1', nombre: 'Ana Rojas', area: 'Estudios' }],
   tareas,
+  boletas: [],
 });
 
 const base = { projectId: 'p-1', gestion: null, cotizaciones: null, sinPrecio: null, revisionNueva: null };
 
+describe('buildAlerts, revisión', () => {
+  it('adds one alert with what the review found, serious when an inconsistency is serious, leading to the Revisión tab', () => {
+    const [warning] = buildAlerts({ ...base, revision: { inconsistencias: 1, altas: 0, supuestos: 2 } }, TODAY);
+    expect(warning).toMatchObject({ kind: 'revision', tone: 'warning', count: 3, text: 'Revisión: 1 inconsistencia y 2 supuestos abiertos', to: '/projects/p-1/revision' });
+    const [danger] = buildAlerts({ ...base, revision: { inconsistencias: 2, altas: 1, supuestos: 0 } }, TODAY);
+    expect(danger).toMatchObject({ tone: 'danger', text: 'Revisión: 2 inconsistencias' });
+  });
+
+  it('says nothing without a review or with nothing found', () => {
+    expect(buildAlerts({ ...base, revision: null }, TODAY)).toEqual([]);
+    expect(buildAlerts({ ...base, revision: { inconsistencias: 0, altas: 0, supuestos: 0 } }, TODAY)).toEqual([]);
+  });
+});
+
 describe('buildAlerts, entregables', () => {
-  const entregables = { items: [{ vencimiento: '2026-12-10', estado: 'pendiente' as const }, { vencimiento: '2026-12-10', estado: 'listo' as const }, { vencimiento: null, estado: 'pendiente' as const }] };
+  const item = <E extends 'pendiente' | 'listo'>(vencimiento: string | null, estado: E) => ({ vencimiento, estado, sobre: 'tecnico' as const, responsableId: null });
+  const entregables = { items: [item('2026-12-10', 'pendiente'), item('2026-12-10', 'listo'), item(null, 'pendiente')] };
 
   it('warns about the overdue ones and links to their tab', () => {
     const [alert] = buildAlerts({ ...base, entregables }, TODAY);
@@ -37,7 +53,21 @@ describe('buildAlerts, entregables', () => {
 
   it('says nothing without deliverables or when none is late', () => {
     expect(buildAlerts({ ...base, entregables: null }, TODAY)).toEqual([]);
-    expect(buildAlerts({ ...base, entregables: { items: [{ vencimiento: '2026-12-30', estado: 'pendiente' }] } }, TODAY)).toEqual([]);
+    expect(buildAlerts({ ...base, entregables: { items: [item('2026-12-30', 'pendiente')] } }, TODAY)).toEqual([]);
+  });
+});
+
+describe('buildAlerts, conditions of the quotes', () => {
+  it('adds one line with the count, red when any is serious, and leads to Cotizaciones', () => {
+    const [warning] = buildAlerts({ ...base, condiciones: { count: 3, danger: false } }, TODAY);
+    expect(warning).toMatchObject({ kind: 'condiciones', tone: 'warning', count: 3, text: '3 alertas en las condiciones de cotizaciones', to: '/projects/p-1/cotizaciones' });
+    expect(buildAlerts({ ...base, condiciones: { count: 1, danger: true } }, TODAY)[0]).toMatchObject({ tone: 'danger', text: '1 alerta en las condiciones de cotizaciones' });
+  });
+
+  it('has no line without alerts or without the data', () => {
+    expect(buildAlerts({ ...base, condiciones: null }, TODAY)).toEqual([]);
+    expect(buildAlerts({ ...base, condiciones: { count: 0, danger: false } }, TODAY)).toEqual([]);
+    expect(buildAlerts(base, TODAY)).toEqual([]);
   });
 });
 

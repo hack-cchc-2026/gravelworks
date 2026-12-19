@@ -1,4 +1,4 @@
-import { Download, Wallet } from 'lucide-react';
+import { Calculator, Download, RotateCcw, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -13,13 +13,15 @@ import { NumberInput } from '../presupuesto/NumberInput';
 import '../presupuesto/presupuesto.css';
 import { formatPercent, IVA_PERCENT, missingText, parsePercent, percentToText } from '../presupuesto/summary';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { flujoContract } from './contract';
+import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
+import { flujoContractOf } from './contract';
 import { buildFlujoCsv, flujoFileName } from './csv';
 import { FlujoChart } from './FlujoChart';
 import {
   buildFlujo,
   CURVE_LABEL,
   CURVES,
+  DEFAULT_PARAMS,
   DEFAULT_RETURN_AFTER,
   MAX_MONTHS,
   MAX_RETURN_AFTER,
@@ -32,6 +34,8 @@ import {
 import { useFlujoParams } from './store';
 import { useBudgetTotal } from './useContract';
 import './flujo.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useFlujoView } from '../assistant/views/flujo';
 
 const parseMonths = (text: string): ParsedNumber => parseWhole(text, 1, MAX_MONTHS);
 const parseReturnAfter = (text: string): ParsedNumber => parseWhole(text, 0, MAX_RETURN_AFTER);
@@ -49,33 +53,51 @@ const manualText = (value: number) => (value > 0 ? priceToText(value) : '');
  */
 export function FlujoScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useFlujoView(projectId));
   const project = useProject(projectId);
   const { itemizado, currency, offer, missing } = useBudgetTotal(projectId);
   const { params, update } = useFlujoParams(projectId);
 
   const loaded = !itemizado.isLoading && itemizado.error === null;
-  // Without a total (no row has a price) the amount is typed by hand; with one, the budget decides and nothing is typed.
-  const { amount: contract, fromBudget } = flujoContract(offer, params.manualAmount);
+  // Without a total (no row has a price) the amount is typed by hand. With one, the budget decides unless the person
+  // turns on «Usar otro monto»; turning it off brings the budget back (what was typed stays saved). The rule is
+  // `flujoContract`, shared with the Resumen.
+  const hasBudget = offer !== null;
+  const { amount: contract, fromBudget } = flujoContractOf(offer, params);
+  const manual = !fromBudget;
   const ready = loaded && contract > 0;
-  const iva = offer ? offer.iva : roundMoney((contract * IVA_PERCENT) / 100, currency);
-  const partial = fromBudget && missing > 0;
+  const iva = offer && fromBudget ? offer.iva : roundMoney((contract * IVA_PERCENT) / 100, currency);
+  const partial = !manual && missing > 0;
   const plan = buildFlujo(contract, params, currency);
 
   function download() {
     downloadCsv(buildFlujoCsv({ plan, params, currency, iva, ivaPercent: IVA_PERCENT, partial }), flujoFileName(project.data?.name));
   }
 
+  // The rest of the actions go in the ⋮, next to the one that stays visible.
+  const secondary: OverflowMenuItem[] = [
+    { label: 'Ver Presupuesto', icon: <Calculator aria-hidden="true" />, title: 'Ir al presupuesto de donde sale el monto', to: paths.presupuesto(projectId) },
+    {
+      label: 'Restablecer parámetros',
+      icon: <RotateCcw aria-hidden="true" />,
+      title: 'Vuelve el plazo, el anticipo, la retención y la curva a sus valores de partida',
+      onSelect: () => update({ ...DEFAULT_PARAMS, useManual: params.useManual, manualAmount: params.manualAmount }),
+    },
+  ];
+
   return (
     <div className="gw-flujo">
       <ProjectActions
         compactItems={[
           { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', disabled: !ready, onSelect: download },
+          ...secondary,
         ]}
       >
-        <button type="button" className="gw-btn" onClick={download} disabled={!ready} title="Descargar el flujo de caja en CSV">
+        <button type="button" className="gw-btn gw-btn--primary" onClick={download} disabled={!ready} title="Descargar el flujo de caja en CSV">
           <Download aria-hidden="true" />
           Descargar CSV
         </button>
+        <OverflowMenu items={secondary} />
       </ProjectActions>
       {loaded && partial && <ProjectNote>Total parcial. {missingText(missing)}</ProjectNote>}
 
@@ -96,16 +118,20 @@ export function FlujoScreen() {
 
       {loaded && (
         <>
-          <ParamsCard params={params} update={update} fromBudget={fromBudget} />
+          <ParamsCard params={params} update={update} hasBudget={hasBudget} manual={manual} budgetNeto={offer?.neto ?? null} currency={currency} />
 
           {!ready && (
             <div className="gw-card gw-empty">
               <Wallet aria-hidden="true" />
               <div>
                 <h2>Falta el monto del contrato</h2>
-                <p className="gw-muted">
-                  El presupuesto todavía no tiene un total, porque ninguna partida tiene precio. Ponles precio en Presupuesto o escribe arriba un monto sin IVA para ver el flujo.
-                </p>
+                {hasBudget ? (
+                  <p className="gw-muted">Escribe arriba un monto sin IVA mayor que 0, o apaga «Usar otro monto» para volver al del presupuesto.</p>
+                ) : (
+                  <p className="gw-muted">
+                    El presupuesto todavía no tiene un total, porque ninguna partida tiene precio. Ponles precio en Presupuesto o escribe arriba un monto sin IVA para ver el flujo.
+                  </p>
+                )}
               </div>
               <Link to={paths.presupuesto(projectId)} className="gw-btn">
                 Ir a Presupuesto
@@ -115,7 +141,7 @@ export function FlujoScreen() {
 
           {ready && (
             <>
-              <Cards plan={plan} params={params} currency={currency} iva={iva} partial={partial} missing={missing} fromBudget={fromBudget} />
+              <Cards plan={plan} params={params} currency={currency} iva={iva} partial={partial} missing={missing} manual={manual} budgetNeto={offer?.neto ?? null} />
               <div className="gw-card gw-card--pad gw-flujo__chart-card">
                 <h2 className="gw-flujo__title">Cuánto entra cada mes</h2>
                 <FlujoChart rows={plan.rows} currency={currency} contract={plan.contract} />
@@ -133,15 +159,43 @@ export function FlujoScreen() {
   );
 }
 
-type ParamsProps = { params: FlujoParams; update: (patch: Partial<FlujoParams>) => void; fromBudget: boolean };
+type ParamsProps = {
+  params: FlujoParams;
+  update: (patch: Partial<FlujoParams>) => void;
+  /** The budget has a total, so the person can choose between it and another amount. */
+  hasBudget: boolean;
+  /** The amount in use is the typed one. */
+  manual: boolean;
+  budgetNeto: number | null;
+  currency: Currency;
+};
 
-function ParamsCard({ params, update, fromBudget }: ParamsProps) {
+function ParamsCard({ params, update, hasBudget, manual, budgetNeto, currency }: ParamsProps) {
   const returnAfter = params.returnAfter ?? DEFAULT_RETURN_AFTER;
   return (
     <section className="gw-card gw-card--pad gw-flujo__params" aria-label="Parámetros del flujo">
-      {!fromBudget && (
-        <div className="gw-field gw-flujo__manual">
+      {hasBudget && budgetNeto !== null && (
+        <div className="gw-field gw-flujo__source">
           <span className="gw-label">Monto del contrato, sin IVA</span>
+          <label className="gw-flujo__switch">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={manual}
+              onChange={(event) => update(event.target.checked ? { useManual: true, manualAmount: params.manualAmount ?? budgetNeto } : { useManual: false })}
+            />
+            Usar otro monto
+          </label>
+          <span className="gw-hint">
+            {manual
+              ? `Monto escrito a mano. El presupuesto da ${formatMoney(budgetNeto, currency)}; apaga el interruptor para volver a él.`
+              : `Sale de Presupuesto: ${formatMoney(budgetNeto, currency)}, sin IVA.`}
+          </span>
+        </div>
+      )}
+      {manual && (
+        <div className="gw-field gw-flujo__manual">
+          {!hasBudget && <span className="gw-label">Monto del contrato, sin IVA</span>}
           <span className="gw-flujo__input">
             <span className="gw-flujo__unit" aria-hidden="true">
               $
@@ -155,7 +209,7 @@ function ParamsCard({ params, update, fromBudget }: ParamsProps) {
               onChange={(value) => update({ manualAmount: value })}
             />
           </span>
-          <span className="gw-hint">Monto escrito a mano: se usa mientras el presupuesto no tenga un total.</span>
+          {!hasBudget && <span className="gw-hint">Monto escrito a mano: se usa mientras el presupuesto no tenga un total.</span>}
         </div>
       )}
       <Field label="Plazo" unit="meses">
@@ -232,11 +286,19 @@ type CardsProps = {
   iva: number;
   partial: boolean;
   missing: number;
-  fromBudget: boolean;
+  manual: boolean;
+  /** The net of the offer of Presupuesto, or `null` while it has no total. */
+  budgetNeto: number | null;
 };
 
-function Cards({ plan, params, currency, iva, partial, missing, fromBudget }: CardsProps) {
-  const contractNote = !fromBudget ? 'Monto escrito a mano.' : partial ? `Sin IVA. ${missingText(missing)}` : 'Sin IVA. Es la oferta de Presupuesto.';
+function Cards({ plan, params, currency, iva, partial, missing, manual, budgetNeto }: CardsProps) {
+  const contractNote = manual
+    ? budgetNeto === null
+      ? 'Monto escrito a mano.'
+      : `Monto escrito a mano. Presupuesto: ${formatMoney(budgetNeto, currency)}.`
+    : partial
+      ? `Sin IVA. ${missingText(missing)}`
+      : 'Sin IVA. Es la oferta de Presupuesto.';
   return (
     <div className="gw-flujo__cards">
       <Stat label={partial ? 'Contrato parcial' : 'Contrato'} value={formatMoney(plan.contract, currency)} note={contractNote} />

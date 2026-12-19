@@ -42,7 +42,7 @@ describe('PendientesScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
   });
 
   it('shows each pending with its reason and its proposed question', async () => {
@@ -263,7 +263,7 @@ describe('PendientesScreen', () => {
     renderApp(paths.pendientes(PROJECT_ID), { client });
     expect(await screen.findByRole('heading', { name: 'Todavía no hay nada que revisar' })).toBeInTheDocument();
     expect(screen.getByText('No hay pendientes.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Copiar' })).not.toBeInTheDocument();
     const menu = await openMenu(userEvent.setup(), 'Más acciones', screen.getByTestId('project-actions'));
     expect(within(menu).getByRole('menuitem', { name: 'Descargar CSV' })).toHaveAttribute('aria-disabled', 'true');
   });
@@ -287,7 +287,7 @@ describe('PendientesScreen', () => {
     expect(screen.queryByText('No hay pendientes.')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'No hay pendientes' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Copiar' })).not.toBeInTheDocument();
   });
 });
 

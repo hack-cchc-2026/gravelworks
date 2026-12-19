@@ -1,30 +1,40 @@
-import { ChevronDown, ChevronUp, Download, ListChecks } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Download, FileText, GitCompareArrows, ListChecks } from 'lucide-react';
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { useCompactBar } from '../app/useMediaQuery';
+import { CompararPanel } from '../comparables/CompararPanel';
 import { UOM_LABEL } from '../domain/quantityMatrix';
+import { useDetailedGg } from '../gastos/useDetailedGg';
 import { downloadCsv } from '../itemizado/csv';
 import { CurrencyToggle } from '../itemizado/CurrencyToggle';
 import { CURRENCY_LABEL, formatMoney, type Currency } from '../itemizado/money';
-import { usePrices } from '../itemizado/prices';
+import { usePrices, type Prices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
+import { useNotasImprimibles } from '../notas/useNotasImprimibles';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { useActionsCollapsed } from '../project/slots';
 import { formatQuantityValue } from '../lib/quantities';
+import { useMateriales } from '../materiales/store';
+import { OverflowMenu } from '../ui/OverflowMenu';
+import { useCollapsedGroups } from '../ui/useCollapsedGroups';
 import { apuTotal, copyApu, followsApu, PRICE_SOURCE_LABEL, priceFromApu, priceSource, type Apu, type PriceSource } from './apu';
 import { ApuEditor, type CopyTarget } from './ApuEditor';
+import { BudgetPrintView } from './BudgetPrintView';
 import { apuFileName, buildApuCsv, buildPresupuestoCsv, presupuestoFileName, rowTitle } from './csv';
 import { apuFromReference, buildExampleApus, referencesFor } from './examples';
 import { PERCENT_ERROR } from './amounts';
 import { NumberInput } from './NumberInput';
 import { formatPercent, incidence, IVA_PERCENT, missingRows, missingText, parsePercent, percentToText, pricePerArea, summarizeOffer, totalLabel, type Percentages } from './summary';
+import { flattenGroups, groupRows, groupSubtotal, startNumbers, subtotalLabel, type BudgetGroup } from './groups';
 import { useLatestAreas } from './useLatestAreas';
 import { useApus, usePresupuestoSettings } from './stores';
 import './presupuesto.css';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { usePresupuestoView } from '../assistant/views/presupuesto';
 
 const makeId = () => crypto.randomUUID();
 
@@ -54,6 +64,7 @@ const PERCENT_HINT: Record<keyof Percentages, string> = {
  */
 export function PresupuestoScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(usePresupuestoView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const { prices, currency, setPrice, setCurrency } = usePrices(projectId);
@@ -61,12 +72,21 @@ export function PresupuestoScreen() {
   const { settings, update } = usePresupuestoSettings(projectId);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
-  const { rows } = itemizado;
+  const [comparing, setComparing] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const { elements } = useMateriales(projectId);
+  const folded = useCollapsedGroups(projectId, 'presupuesto');
+  // The rows go by building element (the one of Materiales), so each group has its subtotal; the numbers follow what is shown.
+  const groups = groupRows(itemizado.rows, elements);
+  const rows = flattenGroups(groups);
 
   // The itemizado holds the price that counts, so both screens add up the same direct cost. A price typed by hand
   // there is never overwritten here: it stays until the person asks for "Usar APU".
   const summary = summarize(rows, prices);
-  const offer = summarizeOffer(summary.directCost, settings, currency);
+  const ggDetail = useDetailedGg(projectId, summary.directCost, currency);
+  const offer = summarizeOffer(summary.directCost, settings, currency, ggDetail);
+  const notas = useNotasImprimibles(projectId, rows);
   const missing = missingRows(summary);
 
   const candidates = areaCandidates(rows);
@@ -132,7 +152,7 @@ export function PresupuestoScreen() {
   const anyApu = rows.some((row) => apus[row.key]);
 
   function downloadPresupuesto() {
-    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings }), presupuestoFileName(project.data?.name));
+    downloadCsv(buildPresupuestoCsv({ rows, prices, currency, percentages: settings, ggPercent: ggDetail, notas }), presupuestoFileName(project.data?.name));
   }
 
   function downloadApus() {
@@ -140,7 +160,10 @@ export function PresupuestoScreen() {
   }
 
   const unit = CURRENCY_LABEL[currency];
-  const compact = useCompactBar();
+  const compact = useActionsCollapsed();
+  // With a single element the subtotal would only repeat the direct cost: the groups show up when there are two or more.
+  const grouped = groups.length > 1;
+  const starts = startNumbers(groups);
 
   return (
     <>
@@ -148,24 +171,53 @@ export function PresupuestoScreen() {
         compactItems={[
           { label: 'Descargar presupuesto', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: downloadPresupuesto },
           { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
+          { label: 'Descargar PDF', icon: <FileText aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setPrinting(true) },
+          { label: 'Comparar con similares', icon: <GitCompareArrows aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setComparing(true) },
           IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
         ]}
       >
+        {/* In sight: the currency, comparing and the download; the rest goes in the ⋮, so the name keeps its room. */}
         <CurrencyToggle currency={currency} onChange={setCurrency} />
-        {IS_MOCK && (
-          <button type="button" className="gw-btn gw-btn--text" onClick={loadExamples} disabled={!hasExamples}>
-            Cargar APU de ejemplo
-          </button>
-        )}
-        <button type="button" className="gw-btn" onClick={downloadApus} disabled={!anyApu}>
-          <Download aria-hidden="true" />
-          Descargar APU
+        <button type="button" className="gw-btn" onClick={() => setComparing(true)} disabled={rows.length === 0} aria-expanded={comparing}>
+          <GitCompareArrows aria-hidden="true" />
+          Comparar con similares
         </button>
         <button type="button" className="gw-btn gw-btn--primary" onClick={downloadPresupuesto} disabled={rows.length === 0}>
           <Download aria-hidden="true" />
           Descargar presupuesto
         </button>
+        <OverflowMenu
+          buttonRef={menuButton}
+          items={[
+            {
+              label: 'Descargar PDF',
+              icon: <FileText aria-hidden="true" />,
+              title: 'Abrir el presupuesto listo para imprimir o guardar como PDF',
+              disabled: rows.length === 0,
+              onSelect: () => setPrinting(true),
+            },
+            { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
+            IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
+          ]}
+        />
       </ProjectActions>
+      {printing && (
+        <BudgetPrintView
+          projectName={project.data?.name ?? 'Proyecto'}
+          groups={groups}
+          prices={prices}
+          currency={currency}
+          percentages={settings}
+          ggPercent={ggDetail}
+          notas={notas}
+          offer={offer}
+          missing={missing}
+          onClose={() => {
+            setPrinting(false);
+            menuButton.current?.focus();
+          }}
+        />
+      )}
 
       {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
 
@@ -209,6 +261,8 @@ export function PresupuestoScreen() {
           </Link>
         </div>
       )}
+
+      {comparing && rows.length > 0 && <CompararPanel projectId={projectId} projectName={project.data?.name} area={area} onClose={() => setComparing(false)} />}
 
       {rows.length > 0 && (
         <>
@@ -257,64 +311,71 @@ export function PresupuestoScreen() {
                     </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map((row, index) => {
-                    const apu = apus[row.key];
-                    const source = priceSource(apu, prices[row.key], currency);
-                    const open = openKey === row.key;
-                    const targets: CopyTarget[] = rows
-                      .filter((other) => other.key !== row.key && other.uom === row.uom)
-                      .map((other) => ({ key: other.key, title: rowTitle(other, rows), hasApu: Boolean(apus[other.key]) }));
-                    return (
-                      <Fragment key={row.key}>
-                        <BudgetRow
-                          index={index + 1}
-                          row={row}
-                          title={rowTitle(row, rows)}
-                          price={prices[row.key]}
-                          source={source}
-                          origin={apu?.origin}
-                          subtotal={subtotalOf(row, prices)}
-                          directCost={summary.directCost}
-                          currency={currency}
-                          hasApu={Boolean(apu)}
-                          onApply={() => (prices[row.key] === undefined ? applyApu(row) : setApplyingKey(row.key))}
-                          open={open}
-                          onToggle={() => setOpenKey(open ? null : row.key)}
-                        />
-                        {applyingKey === row.key && (
-                          <ApplyQuestion
-                            title={rowTitle(row, rows)}
-                            current={prices[row.key]}
-                            wanted={apuTotal(apu, currency)}
-                            currency={currency}
-                            onCancel={() => setApplyingKey(null)}
-                            onConfirm={() => applyApu(row)}
-                          />
-                        )}
-                        {open && (
-                          <tr className="gw-presupuesto__apu-row" id={`apu-${row.key}`}>
-                            <td colSpan={8}>
-                              <ApuEditor
-                                key={row.key}
+                {groups.map((group, groupIndex) => {
+                  const isFolded = grouped && folded.isFolded(group.id);
+                  return (
+                    <tbody key={group.id}>
+                      {grouped && <GroupHeader group={group} prices={prices} currency={currency} folded={isFolded} onToggle={() => folded.toggle(group.id)} />}
+                      {!isFolded && group.rows.map((row, rowIndex) => {
+                        const index = starts[groupIndex] + rowIndex;
+                        const apu = apus[row.key];
+                        const source = priceSource(apu, prices[row.key], currency);
+                        const open = openKey === row.key;
+                        const targets: CopyTarget[] = rows
+                          .filter((other) => other.key !== row.key && other.uom === row.uom)
+                          .map((other) => ({ key: other.key, title: rowTitle(other, rows), hasApu: Boolean(apus[other.key]) }));
+                        return (
+                          <Fragment key={row.key}>
+                            <BudgetRow
+                              index={index + 1}
+                              row={row}
+                              title={rowTitle(row, rows)}
+                              price={prices[row.key]}
+                              source={source}
+                              origin={apu?.origin}
+                              subtotal={subtotalOf(row, prices)}
+                              directCost={summary.directCost}
+                              currency={currency}
+                              hasApu={Boolean(apu)}
+                              onApply={() => (prices[row.key] === undefined ? applyApu(row) : setApplyingKey(row.key))}
+                              open={open}
+                              onToggle={() => setOpenKey(open ? null : row.key)}
+                            />
+                            {applyingKey === row.key && (
+                              <ApplyQuestion
                                 title={rowTitle(row, rows)}
-                                unit={UOM_LABEL[row.uom] ?? row.uom}
-                                apu={apus[row.key]}
+                                current={prices[row.key]}
+                                wanted={apuTotal(apu, currency)}
                                 currency={currency}
-                                copyTargets={targets}
-                                references={referencesFor(row.uom)}
-                                makeId={makeId}
-                                onChange={(next) => commit(row, next)}
-                                onCopy={(targetKey) => copyTo(row, targetKey)}
-                                onUseReference={(referenceId) => startFromReference(row, referenceId)}
+                                onCancel={() => setApplyingKey(null)}
+                                onConfirm={() => applyApu(row)}
                               />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
+                            )}
+                            {open && (
+                              <tr className="gw-presupuesto__apu-row" id={`apu-${row.key}`}>
+                                <td colSpan={8}>
+                                  <ApuEditor
+                                    key={row.key}
+                                    title={rowTitle(row, rows)}
+                                    unit={UOM_LABEL[row.uom] ?? row.uom}
+                                    apu={apus[row.key]}
+                                    currency={currency}
+                                    copyTargets={targets}
+                                    references={referencesFor(row.uom)}
+                                    makeId={makeId}
+                                    onChange={(next) => commit(row, next)}
+                                    onCopy={(targetKey) => copyTo(row, targetKey)}
+                                    onUseReference={(referenceId) => startFromReference(row, referenceId)}
+                                  />
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  );
+                })}
                 <tfoot>
                   <tr className="gw-presupuesto__foot-title">
                     <th scope="colgroup" colSpan={8}>
@@ -335,7 +396,13 @@ export function PresupuestoScreen() {
                         <span className="gw-muted gw-presupuesto__hint"> · {PERCENT_HINT[field]}</span>
                       </th>
                       <td className="gw-presupuesto__num">
-                        <PercentField label={`Porcentaje de ${label.toLowerCase()}`} value={settings[field]} onChange={(value) => update({ [field]: value })} />
+                        {field === 'gg' && ggDetail !== null ? (
+                          <Link to={paths.gastos(projectId)} className="gw-presupuesto__gg-source" title="Ver el detalle de los gastos generales">
+                            GG detallado: {formatPercent(ggDetail)}
+                          </Link>
+                        ) : (
+                          <PercentField label={`Porcentaje de ${label.toLowerCase()}`} value={settings[field]} onChange={(value) => update({ [field]: value })} />
+                        )}
                       </td>
                       <td className="gw-presupuesto__num">{formatMoney(offer[field], currency)}</td>
                       <td colSpan={2} />
@@ -377,6 +444,46 @@ export function PresupuestoScreen() {
         </>
       )}
     </>
+  );
+}
+
+type GroupHeaderProps = {
+  group: BudgetGroup;
+  prices: Prices;
+  currency: Currency;
+  folded: boolean;
+  onToggle: () => void;
+};
+
+/** The head of a group: it folds and unfolds its rows, and shows their subtotal, partial while some row has no price. */
+function GroupHeader({ group, prices, currency, folded, onToggle }: GroupHeaderProps) {
+  const { amount, missing } = groupSubtotal(group, prices, currency);
+  // With no price in any row there is no subtotal to show: a missing price is not zero.
+  const unpriced = missing === group.rows.length;
+  return (
+    <tr className="gw-presupuesto__section">
+      <th scope="colgroup" colSpan={5}>
+        <button type="button" className="gw-presupuesto__group-toggle" aria-expanded={!folded} onClick={onToggle}>
+          {folded ? <ChevronRight aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+          <span>{group.label}</span>
+          <span className="gw-muted gw-presupuesto__group-count">{plural(group.rows.length, 'fila', 'filas')}</span>
+        </button>
+      </th>
+      <td className="gw-presupuesto__num">
+        <span className="gw-sr-only">
+          {subtotalLabel(missing)} de {group.label}:{' '}
+        </span>
+        <span className="gw-presupuesto__group-amount" title={unpriced ? missingText(missing) : undefined}>
+          {unpriced ? '—' : formatMoney(amount, currency)}
+        </span>
+        {missing > 0 && !unpriced && (
+          <span className="gw-badge gw-badge--warning gw-presupuesto__group-partial" title={missingText(missing)}>
+            parcial
+          </span>
+        )}
+      </td>
+      <td colSpan={2} />
+    </tr>
   );
 }
 

@@ -268,7 +268,7 @@ describe('mock api: the residential building sample', () => {
     return { conditions, byName };
   }
 
-  it('seeds the building first, with its three ready sheets at 1:100', async () => {
+  it('seeds the building first, with its six ready sheets at 1:100 (three of architecture and structure, three examples of other specialties)', async () => {
     const api = createMockClient({ seed: true });
     expect((await api.listProjects())[0]).toMatchObject({ id: MOCK_SEED.buildingProjectId, name: 'Edificio Las Araucarias' });
     const pages = await api.listPages(MOCK_SEED.buildingProjectId);
@@ -276,6 +276,9 @@ describe('mock api: the residential building sample', () => {
       [MOCK_SEED.buildingPageIds[0], 'A-101 Planta piso tipo (rev. A)', 'ready'],
       [MOCK_SEED.buildingPageIds[1], 'A-101 Planta piso tipo (rev. B)', 'ready'],
       [MOCK_SEED.buildingPageIds[2], 'E-201 Planta de fundaciones', 'ready'],
+      [MOCK_SEED.layerPageIds[0], 'ELE-101 Planta eléctrica piso tipo (Ejemplo)', 'ready'],
+      [MOCK_SEED.layerPageIds[1], 'SAN-101 Planta sanitaria piso tipo (Ejemplo)', 'ready'],
+      [MOCK_SEED.layerPageIds[2], 'PAV-101 Pavimentación y veredas (Ejemplo)', 'ready'],
     ]);
     for (const page of pages) expect(page.scale).toEqual({ value: 12 / 100, custom_value: null, source: 'preset' });
   });

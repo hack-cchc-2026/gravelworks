@@ -1,0 +1,500 @@
+/*
+ * Cronograma of the tender, inside Gestión. Only tokens of styles/tokens.css and classes of styles/components.css.
+ * Positions and sizes of the drawing are data, so they come in as custom properties (--x, --y, --w, --h) in pixels.
+ */
+
+/* One column that can shrink: the drawing is wider than a phone and scrolls inside itself. */
+.gw-crono {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gw-crono__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-left: auto;
+}
+
+.gw-crono__filter {
+  display: grid;
+  gap: var(--space-0-5);
+}
+
+.gw-crono__filter .gw-label {
+  font-size: var(--text-xs);
+}
+
+.gw-crono__empty .gw-crono__needs {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-crono__note {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* Legend */
+
+.gw-crono__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.gw-crono__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-crono__legend-sep {
+  align-self: stretch;
+  width: var(--hairline);
+  background: var(--color-border);
+}
+
+.gw-crono__key {
+  display: inline-block;
+  background: var(--color-text-muted);
+}
+
+.gw-crono__key.is-rombo {
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  transform: rotate(45deg) scale(0.85);
+}
+
+.gw-crono__key.is-barra {
+  width: calc(var(--size-swatch) * 2);
+  height: var(--size-crono-bar);
+  border-radius: var(--radius-pill);
+}
+
+.gw-crono__key.is-punto {
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  border-radius: 50%;
+}
+
+/* The badge with the icon of a state: HTML twin of the marks of the drawing */
+
+.gw-crono__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-crono__glifo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+  border-radius: 50%;
+}
+
+.gw-crono__glifo svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  stroke-width: 3;
+}
+
+.gw-crono__glifo.is-vencido {
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+}
+
+.gw-crono__glifo.is-por-vencer {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.gw-crono__glifo.is-en-curso {
+  background: var(--color-on-info-soft);
+  color: var(--color-text-inverse);
+}
+
+.gw-crono__glifo.is-listo {
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 var(--stroke) var(--color-on-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+.gw-crono__glifo.is-entregado {
+  background: var(--color-on-success-soft);
+  color: var(--color-text-inverse);
+}
+
+/* The drawing */
+
+.gw-crono__chart {
+  position: relative;
+  min-width: 0;
+  /* The drawing is as wide as its days, but it must not widen the page: it scrolls inside itself. */
+  contain: inline-size;
+}
+
+.gw-crono__scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--ring-line);
+}
+
+.gw-crono__canvas {
+  display: flex;
+  min-width: 100%;
+  width: max-content;
+}
+
+.gw-crono__labels {
+  position: sticky;
+  left: 0;
+  z-index: var(--z-canvas-ui);
+  flex: none;
+  width: calc(var(--crono-labels) * 1px);
+  height: calc(var(--crono-height) * 1px);
+  background: var(--color-surface);
+  box-shadow: 1px 0 0 var(--color-border);
+}
+
+.gw-crono__lane-label {
+  position: absolute;
+  top: calc(var(--y) * 1px);
+  right: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: calc(var(--h) * 1px);
+  padding: 0 var(--space-3);
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-crono__lane-group {
+  color: var(--color-text-muted);
+  font-size: var(--text-3xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Approved cut (styles/noEllipsis.test.ts): a lane of the chart has a fixed height; the whole name is in title. */
+.gw-crono__lane-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* On a phone the column is narrow: smaller names, so the longest one still fits in two lines. */
+.gw-crono__labels.is-angosto .gw-crono__lane-label {
+  padding: 0 var(--space-2);
+}
+
+.gw-crono__labels.is-angosto .gw-crono__lane-name {
+  font-size: var(--text-xs);
+}
+
+/* Approved cut, like the lane name: the whole detail is in title. */
+.gw-crono__lane-sub {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-crono__plot {
+  position: relative;
+  flex: none;
+  width: calc(var(--w) * 1px);
+}
+
+.gw-crono__svg {
+  display: block;
+}
+
+.gw-crono__weekend {
+  fill: var(--color-surface-hover);
+}
+
+.gw-crono__grid {
+  stroke: var(--color-divider);
+  stroke-width: var(--hairline);
+}
+
+.gw-crono__grid.is-week {
+  stroke: var(--color-border);
+}
+
+.gw-crono__rule {
+  stroke: var(--color-border);
+  stroke-width: var(--hairline);
+}
+
+.gw-crono__rule.is-group {
+  stroke: var(--color-border-strong);
+}
+
+.gw-crono__day {
+  fill: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-crono__day.is-weekend {
+  fill: var(--color-text-disabled);
+}
+
+.gw-crono__week {
+  fill: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-crono__today {
+  stroke: var(--color-accent);
+  stroke-width: var(--stroke);
+}
+
+.gw-crono__cierre {
+  stroke: var(--color-danger);
+  stroke-width: calc(var(--stroke) * 1.5);
+}
+
+.gw-crono__pill rect {
+  fill: var(--color-accent);
+}
+
+.gw-crono__pill text {
+  fill: var(--color-on-accent);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-crono__pill.is-cierre rect {
+  fill: var(--color-danger);
+}
+
+.gw-crono__pill.is-cierre text {
+  fill: var(--color-text-inverse);
+}
+
+/* The items. The shape and the icon change with the state, never the color alone. */
+
+.gw-crono__text {
+  fill: var(--color-text);
+  font-size: var(--text-xs);
+}
+
+.gw-crono__item.is-cierre .gw-crono__text {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-crono__shape {
+  stroke: transparent;
+  stroke-width: var(--stroke);
+}
+
+.gw-crono__item.is-vencido .gw-crono__shape {
+  fill: var(--color-danger);
+}
+
+.gw-crono__item.is-vencido .gw-crono__icon {
+  color: var(--color-text-inverse);
+}
+
+.gw-crono__item.is-por-vencer .gw-crono__shape {
+  fill: var(--color-accent);
+}
+
+.gw-crono__item.is-por-vencer .gw-crono__icon {
+  color: var(--color-on-accent);
+}
+
+.gw-crono__item.is-en-curso .gw-crono__shape {
+  fill: var(--color-on-info-soft);
+}
+
+.gw-crono__item.is-en-curso .gw-crono__icon {
+  color: var(--color-text-inverse);
+}
+
+.gw-crono__item.is-listo .gw-crono__shape {
+  fill: var(--color-surface);
+  stroke: var(--color-on-success-soft);
+}
+
+.gw-crono__item.is-listo .gw-crono__icon {
+  color: var(--color-on-success-soft);
+}
+
+.gw-crono__item.is-entregado .gw-crono__shape {
+  fill: var(--color-on-success-soft);
+}
+
+.gw-crono__item.is-entregado .gw-crono__icon {
+  color: var(--color-text-inverse);
+}
+
+.gw-crono__item.is-cierre .gw-crono__shape {
+  stroke: var(--color-surface);
+}
+
+.gw-crono__bar {
+  stroke-width: var(--hairline);
+}
+
+.gw-crono__item.is-vencido .gw-crono__bar {
+  fill: var(--color-danger-soft);
+  stroke: var(--color-danger-line);
+}
+
+.gw-crono__item.is-vencido .gw-crono__text {
+  fill: var(--color-on-danger-soft);
+}
+
+.gw-crono__item.is-por-vencer .gw-crono__bar {
+  fill: var(--color-warning-soft);
+  stroke: var(--color-accent);
+}
+
+.gw-crono__item.is-por-vencer .gw-crono__text {
+  fill: var(--color-on-warning-soft);
+}
+
+.gw-crono__item.is-en-curso .gw-crono__bar {
+  fill: var(--color-info-soft);
+  stroke: var(--color-on-info-soft);
+}
+
+.gw-crono__item.is-en-curso .gw-crono__text {
+  fill: var(--color-on-info-soft);
+}
+
+/* The buttons over the drawing: they carry the focus, the tooltip and the click. */
+
+.gw-crono__hits {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gw-crono__hit {
+  position: absolute;
+  top: calc(var(--y) * 1px);
+  left: calc(var(--x) * 1px);
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.gw-crono__hit:hover {
+  background: var(--color-focus-soft);
+}
+
+.gw-crono__hit:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--hairline);
+}
+
+.gw-crono__tooltip {
+  position: fixed;
+  top: calc(var(--y) * 1px);
+  left: calc(var(--x) * 1px);
+  z-index: var(--z-menu);
+  display: grid;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: min(300px, calc(100vw - var(--space-4)));
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float), var(--ring-line);
+  font-size: var(--text-sm);
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - var(--space-2)));
+}
+
+.gw-crono__tooltip.is-below {
+  transform: translate(-50%, var(--space-2));
+}
+
+.gw-crono__tip-source {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.gw-crono__tip-title {
+  font-weight: var(--weight-semibold);
+}
+
+/* The list */
+
+.gw-crono__table-scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  box-shadow: var(--ring-line);
+}
+
+.gw-crono__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.gw-crono__table th,
+.gw-crono__table td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+}
+
+.gw-crono__table thead th {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  box-shadow: var(--ring-bottom);
+  white-space: nowrap;
+}
+
+.gw-crono__table tbody tr + tr > * {
+  box-shadow: var(--ring-top);
+}
+
+.gw-crono__table tbody th {
+  min-width: 200px;
+  font-weight: var(--weight-medium);
+}
+
+.gw-crono__table td {
+  white-space: nowrap;
+}
+
+.gw-crono__open {
+  height: auto;
+  min-height: var(--control-height-sm);
+  padding-inline: 0;
+  text-align: left;
+  white-space: normal;
+}

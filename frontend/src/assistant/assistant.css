@@ -13,7 +13,9 @@
 }
 
 .gw-assistant__head {
+  align-items: center;
   gap: var(--space-2);
+  padding-block: var(--space-3);
 }
 
 .gw-assistant__mark {
@@ -345,4 +347,132 @@
 .gw-assistant__usage--high {
   color: var(--color-on-warning-soft);
   font-weight: var(--weight-semibold);
+}
+
+/*
+ * The agent of a view of the project. The project route puts the panel beside its page (.gw-agent-frame): a sticky
+ * column while it is open and the screen is wide, a drawer over the page below 1100px (DOCK_NARROW_QUERY in
+ * AssistantPanel.tsx says the same number). Closed, it takes no room.
+ */
+.gw-agent-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.gw-agent-frame__page {
+  min-width: 0;
+}
+
+.gw-agent-frame:has(> .gw-assistant--dock:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) var(--editor-assistant-width);
+  gap: var(--space-4);
+}
+
+.gw-assistant--dock {
+  position: sticky;
+  top: 0;
+  height: calc(100dvh - var(--header-height) - var(--space-5) - var(--space-3));
+  border: var(--hairline) solid var(--color-border);
+}
+
+@media (width < 1100px) {
+  .gw-agent-frame:has(> .gw-assistant--dock:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gw-assistant--dock {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-panel);
+    width: min(var(--editor-assistant-width), 100%);
+    height: auto;
+    border-radius: 0;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.gw-assistant__titles {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-assistant__eyebrow {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gw-assistant__subtitle {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__proposals {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.gw-assistant__proposals h3 {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__proposals ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-assistant__proposals li {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.gw-assistant__proposal-title {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__proposals .gw-muted {
+  color: inherit;
+  font-size: var(--text-sm);
+  opacity: var(--opacity-busy);
+}
+
+.gw-assistant__reply--local > * + * {
+  margin-top: var(--space-2);
+}
+
+.gw-assistant__actions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-assistant__actions-list > li:has(.gw-assistant__card, .gw-assistant__resolved) {
+  flex-basis: 100%;
+}
+
+.gw-assistant__caption {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.gw-assistant__follow-ups {
+  margin-top: var(--space-2);
 }

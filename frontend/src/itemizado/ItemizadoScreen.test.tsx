@@ -47,7 +47,7 @@ describe('ItemizadoScreen', () => {
     const radier = rowOf(/Radier/);
     expect(within(radier).getByText('Área')).toBeInTheDocument();
     expect(within(radier).getByText('40,50')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 4 + 1);
+    expect(screen.getAllByRole('row')).toHaveLength(1 + 2 + 4 + 1); // head, two specialty heads (architecture and structure), four rows, foot
   });
 
   it('shows Sin precio on a measured row without price', async () => {

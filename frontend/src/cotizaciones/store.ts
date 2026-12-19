@@ -6,6 +6,7 @@ import { exampleState } from './example';
 import {
   EMPTY_STATE,
   KIND_OPTIONS,
+  RENTAL_BASIS_OPTIONS,
   STATUS_OPTIONS,
   isValidPrice,
   type CotizacionesState,
@@ -13,6 +14,7 @@ import {
   type ItemLink,
   type QuoteItem,
   type QuoteRequest,
+  type RentalTerms,
 } from './model';
 
 /**
@@ -37,10 +39,20 @@ function readLink(value: unknown): ItemLink | null {
   return { conditionId: value.conditionId, qkey: value.qkey, partida: text(value.partida), kind: text(value.kind) };
 }
 
+function readRental(value: unknown): RentalTerms | undefined {
+  if (!isRecord(value)) return undefined;
+  const basis = RENTAL_BASIS_OPTIONS.find((option) => option === value.basis);
+  if (!basis) return undefined;
+  const amount = (raw: unknown) => (typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : null);
+  return { basis, operator: value.operator === true, equipment: amount(value.equipment), period: amount(value.period) };
+}
+
 function readItem(value: unknown): QuoteItem | null {
   if (!isRecord(value) || typeof value.id !== 'string') return null;
   const quantity = typeof value.quantity === 'number' && Number.isFinite(value.quantity) && value.quantity > 0 ? value.quantity : null;
-  return { id: value.id, description: text(value.description), spec: text(value.spec), unit: text(value.unit), quantity, link: readLink(value.link) };
+  const rental = readRental(value.rental);
+  const item: QuoteItem = { id: value.id, description: text(value.description), spec: text(value.spec), unit: text(value.unit), quantity, link: readLink(value.link) };
+  return rental ? { ...item, rental } : item;
 }
 
 function readInvitee(value: unknown): Invitee | null {
@@ -50,14 +62,19 @@ function readInvitee(value: unknown): Invitee | null {
   if (isRecord(value.prices)) {
     for (const [itemId, price] of Object.entries(value.prices)) if (typeof price === 'number' && isValidPrice(price)) prices[itemId] = price;
   }
-  return {
+  const notes = text(value.notes);
+  const invitee: Invitee = {
     id: value.id,
     name: text(value.name),
     contact: text(value.contact),
     status,
     receivedAt: isDay(value.receivedAt) ? value.receivedAt : null,
     prices,
+    // Saved before the notes existed: no field, the same as empty.
+    ...(notes !== '' ? { notes } : {}),
   };
+  const specialty = text(value.specialty).trim();
+  return { ...invitee, ...(specialty === '' ? {} : { specialty }), ...(isDay(value.validUntil) ? { validUntil: value.validUntil } : {}) };
 }
 
 function readRequest(value: unknown): QuoteRequest | null {

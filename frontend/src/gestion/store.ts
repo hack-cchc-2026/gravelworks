@@ -1,12 +1,11 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { readBoletas } from '../boleta/read';
 import { isDay, type Day } from './dates';
 import { defaultSeed } from './ejemplo';
 import {
-  EMPTY_BOLETA,
   EMPTY_STATE,
   ESTADOS,
   SOBRES,
-  type Boleta,
   type Clave,
   type Estado,
   type GestionState,
@@ -35,19 +34,13 @@ const CLAVES: readonly Clave[] = ['boleta-pedir', 'boleta-tener', 'balance', 'cu
 
 const text = (value: unknown): string => (typeof value === 'string' ? value : '');
 const day = (value: unknown): Day | null => (isDay(value) ? value : null);
-const whole = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
-
-function readBoleta(value: unknown): Boleta {
-  if (typeof value !== 'object' || value === null) return EMPTY_BOLETA;
-  const { monto, vigenciaExigida, emision, duracion } = value as Record<string, unknown>;
-  return { monto: whole(monto), vigenciaExigida: whole(vigenciaExigida), emision: day(emision), duracion: whole(duracion) };
-}
 
 function readPersona(value: unknown): Persona | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { id, nombre, area, contacto, responsableEstudio } = value as Record<string, unknown>;
+  const { id, nombre, area, contacto, responsableEstudio, directorioId } = value as Record<string, unknown>;
   if (typeof id !== 'string' || typeof nombre !== 'string' || nombre.trim() === '') return null;
-  return { id, nombre, area: text(area), contacto: text(contacto), responsableEstudio: responsableEstudio === true };
+  const persona: Persona = { id, nombre, area: text(area), contacto: text(contacto), responsableEstudio: responsableEstudio === true };
+  return typeof directorioId === 'string' && directorioId !== '' ? { ...persona, directorioId } : persona;
 }
 
 function readTarea(value: unknown): Tarea | null {
@@ -80,7 +73,7 @@ export function readState(raw: string | null): GestionState | null {
   try {
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return null;
-    const { fechas, equipo, tareas } = data as { fechas?: unknown; equipo?: unknown; tareas?: unknown };
+    const { fechas, equipo, tareas, boletas } = data as { fechas?: unknown; equipo?: unknown; tareas?: unknown; boletas?: unknown };
     const dates = (typeof fechas === 'object' && fechas !== null ? fechas : {}) as Record<string, unknown>;
     return {
       fechas: {
@@ -88,10 +81,11 @@ export function readState(raw: string | null): GestionState | null {
         consultas: day(dates.consultas),
         respuestas: day(dates.respuestas),
         visita: day(dates.visita),
-        boleta: readBoleta(dates.boleta),
       },
       equipo: Array.isArray(equipo) ? equipo.map(readPersona).filter((persona): persona is Persona => persona !== null) : [],
       tareas: Array.isArray(tareas) ? tareas.map(readTarea).filter((tarea): tarea is Tarea => tarea !== null) : [],
+      // Saved by an earlier version: the boleta of the key dates becomes the first of the list.
+      boletas: readBoletas(boletas, dates.boleta),
     };
   } catch {
     return null;

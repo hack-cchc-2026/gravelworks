@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -8,19 +8,76 @@ import { paths } from '../app/paths';
 import { useCompactBar } from '../app/useMediaQuery';
 import { ProjectStages, ProjectTabs } from '../screens/ProjectTabs';
 import { OverflowMenu, type OverflowMenuProps } from '../ui/OverflowMenu';
+import { actionsFit, rowWidth } from './actionsFit';
+import { SlotsContext } from './slots';
+import { spanIn, stripScrollLeft } from './stripScroll';
 import './project.css';
 
-/** The two slots of the head. They are DOM nodes owned by the layout; the tabs fill them through portals. */
-type Slots = { actions: HTMLElement | null; note: HTMLElement | null };
+/** The room the head promises to the name: about 28 characters, with the back button. A longer name goes on two lines. */
+const TITLE_CAP_REM = 22;
 
-const SlotsContext = createContext<Slots>({ actions: null, note: null });
+/**
+ * Whether the actions of the tab fit on the row of the name. They are measured once, laid out on one line, and compared
+ * with the head every time it changes size; a tab that does not fit shows them in the ⋮ so the name keeps its room.
+ * The answer belongs to the tab it was measured on: another tab is measured again.
+ */
+function useActionsInMenu(bar: React.RefObject<HTMLDivElement | null>, actions: HTMLElement | null, pathname: string, name: string | undefined): boolean {
+  const [menu, setMenu] = useState({ path: '', on: false });
+  const wide = useRef({ path: '', width: 0 });
+  const inMenu = menu.path === pathname && menu.on;
+
+  useLayoutEffect(() => {
+    const head = bar.current;
+    if (!head || !actions) return;
+    const evaluate = () => {
+      // No layout (a test, a hidden page): nothing to compare, nothing to hide.
+      if (head.clientWidth <= 0) return;
+      const style = getComputedStyle(head);
+      if (!inMenu) {
+        const width = rowWidth([...actions.children].map((child) => child.getBoundingClientRect().width), parseFloat(getComputedStyle(actions).columnGap) || 0);
+        if (width > 0) wide.current = { path: pathname, width };
+      }
+      const title = head.querySelector<HTMLElement>('.gw-project__title');
+      const heading = title?.querySelector<HTMLElement>('h1');
+      let need = 0;
+      if (title && heading) {
+        const context = document.createElement('canvas').getContext('2d');
+        // The shorthand is empty when a part of it cannot be written back, so the font is built from its parts.
+        const look = getComputedStyle(heading);
+        if (context) context.font = `${look.fontStyle} ${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
+        const text = context ? context.measureText(heading.textContent ?? '').width : heading.getBoundingClientRect().width;
+        need = text + title.getBoundingClientRect().width - heading.getBoundingClientRect().width;
+      }
+      const fit = actionsFit({
+        bar: head.clientWidth,
+        actions: wide.current.path === pathname ? wide.current.width : 0,
+        title: need,
+        titleCap: TITLE_CAP_REM * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16),
+        gap: parseFloat(style.columnGap) || 0,
+      });
+      setMenu((before) => (before.path === pathname && before.on === !fit ? before : { path: pathname, on: !fit }));
+    };
+    evaluate();
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(evaluate);
+    resized?.observe(head);
+    // The buttons of a tab arrive after the head, and the ⋮ replaces them: measure again each time.
+    const changed = typeof MutationObserver === 'undefined' ? null : new MutationObserver(evaluate);
+    changed?.observe(actions, { childList: true });
+    return () => {
+      resized?.disconnect();
+      changed?.disconnect();
+    };
+  }, [bar, actions, pathname, inMenu, name]);
+
+  return inMenu;
+}
 
 /**
  * Parent route of the project: one head (back button, name, stages, tabs, note and actions) that stays mounted while the
  * tab changes, and the tab itself below it. The editor of a sheet is full screen and lives outside of it.
  *
- * Below 720 px (COMPACT_BAR_QUERY) the same head goes in two rows, by CSS only: the name and one ⋮ with the actions of
- * the tab, and under them Resumen, the stages and the tabs on one line that scrolls sideways.
+ * Below 720 px (COMPACT_BAR_QUERY) the same head goes in rows, by CSS only: the name and one ⋮ with the actions of the
+ * tab; under them Resumen and the stages, always in sight; and under those the tabs, on a line that scrolls sideways.
  */
 export function ProjectLayout() {
   const { projectId = '' } = useParams();
@@ -28,21 +85,39 @@ export function ProjectLayout() {
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [note, setNote] = useState<HTMLElement | null>(null);
   const nav = useRef<HTMLDivElement>(null);
-  const compact = useCompactBar();
+  const bar = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
+  const inMenu = useActionsInMenu(bar, actions, pathname, project.data?.name);
 
-  // On a phone the strip scrolls: the current tab (or Resumen) is brought into it each time the route changes.
+  // When the tabs do not fit (a phone, or the agent docked beside the page) their line scrolls sideways instead of
+  // wrapping: each time the route changes it moves as little as it can to show the current tab. It moves that line only, never the page, and without sliding, so nobody sees it
+  // move when they asked for less motion. It settles after the first paint (the font, the scrollbar of the page, a
+  // count beside a label), so the tab is placed again when the line or one of its tabs resizes.
   useEffect(() => {
-    if (!compact) return;
-    const current =
-      nav.current?.querySelector<HTMLElement>('.gw-project-tabs [aria-current="page"]') ??
-      nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
-  }, [compact, pathname]);
+    const strip = nav.current?.querySelector<HTMLElement>('.gw-project-tabs');
+    if (!strip) return;
+    let live = true;
+    const place = () => {
+      const current = strip.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!live || !current) return;
+      const margin = parseFloat(getComputedStyle(strip).paddingInlineStart) || 0;
+      const target = stripScrollLeft(spanIn(strip, current), strip.scrollLeft, strip.clientWidth, margin);
+      const left = Math.max(0, Math.min(target, strip.scrollWidth - strip.clientWidth));
+      if (left !== strip.scrollLeft) strip.scrollLeft = left;
+    };
+    place();
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    for (const element of [strip, ...strip.children]) resized?.observe(element);
+    void document.fonts?.ready.then(place);
+    return () => {
+      live = false;
+      resized?.disconnect();
+    };
+  }, [pathname]);
 
   return (
     <div className="gw-page gw-project">
-      <div className="gw-project__bar">
+      <div ref={bar} className="gw-project__bar">
         <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }} className="gw-project__title">
           <h1 title={project.data?.name}>{project.data?.name ?? (project.isError ? 'Proyecto' : <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />)}</h1>
         </BackNav>
@@ -62,7 +137,7 @@ export function ProjectLayout() {
           </button>
         </div>
       ) : (
-        <SlotsContext.Provider value={{ actions, note }}>
+        <SlotsContext.Provider value={{ actions, note, inMenu }}>
           <Outlet />
         </SlotsContext.Provider>
       )}
@@ -74,18 +149,18 @@ type ProjectActionsProps = {
   /** The buttons of the tab, as they show on a wide screen. */
   children: ReactNode;
   /**
-   * The same actions as options of one ⋮, for a phone (below 720 px), where the head keeps its first row for the
-   * name. Every action of `children` is here, with its confirmation, link or download. Without it, the children stay.
+   * The same actions as options of one ⋮, for a phone (below 720 px) and for any width where the buttons would take the
+   * room of the name: the head keeps its first row for the name. Every action of `children` is here, with its confirmation, link or download. Without it, the children stay.
    */
   compactItems?: OverflowMenuProps['items'];
 };
 
 /** Buttons of the current tab, shown at the right end of the project head. Renders nothing outside the layout. */
 export function ProjectActions({ children, compactItems }: ProjectActionsProps) {
-  const { actions } = useContext(SlotsContext);
+  const { actions, inMenu } = useContext(SlotsContext);
   const compact = useCompactBar();
   if (!actions) return null;
-  return createPortal(compact && compactItems ? <OverflowMenu items={compactItems} /> : children, actions);
+  return createPortal((compact || inMenu) && compactItems ? <OverflowMenu items={compactItems} /> : children, actions);
 }
 
 /** A short note of the current tab, shown in the tabs row of the project head. Renders nothing outside the layout. */

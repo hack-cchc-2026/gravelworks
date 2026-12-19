@@ -4,13 +4,14 @@ import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useCreateProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { ProjectsViewTabs } from '../publicos/ViewTabs';
+import { PageActions, PageFilters } from '../app/PageActions';
 import { MiniProgress } from '../cartera/MiniProgress';
 import { filterRows, NO_FILTERS, portfolioFigures, responsables, type Filters, type PortfolioRow } from '../cartera/portfolio';
 import { PortfolioFigures } from '../cartera/PortfolioFigures';
 import { RowMenu } from '../cartera/RowMenu';
 import { ESTADO_LABEL, ESTADOS, isEstado, type Estado } from '../cartera/store';
 import { useCarteraRows } from '../cartera/useCarteraRows';
+import { savedCadena } from '../inmobiliaria/store';
 import { formatDate, plural } from '../lib/format';
 import { formatDayShort } from '../resumen/days';
 import '../cartera/cartera.css';
@@ -21,26 +22,36 @@ export function ProjectsScreen() {
   const { projects, cartera, rows, today } = useCarteraRows();
   const [creating, setCreating] = useState(false);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  // The study that was just marked «Adjudicada» and has no chain yet: the screen offers to create it.
+  const [awarded, setAwarded] = useState<{ id: string; name: string } | null>(null);
   const people = responsables(rows);
   const shown = filterRows(rows, filters, today);
   const figures = portfolioFigures(rows, today);
-  const hasTeam = rows.some((row) => row.figures.gestion !== null && (row.figures.gestion.tareas.length > 0 || row.figures.gestion.equipo.length > 0));
   const filtering = filters.estado !== null || filters.responsable !== null || filters.cierraPronto || filters.conAlertas;
   const toggle = (patch: Partial<Filters>, on: boolean) => setFilters(on ? { ...filters, ...patch } : { ...filters, ...Object.fromEntries(Object.keys(patch).map((key) => [key, NO_FILTERS[key as keyof Filters]])) });
 
   return (
     <div className="gw-page">
-      <div className="gw-page__head">
-        <h1>Proyectos</h1>
+      <PageActions>
         {!creating && (
           <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
             Nuevo proyecto
           </button>
         )}
-      </div>
+      </PageActions>
 
-      <ProjectsViewTabs showEquipo={hasTeam} />
+      {awarded && (
+        <div className="gw-alert gw-alert--info" role="status">
+          <span>«{awarded.name}» quedó como Adjudicada. Puedes seguir la obra hasta la postventa con la cadena de valor.</span>
+          <Link to={paths.inmobiliaria(awarded.id)} className="gw-btn gw-btn--primary gw-btn--sm">
+            Crear cadena desde la adjudicación
+          </Link>
+          <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setAwarded(null)}>
+            Ahora no
+          </button>
+        </div>
+      )}
 
       {creating && <NewProjectForm onClose={() => setCreating(false)} />}
 
@@ -54,7 +65,9 @@ export function ProjectsScreen() {
             onAlertas={() => toggle({ conAlertas: true }, !filters.conAlertas)}
           />
           {projects.data.length > 1 && (
-            <FilterBar filters={filters} people={people} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} showClear={filtering} />
+            <PageFilters>
+              <FilterBar filters={filters} people={people} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} showClear={filtering} />
+            </PageFilters>
           )}
         </>
       )}
@@ -109,7 +122,10 @@ export function ProjectsScreen() {
               key={row.project.id}
               row={row}
               suggestions={people}
-              onEstado={(estado) => cartera.setEstado(row.project.id, estado)}
+              onEstado={(estado) => {
+                cartera.setEstado(row.project.id, estado);
+                setAwarded(estado === 'adjudicada' && savedCadena(row.project.id) === null ? { id: row.project.id, name: row.project.name } : null);
+              }}
               onResponsable={(name) => cartera.setResponsable(row.project.id, name)}
             />
           ))}
@@ -234,7 +250,7 @@ function FilterBar({
 }) {
   const id = useId();
   return (
-    <div className="gw-cartera__filters" role="group" aria-label="Filtros de proyectos">
+    <div className="gw-filters" role="group" aria-label="Filtros de proyectos">
       <div className="gw-field">
         <label className="gw-label" htmlFor={`${id}-estado`}>
           Estado
@@ -274,7 +290,7 @@ function FilterBar({
         </div>
       )}
       {showClear && (
-        <button type="button" className="gw-btn gw-btn--text" onClick={onClear}>
+        <button type="button" className="gw-btn gw-btn--sm gw-btn--text" onClick={onClear}>
           Quitar filtros
         </button>
       )}

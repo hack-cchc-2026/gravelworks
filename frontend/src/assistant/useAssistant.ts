@@ -198,6 +198,15 @@ function toError(error: unknown): AssistantError {
 export type UseAssistantOptions = {
   /** Waits `ms` before a reconnection attempt. Injectable so tests need no real delay. */
   sleep?: (ms: number) => Promise<void>;
+  /** False where there is no assistant behind the panel (the views of the project): nothing is asked of the API. */
+  enabled?: boolean;
+};
+
+/** What a panel without a backend holds in place of the history: an empty conversation. */
+const NO_HISTORY: AssistantHistory = {
+  conversation: { id: '', spent_usd: 0, cap_usd: 0, unpriced_attempts: 0, trade_guides: [] },
+  messages: [],
+  operations: [],
 };
 
 const MAX_RECONNECTS = 5;
@@ -208,6 +217,7 @@ export function useAssistant(projectId: string, pageId: string, options: UseAssi
   const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(reducer, initialState);
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  const enabled = options.enabled !== false;
 
   // Latest values for async code that outlives a render.
   const latest = useRef({ state, pageId, sleep });
@@ -326,6 +336,10 @@ export function useAssistant(projectId: string, pageId: string, options: UseAssi
 
   const load = useCallback(
     async (signal: AbortSignal) => {
+      if (!enabled) {
+        dispatch({ type: 'loaded', history: NO_HISTORY });
+        return;
+      }
       dispatch({ type: 'loading' });
       let history: AssistantHistory;
       try {
@@ -343,7 +357,7 @@ export function useAssistant(projectId: string, pageId: string, options: UseAssi
       dispatch({ type: 'resumeStarted', history, messageId: active.message_id, turnId: active.turn_id, now: Date.now() });
       void drive(active.message_id, (onEvent, s) => api.resumeStream(projectId, active.message_id, 0, onEvent, s), true, null);
     },
-    [api, projectId, drive],
+    [api, projectId, drive, enabled],
   );
 
   const reload = useCallback(() => {

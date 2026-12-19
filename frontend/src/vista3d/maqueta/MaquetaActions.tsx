@@ -2,7 +2,7 @@ import { Box, Printer } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { maquetaFileName } from '../../export/filenames';
 import { ProjectActions } from '../../project/ProjectLayout';
-import { OverflowMenu } from '../../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../../ui/OverflowMenu';
 import type { Lift } from '../geometry';
 import { downloadBlob } from '../recording';
 import { prepareMaqueta, maquetaNotice, maquetaTitle, stlOfMaqueta, threeMfOfMaqueta, STL_MIME, THREE_MF_MIME } from './exportMaqueta';
@@ -14,13 +14,19 @@ export type MaquetaActionsProps = {
   hidden: ReadonlySet<string>;
   projectName: string | undefined;
   sheetName: string;
+  /** Controls of the floating bar of the view that, on a phone, go into this same ⋮ before the two formats. */
+  barItems?: readonly (OverflowMenuItem | false | null | undefined)[];
+  /** The sheets of the view, at the end of that ⋮ (it does not scroll): many sheets never push the actions out. */
+  sheetItems?: readonly OverflowMenuItem[];
+  /** What to know before printing (no roof, a level that floats): a few words after the notice, the detail in the tooltip. */
+  warning?: { short: string; detail: string } | null;
 };
 
 /**
  * "Maqueta imprimible" of the 3D view, in the head of the project: STL in the button, 3MF in the ⋮. The model is
  * built from the same solids the scene and the IFC export use, so it follows them when the modeling changes.
  */
-export function MaquetaActions({ lift, hidden, projectName, sheetName }: MaquetaActionsProps) {
+export function MaquetaActions({ lift, hidden, projectName, sheetName, warning, barItems = [], sheetItems = [] }: MaquetaActionsProps) {
   const state = useMemo(() => prepareMaqueta(lift, (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId))), [lift, hidden]);
   const [notice, setNotice] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -47,7 +53,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName }: Maqueta
     }
   }
 
-  const hint = maqueta ? maquetaTitle(maqueta) : (reason ?? '');
+  const hint = maqueta ? [maquetaTitle(maqueta), warning?.detail].filter(Boolean).join(' ') : (reason ?? '');
   const threeMf = {
     label: 'Maqueta imprimible (3MF)',
     icon: <Box aria-hidden="true" />,
@@ -59,8 +65,10 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName }: Maqueta
     // On a phone both formats go into the one ⋮ of the head, like the downloads of the other tabs.
     <ProjectActions
       compactItems={[
+        ...barItems,
         { label: 'Maqueta imprimible (STL)', icon: <Printer aria-hidden="true" />, title: hint, disabled: maqueta === null, onSelect: () => download('stl') },
         threeMf,
+        ...sheetItems,
       ]}
     >
       <button type="button" className="gw-btn" aria-disabled={maqueta === null} title={hint} onClick={() => download('stl')}>
@@ -71,6 +79,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName }: Maqueta
       {notice && (
         <span className="gw-hint" role="status">
           {notice}
+          {warning ? ` ${warning.short}` : ''}
         </span>
       )}
       {failed && (

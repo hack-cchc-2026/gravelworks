@@ -90,6 +90,7 @@ describe('presupuestarProgress', () => {
 const gestion = (estados: string[]): GestionData => ({
   fechas: { cierre: null, consultas: null, respuestas: null, visita: null, boletaVence: null },
   equipo: [],
+  boletas: [],
   tareas: estados.map((estado, index) => ({ id: `t${index}`, titulo: `Tarea ${index}`, area: '', responsableId: null, fecha: null, estado, entregado: '' })),
 });
 

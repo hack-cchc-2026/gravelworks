@@ -7,14 +7,17 @@
  */
 export type StageId = 'medir' | 'presupuestar' | 'licitar';
 
+/** The stage of the developer (the mandante), which only shows on a project in «modo inmobiliaria»; see DESARROLLAR_STAGE. */
+export type DevelopStageId = 'desarrollar';
+
 export type StageTab = {
   /** The path of the child route under `projects/:projectId`; '' is the index route. */
   segment: string;
   label: string;
 };
 
-export type Stage = {
-  id: StageId;
+export type Stage<Id extends string = StageId> = {
+  id: Id;
   label: string;
   tabs: readonly StageTab[];
   /** Other routes of the project that belong to the stage without being a tab (the editor of a sheet). */
@@ -45,7 +48,10 @@ export const STAGES: readonly Stage[] = [
       { segment: 'itemizado', label: 'Itemizado' },
       { segment: 'presupuesto', label: 'Presupuesto' },
       { segment: 'materiales', label: 'Materiales' },
+      { segment: 'estructura', label: 'Estructura' },
       { segment: 'flujo', label: 'Flujo de caja' },
+      { segment: 'gastos', label: 'Gastos generales' },
+      { segment: 'notas', label: 'Notas' },
     ],
   },
   {
@@ -56,17 +62,29 @@ export const STAGES: readonly Stage[] = [
       { segment: 'entregables', label: 'Entregables' },
       { segment: 'norma', label: 'Norma' },
       { segment: 'pendientes', label: 'Pendientes' },
+      { segment: 'revision', label: 'Revisión' },
       { segment: 'versiones', label: 'Versiones' },
       { segment: 'cotizaciones', label: 'Cotizaciones' },
     ],
   },
 ];
 
+/**
+ * The stage of the mandante: it follows the project from the award of the construction to the after-sale. It is not in
+ * STAGES: it joins the head only on a project that was awarded or already has a chain (the «modo inmobiliaria»), so the
+ * head of every other project keeps its three stages. It has one tab; its views are a segmented control inside it.
+ */
+export const DESARROLLAR_STAGE: Stage<DevelopStageId> = {
+  id: 'desarrollar',
+  label: 'Desarrollar',
+  tabs: [{ segment: 'inmobiliaria', label: 'Cadena de valor' }],
+};
+
 /** A stage with the tabs whose route exists. */
-export type AvailableStage = Omit<Stage, 'tabs'> & { tabs: readonly StageTab[] };
+export type AvailableStage<Id extends string = StageId> = Omit<Stage<Id>, 'tabs'> & { tabs: readonly StageTab[] };
 
 /** The stages that have at least one tab with a route, each with only those tabs. */
-export function availableStages(segments: readonly string[], stages: readonly Stage[] = STAGES): AvailableStage[] {
+export function availableStages<Id extends string = StageId>(segments: readonly string[], stages: readonly Stage<Id>[] = STAGES as readonly Stage<Id>[]): AvailableStage<Id>[] {
   const available = new Set(segments);
   return stages
     .map((stage) => ({ ...stage, tabs: stage.tabs.filter((tab) => available.has(tab.segment)) }))
@@ -106,7 +124,7 @@ function isUnder(relative: string, segment: string): boolean {
 }
 
 /** The tab a path belongs to, or null. A deeper path belongs to the tab it starts with. */
-export function tabOfPath(pathname: string, stage: Pick<Stage, 'tabs'>): StageTab | null {
+export function tabOfPath(pathname: string, stage: Pick<Stage<string>, 'tabs'>): StageTab | null {
   const relative = projectSegment(pathname);
   if (relative === null) return null;
   return stage.tabs.find((tab) => (tab.segment === '' ? relative === '' : isUnder(relative, tab.segment))) ?? null;
@@ -119,7 +137,7 @@ export function isOverviewPath(pathname: string): boolean {
 }
 
 /** The stage a path belongs to (the editor of a sheet counts as Medir), or null outside the project. */
-export function stageOfPath(pathname: string, stages: readonly Stage[] = STAGES): Stage | null {
+export function stageOfPath<Id extends string = StageId>(pathname: string, stages: readonly Stage<Id>[] = STAGES as readonly Stage<Id>[]): Stage<Id> | null {
   const relative = projectSegment(pathname);
   if (relative === null) return null;
   return (

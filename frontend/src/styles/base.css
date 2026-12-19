@@ -14,6 +14,18 @@ body,
   height: 100%;
 }
 
+/*
+ * On screen the window itself never scrolls, in either direction: the app is as large as the window and only its main
+ * area scrolls (.gw-shell__main, app/shell.css). Whatever is wider than the window scrolls inside its own box. Printing
+ * keeps the normal flow of the document.
+ */
+@media screen {
+  html,
+  body {
+    overflow: hidden;
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-bg);
@@ -61,9 +73,10 @@ p {
   text-wrap: pretty;
 }
 
+/* Nothing in the app is underlined: a link is told by its weight, its colour or its icon. */
 a {
   color: inherit;
-  text-underline-offset: var(--underline-offset);
+  text-decoration: none;
 }
 
 button,
@@ -170,11 +183,10 @@ textarea {
   color: var(--color-text-soft);
 }
 
-.gw-truncate {
+.gw-wrap {
+  /* A text that does not fit wraps between words (a word longer than the line breaks); it never ends in an ellipsis. */
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .gw-sr-only {

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '../app/paths';
 import { entregable } from '../entregables/testData';
 import { buildFlujo, DEFAULT_PARAMS } from '../flujo/model';
@@ -10,6 +10,12 @@ import { MURO_LM, MURO_SM, PAGES, PROJECT_ID, RADIER, CIELO, fixtureClient } fro
 import { renderApp } from '../test/utils';
 import { addDays, todayDay } from './days';
 import { setGestionBridge } from './sources/gestion';
+import { createLocalStorageLevelsStore, getLevelsStore, setLevelsStore } from '../vista3d/building/store';
+
+// jsdom has no WebGL: the preview, which loads three.js, is replaced by a box that names its project.
+vi.mock('../vista3d/preview/ModelPreview', () => ({
+  ModelPreview: (props: { projectId: string; className: string }) => <div data-testid="vista-previa" data-project={props.projectId} className={props.className} />,
+}));
 
 beforeEach(() => {
   localStorage.clear();
@@ -20,6 +26,8 @@ beforeEach(() => {
 
 afterEach(() => {
   setGestionBridge(null);
+  setLevelsStore(null);
+  vi.unstubAllGlobals();
 });
 
 const save = (key: string, value: unknown) => localStorage.setItem(`${key}:${PROJECT_ID}`, JSON.stringify(value));
@@ -75,15 +83,18 @@ describe('ResumenScreen', () => {
     expect(screen.queryByText(/pronto|sin dato/i)).not.toBeInTheDocument();
   });
 
-  it('alerts the partidas without price, and says nothing is open when every partida has one', async () => {
+  it('alerts the partidas without price once, with no count apart from the text, and says nothing is open when every partida has one', async () => {
     const first = open();
     const alerts = await card('Alertas');
-    expect(within(alerts).getByRole('link', { name: /4 partidas sin precio/ })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
+    expect(within(alerts).getByRole('link', { name: '4 partidas sin precio' })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
     first.unmount();
 
     savePrices({ [MURO_LM]: 1, [MURO_SM]: 1, [RADIER]: 1, [CIELO]: 1 });
     open();
-    expect(await within(await card('Alertas')).findByText('No hay alertas abiertas.')).toBeInTheDocument();
+    // The partidas have price now: only the alert of the review is left (the percentages and the materials are assumed).
+    const left = await card('Alertas');
+    await waitFor(() => expect(within(left).queryByRole('link', { name: /sin precio/ })).not.toBeInTheDocument());
+    expect(within(left).getByRole('link', { name: /^Revisión: .*supuestos? abiertos?/ })).toHaveAttribute('href', paths.revision(PROJECT_ID));
   });
 
   it('shows the plans with their code and revision, each opening its editor, and the card of the 3D view', async () => {
@@ -101,15 +112,39 @@ describe('ResumenScreen', () => {
     expect(links[0]).toHaveTextContent('Rev. A');
     expect(links[1]).toHaveTextContent('Rev. B');
 
-    expect(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir vista 3D' })).toHaveAttribute('href', paths.vista3d(PROJECT_ID));
+    expect(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir 3D' })).toHaveAttribute('href', paths.vista3d(PROJECT_ID));
     // A newer revision of A-101 is out and nobody marked the old one as replaced.
     expect(within(await card('Alertas')).getByRole('link', { name: /1 hoja con revisión nueva/ })).toHaveAttribute('href', paths.versiones(PROJECT_ID));
   });
 
   it('opens the 3D view from its card', async () => {
     const { router } = open();
-    await act(async () => userEvent.setup().click(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir vista 3D' })));
+    await act(async () => userEvent.setup().click(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir 3D' })));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.vista3d(PROJECT_ID)));
+  });
+
+  it('without WebGL the 3D card stays a link and the preview is not loaded', async () => {
+    open();
+    const model = await card('Modelo 3D');
+    expect(within(model).queryByTestId('vista-previa')).not.toBeInTheDocument();
+    expect(model).toHaveTextContent('Lo que mediste, levantado con el alto o el espesor de cada partida.');
+  });
+
+  it('turns the model inside the 3D card when the browser draws 3D', async () => {
+    vi.stubGlobal('WebGLRenderingContext', class {});
+    open();
+    const preview = await within(await card('Modelo 3D')).findByTestId('vista-previa');
+    expect(preview).toHaveAttribute('data-project', PROJECT_ID);
+    expect(preview).toHaveClass('gw-resumen__model');
+  });
+
+  it('with the levels of the building set, the 3D card opens the building', async () => {
+    setLevelsStore(createLocalStorageLevelsStore(null));
+    getLevelsStore().set(PROJECT_ID, { levels: [{ id: 'n1', name: 'Primer nivel', pageId: 'pg-101', zone: null, refs: [], elevation: 0, conditionIds: null }] });
+    open();
+    const model = await card('Modelo 3D');
+    expect(within(model).getByRole('link', { name: 'Abrir 3D' })).toHaveAttribute('href', `${paths.vista3d(PROJECT_ID)}?vista=edificio`);
+    expect(model).toHaveTextContent('El edificio con todos sus niveles');
   });
 
   it('shows the dates, the tasks and the tender blocks once Gestión, Cotizaciones and Aclaraciones have something', async () => {

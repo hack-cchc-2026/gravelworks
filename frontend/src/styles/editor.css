@@ -82,6 +82,7 @@
   background: var(--color-surface-sunken);
 }
 
+/* Approved cut (styles/noEllipsis.test.ts): a chip floating on the canvas; the name is whole in title and aria-label. */
 .gw-sheet-chip__text {
   overflow: hidden;
   font-variant-numeric: tabular-nums;

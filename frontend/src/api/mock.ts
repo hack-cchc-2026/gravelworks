@@ -8,6 +8,7 @@ import { createMockAssistant } from './assistantMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
+import { ARCHITECTURE_PARKING, layerDrawing, layerPlanDataUrl, type LayerKind } from './mockLayers';
 import { minimalPdf } from './mockDwgPdf';
 import { buildingPlanDataUrl, MOCK_PLAN, PX_PER_M, syntheticPlanDataUrl } from './mockPlan';
 import { quantitiesCsv, textDataUrl } from './mockExports';
@@ -30,6 +31,8 @@ import {
 export type MockOptions = {
   /** Start with a sample project, pages, conditions and shapes. */
   seed?: boolean;
+  /** With `seed`, also the sample condominium of the developer (Desarrollar). The app asks for it; tests that count projects do not. */
+  condominium?: boolean;
   /** Artificial latency per call, in ms. 0 in tests. */
   delayMs?: number;
   /** Pages created for an uploaded PDF. */
@@ -43,6 +46,8 @@ export type MockOptions = {
    * wait for it. `null` / failed = no pack. Never part of the repo; only the dev server gives one.
    */
   localPack?: LocalPack | null | Promise<LocalPack | null>;
+  /** With `seed`, also two sample studies with no sheets: a building permit in process and a public tender already submitted. */
+  studies?: boolean;
 };
 
 type Upload = {
@@ -64,9 +69,16 @@ export const MOCK_SEED = {
   pageIds: ['5eed0000-0000-4000-8000-000000000101', '5eed0000-0000-4000-8000-000000000102'],
   /** Second sample project: a residential building. It is the newest, so it lists first. */
   buildingProjectId: '5eed0000-0000-4000-8000-000000000002',
+  /** Two sample studies with no sheets (a building permit and a public tender), only with `studies: true`. They are the oldest, so they list last. */
+  permitProjectId: '5eed0000-0000-4000-8000-000000000003',
+  tenderProjectId: '5eed0000-0000-4000-8000-000000000004',
+  /** Sample condominium for the value chain of the developer (Desarrollar), only with `condominium: true`: no sheets, and it lists last. */
+  condominiumProjectId: '5eed0000-0000-4000-8000-000000000005',
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
   /** Fixed ids of two partidas of the building (the same ids `conditionId` gives), for what is saved about them in the browser. */
+  /** Example sheets of the building: electrical, plumbing and paving (other specialties, to lay over the architecture). */
+  layerPageIds: ['5eed0000-0000-4000-8000-000000000204', '5eed0000-0000-4000-8000-000000000205', '5eed0000-0000-4000-8000-000000000206'],
   buildingConditionIds: {
     tabique: '5eed0000-0000-4000-8000-000000000402',
     pilar: '5eed0000-0000-4000-8000-000000000403',
@@ -100,6 +112,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   const pageTitles = new Map<string, string>();
   /** Sheets that show the residential building instead of the neighbourhood hall. */
   const buildingSheets = new Map<string, BuildingSheet>();
+  const layerSheets = new Map<string, LayerKind>();
   const conditions: Condition[] = [];
   const shapes: Shape[] = [];
   const uploads = new Map<string, Upload>();
@@ -221,8 +234,23 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   addLocalPack(options.localPack);
 
   function seed() {
+    if (options.condominium) seedCondominium();
     seedHall();
     seedBuilding();
+    if (options.studies) seedStudies();
+  }
+
+  /** Two projects with no sheets, to show studies that are not a tender being measured. Their type and state are in the browser (src/estudios/ejemplo.ts). */
+  function seedStudies() {
+    projects.push(
+      { id: MOCK_SEED.permitProjectId, name: 'Ejemplo: Casa El Roble (permiso de edificación)', created_at: '2026-12-16T15:00:00Z' },
+      { id: MOCK_SEED.tenderProjectId, name: 'Ejemplo: Escuela Villa Alegre (licitación pública)', created_at: '2026-12-15T15:00:00Z' },
+    );
+  }
+
+  /** The condominium of the developer sample: only the project; its chain lives in the browser (inmobiliaria/ejemplo.ts). */
+  function seedCondominium() {
+    projects.push({ id: MOCK_SEED.condominiumProjectId, name: 'Ejemplo: Condominio Los Robles', created_at: '2026-12-14T15:00:00Z' });
   }
 
   function seedHall() {
@@ -391,6 +419,26 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       add(page, losa, 'polygon', layout.slab, { backouts: layout.slabBackouts.map((ring) => ring.map(unit)) });
     }
     add(foundations, radier, 'polygon', buildingLayout('foundations').raft);
+
+    // Parking of the architecture (rev. B): six spaces, which the paving example counts as five.
+    const parking = addCondition(project.id, { id: conditionId(408), name: 'Estacionamientos', kind: 'count', color: '#5F3DC4', quantities: [{ type: 'count', uom: 'EA' }] });
+    ARCHITECTURE_PARKING.forEach((p) => add(floorB, parking, 'countItem', [p]));
+
+    // Example sheets of other specialties, over the same footprint.
+    const COLORS: Record<string, string> = { 'Canalización eléctrica PVC 20 mm': '#E8590C', 'Centros de luz': '#F08C00', Enchufes: '#FF8787', 'Cañería de alcantarillado PVC 110 mm': '#1971C2', 'Cañería de agua potable cobre 3/4"': '#0B7285', 'Llaves de paso': '#1864AB', 'Vereda de hormigón': '#7048E8', 'Pavimento de estacionamientos': '#868E96' };
+    const layerSheetsSpec: [LayerKind, string][] = [['electrical', MOCK_SEED.layerPageIds[0]], ['sanitary', MOCK_SEED.layerPageIds[1]], ['pavement', MOCK_SEED.layerPageIds[2]]];
+    let next = 409;
+    for (const [kind, id] of layerSheetsSpec) {
+      const drawing = layerDrawing(kind);
+      const page = addPage(project.id, drawing.title, 'ready', id);
+      page.scale = { value: 12 / 100, custom_value: null, source: 'preset' };
+      layerSheets.set(page.id, kind);
+      const partida = (name: string, pk: ConditionKind, quantities: Condition['quantities'], extra: Partial<Condition> = {}) =>
+        conditions.find((c) => c.project_id === project.id && c.name === name) ?? addCondition(project.id, { id: conditionId((next += 1) - 1), name, kind: pk, color: COLORS[name] ?? drawing.color, quantities, ...extra });
+      for (const [name, items] of Object.entries(drawing.strokes)) items.forEach((pts) => add(page, partida(name, 'linear', [{ type: 'lineLength', uom: 'LM' }]), 'line', pts));
+      for (const [name, items] of Object.entries(drawing.areas)) items.forEach((pts) => add(page, partida(name, 'area', [{ type: 'areaNoBackouts', uom: 'SM' }], { height_in: inches(0.12) }), 'polygon', pts));
+      for (const [name, items] of Object.entries(drawing.marks)) items.forEach((p) => add(page, partida(name, 'count', [{ type: 'count', uom: 'EA' }]), 'countItem', [p]));
+    }
   }
 
   /** A project edit makes the totals the pack brought stale: from here on they are simulated like any other project's. */
@@ -584,6 +632,8 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       if (packed) return packed;
       const title = pageTitles.get(page.id) ?? project?.name ?? 'GravelWorks';
       const building = buildingSheets.get(page.id);
+      const layerKind = layerSheets.get(page.id);
+      if (layerKind) return layerPlanDataUrl(layerKind);
       return building ? buildingPlanDataUrl(title, page.name, building) : syntheticPlanDataUrl(title, page.name);
     },
 

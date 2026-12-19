@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
-import { FLUJO, helpFor, MATERIALES } from './content';
+import { AREA_IDS, AREA_LABEL } from '../estudios/areas';
+import { ESTUDIOS, FLUJO, helpFor, MATERIALES, MCP_CONFIG, MCP_HELP } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -16,7 +17,7 @@ describe('helpFor', () => {
   });
 
   it('changes with the screen', () => {
-    expect(titles(helpFor('projects'))).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar']);
+    expect(titles(helpFor('projects'))).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar', 'Trabaja desde Revit o AutoCAD con tu agente']);
     expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
     expect(titles(helpFor('gestion'))).toEqual(['Gestión', 'Estados', 'Tareas típicas', 'Copiar solicitud']);
     expect(titles(helpFor('entregables'))).toEqual(['Entregables', 'Cargar desde las bases', 'Responsables y fechas', 'Vencidos']);
@@ -79,11 +80,39 @@ describe('MATERIALES', () => {
   });
 });
 
+describe('MCP_HELP', () => {
+  it('is the last section of the projects list, with a configuration that parses and says what to change', () => {
+    const sections = helpFor('projects');
+    expect(sections[sections.length - 1]).toBe(MCP_HELP);
+    expect(MCP_HELP.title).toBe('Trabaja desde Revit o AutoCAD con tu agente');
+    const config = JSON.parse(MCP_CONFIG);
+    expect(config.mcpServers.gravelworks.command).toBe('node');
+    expect(config.mcpServers.gravelworks.args[0]).toMatch(/^RUTA\/integrations\/mcp\/bin\/gravelworks-mcp\.mjs$/);
+    expect(config.mcpServers.gravelworks.env.GW_API_URL).toBe('http://127.0.0.1:8000/api');
+    expect(MCP_HELP.text).toContain('cambia RUTA');
+    expect(MCP_HELP.text + MCP_HELP.title).not.toMatch(/…|\.\.\.|pronto|sin dato/i);
+  });
+
+  it('only the projects list carries it', () => {
+    for (const view of ['project', 'itemizado', 'editor'] as const) {
+      expect(helpFor(view, { hasScale: true, activeKind: null })).not.toContain(MCP_HELP);
+    }
+  });
+});
+
 describe('FLUJO', () => {
   it('has three short sections with no ellipsis, and is the help of the cash flow tab', () => {
     expect(titles(FLUJO)).toEqual(['Flujo de caja', 'Pagos', 'Curva']);
     for (const section of FLUJO) expect(section.text).not.toMatch(/…|\.\.\./);
     expect(helpFor('flujo')).toBe(FLUJO);
+  });
+});
+
+describe('ESTUDIOS', () => {
+  it('is the help of the list of studies and names the nine areas in the order of the bars', () => {
+    expect(viewOf('/projects/estudios')).toEqual({ name: 'estudios' });
+    expect(helpFor('estudios')).toBe(ESTUDIOS);
+    expect(ESTUDIOS.find((section) => section.title === 'Avance por área')?.text).toContain(AREA_IDS.map((area) => AREA_LABEL[area]).join(', '));
   });
 });
 
