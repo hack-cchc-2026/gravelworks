@@ -1,0 +1,231 @@
+/* The Estudios view of Proyectos and the study card of the summary. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-estudios__figures {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.gw-estudios__figure {
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .gw-estudios__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* One row per study: name and kind, state, cierre, and the progress with its nine bars. */
+.gw-list__row.gw-estudio-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.4fr) auto minmax(120px, 0.7fr) minmax(150px, 0.8fr)
+    var(--icon-size);
+  gap: var(--space-4);
+  align-items: center;
+  min-width: 0;
+}
+
+.gw-estudio-row__main {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-estudio-row__name {
+  overflow: hidden;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-estudio-row__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-0-5) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.gw-estudio-row__caption {
+  display: none;
+  font-size: var(--text-xs);
+}
+
+.gw-estudio-row__cierre {
+  display: grid;
+  font-size: var(--text-md);
+}
+
+.gw-estudio-row__cierre.is-near {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-estudio-row__avance {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.gw-estudio-row__total {
+  font-size: var(--text-md);
+}
+
+/* The nine areas: nine thin bars side by side. */
+.gw-areas {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: var(--space-0-5);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-areas__item {
+  display: block;
+  min-width: 0;
+}
+
+.gw-areas__bar {
+  display: block;
+}
+
+/* An area with nothing counted is an empty track: no fill, not even a sliver. */
+.gw-areas__bar.is-empty::before {
+  display: none;
+}
+
+.gw-areas__legend {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 720px) {
+  .gw-list__row.gw-estudio-row {
+    grid-template-columns: minmax(0, 1fr) auto var(--icon-size);
+    grid-template-areas:
+      'main estado chevron'
+      'cierre cierre chevron'
+      'avance avance chevron';
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .gw-estudio-row__main {
+    grid-area: main;
+  }
+
+  .gw-estudio-row__estado {
+    grid-area: estado;
+  }
+
+  .gw-estudio-row__cierre {
+    grid-area: cierre;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2);
+  }
+
+  .gw-estudio-row__caption {
+    display: inline;
+  }
+
+  .gw-estudio-row__avance {
+    grid-area: avance;
+  }
+
+  .gw-estudio-row > svg:last-child {
+    grid-area: chevron;
+  }
+}
+
+/* The study card of the summary. */
+.gw-estudio {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.gw-estudio__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-estudio__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0;
+}
+
+.gw-estudio__facts dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.gw-estudio__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gw-estudio__docs {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-estudio__doc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-0-5) var(--space-2);
+}
+
+.gw-estudio__editor {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-estudio__editor li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.gw-estudio__editor .gw-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-estudio__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-estudio__form p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-estudio__editor-box {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.gw-estudio__permiso {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-estudio__docs-head {
+  margin: 0;
+}

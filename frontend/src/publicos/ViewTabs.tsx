@@ -11,6 +11,9 @@ export function ProjectsViewTabs({ showEquipo = false }: { showEquipo?: boolean 
       <NavLink to={paths.projects()} end>
         Mis proyectos
       </NavLink>
+      <NavLink to={paths.estudios()} end>
+        Estudios
+      </NavLink>
       {showEquipo && (
         <NavLink to={paths.equipo()} end>
           Equipo
