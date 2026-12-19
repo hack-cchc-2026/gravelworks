@@ -384,8 +384,8 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
             <div className="gw-alert gw-alert--warning gw-cond-warning" role="alert">
               <TriangleAlert aria-hidden="true" />
               <span>
-                Para calcular el volumen, ingresa un valor mayor que cero en: {listFormat.format(missingForVolume)}. Puedes
-                guardar igual; mientras tanto el volumen se verá «—».
+                {missingForVolume.length === 1 ? 'Falta' : 'Faltan'}{' '}
+                {listFormat.format(missingForVolume.map((label) => label.toLowerCase()))} para el volumen
               </span>
             </div>
           )}

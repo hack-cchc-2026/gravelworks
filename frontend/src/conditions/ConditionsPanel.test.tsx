@@ -290,9 +290,9 @@ describe('conditions panel: quantities of the editor', () => {
 
     // A volume without its dimensions warns, and does not block saving.
     const warning = screen.getByRole('alert');
-    expect(warning).toHaveTextContent('ingresa un valor mayor que cero en: Espesor y Alto');
+    expect(warning).toHaveTextContent('Faltan espesor y alto para el volumen');
     await user.type(screen.getByLabelText('Espesor'), '0,2');
-    expect(screen.getByRole('alert')).toHaveTextContent('mayor que cero en: Alto.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Falta alto para el volumen');
 
     await user.click(screen.getByRole('button', { name: 'Crear partida' }));
     await waitFor(() => expect(createCondition).toHaveBeenCalled());

@@ -86,16 +86,9 @@ export function UploadProgress({ items, active, onRetry, onDismiss }: Props) {
   return (
     <section className="gw-card gw-upload-panel" aria-label="Subida de planos">
       <div className="gw-upload-panel__head">
-        <div>
-          <p className="gw-upload-panel__title" role="status">
-            {title}
-          </p>
-          {active && (
-            <p className="gw-muted">
-              Quédate en esta pantalla hasta que termine la transferencia. Cada hoja aparece abajo cuando queda lista.
-            </p>
-          )}
-        </div>
+        <p className="gw-upload-panel__title" role="status">
+          {title}
+        </p>
         {!active && (
           <button type="button" className="gw-btn gw-btn--ghost" onClick={onDismiss}>
             Cerrar

@@ -21,6 +21,13 @@ describe('helpFor', () => {
     expect(titles(helpFor('editor', { hasScale: true, activeKind: null }))).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
   });
 
+  it('explains what used to sit inline: staying while uploading, and a volume without its dimensions', () => {
+    expect(textOf(helpFor('project'), 'Subir planos')).toContain('hasta que termine la transferencia');
+    for (const activeKind of [null, 'linear'] as const) {
+      expect(textOf(helpFor('editor', { hasScale: true, activeKind }), 'Partidas')).toContain('El volumen sale de sus dimensiones');
+    }
+  });
+
   it('in the editor, a sheet without scale puts the scale first and says there are no measures', () => {
     const sections = helpFor('editor', { hasScale: false, activeKind: null });
     expect(titles(sections)[0]).toBe('Escala');

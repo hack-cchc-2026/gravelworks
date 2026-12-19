@@ -30,7 +30,10 @@ const PROJECT: HelpSection[] = [
     title: 'Hojas',
     text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
   },
-  { title: 'Subir planos', text: 'PDF, JPG o PNG. Cada hoja pasa por «Procesando» y queda lista sola.' },
+  {
+    title: 'Subir planos',
+    text: 'PDF, JPG o PNG. Quédate en la pantalla hasta que termine la transferencia; cada hoja aparece cuando queda lista.',
+  },
   {
     title: 'Escala',
     text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
@@ -70,11 +73,11 @@ const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
 };
 
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
+  const lead = 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.';
+  const volume = 'El volumen sale de sus dimensiones: sin ellas se guarda igual, pero se ve «—».';
   const conditions: HelpSection = {
     title: 'Partidas',
-    text: activeKind
-      ? 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado. La resaltada es la activa.'
-      : 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.',
+    text: activeKind ? `${lead} La resaltada es la activa. ${volume}` : `${lead} ${volume}`,
   };
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
   const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
