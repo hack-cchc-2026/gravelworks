@@ -87,6 +87,19 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Slabs: a line of their own under the rooms, not a row that points at the plan. */
+.gw-rooms__slabs {
+  margin-top: var(--space-1);
+}
+
+.gw-rooms__table.gw-rooms__slabs tbody tr {
+  cursor: default;
+}
+
+.gw-rooms__table.gw-rooms__slabs tbody tr:hover {
+  background: transparent;
+}
+
 .gw-rooms__name {
   width: 100%;
   min-width: 0;

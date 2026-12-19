@@ -73,6 +73,17 @@ describe('the table', () => {
     expect(within(panel).getByRole('region', { name: 'Total construido' })).toHaveTextContent(/\d,\d\d\s*m²/);
   });
 
+  it('reads the rooms from the walls and shows the slab apart, without adding it to them', async () => {
+    const { panel } = await open();
+    expect(within(panel).getByText(/Recintos calculados desde los muros/)).toBeInTheDocument();
+    const rooms = within(panel).getByRole('region', { name: 'Recintos' });
+    const slab = within(rooms).getByRole('row', { name: /^Superficie de losa/ });
+    expect(slab).toHaveTextContent('379,16');
+    // The total of the rooms is the inside: it is not the slab's 379,16.
+    expect(within(rooms).getByRole('row', { name: /^Total/ })).not.toHaveTextContent('379,16');
+    expect(within(panel).getByRole('region', { name: 'Total construido' })).toHaveTextContent('379,16');
+  });
+
   it('says there are no windows instead of leaving the section blank', async () => {
     const { panel } = await open();
     expect(within(panel).getByText('Ninguna ventana marcada en esta hoja.')).toBeInTheDocument();

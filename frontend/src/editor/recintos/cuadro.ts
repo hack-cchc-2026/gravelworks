@@ -4,7 +4,7 @@ import { formatQuantityValue, NOT_MEASURED } from '../../lib/quantities';
 import { CSV_BOM, CSV_SEPARATOR, csvField } from '../../itemizado/csv';
 import { slug } from '../../export/filenames';
 import { metersPerPx } from '../tools/measureLabels';
-import type { Room } from './recintos';
+import type { Room, RoomSource, Slab } from './recintos';
 
 /*
  * The surface table of a sheet (cuadro de superficies): its rooms with area and perimeter, the doors
@@ -32,13 +32,27 @@ export type OpeningRow = {
   lengthM: number | null;
 };
 
-export type CuadroRoom = { id: string; name: string | null; conditionName: string; areaM2: number | null; perimeterM: number | null };
+export type CuadroRoom = {
+  id: string;
+  storedKey: string | null;
+  name: string | null;
+  conditionName: string;
+  areaM2: number | null;
+  perimeterM: number | null;
+};
 
 export type Cuadro = {
   rooms: CuadroRoom[];
+  /** Where the rooms come from: areas drawn by hand, the closed regions of the walls, or none. */
+  source: RoomSource | null;
   /** Sum of the areas of the rooms; null when there are none measured (no scale). */
   totalAreaM2: number | null;
   totalPerimeterM: number | null;
+  /** The slabs, rafts, floors and roofs: a line of their own, never added to the rooms. */
+  slabs: Slab[];
+  slabAreaM2: number | null;
+  /** The built total of the sheet: the slab surface when the sheet has slabs, otherwise the rooms. */
+  builtM2: number | null;
   doors: OpeningRow[];
   windows: OpeningRow[];
   doorCount: number;
@@ -112,21 +126,28 @@ const sum = (values: readonly (number | null)[]): number | null => {
 };
 
 /** The table of a sheet, from its rooms (already named and measured) and its shapes. */
-export function buildCuadro(rooms: readonly Room[], shapes: readonly Shape[], conditions: readonly Condition[], page: Page): Cuadro {
+export function buildCuadro(rooms: readonly Room[], slabs: readonly Slab[], shapes: readonly Shape[], conditions: readonly Condition[], page: Page): Cuadro {
   const rows = openingRows(shapes, conditions, page);
   const doors = rows.filter((row) => row.kind === 'door');
   const windows = rows.filter((row) => row.kind === 'window');
   const count = (list: readonly OpeningRow[]) => list.reduce((total, row) => total + row.count, 0);
+  const totalAreaM2 = sum(rooms.map((room) => room.areaM2));
+  const slabAreaM2 = sum(slabs.map((slab) => slab.areaM2));
   return {
     rooms: rooms.map((room) => ({
       id: room.id,
+      storedKey: room.storedKey,
       name: room.name,
       conditionName: room.conditionName,
       areaM2: room.areaM2,
       perimeterM: room.perimeterM,
     })),
-    totalAreaM2: sum(rooms.map((room) => room.areaM2)),
+    source: rooms[0]?.source ?? null,
+    totalAreaM2,
     totalPerimeterM: sum(rooms.map((room) => room.perimeterM)),
+    slabs: [...slabs],
+    slabAreaM2,
+    builtM2: slabs.length > 0 ? slabAreaM2 : totalAreaM2,
     doors,
     windows,
     doorCount: count(doors),
@@ -153,13 +174,14 @@ export function cuadroCsv(cuadro: Cuadro, sheetName: string): string {
     ['Recinto', 'Partida', 'Superficie (m²)', 'Perímetro (m)'],
     ...cuadro.rooms.map((room) => [roomTitle(room), room.conditionName, csvNumber(room.areaM2), csvNumber(room.perimeterM)]),
     ['Total', '', csvNumber(cuadro.totalAreaM2), csvNumber(cuadro.totalPerimeterM)],
+    ...cuadro.slabs.map((slab) => ['Superficie de losa', slab.conditionName, csvNumber(slab.areaM2), csvNumber(slab.perimeterM)]),
     [],
     ['Tipo', 'Partida', 'Cantidad', 'Tamaño', 'Largo total (m)'],
     ...[...cuadro.doors, ...cuadro.windows].map((row) => [OPENING_LABEL[row.kind], row.name, String(row.count), row.size ?? '', csvNumber(row.lengthM)]),
     ['Puertas', 'Total', String(cuadro.doorCount), '', ''],
     ['Ventanas', 'Total', String(cuadro.windowCount), '', ''],
     [],
-    ['Total construido (m²)', csvNumber(cuadro.totalAreaM2)],
+    ['Total construido (m²)', csvNumber(cuadro.builtM2)],
   ];
   return CSV_BOM + lines.map((line) => line.map(csvField).join(CSV_SEPARATOR)).join('\r\n') + '\r\n';
 }
@@ -173,13 +195,14 @@ export function cuadroText(cuadro: Cuadro, sheetName: string): string {
     'Recinto\tSuperficie (m²)\tPerímetro (m)',
     ...cuadro.rooms.map((room) => `${roomTitle(room)}\t${cell(room.areaM2)}\t${formatMetres(room.perimeterM)}`),
     `Total\t${cell(cuadro.totalAreaM2)}\t${formatMetres(cuadro.totalPerimeterM)}`,
+    ...cuadro.slabs.map((slab) => `Superficie de losa (${slab.conditionName})\t${cell(slab.areaM2)}\t${formatMetres(slab.perimeterM)}`),
     '',
     'Tipo\tPartida\tCantidad\tTamaño',
     ...[...cuadro.doors, ...cuadro.windows].map((row) => `${OPENING_LABEL[row.kind]}\t${row.name}\t${row.count}\t${row.size ?? ''}`),
     `Puertas\tTotal\t${cuadro.doorCount}`,
     `Ventanas\tTotal\t${cuadro.windowCount}`,
     '',
-    `Total construido (m²)\t${cell(cuadro.totalAreaM2)}`,
+    `Total construido (m²)\t${cell(cuadro.builtM2)}`,
   ];
   return lines.join('\n');
 }

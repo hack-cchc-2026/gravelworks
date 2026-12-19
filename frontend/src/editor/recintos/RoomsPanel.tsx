@@ -16,7 +16,7 @@ import {
   type CuadroRoom,
   type OpeningRow,
 } from './cuadro';
-import { NAME_MAX, suggestNames } from './recintos';
+import { NAME_MAX, renamePatch, suggestNames } from './recintos';
 import { ROOMS_PANEL_ID } from './RoomsButtons';
 import { useRoomsUi } from './uiStore';
 import { useRooms } from './useRooms';
@@ -42,7 +42,7 @@ export function RoomsPanel({ page }: { page: Page }) {
 
 function RoomsPanelContent({ page, onClose }: { page: Page; onClose: () => void }) {
   const project = useProject(page.project_id);
-  const { rooms, cuadro, rename, setMany, loading, failed } = useRooms(page);
+  const { rooms, cuadro, setMany, loading, failed } = useRooms(page);
   const [note, setNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -111,7 +111,9 @@ function RoomsPanelContent({ page, onClose }: { page: Page; onClose: () => void 
               Sugerir nombres
             </button>
           </div>
-          <RoomsTable cuadro={cuadro} onRename={rename} loading={loading} />
+          {cuadro.source && <p className="gw-hint gw-rooms__notice">{SOURCE_NOTE[cuadro.source]}</p>}
+          <RoomsTable cuadro={cuadro} onRename={(room, name) => setMany(renamePatch(room, name))} loading={loading} />
+          <SlabLines cuadro={cuadro} />
         </section>
 
         <section aria-labelledby="gw-rooms-openings">
@@ -126,10 +128,12 @@ function RoomsPanelContent({ page, onClose }: { page: Page; onClose: () => void 
             Total construido
           </h3>
           <p className="gw-rooms__total-value">
-            <strong>{formatSquare(cuadro.totalAreaM2)}</strong> {cuadro.totalAreaM2 === null ? '' : 'm²'}
+            <strong>{formatSquare(cuadro.builtM2)}</strong> {cuadro.builtM2 === null ? '' : 'm²'}
           </p>
           <p className="gw-hint">
-            Suma de los m² de {cuadro.rooms.length === 1 ? 'el recinto' : `los ${cuadro.rooms.length} recintos`} de la hoja (las formas de área).
+            {cuadro.slabs.length > 0
+              ? 'La superficie de losa de la hoja. Los recintos miden el interior y no la suman.'
+              : 'Suma de los m² de los recintos de la hoja.'}
           </p>
         </section>
       </div>
@@ -154,12 +158,25 @@ function RoomsPanelContent({ page, onClose }: { page: Page; onClose: () => void 
   );
 }
 
-function RoomsTable({ cuadro, onRename, loading }: { cuadro: Cuadro; onRename: (id: string, name: string) => void; loading: boolean }) {
+const SOURCE_NOTE = {
+  walls: 'Recintos calculados desde los muros y tabiques, a la cara de los muros. Las puertas de hasta 1,2 m no abren un recinto.',
+  drawn: 'Recintos dibujados como áreas en la hoja.',
+};
+
+function RoomsTable({ cuadro, onRename, loading }: { cuadro: Cuadro; onRename: (room: CuadroRoom, name: string) => void; loading: boolean }) {
   const highlightId = useRoomsUi((state) => state.highlightId);
   const highlight = useRoomsUi((state) => state.highlight);
 
   if (cuadro.rooms.length === 0) {
-    return <p className="gw-hint gw-rooms__empty">{loading ? 'Cargando los recintos.' : 'Esta hoja no tiene áreas medidas. Mide un área con una partida de tipo área y aparecerá aquí como recinto.'}</p>;
+    return (
+      <p className="gw-hint gw-rooms__empty">
+        {loading
+          ? 'Cargando los recintos.'
+          : cuadro.scaled
+            ? 'No hay recintos cerrados: mide los muros y tabiques de la hoja, o dibuja un área por recinto.'
+            : 'Fija la escala para que los recintos se calculen desde los muros.'}
+      </p>
+    );
   }
   return (
     <table className="gw-rooms__table">
@@ -196,7 +213,7 @@ function RoomsTable({ cuadro, onRename, loading }: { cuadro: Cuadro; onRename: (
   );
 }
 
-type NameFieldProps = { room: CuadroRoom; index: number; onCommit: (id: string, name: string) => void; onPoint: () => void };
+type NameFieldProps = { room: CuadroRoom; index: number; onCommit: (room: CuadroRoom, name: string) => void; onPoint: () => void };
 
 /** The name of a room: typed freely and kept when the field loses focus or Enter is pressed; Esc gives it back. */
 function NameField({ room, index, onCommit, onPoint }: NameFieldProps) {
@@ -208,7 +225,7 @@ function NameField({ room, index, onCommit, onPoint }: NameFieldProps) {
   function commit() {
     const cancel = cancelled.current;
     cancelled.current = false;
-    if (!cancel && draft !== null && draft !== (room.name ?? '')) onCommit(room.id, draft);
+    if (!cancel && draft !== null && draft !== (room.name ?? '')) onCommit(room, draft);
     setDraft(null);
   }
 
@@ -219,7 +236,7 @@ function NameField({ room, index, onCommit, onPoint }: NameFieldProps) {
       value={shown}
       maxLength={NAME_MAX}
       placeholder={roomTitle(room)}
-      aria-label={`Nombre del recinto ${index + 1} (${room.conditionName})`}
+      aria-label={`Nombre del recinto ${index + 1}`}
       onFocus={onPoint}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={commit}
@@ -281,6 +298,27 @@ function OpeningsTable({ cuadro, loading }: { cuadro: Cuadro; loading: boolean }
           ))}
         </tbody>
       ))}
+    </table>
+  );
+}
+
+/** The slabs, rafts, floors and roofs: their surface in a line of its own, apart from the rooms and not added to them. */
+function SlabLines({ cuadro }: { cuadro: Cuadro }) {
+  if (cuadro.slabs.length === 0) return null;
+  return (
+    <table className="gw-rooms__table gw-rooms__slabs">
+      <tbody>
+        {cuadro.slabs.map((slab) => (
+          <tr key={slab.id}>
+            <th scope="row">
+              Superficie de losa
+              {cuadro.slabs.length > 1 && <span className="gw-hint"> ({slab.conditionName})</span>}
+            </th>
+            <td className="gw-rooms__num">{formatSquare(slab.areaM2)}</td>
+            <td className="gw-rooms__num">{formatMetres(slab.perimeterM)}</td>
+          </tr>
+        ))}
+      </tbody>
     </table>
   );
 }

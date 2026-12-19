@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Condition, Page, Point, Shape } from '../../api/types';
 import { buildCuadro, cuadroCsv, cuadroFileName, cuadroText, openingKindOf, openingSize } from './cuadro';
 import { formatBox, labelPriority, layoutRoomLabels, roomLabelLines, roomLabelSize } from './labels';
-import { cleanName, roomsOf, suggestNames } from './recintos';
+import { cleanName, renamePatch, roomsOf, slabsOf, suggestNames } from './recintos';
 
 /** 1 px of the sheet is 1 cm: dpi 100 and 0.3048 inches of paper per foot. */
 const PAGE: Page = {
@@ -37,7 +37,7 @@ const condition = (id: string, name: string, kind: Condition['kind'], extra: Par
   ...extra,
 });
 
-const AREA = condition('c-area', 'Radier', 'area');
+const AREA = condition('c-area', 'Cerámica', 'area');
 const DOORS = condition('c-doors', 'Puertas', 'count', { width_in: 35.4331, height_in: 78.7402, sort_index: 1 });
 const WINDOWS = condition('c-windows', 'Ventanas', 'linear', { height_in: 47.2441, sort_index: 2 });
 const WALL = condition('c-wall', 'Muro exterior', 'linear', { sort_index: 3 });
@@ -86,7 +86,7 @@ describe('roomsOf', () => {
     expect(living.box?.long).toBeCloseTo(4, 6);
     expect(living.anchor.x).toBeCloseTo(0.3, 6);
     expect(living.anchor.y).toBeCloseTo(0.5, 6);
-    expect(living.conditionName).toBe('Radier');
+    expect(living.conditionName).toBe('Cerámica');
   });
 
   it('subtracts the backouts from the area and adds their walls to the perimeter', () => {
@@ -209,7 +209,7 @@ describe('room labels', () => {
 
 describe('cuadro', () => {
   const rooms = roomsOf(SHAPES, CONDITIONS, PAGE, { 's-living': 'Estar comedor' });
-  const cuadro = buildCuadro(rooms, SHAPES, CONDITIONS, PAGE);
+  const cuadro = buildCuadro(rooms, slabsOf(SHAPES, CONDITIONS, PAGE), SHAPES, CONDITIONS, PAGE);
 
   it('adds up the rooms', () => {
     expect(cuadro.rooms.map((room) => [room.name, room.areaM2])).toEqual([
@@ -244,13 +244,13 @@ describe('cuadro', () => {
   });
 
   it('leaves out a partida with no marks on this sheet', () => {
-    const none = buildCuadro(rooms, SHAPES.filter((s) => s.condition_id !== 'c-doors'), CONDITIONS, PAGE);
+    const none = buildCuadro(rooms, [], SHAPES.filter((s) => s.condition_id !== 'c-doors'), CONDITIONS, PAGE);
     expect(none.doors).toEqual([]);
     expect(none.doorCount).toBe(0);
   });
 
   it('has no numbers without a scale', () => {
-    const blind = buildCuadro(roomsOf(SHAPES, CONDITIONS, NO_SCALE, {}), SHAPES, CONDITIONS, NO_SCALE);
+    const blind = buildCuadro(roomsOf(SHAPES, CONDITIONS, NO_SCALE, {}), [], SHAPES, CONDITIONS, NO_SCALE);
     expect(blind.scaled).toBe(false);
     expect(blind.totalAreaM2).toBeNull();
     expect(blind.rooms.every((room) => room.areaM2 === null)).toBe(true);
@@ -264,8 +264,8 @@ describe('cuadro', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     const lines = csv.slice(1).trimEnd().split('\r\n');
     expect(lines).toContain('Recinto;Partida;Superficie (m²);Perímetro (m)');
-    expect(lines).toContain('Estar comedor;Radier;12,00;14,00');
-    expect(lines).toContain('Sin nombre;Radier;4,00;8,00');
+    expect(lines).toContain('Estar comedor;Cerámica;12,00;14,00');
+    expect(lines).toContain('Sin nombre;Cerámica;4,00;8,00');
     expect(lines).toContain('Total;;16,00;22,00');
     expect(lines).toContain('Puertas;Puertas;2;0,90 × 2,00 m;');
     expect(lines).toContain('Ventanas;Ventanas;2;alto 1,20 m;2,00');
@@ -273,15 +273,15 @@ describe('cuadro', () => {
   });
 
   it('guards a name that starts like a formula and quotes one with the separator', () => {
-    const risky = buildCuadro(roomsOf(SHAPES, CONDITIONS, PAGE, { 's-living': '=1+1', 's-bath': 'Baño; visita' }), SHAPES, CONDITIONS, PAGE);
+    const risky = buildCuadro(roomsOf(SHAPES, CONDITIONS, PAGE, { 's-living': '=1+1', 's-bath': 'Baño; visita' }), [], SHAPES, CONDITIONS, PAGE);
     const csv = cuadroCsv(risky, 'Hoja');
-    expect(csv).toContain("'=1+1;Radier");
-    expect(csv).toContain('"Baño; visita";Radier');
+    expect(csv).toContain("'=1+1;Cerámica");
+    expect(csv).toContain('"Baño; visita";Cerámica');
   });
 
   it('leaves the numbers empty in the CSV and «—» in the text without a scale', () => {
-    const blind = buildCuadro(roomsOf(SHAPES, CONDITIONS, NO_SCALE, {}), SHAPES, CONDITIONS, NO_SCALE);
-    expect(cuadroCsv(blind, 'Hoja')).toContain('Sin nombre;Radier;;');
+    const blind = buildCuadro(roomsOf(SHAPES, CONDITIONS, NO_SCALE, {}), [], SHAPES, CONDITIONS, NO_SCALE);
+    expect(cuadroCsv(blind, 'Hoja')).toContain('Sin nombre;Cerámica;;');
     expect(cuadroText(blind, 'Hoja')).toContain('Total\t—\t—');
   });
 
@@ -296,5 +296,91 @@ describe('cuadro', () => {
   it('names the file after the project and the sheet', () => {
     expect(cuadroFileName('Quinta Monroy · rev. B', 'ARQ-01 Planta')).toBe('quinta-monroy-rev-b-arq-01-planta-cuadro.csv');
     expect(cuadroFileName(undefined, undefined)).toBe('proyecto-hoja-cuadro.csv');
+  });
+});
+
+describe('slabs and rooms from the walls', () => {
+  const SLAB = condition('c-slab', 'Losa e=15 cm', 'area');
+  const RAFT = condition('c-raft', 'Radier', 'area');
+  const MURO = condition('c-muro', 'Muro exterior', 'linear', { width_in: 5.9055 });
+  const ALL = [...CONDITIONS, SLAB, RAFT, MURO];
+  const slab = shape('s-slab', 'c-slab', 'polygon', box(100, 100, 800, 300));
+  const raft = shape('s-raft', 'c-raft', 'polygon', box(100, 100, 800, 300));
+  /** A house of 8 x 3 m of axes, as lines. */
+  const house = (dx = 0): Shape[] =>
+    [
+      [[1, 1], [9, 1], [9, 4], [1, 4], [1, 1]],
+    ].map((pts) => shape('w-house', 'c-muro', 'line', pts.map(([x, y]) => ({ x: (x * 100 + dx * 100) / 1000, y: (y * 100) / 500 }))));
+  const partition = (): Shape => shape('w-part', 'c-muro', 'line', [{ x: 0.5, y: 0.2 }, { x: 0.5, y: 0.8 }]);
+
+  it('takes the slab, raft and floor polygons out of the rooms and lists them apart', () => {
+    expect(roomsOf([slab, raft], ALL, PAGE, {})).toEqual([]);
+    const slabs = slabsOf([slab, raft, LIVING], ALL, PAGE);
+    expect(slabs.map((s) => [s.conditionName, s.areaM2])).toEqual([
+      ['Losa e=15 cm', expect.closeTo(24, 6)],
+      ['Radier', expect.closeTo(24, 6)],
+    ]);
+  });
+
+  it('does not add the slab to the rooms: drawn rooms win and the slab is a line of its own', () => {
+    const shapes = [slab, LIVING, BATH, ...house()];
+    const rooms = roomsOf(shapes, ALL, PAGE, {});
+    expect(rooms.map((room) => [room.source, room.id])).toEqual([
+      ['drawn', 's-living'],
+      ['drawn', 's-bath'],
+    ]);
+    const cuadro = buildCuadro(rooms, slabsOf(shapes, ALL, PAGE), shapes, ALL, PAGE);
+    expect(cuadro.totalAreaM2).toBeCloseTo(16, 6);
+    expect(cuadro.slabAreaM2).toBeCloseTo(24, 6);
+    expect(cuadro.builtM2).toBeCloseTo(24, 6);
+    expect(cuadro.source).toBe('drawn');
+    const csv = cuadroCsv(cuadro, 'Hoja');
+    expect(csv).toContain('Superficie de losa;Losa e=15 cm;24,00;');
+    expect(csv).toContain('Total;;16,00;');
+  });
+
+  it('reads the rooms from the walls when no room is drawn', () => {
+    const shapes = [slab, ...house(), partition()];
+    const rooms = roomsOf(shapes, ALL, PAGE, {});
+    expect(rooms).toHaveLength(2);
+    expect(rooms.every((room) => room.source === 'walls' && /^c:\d+:\d+$/.test(room.id))).toBe(true);
+    const cuadro = buildCuadro(rooms, slabsOf(shapes, ALL, PAGE), shapes, ALL, PAGE);
+    expect(cuadro.source).toBe('walls');
+    // The rooms measure the inside; the slab keeps its own surface and the built total is the slab's.
+    expect(cuadro.totalAreaM2).toBeLessThan(24);
+    expect(cuadro.builtM2).toBeCloseTo(24, 6);
+  });
+
+  it('without a slab the built total is the sum of the rooms', () => {
+    const shapes = [...house(), partition()];
+    const rooms = roomsOf(shapes, ALL, PAGE, {});
+    const cuadro = buildCuadro(rooms, [], shapes, ALL, PAGE);
+    expect(cuadro.builtM2).toBe(cuadro.totalAreaM2);
+  });
+
+  it('names a room from the walls by its centroid and keeps the name when a measurement moves the walls a little', () => {
+    const [first] = roomsOf([...house()], ALL, PAGE, {});
+    const named = roomsOf([...house()], ALL, PAGE, { [first.id]: 'Estar comedor' });
+    expect(named[0].name).toBe('Estar comedor');
+    expect(named[0].storedKey).toBe(first.id);
+    // The walls move 5 cm: another key, the same room.
+    const moved = roomsOf([...house(0.05)], ALL, PAGE, { [first.id]: 'Estar comedor' });
+    expect(moved[0].id).not.toBe(first.id);
+    expect(moved[0].name).toBe('Estar comedor');
+    expect(moved[0].storedKey).toBe(first.id);
+    // Renaming it saves under the key it has now and empties the old one.
+    expect(renamePatch(moved[0], 'Living')).toEqual({ [moved[0].id]: 'Living', [first.id]: '' });
+  });
+
+  it('does not lend a name to a room far from where it was saved', () => {
+    const [first] = roomsOf([...house()], ALL, PAGE, {});
+    const far = roomsOf([...house(0.8)], ALL, PAGE, { [first.id]: 'Estar comedor' });
+    expect(far[0].name).toBeNull();
+  });
+
+  it('suggests names for the rooms from the walls too', () => {
+    const rooms = roomsOf([...house(), partition()], ALL, PAGE, {});
+    expect(Object.values(suggestNames(rooms)).sort()).toEqual(['Recinto 1', 'Recinto 2']);
+    expect(Object.keys(suggestNames(rooms)).sort()).toEqual(rooms.map((room) => room.id).sort());
   });
 });

@@ -4,7 +4,7 @@ import { useConditions } from '../../conditions/queries';
 import { usePageShapes } from '../tools/queries';
 import { buildCuadro, type Cuadro } from './cuadro';
 import { useRoomNames, type UseRoomNames } from './namesStore';
-import { roomsOf, type Room } from './recintos';
+import { roomsOf, slabsOf, type Room } from './recintos';
 
 export type RoomsOfSheet = UseRoomNames & {
   rooms: Room[];
@@ -24,6 +24,7 @@ export function useRooms(page: Page): RoomsOfSheet {
   const shapeList = shapes.data ?? NONE;
   const conditionList = conditions.data ?? NONE;
   const rooms = useMemo(() => roomsOf(shapeList, conditionList, page, names), [shapeList, conditionList, page, names]);
-  const cuadro = useMemo(() => buildCuadro(rooms, shapeList, conditionList, page), [rooms, shapeList, conditionList, page]);
+  const slabs = useMemo(() => slabsOf(shapeList, conditionList, page), [shapeList, conditionList, page]);
+  const cuadro = useMemo(() => buildCuadro(rooms, slabs, shapeList, conditionList, page), [rooms, slabs, shapeList, conditionList, page]);
   return { names, rename, setMany, rooms, cuadro, loading: shapes.isPending || conditions.isPending, failed: shapes.isError || conditions.isError };
 }
