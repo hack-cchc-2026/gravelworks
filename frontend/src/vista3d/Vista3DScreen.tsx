@@ -121,7 +121,7 @@ export function Vista3DScreen() {
             <h2>Todavía no hay hojas para ver en 3D</h2>
             <p className="gw-muted">Sube un plano y mide en él: aquí aparece lo medido en volumen.</p>
           </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
+          <Link to={paths.hojas(projectId)} className="gw-btn">
             Ver las hojas
           </Link>
         </div>

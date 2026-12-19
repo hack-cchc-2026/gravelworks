@@ -8,7 +8,9 @@ import './screens.css';
  */
 function projectSections(projectId: string) {
   return [
-    { label: 'Hojas', to: paths.project(projectId), end: true },
+    // The summary is the first view of a project: its index route.
+    { label: 'Resumen', to: paths.project(projectId), end: true },
+    { label: 'Hojas', to: paths.hojas(projectId), end: true },
     // Not exact: the licitación, a page inside the itemizado, keeps this tab active.
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },
     { label: 'Pendientes', to: paths.pendientes(projectId), end: true },

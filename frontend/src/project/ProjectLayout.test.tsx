@@ -20,7 +20,7 @@ const goTo = (name: string) => act(() => userEvent.setup().click(within(tabs()).
 
 describe('ProjectLayout', () => {
   it('keeps the same head and tabs while the tab changes', async () => {
-    const { router } = renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
+    const { router } = renderApp(paths.hojas(PROJECT_ID), { client: fixtureClient() });
     const h1 = await title();
     const nav = tabs();
     const back = screen.getByRole('link', { name: 'Volver a proyectos' });
@@ -32,7 +32,7 @@ describe('ProjectLayout', () => {
     await goTo('Hojas');
     await screen.findByRole('list', { name: 'Hojas' });
 
-    expect(router.state.location.pathname).toBe(paths.project(PROJECT_ID));
+    expect(router.state.location.pathname).toBe(paths.hojas(PROJECT_ID));
     // The very same DOM nodes: nothing was mounted again.
     expect(screen.getByRole('heading', { level: 1 })).toBe(h1);
     expect(tabs()).toBe(nav);
@@ -40,7 +40,7 @@ describe('ProjectLayout', () => {
   });
 
   it('shows each tab in the actions slot of the head and removes it when the tab is left', async () => {
-    renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
+    renderApp(paths.hojas(PROJECT_ID), { client: fixtureClient() });
     await title();
     expect(await within(actions()).findByRole('button', { name: 'Exportar' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Subir planos' })).toBeInTheDocument();

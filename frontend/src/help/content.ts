@@ -25,7 +25,13 @@ const PROJECTS: HelpSection[] = [
   SEARCH,
 ];
 
-const PROJECT: HelpSection[] = [
+const RESUMEN: HelpSection[] = [
+  { title: 'Resumen', text: 'El avance del proyecto en una pantalla: lo medido, lo presupuestado y lo que falta para licitar.' },
+  { title: 'Alertas', text: 'Cada alerta lleva a la pestaña donde se resuelve. Lo que no aparece es porque ese módulo aún no tiene datos.' },
+  SEARCH,
+];
+
+const HOJAS: HelpSection[] = [
   {
     title: 'Hojas',
     text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
@@ -99,7 +105,9 @@ function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[
 export function helpFor(view: CurrentView['name'], state?: EditorHelpState): HelpSection[] {
   switch (view) {
     case 'project':
-      return PROJECT;
+      return RESUMEN;
+    case 'hojas':
+      return HOJAS;
     case 'itemizado':
       return ITEMIZADO;
     case 'pendientes':

@@ -77,7 +77,7 @@ describe('PendientesScreen', () => {
       'href',
       paths.pageEvidence(PROJECT_ID, 'pg-101', 'c-pilar'),
     );
-    expect(within(itemOf('Hoja A-103')).getByRole('link', { name: 'Ver hojas' })).toHaveAttribute('href', paths.project(PROJECT_ID));
+    expect(within(itemOf('Hoja A-103')).getByRole('link', { name: 'Ver hojas' })).toHaveAttribute('href', paths.hojas(PROJECT_ID));
   });
 
   it('edits a question, saves it in the browser and brings back the proposed one', async () => {

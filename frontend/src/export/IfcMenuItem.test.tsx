@@ -29,7 +29,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('Modelo 3D (IFC) in the export menu', () => {
   it('is only offered in the editor', async () => {
     const user = userEvent.setup();
-    renderApp(paths.project(MOCK_SEED.buildingProjectId));
+    renderApp(paths.hojas(MOCK_SEED.buildingProjectId));
     await screen.findByRole('list', { name: 'Hojas' });
     await user.click(screen.getByRole('button', { name: 'Exportar' }));
     expect(screen.queryByRole('menuitem', { name: /IFC/ })).not.toBeInTheDocument();

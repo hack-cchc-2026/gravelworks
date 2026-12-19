@@ -93,7 +93,7 @@ export function ItemizadoScreen() {
             <h2>Todavía no hay partidas</h2>
             <p className="gw-muted">Crea partidas y mide en el plano: aquí aparecen con su cantidad para ponerles precio.</p>
           </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
+          <Link to={paths.hojas(projectId)} className="gw-btn">
             Ver hojas
           </Link>
         </div>

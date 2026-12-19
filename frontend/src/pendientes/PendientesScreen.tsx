@@ -113,7 +113,7 @@ export function PendientesScreen() {
                 </p>
               </div>
               {!data.hasSheets && (
-                <Link to={paths.project(projectId)} className="gw-btn">
+                <Link to={paths.hojas(projectId)} className="gw-btn">
                   Ver hojas
                 </Link>
               )}
@@ -159,7 +159,7 @@ export function PendientesScreen() {
 }
 
 function targetLink(projectId: string, target: Target, conditionTitle: string | null) {
-  if (target.pageId === null) return { to: paths.project(projectId), text: 'Ver hojas', label: undefined };
+  if (target.pageId === null) return { to: paths.hojas(projectId), text: 'Ver hojas', label: undefined };
   const to = target.conditionId ? paths.pageEvidence(projectId, target.pageId, target.conditionId) : paths.page(projectId, target.pageId);
   // The text is short; the name of the sheet (and the partida) is in the accessible name and the tooltip.
   const name = `Abrir ${target.pageName ?? 'la hoja'}`;

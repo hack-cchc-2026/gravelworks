@@ -1234,3 +1234,22 @@ dialog.gw-dialog::backdrop {
     padding: 0 var(--space-2);
   }
 }
+
+/* ---------------------------------------------------------------- Meter */
+/* A thin bar for a share of something. Width of the fill: --share (0 to 100 %). The label goes in aria-label; the numbers go next to it. */
+.gw-meter {
+  height: var(--size-meter);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.gw-meter::before {
+  content: '';
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  transition: width var(--dur) var(--ease-out);
+}

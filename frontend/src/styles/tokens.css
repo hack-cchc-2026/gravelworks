@@ -200,6 +200,9 @@
   --width-dialog-wide: 640px;
   --width-menu: 220px;
   --width-popover: 340px; /* a menu that holds text: the help of the top bar */
+  --size-meter: 6px; /* the thin bar of a share (gw-meter) */
+  --width-mini-meter: 96px; /* the three-segment bar of a project in the list */
+  --width-thumb: 148px; /* a plan thumbnail of the summary */
   --width-search: 280px; /* search field of the top bar; its results take the same width */
   --height-search-menu: 420px;
   --width-page-narrow: 560px;

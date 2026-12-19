@@ -50,7 +50,7 @@ function clientWithRealUrls(): ApiClient {
 async function openProject() {
   const client = clientWithRealUrls();
   const project = await client.getProject(MOCK_SEED.projectId);
-  const view = renderApp(paths.project(project.id), { client });
+  const view = renderApp(paths.hojas(project.id), { client });
   await screen.findByRole('list', { name: 'Hojas' });
   await screen.findByRole('heading', { name: project.name });
   return { ...view, client, project };

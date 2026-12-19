@@ -88,7 +88,7 @@ export function CompararScreen() {
           <h2>Necesitas dos hojas</h2>
           <p className="gw-muted">Sube la revisión nueva del plano para ver qué cambió en cantidades y en costo.</p>
         </div>
-        <Link to={paths.project(projectId)} className="gw-btn">
+        <Link to={paths.hojas(projectId)} className="gw-btn">
           Ver las hojas
         </Link>
       </div>

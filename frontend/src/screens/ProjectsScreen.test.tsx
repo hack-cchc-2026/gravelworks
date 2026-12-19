@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { createMockClient, MOCK_SEED } from '../api/mock';
+import { paths } from '../app/paths';
 import { renderApp } from '../test/utils';
 
 describe('projects screen', () => {
@@ -67,7 +68,7 @@ describe('projects screen', () => {
   it('lists the sheets of a project and links the ready ones to the editor', async () => {
     const client = createMockClient({ seed: true });
     const project = await client.getProject(MOCK_SEED.projectId);
-    renderApp(`/projects/${project.id}`, { client });
+    renderApp(paths.hojas(project.id), { client });
 
     const sheets = await screen.findByRole('list', { name: 'Hojas' });
     const links = within(sheets).getAllByRole('link');

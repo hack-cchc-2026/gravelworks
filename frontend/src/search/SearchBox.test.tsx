@@ -114,7 +114,7 @@ describe('search of the top bar', () => {
 
   it('inside a project also finds its sheets and its conditions; arrows move, Enter opens the sheet', async () => {
     const user = userEvent.setup();
-    const { router } = renderApp(paths.project(MOCK_SEED.projectId));
+    const { router } = renderApp(paths.hojas(MOCK_SEED.projectId));
     await screen.findByRole('list', { name: 'Hojas' });
     await user.click(field());
     await user.keyboard('planta');
@@ -132,7 +132,7 @@ describe('search of the top bar', () => {
     const user = userEvent.setup();
     const client = createMockClient({ seed: true });
     const radier = (await client.listConditions(MOCK_SEED.projectId)).find((condition) => condition.name === 'Radier');
-    const { router } = renderApp(paths.project(MOCK_SEED.projectId), { client });
+    const { router } = renderApp(paths.hojas(MOCK_SEED.projectId), { client });
     await screen.findByRole('list', { name: 'Hojas' });
     await user.click(field());
     await user.keyboard('radier');
@@ -177,7 +177,7 @@ describe('search: requests, loading and errors', () => {
     const listProjects = vi.spyOn(client, 'listProjects');
     const listPages = vi.spyOn(client, 'listPages');
     const listConditions = vi.spyOn(client, 'listConditions');
-    const { user } = renderSearch(paths.project(MOCK_SEED.projectId), client);
+    const { user } = renderSearch(paths.hojas(MOCK_SEED.projectId), client);
     await act(() => Promise.resolve());
     expect(listProjects).not.toHaveBeenCalled();
     expect(listPages).not.toHaveBeenCalled();

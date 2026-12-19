@@ -1,7 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
-import type { Condition, TakeoffResponse } from '../api/types';
+import type { Condition, Page, TakeoffResponse } from '../api/types';
 import { totalsOfSheets } from '../comparar/pageTotals';
 import { useSupersededPages } from '../comparar/superseded';
 import { buildRows, type ItemRow } from './rows';
@@ -14,6 +14,14 @@ const bySortIndex = (conditions: Condition[]) => [...conditions].sort((a, b) => 
 
 export type Itemizado = {
   rows: ItemRow[];
+  /** What the rows were built from, for the screens that count on the same data (the summary of the project). */
+  conditions: Condition[];
+  /** Ready sheets that no newer revision replaced, in sheet order. */
+  sheets: Page[];
+  /** Takeoff of each of those sheets by page id; a sheet still loading is not here. */
+  takeoffs: ReadonlyMap<string, TakeoffResponse>;
+  /** Every query the rows need answered (the sheets, the partidas, the totals and each takeoff). */
+  isReady: boolean;
   isLoading: boolean;
   error: unknown;
   refetch: () => void;
@@ -74,6 +82,10 @@ export function useItemizado(projectId: string): Itemizado {
 
   return {
     rows,
+    conditions: conditions.data ?? [],
+    sheets: readyPages,
+    takeoffs: takeoffByPage,
+    isReady: !error && !isLoading,
     isLoading,
     error,
     refetch: () => {

@@ -192,7 +192,7 @@ describe('ItemizadoScreen', () => {
     await screen.findByText('40,50');
 
     radier = 55;
-    await act(() => first.router.navigate(paths.project(PROJECT_ID)));
+    await act(() => first.router.navigate(paths.hojas(PROJECT_ID)));
     await screen.findByRole('heading', { name: 'Sede vecinal Pudahuel' });
     await act(() => first.router.navigate(paths.itemizado(PROJECT_ID)));
     expect(await screen.findByText('55,00')).toBeInTheDocument();
