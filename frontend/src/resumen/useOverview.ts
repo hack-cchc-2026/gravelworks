@@ -7,6 +7,7 @@ import { useBudgetTotal } from '../flujo/useContract';
 import { useLicitacion } from '../itemizado/licitacion/store';
 import { usePrices } from '../itemizado/prices';
 import { useItemizado } from '../itemizado/useItemizado';
+import { useRevision } from '../revision/useRevision';
 import { todayDay } from './days';
 import { buildOverview, type Overview } from './overview';
 import { saveSnapshot } from './snapshot';
@@ -31,6 +32,7 @@ export function useOverview(projectId: string): UseOverview {
   const { prices, currency } = usePrices(projectId);
   const superseded = useSupersededPages(projectId).ids;
   const { state: licitacion } = useLicitacion(projectId);
+  const review = useRevision(projectId);
   // The contract of the cash flow, built as the Flujo de caja tab builds it.
   const budget = useBudgetTotal(projectId);
   const { params: flujoParams } = useFlujoParams(projectId);
@@ -81,6 +83,14 @@ export function useOverview(projectId: string): UseOverview {
           aclaraciones: aclaracionesSource.read(projectId),
           presupuesto: presupuestoSource.read(projectId),
           licitacion,
+          revision:
+            review.revision && review.supuestos
+              ? {
+                  inconsistencias: review.revision.inconsistencias.length,
+                  altas: review.revision.inconsistencias.filter((item) => item.gravedad === 'alta').length,
+                  supuestos: review.supuestos.cuenta.abiertos,
+                }
+              : null,
         })
       : null;
 

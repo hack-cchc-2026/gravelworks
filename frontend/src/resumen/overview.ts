@@ -3,7 +3,7 @@ import type { Currency } from '../itemizado/money';
 import type { Prices } from '../itemizado/prices';
 import type { ItemRow } from '../itemizado/rows';
 import type { TenderState } from '../itemizado/licitacion/compute';
-import { alertTotal, buildAlerts, type Alert } from './alerts';
+import { alertTotal, buildAlerts, type Alert, type RevisionCounts } from './alerts';
 import type { Day } from './days';
 import { licitarProgress, medirProgress, presupuestarProgress, type LicitarProgress, type MedirProgress, type PresupuestarProgress } from './progress';
 import { sheetsWithNewRevision } from './revisions';
@@ -42,6 +42,8 @@ export type OverviewInput = {
   aclaraciones: AclaracionesData | null;
   presupuesto: PresupuestoData | null;
   licitacion: TenderState | null;
+  /** What the review found. Optional: without it the summary has no alert about the review. */
+  revision?: RevisionCounts | null;
 };
 
 export type Overview = {
@@ -75,7 +77,7 @@ export function buildOverview(input: OverviewInput): Overview {
   });
   const sinPrecio = input.rows.length > 0 ? input.rows.filter((row) => input.prices[row.key] === undefined).length : null;
   const revisionNueva = input.pages.length > 0 ? sheetsWithNewRevision(input.pages.filter((page) => page.status === 'ready'), input.superseded).length : null;
-  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, sinPrecio, revisionNueva }, input.today);
+  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, revision: input.revision, sinPrecio, revisionNueva }, input.today);
   const readySheets = input.pages.filter((page) => page.status === 'ready');
   return {
     medir,

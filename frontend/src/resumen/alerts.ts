@@ -7,7 +7,7 @@ import { isEntregada, type GestionData } from './sources/gestion';
 /** A task due in this many days or fewer, and not delivered, is about to expire. */
 export const POR_VENCER_DIAS = 3;
 
-export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos';
+export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos' | 'revision';
 
 export type Alert = {
   kind: AlertKind;
@@ -19,12 +19,17 @@ export type Alert = {
   to: string;
 };
 
+/** What the review of the project counts: the inconsistencies (and how many are serious) and the open assumptions. */
+export type RevisionCounts = { inconsistencias: number; altas: number; supuestos: number };
+
 export type AlertInput = {
   projectId: string;
   gestion: GestionData | null;
   cotizaciones: CotizacionesData | null;
   /** The deliverables of the bases. Optional: a caller that does not read them just has no alert about them. */
   entregables?: EntregablesData | null;
+  /** What the review found, or `null` when it is not known. Optional: a caller that does not read it just has no alert about it. */
+  revision?: RevisionCounts | null;
   /** Partidas without a unit price. `null` when the itemizado is not known. */
   sinPrecio: number | null;
   /** Sheets that a newer revision overtook. `null` when the sheets are not known. */
@@ -34,7 +39,7 @@ export type AlertInput = {
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Overdue, about to expire, partidas without price, invitees without answer and sheets with a new revision. A group with nothing in it is left out. */
-export function buildAlerts({ projectId, gestion, cotizaciones, entregables = null, sinPrecio, revisionNueva }: AlertInput, today: Day): Alert[] {
+export function buildAlerts({ projectId, gestion, cotizaciones, entregables = null, revision = null, sinPrecio, revisionNueva }: AlertInput, today: Day): Alert[] {
   const alerts: Alert[] = [];
   if (gestion) {
     const open = gestion.tareas.filter((tarea) => tarea.fecha !== null && !isEntregada(tarea));
@@ -60,6 +65,19 @@ export function buildAlerts({ projectId, gestion, cotizaciones, entregables = nu
   }
   if (revisionNueva !== null && revisionNueva > 0) {
     alerts.push({ kind: 'revision-nueva', tone: 'warning', count: revisionNueva, text: `${n(revisionNueva, 'hoja con revisión nueva', 'hojas con revisión nueva')}`, to: resumenLinks.versiones(projectId) });
+  }
+  if (revision && revision.inconsistencias + revision.supuestos > 0) {
+    const parts = [
+      revision.inconsistencias > 0 ? n(revision.inconsistencias, 'inconsistencia', 'inconsistencias') : null,
+      revision.supuestos > 0 ? n(revision.supuestos, 'supuesto abierto', 'supuestos abiertos') : null,
+    ].filter((part) => part !== null);
+    alerts.push({
+      kind: 'revision',
+      tone: revision.altas > 0 ? 'danger' : 'warning',
+      count: revision.inconsistencias + revision.supuestos,
+      text: `Revisión: ${parts.join(' y ')}`,
+      to: resumenLinks.revision(projectId),
+    });
   }
   return alerts;
 }

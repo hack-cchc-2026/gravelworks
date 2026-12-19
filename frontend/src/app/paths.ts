@@ -27,6 +27,8 @@ export const paths = {
   /** The history of aclaraciones of the project, with one of them in focus. */
   aclaracion: (projectId: string, aclaracionId: string) =>
     `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
+  /** The review: what does not add up and what is assumed, with a question for each assumption. */
+  revision: (projectId: string) => `/projects/${projectId}/revision`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>
