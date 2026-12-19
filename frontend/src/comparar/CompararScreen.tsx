@@ -7,6 +7,7 @@ import type { Condition, Page, Shape } from '../api/types';
 import { paths } from '../app/paths';
 import { useConditions } from '../conditions/queries';
 import { UOM_LABEL } from '../domain/quantityMatrix';
+import { contentBox, type NormRect } from '../editor/contentBox';
 import { downloadCsv } from '../itemizado/csv';
 import '../itemizado/itemizado.css';
 import { CURRENCY_LABEL } from '../itemizado/money';
@@ -22,6 +23,7 @@ import { diffTakeoffs, hasChange, summarizeDiff, type DiffRow } from './diff';
 import { formatPercent, formatSignedMoney, formatSignedQuantity, STATUS_LABEL } from './format';
 import { proposePair } from './pairs';
 import { useSupersededPages } from './superseded';
+import { changedShapes, NO_CHANGES, type SheetChanges } from './changes';
 import { useTakeoffOf } from './useTakeoffOf';
 
 const STATUS_BADGE: Record<DiffRow['status'], string> = {
@@ -67,6 +69,14 @@ export function CompararScreen() {
     [beforeTakeoff.data, afterTakeoff.data, conditions.data, prices, samePage],
   );
   const summary = useMemo(() => summarizeDiff(rows), [rows]);
+  // Both sheets frame the same part of the plan: what is measured on either one. Unknown until both are in.
+  const beforeShapes = beforeTakeoff.data?.shapes;
+  const afterShapes = afterTakeoff.data?.shapes;
+  const framed = useMemo(
+    () => (beforeShapes && afterShapes ? contentBox([...beforeShapes, ...afterShapes], () => null) : undefined),
+    [beforeShapes, afterShapes],
+  );
+  const changes = useMemo(() => (beforeShapes && afterShapes && !samePage ? changedShapes(beforeShapes, afterShapes) : NO_CHANGES), [beforeShapes, afterShapes, samePage]);
   const shown = onlyChanges ? rows.filter(hasChange) : rows;
   const unit = CURRENCY_LABEL[currency];
 
@@ -156,10 +166,12 @@ export function CompararScreen() {
 
       {before && after && (
         <div className="gw-compare__plans">
-          <PlanCard title="Antes" page={before} shapes={beforeTakeoff.data?.shapes} conditions={conditions.data} highlightId={selected} />
-          <PlanCard title="Después" page={after} shapes={afterTakeoff.data?.shapes} conditions={conditions.data} highlightId={selected} />
+          <PlanCard title="Antes" page={before} shapes={beforeShapes} conditions={conditions.data} highlightId={selected} changes={changes.before} changedIds={changes.conditionIds} contentBox={framed} />
+          <PlanCard title="Después" page={after} shapes={afterShapes} conditions={conditions.data} highlightId={selected} changes={changes.after} changedIds={changes.conditionIds} contentBox={framed} />
         </div>
       )}
+
+      {changes.conditionIds.size > 0 && <p className="gw-compare__legend gw-hint">El halo azul marca lo que está en una versión y no en la otra.</p>}
 
       {loading && (
         <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando la comparación">
@@ -270,12 +282,18 @@ function PlanCard({
   shapes,
   conditions,
   highlightId,
+  changes,
+  changedIds,
+  contentBox,
 }: {
   title: string;
   page: Page;
   shapes: Shape[] | undefined;
   conditions: Condition[] | undefined;
   highlightId: string | null;
+  changes: SheetChanges;
+  changedIds: ReadonlySet<string>;
+  contentBox: NormRect | null | undefined;
 }) {
   return (
     <section className="gw-card gw-compare__plan-card" aria-label={`Plano ${title.toLowerCase()}`}>
@@ -284,7 +302,7 @@ function PlanCard({
         <span className="gw-truncate">{page.name}</span>
       </header>
       <div className="gw-compare__plan">
-        <ComparePlan page={page} shapes={shapes ?? []} conditions={conditions ?? []} highlightId={highlightId} />
+        <ComparePlan page={page} shapes={shapes ?? []} conditions={conditions ?? []} highlightId={highlightId} changes={changes} changedIds={changedIds} contentBox={contentBox} />
       </div>
     </section>
   );
