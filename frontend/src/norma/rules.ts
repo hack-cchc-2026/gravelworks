@@ -64,6 +64,11 @@ export type Regla = {
   limite: string;
   /** The kinds of building the article reaches. */
   aplicaA: readonly Destino[];
+  /**
+   * Kinds of building the article reaches but that the plan cannot judge with the values of this catalog (another
+   * chapter prevails, or only part of the building is covered): the rule stays not verifiable, with this reason.
+   */
+  reservas?: Partial<Record<Destino, string>>;
   /** Why those, in the words of the OGUC. */
   alcance: string;
   /** What GravelWorks data would check it. */
@@ -73,6 +78,12 @@ export type Regla = {
 };
 
 const pagina = (page: number) => `${OGUC_PDF}#page=${page}`;
+
+/** Schools: Chapter 5 prevails over the general rules that cover the same matter (art. 4.5.1). */
+const cap5 = (articulos: string) =>
+  `En un local escolar el Capítulo 5 prevalece sobre las normas generales (art. 4.5.1) y fija sus propias medidas en ${articulos}. Esta revisión aún no las compara.`;
+const CAP5_ALCANCE =
+  'En un local escolar el Capítulo 5 prevalece sobre las normas generales cuando regulan la misma materia (art. 4.5.1) y el art. 4.2.1 acota este capítulo a áreas comunes y áreas para el público: el plano no permite decidir si esta regla alcanza.';
 
 const COMUN = 'Áreas de uso común de edificaciones colectivas y áreas para el público en edificios de uso público (art. 4.2.1)';
 
@@ -84,8 +95,13 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.1.1',
     cita: 'Los locales habitables tendrán una altura mínima de piso a cielo, medida en obra terminada, de 2,30 m',
     limite: '2,30 m',
-    aplicaA: ['vivienda', 'colectiva', 'publico'],
-    alcance: 'Locales habitables de edificaciones de vivienda, hospedaje, oficinas y comercio',
+    aplicaA: ['vivienda', 'colectiva', 'publico', 'escolar'],
+    reservas: {
+      escolar:
+        'En un local escolar, para los recintos docentes manda el art. 4.5.6 (2,20 m); los demás locales habitables siguen este artículo y la partida de muros no los distingue.',
+    },
+    alcance:
+      'Locales habitables de edificaciones de vivienda, hospedaje, oficinas y comercio (en locales escolares prevalece el art. 4.5.6)',
     dato: 'Alto de la partida de muros',
     fuente: pagina(237),
   },
@@ -108,9 +124,10 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.6',
     cita: 'La altura mínima libre interior de las vías de evacuación será de 2,10 m medidos verticalmente en obra terminada',
     limite: '2,10 m',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: CAP5_ALCANCE },
     alcance: COMUN,
-    dato: 'Alto de la partida de pasillos',
+    dato: 'Alto de la partida lineal de pasillos',
     fuente: pagina(287),
   },
   {
@@ -120,9 +137,10 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.18',
     cita: 'calculado conforme a la carga de ocupación de la superficie servida, con un ancho mínimo de 1,10 m',
     limite: '1,10 m',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: cap5('el art. 4.5.9') },
     alcance: COMUN,
-    dato: 'Ancho de la partida de pasillos',
+    dato: 'Ancho de la partida lineal de pasillos',
     fuente: pagina(292),
   },
   {
@@ -132,9 +150,10 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.10',
     cita: 'La cantidad y ancho mínimo requerido para las escaleras que forman parte de una vía de evacuación, conforme a la carga de ocupación',
     limite: '1,10 m (hasta 50 personas)',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: cap5('el art. 4.5.10') },
     alcance: COMUN,
-    dato: 'Ancho de la partida de escaleras',
+    dato: 'Ancho de la partida lineal de escaleras',
     fuente: pagina(289),
   },
   {
@@ -144,9 +163,10 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.11, numeral 2',
     cita: 'Los peldaños tendrán un ancho de huella no inferior a 0,28 m en proyección horizontal',
     limite: '0,28 m como mínimo',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: cap5('el art. 4.5.10') },
     alcance: 'Peldaños de las escaleras de evacuación',
-    dato: 'Profundidad de la partida de escaleras (huella)',
+    dato: 'Huella de cada peldaño (el plano no la trae)',
     fuente: pagina(290),
   },
   {
@@ -156,9 +176,10 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.11, numeral 2',
     cita: 'una altura de contrahuella no mayor a 0,18 m ni menor a 0,13 m',
     limite: 'entre 0,13 m y 0,18 m',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: cap5('el art. 4.5.10') },
     alcance: 'Peldaños de las escaleras de evacuación',
-    dato: 'Alto de la partida de escaleras (contrahuella)',
+    dato: 'Contrahuella de cada peldaño (el plano no la trae)',
     fuente: pagina(290),
   },
   {
@@ -168,7 +189,8 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.20',
     cita: 'tendrán una pendiente máxima de 12%',
     limite: '12 % como máximo',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: CAP5_ALCANCE },
     alcance: 'Rampas previstas como recorrido de evacuación',
     dato: 'Pendiente de la partida de rampas',
     fuente: pagina(292),
@@ -180,7 +202,7 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.1.7, numeral 4',
     cita: 'deberán tener un ancho libre de paso de 0,90 m, resistente al impacto',
     limite: '0,90 m libre de paso',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
     alcance:
       'Puertas de ingreso al edificio y de las unidades o recintos con atención de público; interiores de acceso a unidades residenciales colectivas',
     dato: 'Ancho de la partida de puertas',
@@ -193,7 +215,8 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.2.24',
     cita: 'Las puertas de escape tendrán un ancho nominal de hoja no menor a 0,85 m y un alto no menor de 2 m',
     limite: 'hoja de 0,85 m y alto de 2,00 m como mínimo',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: { escolar: cap5('los arts. 4.5.12 y 4.5.13') },
     alcance: COMUN,
     dato: 'Ancho y alto de la partida de puertas',
     fuente: pagina(293),
@@ -229,7 +252,7 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.1.2',
     cita: 'Los locales habitables deberán tener, al menos, una ventana que permita la entrada de aire y luz del exterior',
     limite: 'al menos una ventana por local',
-    aplicaA: ['vivienda', 'colectiva', 'publico'],
+    aplicaA: ['vivienda', 'colectiva', 'publico', 'escolar'],
     alcance: 'Locales habitables',
     dato: 'Ventanas asignadas a cada recinto',
     fuente: pagina(237),
@@ -241,7 +264,11 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.1.4',
     cita: 'El área mínima de estas aberturas no será inferior a la duodécima parte del área del piso del local',
     limite: '1/12 de la superficie de piso del local',
-    aplicaA: ['publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: {
+      colectiva: 'Solo alcanza a los locales comerciales o industriales del edificio (art. 4.1.4), y el plano no distingue los recintos.',
+      escolar: 'Solo alcanza a los locales comerciales o industriales (art. 4.1.4), y el plano no distingue los recintos.',
+    },
     alcance:
       'Locales habitables de carácter industrial o comercial (tiendas, oficinas, talleres, bodegas y garajes) que se ventilan hacia patios, vías, escotillas o linternas',
     dato: 'Área de ventanas y superficie de piso de cada recinto',
@@ -254,9 +281,14 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.1.7, numeral 1',
     cita: 'que contemplen atención de público, tendrán un ancho mínimo de 1,50 m',
     limite: '1,50 m',
-    aplicaA: ['publico'],
-    alcance: 'Pasillos de la ruta accesible que conducen a unidades o recintos con atención de público',
-    dato: 'Ancho de la partida de pasillos',
+    aplicaA: ['colectiva', 'publico', 'escolar'],
+    reservas: {
+      escolar:
+        'En un local escolar la ruta accesible conecta salas, servicios y patios (art. 4.5.1); el plano no dice cuáles pasillos llevan a atención de público.',
+    },
+    alcance:
+      'Pasillos de la ruta accesible que conducen a unidades o recintos con atención de público (también en locales escolares, art. 4.5.1)',
+    dato: 'Ancho de la partida lineal de pasillos',
     fuente: pagina(241),
   },
   {
@@ -266,7 +298,7 @@ export const REGLAS: readonly Regla[] = [
     articulo: 'OGUC art. 4.1.7, numeral 2',
     cita: 'La pendiente de la rampa será de un 8%, pudiendo llegar con ésta a 9 m de largo',
     limite: '8 % en tramos de hasta 9 m (hasta 12 % en 1,5 m)',
-    aplicaA: ['colectiva', 'publico'],
+    aplicaA: ['colectiva', 'publico', 'escolar'],
     alcance: 'Rampas antideslizantes de la ruta accesible de edificios colectivos y de uso público',
     dato: 'Pendiente de la partida de rampas',
     fuente: pagina(242),

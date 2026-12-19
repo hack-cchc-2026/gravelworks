@@ -23,14 +23,14 @@ const pasillo = (opts: { ancho?: number | null; alto?: number | null; name?: str
     width_in: opts.ancho == null ? null : inches(opts.ancho),
     height_in: opts.alto == null ? null : inches(opts.alto),
   });
-const escalera = (opts: { ancho?: number; huella?: number; contrahuella?: number }) =>
+const escalera = (opts: { ancho?: number; kind?: Condition['kind']; name?: string; alto?: number }) =>
   makeCondition({
-    id: 'c-escalera',
-    name: 'Escalera',
-    kind: 'count',
+    id: `c-${opts.name ?? 'Escalera'}`,
+    name: opts.name ?? 'Escalera',
+    kind: opts.kind ?? 'linear',
     width_in: opts.ancho === undefined ? null : inches(opts.ancho),
-    depth_in: opts.huella === undefined ? null : inches(opts.huella),
-    height_in: opts.contrahuella === undefined ? null : inches(opts.contrahuella),
+    height_in: opts.alto === undefined ? null : inches(opts.alto),
+    depth_in: 11,
   });
 const rampa = (slope: number, name = 'Rampa') => makeCondition({ id: `c-${name}`, name, kind: 'linear', slope_pct: slope });
 const puertas = (opts: { ancho?: number | null; alto?: number | null; name?: string }) =>
@@ -88,8 +88,28 @@ describe('what the building is', () => {
     const result = de('altura-docente', 'colectiva', [muro(2.1)]);
     expect(result.estado).toBe('no_aplica');
     expect(result.detalle).toContain('Edificio colectivo de viviendas');
-    expect(estadoDe('altura-habitable', 'escolar', [muro(2.1)])).toBe('no_aplica');
     expect(estadoDe('pasillo-ancho', 'vivienda', [pasillo({ ancho: 0.8 })])).toBe('no_aplica');
+  });
+
+  it('in a school the general rule that Chapter 5 replaces stays not verifiable, with the reason, never not applicable', () => {
+    const pasillos = de('pasillo-ancho', 'escolar', [pasillo({ ancho: 0.8 })]);
+    expect(pasillos.estado).toBe('no_verificable');
+    expect(pasillos.detalle).toContain('art. 4.5.9');
+    expect(de('escalera-ancho', 'escolar', [escalera({ ancho: 1 })]).detalle).toContain('art. 4.5.10');
+    expect(de('altura-habitable', 'escolar', [muro(2.1)]).detalle).toContain('art. 4.5.6');
+    expect(estadoDe('puerta-escape', 'escolar', [puertas({ ancho: 0.9, alto: 2 })])).toBe('no_verificable');
+  });
+
+  it('art. 4.1.7 reaches schools (art. 4.5.1): its rules are judged there', () => {
+    expect(estadoDe('puerta-libre', 'escolar', [puertas({ ancho: 0.9 })])).toBe('no_verificable');
+    expect(de('puerta-libre', 'escolar', [puertas({ ancho: 0.8, name: 'Puerta de acceso' })]).estado).toBe('no_cumple');
+    expect(estadoDe('rampa-accesible', 'escolar', [rampa(13)])).toBe('no_cumple');
+    expect(estadoDe('rampa-accesible', 'escolar', [rampa(7)])).toBe('cumple');
+  });
+
+  it('art. 4.1.4 only reaches the commercial or industrial rooms of a collective building: not verifiable, not applicable', () => {
+    expect(de('ventilacion-doceava', 'colectiva', []).detalle).toContain('locales comerciales o industriales');
+    expect(estadoDe('ventilacion-doceava', 'vivienda', [])).toBe('no_aplica');
   });
 
   it('counts only what applies: not applicable rules are in neither Y nor the not verifiable', () => {
@@ -115,6 +135,17 @@ describe('alturas', () => {
 
     expect(de('altura-habitable', 'colectiva', [muro(null)]).detalle).toBe('Falta el alto de «Muro exterior».');
     expect(de('altura-habitable', 'colectiva', []).detalle).toBe('La hoja no tiene una partida de muros.');
+  });
+
+  it('altura-habitable: walls that enclose no room (cierros, antepechos) are not read', () => {
+    const cierro = muro(1.8, 'Cierro perimetral');
+    const antepecho = muro(0.9, 'Antepecho de terraza');
+    expect(estadoDe('altura-habitable', 'colectiva', [muro(2.4), cierro, antepecho])).toBe('cumple');
+    expect(de('altura-habitable', 'colectiva', [cierro]).detalle).toBe('La hoja no tiene una partida de muros.');
+  });
+
+  it('altura-habitable: a failing wall says the rule may not reach it if it encloses no room', () => {
+    expect(de('altura-habitable', 'colectiva', [muro(2.1)]).detalle).toContain('no encierra un local habitable');
   });
 
   it('altura-habitable: exactly 2,30 m meets it, and the worst wall decides', () => {
@@ -163,27 +194,20 @@ describe('circulaciones', () => {
     expect(cumple.detalle).toContain('50 personas');
     expect(estadoDe('escalera-ancho', 'colectiva', [escalera({ ancho: 1 })])).toBe('no_cumple');
     expect(estadoDe('escalera-ancho', 'colectiva', [escalera({})])).toBe('no_verificable');
+    // A slab named «Losa escalera» (an area, 15 cm thick) is not a stair.
+    expect(estadoDe('escalera-ancho', 'colectiva', [escalera({ ancho: 0.15, kind: 'area', name: 'Losa escalera' })])).toBe(
+      'no_verificable',
+    );
   });
 
-  it('escalera-huella: 0,28 m of depth', () => {
-    expect(estadoDe('escalera-huella', 'publico', [escalera({ huella: 0.28 })])).toBe('cumple');
-    const falla = de('escalera-huella', 'publico', [escalera({ huella: 0.25 })]);
-    expect(falla.estado).toBe('no_cumple');
-    expect(falla.resolver).toBe('Alarga la huella de «Escalera» a 0,28 m como mínimo.');
-    expect(estadoDe('escalera-huella', 'publico', [escalera({ ancho: 1.2 })])).toBe('no_verificable');
-  });
-
-  it('escalera-contrahuella: between 0,13 m and 0,18 m, from either side', () => {
-    expect(estadoDe('escalera-contrahuella', 'colectiva', [escalera({ contrahuella: 0.17 })])).toBe('cumple');
-    expect(estadoDe('escalera-contrahuella', 'colectiva', [escalera({ contrahuella: 0.13 })])).toBe('cumple');
-    expect(estadoDe('escalera-contrahuella', 'colectiva', [escalera({ contrahuella: 0.18 })])).toBe('cumple');
-    const alta = de('escalera-contrahuella', 'colectiva', [escalera({ contrahuella: 0.2 })]);
-    expect(alta.estado).toBe('no_cumple');
-    expect(alta.resolver).toBe('Baja la contrahuella de «Escalera» a 0,18 m como máximo.');
-    const baja = de('escalera-contrahuella', 'colectiva', [escalera({ contrahuella: 0.1 })]);
-    expect(baja.estado).toBe('no_cumple');
-    expect(baja.resolver).toBe('Sube la contrahuella de «Escalera» a 0,13 m como mínimo.');
-    expect(estadoDe('escalera-contrahuella', 'colectiva', [])).toBe('no_verificable');
+  it('escalera-huella and contrahuella: no field of the app means them, so they are never answered', () => {
+    // «Alto» and «profundidad» of a partida are the size of the piece, not the rise and the tread of a step.
+    const partidas = [escalera({ ancho: 1.2, alto: 0.17 })];
+    for (const id of ['escalera-huella', 'escalera-contrahuella'] as const) {
+      const result = de(id, 'colectiva', partidas);
+      expect(result.estado).toBe('no_verificable');
+      expect(result.detalle).toContain('huella ni la contrahuella');
+    }
   });
 
   it('rampa-evacuacion: 12 % at most, and a rampa with no slope is not a rampa at 0 %', () => {
@@ -217,7 +241,8 @@ describe('accesibilidad', () => {
     const directo = de('pasillo-publico', 'publico', [pasillo({ ancho: 1.2, name: 'Pasillo accesible' })]);
     expect(directo.estado).toBe('no_cumple');
     expect(directo.resolver).toBe('Ensancha el pasillo «Pasillo accesible» a 1,50 m como mínimo.');
-    expect(estadoDe('pasillo-publico', 'colectiva', [pasillo({ ancho: 1.2 })])).toBe('no_aplica');
+    expect(estadoDe('pasillo-publico', 'colectiva', [pasillo({ ancho: 1.2 })])).toBe('no_verificable');
+    expect(estadoDe('pasillo-publico', 'vivienda', [pasillo({ ancho: 1.2 })])).toBe('no_aplica');
   });
 });
 
@@ -227,6 +252,11 @@ describe('puertas', () => {
     expect(result.estado).toBe('no_verificable');
     expect(result.detalle).toContain('no el ancho libre de paso');
     expect(estadoDe('puerta-libre', 'colectiva', [puertas({ ancho: 1.2 })])).toBe('no_verificable');
+  });
+
+  it('puerta-libre: «dormitorio principal» is not the main entrance', () => {
+    const result = de('puerta-libre', 'colectiva', [puertas({ ancho: 0.8, name: 'Puerta dormitorio principal' })]);
+    expect(result.estado).toBe('no_verificable');
   });
 
   it('puerta-libre: a door named as the entrance under 0,90 m is a certain no cumple, a generic one is not', () => {
@@ -244,6 +274,7 @@ describe('puertas', () => {
     const cumple = de('puerta-escape', 'colectiva', [puertas({ ancho: 0.9, alto: 2 })]);
     expect(cumple.estado).toBe('cumple');
     expect(cumple.detalle).toContain('también las puertas de escape');
+    expect(cumple.detalle).toContain('Se toman el ancho y el alto de la partida como los de la hoja de la puerta.');
     expect(estadoDe('puerta-escape', 'colectiva', [puertas({ ancho: 0.85, alto: 2 })])).toBe('cumple');
   });
 
@@ -275,8 +306,12 @@ describe('puertas', () => {
 
   it('puerta-docente: 0,90 m of leaf in a school', () => {
     expect(estadoDe('puerta-docente', 'escolar', [puertas({ ancho: 0.9 })])).toBe('cumple');
-    expect(de('puerta-docente', 'escolar', [puertas({ ancho: 0.8, name: 'Puerta sala de clases' })]).estado).toBe('no_cumple');
-    expect(estadoDe('puerta-docente', 'escolar', [puertas({ ancho: 0.8 })])).toBe('no_verificable');
+    expect(de('puerta-docente', 'escolar', [puertas({ ancho: 0.75, name: 'Puerta sala de clases' })]).estado).toBe('no_cumple');
+    // 0,85 m is enough for a parvulario (0,80 m) and not for the other levels: the plan does not say which.
+    const justa = de('puerta-docente', 'escolar', [puertas({ ancho: 0.85, name: 'Puerta sala de clases' })]);
+    expect(justa.estado).toBe('no_verificable');
+    expect(justa.detalle).toContain('parvulario');
+    expect(estadoDe('puerta-docente', 'escolar', [puertas({ ancho: 0.75 })])).toBe('no_verificable');
     expect(estadoDe('puerta-docente', 'colectiva', [puertas({ ancho: 0.9 })])).toBe('no_aplica');
   });
 
@@ -331,7 +366,7 @@ describe('iluminación y ventilación', () => {
     expect(result.detalle).toContain('6,50 m²');
     expect(result.detalle).toContain('52,00 m²');
     expect(de('ventilacion-doceava', 'publico', [ventanas, losa]).detalle).not.toContain('m²');
-    expect(estadoDe('ventilacion-doceava', 'colectiva', [ventanas])).toBe('no_aplica');
+    expect(estadoDe('ventilacion-doceava', 'vivienda', [ventanas])).toBe('no_aplica');
   });
 });
 

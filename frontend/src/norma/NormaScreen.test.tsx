@@ -123,8 +123,8 @@ describe('NormaScreen', () => {
       name: 'Detalle del resultado',
     });
     expect(within(counts).getByText(/no cumple/).textContent).toBe('0 no cumplen');
-    expect(within(counts).getByText(/verificables/).textContent).toBe('9 no verificables');
-    expect(within(counts).getByText(/no aplican/).textContent).toBe('5 no aplican');
+    expect(within(counts).getByText(/verificables/).textContent).toBe('11 no verificables');
+    expect(within(counts).getByText(/no aplican/).textContent).toBe('3 no aplican');
   });
 
   it('groups the rules by theme, each with its article linked to the official text', async () => {
@@ -174,8 +174,8 @@ describe('NormaScreen', () => {
 
   it('keeps the kind of building per project, and the rules that do not reach it behind a fold', async () => {
     const { user } = await open();
-    await user.selectOptions(screen.getByLabelText('Tipo de edificación'), 'Local escolar');
-    expect(window.localStorage.getItem(`gw:norma:destino:${PROJECT_ID}`)).toBe('escolar');
+    await user.selectOptions(screen.getByLabelText('Tipo de edificación'), 'Vivienda unifamiliar');
+    expect(window.localStorage.getItem(`gw:norma:destino:${PROJECT_ID}`)).toBe('vivienda');
     const skipped = screen.getByText(/no aplican a este tipo de edificación/);
     expect(skipped).toBeInTheDocument();
     expect(skipped.closest('details')).not.toHaveAttribute('open');

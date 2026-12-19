@@ -81,8 +81,10 @@ const named = (conditions: readonly Condition[], pattern: RegExp, kind?: Conditi
   conditions.filter((condition) => (kind === undefined || condition.kind === kind) && pattern.test(plain(condition.name)));
 
 const MUROS = /\b(muro|muros|tabique|tabiques)\b/;
-const PASILLOS = /pasillo|corredor|galeria/;
-const ESCALERAS = /escalera|peldano|grada/;
+/** Walls that do not enclose a room: their height says nothing about a ceiling. */
+const NO_ES_MURO_DE_RECINTO = /cierro|cierre|antepecho|contencion|pretil|baranda|medianer|sobrecimiento|fundacion/;
+const PASILLOS = /\bpasillos?\b|corredor|galeria/;
+const ESCALERAS = /\bescaleras?\b/;
 const RAMPAS = /rampa/;
 const PUERTAS = /puerta/;
 const VENTANAS = /ventana/;
@@ -150,6 +152,8 @@ type MinimoOpts = {
   nombre: string;
   /** Said when the check passes: a limit of the reading the person must know. */
   nota?: string;
+  /** Said when it fails: what would make the rule not reach the partida. */
+  notaFalla?: string;
   /** What to do to fix it. */
   arreglo: (name: string, limite: string) => string;
 };
@@ -166,7 +170,7 @@ function minimo(opts: MinimoOpts): Veredicto {
     return veredicto(
       'no_cumple',
       exigido,
-      `${nombre} de «${peor.condition.name}»: ${formatMeters(peor.valor)}.`,
+      `${nombre} de «${peor.condition.name}»: ${formatMeters(peor.valor)}.${opts.notaFalla ? ` ${opts.notaFalla}` : ''}`,
       medido,
       opts.arreglo(peor.condition.name, formatMeters(limite)),
     );
@@ -194,6 +198,8 @@ type PuertasOpts = {
   libre?: boolean;
   /** What the specific doors are called, to say it in the reason. */
   tipo: string;
+  /** Said when every door passes: what the partida is taken to be. */
+  nota?: string;
   arreglo: (name: string, check: PuertaCheck) => string;
 };
 
@@ -257,9 +263,7 @@ function puertas(opts: PuertasOpts): Veredicto {
   return veredicto(
     'cumple',
     exigido,
-    objetivo.length > 0
-      ? `${lista(objetivo.map((p) => p.name))} cumple.`
-      : `Todas las partidas de puertas lo cumplen, así que también ${opts.tipo}.`,
+    `${objetivo.length > 0 ? `${lista(objetivo.map((p) => p.name))} cumple.` : `Todas las partidas de puertas lo cumplen, así que también ${opts.tipo}.`}${opts.nota ? ` ${opts.nota}` : ''}`,
     medido,
   );
 }
@@ -278,35 +282,49 @@ type Contexto = {
 
 const MUROS_FALTA = 'una partida de muros';
 
+/** The wall partidas of a sheet that can bound a ceiling. */
+const murosDe = (conditions: readonly Condition[]): Condition[] =>
+  named(conditions, MUROS, 'linear').filter((condition) => !NO_ES_MURO_DE_RECINTO.test(plain(condition.name)));
+
+const LINEAL = 'linear' as const;
+
+/** The doors the name of the partida points out as those of a classroom. */
+const DOCENTE = /sala|aula|docente|clase|taller|laboratorio/;
+
+const SIN_PELDANOS =
+  'El plano no tiene un campo para la huella ni la contrahuella de los peldaños: el alto y la profundidad de una partida son otra cosa. Mídelas en el detalle de la escalera.';
+
 /** The evaluators, one per rule. They run only when the rule reaches the building. */
 const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
   'altura-habitable': ({ conditions }) =>
     minimo({
-      partidas: named(conditions, MUROS, 'linear'),
+      partidas: murosDe(conditions),
       falta: MUROS_FALTA,
       campo: 'alto',
       limite: 2.3,
       exigido: '2,30 m de piso a cielo',
       nombre: 'Alto',
       nota: 'Se toma el alto de los muros como altura de piso a cielo: descuenta cielos falsos y pavimentos si los hay.',
+      notaFalla: 'Si no encierra un local habitable (un cierro, un antepecho), esta regla no lo alcanza.',
       arreglo: (name, limite) => `Sube el alto de «${name}» a ${limite} como mínimo, medido de piso a cielo terminado.`,
     }),
 
   'altura-docente': ({ conditions }) =>
     minimo({
-      partidas: named(conditions, MUROS, 'linear'),
+      partidas: murosDe(conditions),
       falta: MUROS_FALTA,
       campo: 'alto',
       limite: 2.2,
       exigido: '2,20 m de piso a cielo',
       nombre: 'Alto',
       nota: 'Se toma el alto de los muros como altura de piso a cielo: descuenta cielos falsos y pavimentos si los hay.',
+      notaFalla: 'Si no encierra un local habitable (un cierro, un antepecho), esta regla no lo alcanza.',
       arreglo: (name, limite) => `Sube el alto de «${name}» a ${limite} como mínimo, medido de piso a cielo terminado.`,
     }),
 
   'altura-evacuacion': ({ conditions }) =>
     minimo({
-      partidas: named(conditions, PASILLOS),
+      partidas: named(conditions, PASILLOS, LINEAL),
       falta: 'una partida de pasillos',
       campo: 'alto',
       limite: 2.1,
@@ -318,7 +336,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
 
   'pasillo-ancho': ({ conditions }) =>
     minimo({
-      partidas: named(conditions, PASILLOS),
+      partidas: named(conditions, PASILLOS, LINEAL),
       falta: 'una partida de pasillos',
       campo: 'ancho',
       limite: 1.1,
@@ -330,7 +348,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
 
   'escalera-ancho': ({ conditions }) =>
     minimo({
-      partidas: named(conditions, ESCALERAS),
+      partidas: named(conditions, ESCALERAS, LINEAL),
       falta: 'una partida de escaleras',
       campo: 'ancho',
       limite: 1.1,
@@ -340,40 +358,9 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
       arreglo: (name, limite) => `Ensancha la escalera «${name}» a ${limite} como mínimo.`,
     }),
 
-  'escalera-huella': ({ conditions }) =>
-    minimo({
-      partidas: named(conditions, ESCALERAS),
-      falta: 'una partida de escaleras',
-      campo: 'profundidad',
-      limite: 0.28,
-      exigido: '0,28 m como mínimo',
-      nombre: 'Huella',
-      arreglo: (name, limite) => `Alarga la huella de «${name}» a ${limite} como mínimo.`,
-    }),
+  'escalera-huella': () => noVerificable('0,28 m como mínimo', SIN_PELDANOS),
 
-  'escalera-contrahuella': ({ conditions }) => {
-    const exigido = 'entre 0,13 m y 0,18 m';
-    const partidas = named(conditions, ESCALERAS);
-    if (partidas.length === 0) return noVerificable(exigido, 'La hoja no tiene una partida de escaleras.');
-    const { con, sin } = medidas(partidas, 'alto');
-    if (con.length === 0) return noVerificable(exigido, `Falta el alto (contrahuella) de ${lista(sin)}.`);
-    const fuera = con.find((m) => m.valor > 0.18 || m.valor < 0.13);
-    if (fuera) {
-      const alta = fuera.valor > 0.18;
-      return veredicto(
-        'no_cumple',
-        exigido,
-        `Contrahuella de «${fuera.condition.name}»: ${formatMeters(fuera.valor)}.`,
-        `${formatMeters(fuera.valor)} en «${fuera.condition.name}»`,
-        alta
-          ? `Baja la contrahuella de «${fuera.condition.name}» a 0,18 m como máximo.`
-          : `Sube la contrahuella de «${fuera.condition.name}» a 0,13 m como mínimo.`,
-      );
-    }
-    const medido = `${formatMeters(con[0].valor)} en «${con[0].condition.name}»`;
-    if (sin.length > 0) return noVerificable(exigido, `Falta el alto (contrahuella) de ${lista(sin)}; las demás sí lo cumplen.`, medido);
-    return veredicto('cumple', exigido, `Contrahuella de «${con[0].condition.name}»: ${formatMeters(con[0].valor)}.`, medido);
-  },
+  'escalera-contrahuella': () => noVerificable('entre 0,13 m y 0,18 m', SIN_PELDANOS),
 
   'rampa-evacuacion': ({ conditions }) => {
     const exigido = '12 % como máximo';
@@ -444,7 +431,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
 
   'pasillo-publico': ({ conditions }) => {
     const exigido = '1,50 m';
-    const partidas = named(conditions, PASILLOS);
+    const partidas = named(conditions, PASILLOS, LINEAL);
     if (partidas.length === 0) return noVerificable(exigido, 'La hoja no tiene una partida de pasillos.');
     const { con, sin } = medidas(partidas, 'ancho');
     if (con.length === 0) return noVerificable(exigido, `Falta el ancho de ${lista(sin)}.`);
@@ -479,7 +466,7 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
   'puerta-libre': ({ conditions }) =>
     puertas({
       partidas: named(conditions, PUERTAS, 'count'),
-      especificas: /acceso|ingreso|entrada|principal/,
+      especificas: /\b(acceso|ingreso|entrada)\b|puerta principal/,
       checks: [{ campo: 'ancho', limite: 0.9, nombre: 'Ancho' }],
       exigido: '0,90 m libre de paso',
       libre: true,
@@ -497,24 +484,39 @@ const EVALUADORES: Record<ReglaId, (ctx: Contexto) => Veredicto> = {
       ],
       exigido: 'hoja de 0,85 m y alto de 2,00 m',
       tipo: 'las puertas de escape',
+      nota: 'Se toman el ancho y el alto de la partida como los de la hoja de la puerta.',
       arreglo: (name, check) =>
         `Lleva la puerta «${name}» a ${formatMeters(check.limite)} de ${check.campo === 'alto' ? 'alto' : 'ancho de hoja'} como mínimo.`,
     }),
 
-  'puerta-docente': ({ conditions }) =>
-    puertas({
-      partidas: named(conditions, PUERTAS, 'count'),
-      especificas: /sala|aula|docente|clase|taller|laboratorio/,
-      checks: [{ campo: 'ancho', limite: 0.9, nombre: 'Ancho de la hoja' }],
-      exigido: 'hoja de 0,90 m (0,80 m en parvularios)',
+  'puerta-docente': ({ conditions }) => {
+    const partidas = named(conditions, PUERTAS, 'count');
+    const exigido = 'hoja de 0,90 m (0,80 m en parvularios)';
+    // 0,80 m is the least any level asks: under it the door fails whatever the level; between 0,80 and 0,90 it depends.
+    const base = puertas({
+      partidas,
+      especificas: DOCENTE,
+      checks: [{ campo: 'ancho', limite: 0.8, nombre: 'Ancho de la hoja' }],
+      exigido,
       tipo: 'las puertas de los recintos docentes',
-      arreglo: (name) => `Ensancha la hoja de la puerta «${name}» a 0,90 m como mínimo.`,
-    }),
+      arreglo: (name) => `Ensancha la hoja de la puerta «${name}» a 0,90 m como mínimo (0,80 m en parvularios).`,
+    });
+    if (base.estado !== 'cumple') return base;
+    const objetivo = partidas.filter((partida) => DOCENTE.test(plain(partida.name)));
+    const juzgadas = objetivo.length > 0 ? objetivo : partidas;
+    const justas = medidas(juzgadas, 'ancho').con.filter((m) => m.valor < 0.9);
+    if (justas.length === 0) return base;
+    return noVerificable(
+      exigido,
+      `«${justas[0].condition.name}» mide ${formatMeters(justas[0].valor)}: sirve en un parvulario (0,80 m), no en básica, media ni superior (0,90 m). El plano no dice el nivel.`,
+      base.medido,
+    );
+  },
 
   'puerta-docente-vano': ({ conditions }) =>
     puertas({
       partidas: named(conditions, PUERTAS, 'count'),
-      especificas: /sala|aula|docente|clase|taller|laboratorio/,
+      especificas: DOCENTE,
       checks: [{ campo: 'alto', limite: 2, nombre: 'Alto del vano' }],
       exigido: 'vano de 2,00 m de alto',
       tipo: 'las puertas de los recintos docentes',
@@ -555,6 +557,8 @@ export function evaluar(input: NormaInput): Revision {
         ...veredicto('no_aplica', regla.limite, `No aplica a «${DESTINO_LABEL[destino]}». Alcance: ${regla.alcance}.`),
       };
     }
+    const reserva = regla.reservas?.[destino];
+    if (reserva) return { regla, ...noVerificable(regla.limite, reserva) };
     return { regla, ...EVALUADORES[regla.id]({ conditions, measurements }) };
   });
   return { resultados, resumen: resumir(resultados) };
