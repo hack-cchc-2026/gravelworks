@@ -166,7 +166,7 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
               pageId={pageId}
               page={page.data}
               projectName={projectName}
-              onDone={() => setOpen(false)}
+              onDone={closeAndFocusButton}
             />
           )}
         </div>
