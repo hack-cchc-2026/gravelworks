@@ -175,7 +175,7 @@ function bezierPoints(shape: Shape): Point[] {
   return points;
 }
 
-function computeBounds(solids: Solid[]): Bounds | null {
+export function computeBounds(solids: Solid[]): Bounds | null {
   if (solids.length === 0) return null;
   let minX = Infinity;
   let maxX = -Infinity;

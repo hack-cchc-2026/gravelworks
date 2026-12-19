@@ -1,0 +1,248 @@
+import { describe, expect, it } from 'vitest';
+import type { Shape } from '../../api/types';
+import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, RADIER_SHAPE, makePage, makeShape } from '../fixtures';
+import type { SlabSolid, WallSolid } from '../geometry';
+import { PLATE_MM } from '../maqueta/maqueta';
+import { openEdges } from '../maqueta/mesh';
+import { buildingWarnings, maquetaLiftOf, prepareBuildingMaqueta } from './buildingMaqueta';
+import { liftBuilding, sheetWeights, shapesInZone, type BuildingSolid, type SheetData } from './liftBuilding';
+import { applySimilarity, similarityAngle, similarityFromPairs, similarityScale } from './similarity';
+import { levelName, readLevels, suggestLevels } from './store';
+import type { Level } from './types';
+
+/** Fixture sheet: 1000 x 800 px, 2,54 cm per px, so 25,4 x 20,32 m. Muro 3,048 m high, radier 20,32 cm. */
+const WALL_H = 3.048;
+const SLAB_T = 0.2032;
+
+/** The same plan drawn 0,1 of the sheet further right (2,54 m), on another sheet. */
+const shift = (shape: Shape, dx: number, pageId: string): Shape =>
+  makeShape({
+    ...shape,
+    page_id: pageId,
+    points: shape.points.map((p) => ({ x: p.x + dx, y: p.y })),
+    meta: { ...shape.meta, backouts: shape.meta.backouts?.map((ring) => ring.map((p) => ({ x: p.x + dx, y: p.y }))) },
+  });
+
+const PAGE_1 = makePage({ id: 'pg-1', name: 'A-101 Planta primer nivel' });
+const PAGE_2 = makePage({ id: 'pg-2', page_number: 2, name: 'A-102 Planta segundo nivel' });
+const SHEETS: Record<string, SheetData> = {
+  'pg-1': { page: PAGE_1, shapes: [MURO_SHAPE, RADIER_SHAPE, PILAR_SHAPE] },
+  'pg-2': { page: PAGE_2, shapes: [MURO_SHAPE, RADIER_SHAPE].map((shape) => shift(shape, 0.1, 'pg-2')) },
+};
+
+const level = (overrides: Partial<Level> & Pick<Level, 'id' | 'pageId'>): Level => ({ name: overrides.id, zone: null, refs: [], elevation: 0, ...overrides });
+
+/** Two levels, tied by the two ends of the first stretch of the wall (eje 1/A and 7/A, say). */
+const TWO_LEVELS: Level[] = [
+  level({
+    id: 'n1',
+    name: 'Primer nivel',
+    pageId: 'pg-1',
+    refs: [
+      { image: { x: 0.2, y: 0.25 }, building: null },
+      { image: { x: 0.7, y: 0.25 }, building: null },
+    ],
+  }),
+  level({
+    id: 'n2',
+    name: 'Segundo nivel',
+    pageId: 'pg-2',
+    elevation: WALL_H,
+    refs: [
+      { image: { x: 0.3, y: 0.25 }, building: null },
+      { image: { x: 0.8, y: 0.25 }, building: null },
+    ],
+  }),
+];
+
+const of = (solids: BuildingSolid[], levelId: string, kind: BuildingSolid['kind']) => solids.filter((solid) => solid.levelId === levelId && solid.kind === kind);
+
+describe('similarity from two points', () => {
+  it('takes both points to their targets, with the rotation and scale between them', () => {
+    const t = similarityFromPairs({ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 10, y: 10 }, { x: 10, y: 14 });
+    expect(t).not.toBeNull();
+    if (!t) return;
+    expect(applySimilarity(t, { x: 1, y: 1 })).toEqual({ x: expect.closeTo(10, 9), y: expect.closeTo(10, 9) });
+    expect(applySimilarity(t, { x: 3, y: 1 })).toEqual({ x: expect.closeTo(10, 9), y: expect.closeTo(14, 9) });
+    expect(similarityScale(t)).toBeCloseTo(2, 9);
+    expect(similarityAngle(t)).toBeCloseTo(Math.PI / 2, 9);
+    // Any other point keeps its shape: a unit step along x becomes two along y.
+    expect(applySimilarity(t, { x: 2, y: 1 })).toEqual({ x: expect.closeTo(10, 9), y: expect.closeTo(12, 9) });
+  });
+
+  it('cannot be fixed by the same point twice', () => {
+    expect(similarityFromPairs({ x: 1, y: 1 }, { x: 1, y: 1 }, { x: 0, y: 0 }, { x: 5, y: 0 })).toBeNull();
+    expect(similarityFromPairs({ x: 1, y: 1 }, { x: 4, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 2 })).toBeNull();
+  });
+});
+
+describe('zone of a sheet', () => {
+  const top = makeShape({ id: 'top', condition_id: 'c-muro', type: 'line', points: [{ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.1 }] });
+  const bottom = makeShape({ id: 'bottom', condition_id: 'c-muro', type: 'line', points: [{ x: 0.1, y: 0.7 }, { x: 0.3, y: 0.7 }] });
+  // Crosses the edge of the zone at y = 0.4, but its middle (y = 0.35) is inside.
+  const straddling = makeShape({ id: 'cruza', condition_id: 'c-muro', type: 'line', points: [{ x: 0.2, y: 0.25 }, { x: 0.2, y: 0.45 }] });
+  const zone = { x0: 0, y0: 0, x1: 1, y1: 0.4 };
+
+  it('keeps the shapes whose middle falls inside, also one that crosses the edge', () => {
+    expect(shapesInZone([top, bottom, straddling], zone).map((shape) => shape.id)).toEqual(['top', 'cruza']);
+  });
+
+  it('without a zone keeps the whole sheet', () => {
+    expect(shapesInZone([top, bottom], null)).toHaveLength(2);
+  });
+
+  it('lifts only the zone, so two plans of one sheet are two levels', () => {
+    const page = makePage();
+    const sheets = { 'pg-1': { page, shapes: [top, bottom] } };
+    const building = liftBuilding(
+      [level({ id: 'arriba', pageId: 'pg-1', zone }), level({ id: 'abajo', pageId: 'pg-1', zone: { x0: 0, y0: 0.5, x1: 1, y1: 1 }, elevation: 3 })],
+      sheets,
+      CONDITIONS,
+    );
+    expect(building.solids.map((solid) => solid.id)).toEqual(['arriba:top:0', 'abajo:bottom:0']);
+    expect(building.solids[1].base).toBe(3);
+  });
+});
+
+describe('liftBuilding', () => {
+  const building = liftBuilding(TWO_LEVELS, SHEETS, CONDITIONS);
+
+  it('aligns the second level onto the first by their reference points', () => {
+    const [w1] = of(building.solids, 'n1', 'wall') as WallSolid[];
+    const [w2] = of(building.solids, 'n2', 'wall') as WallSolid[];
+    expect(w2.a.x).toBeCloseTo(w1.a.x, 9);
+    expect(w2.a.y).toBeCloseTo(w1.a.y, 9);
+    expect(w2.b.x).toBeCloseTo(w1.b.x, 9);
+    expect(w2.length).toBeCloseTo(w1.length, 9);
+    expect(building.levels.map((item) => item.alignment)).toEqual(['points', 'points']);
+    // The first level is the system: it stays where its sheet puts it.
+    expect(w1.a).toEqual({ x: expect.closeTo(0.2 * 25.4, 9), y: expect.closeTo(0.25 * 20.32, 9) });
+  });
+
+  it('stacks each level at its elevation, slabs included', () => {
+    expect(of(building.solids, 'n1', 'wall').every((solid) => solid.base === 0)).toBe(true);
+    expect(of(building.solids, 'n2', 'wall').every((solid) => solid.base === WALL_H)).toBe(true);
+    const [slab2] = of(building.solids, 'n2', 'slab') as SlabSolid[];
+    expect(slab2.base).toBe(WALL_H);
+    expect(slab2.area).toBeCloseTo((of(building.solids, 'n1', 'slab')[0] as SlabSolid).area, 9);
+    expect(building.levels.map((item) => item.top)).toEqual([WALL_H, 2 * WALL_H]);
+  });
+
+  it('bounds the whole building, from the lowest plan point to the top of the second level', () => {
+    const b = building.bounds;
+    expect(b).not.toBeNull();
+    expect(b?.minX).toBeCloseTo(0.2 * 25.4 - 0.1016, 6);
+    expect(b?.maxX).toBeCloseTo(0.7 * 25.4 + 0.1016, 6);
+    expect(b?.height).toBeCloseTo(2 * WALL_H, 9);
+    expect(building.sheet).toBeNull();
+  });
+
+  it('gives every solid a unique id and its level, even when a sheet repeats', () => {
+    const repeated = liftBuilding(
+      [level({ id: 'a', pageId: 'pg-1' }), level({ id: 'b', pageId: 'pg-1', elevation: WALL_H }), level({ id: 'c', pageId: 'pg-1', elevation: 2 * WALL_H })],
+      SHEETS,
+      CONDITIONS,
+    );
+    const ids = repeated.solids.map((solid) => solid.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(repeated.solids.filter((solid) => solid.levelId === 'c')).toHaveLength(4);
+  });
+
+  it('without two points a level keeps its sheet position', () => {
+    const loose = liftBuilding([TWO_LEVELS[0], { ...TWO_LEVELS[1], refs: [] }], SHEETS, CONDITIONS);
+    expect(loose.levels[1].alignment).toBe('identity');
+    const [w2] = of(loose.solids, 'n2', 'wall') as WallSolid[];
+    expect(w2.a.x).toBeCloseTo(0.3 * 25.4, 9);
+  });
+
+  it('says when a level floats over the one below and when no slab closes the top', () => {
+    expect(building.notes).toEqual([{ kind: 'no_roof', topSlabLevelId: 'n2' }]);
+    const floating = liftBuilding([TWO_LEVELS[0], { ...TWO_LEVELS[1], elevation: 3.5 }], SHEETS, CONDITIONS);
+    expect(floating.notes[0]).toEqual({ kind: 'gap', levelId: 'n2', belowId: 'n1', meters: expect.closeTo(3.5 - WALL_H, 9) });
+    expect(buildingWarnings(floating)[0]).toBe('Segundo nivel queda 45 cm sobre los muros de Primer nivel: revisa su cota.');
+  });
+
+  it('a slab on top of the highest walls is the roof', () => {
+    const roofSheet: SheetData = { page: makePage({ id: 'pg-3' }), shapes: [RADIER_SHAPE] };
+    const roofed = liftBuilding([...TWO_LEVELS, level({ id: 'n3', name: 'Cubierta', pageId: 'pg-3', elevation: 2 * WALL_H })], { ...SHEETS, 'pg-3': roofSheet }, CONDITIONS);
+    expect(roofed.notes).toEqual([]);
+  });
+
+  it('a level without scale stays out and is named, the rest is still built', () => {
+    const sheets = { ...SHEETS, 'pg-2': { ...SHEETS['pg-2'], page: makePage({ id: 'pg-2', scale: null }) } };
+    const partial = liftBuilding(TWO_LEVELS, sheets, CONDITIONS);
+    expect(partial.levels[1].problem).toBe('missing_scale');
+    expect(partial.solids.every((solid) => solid.levelId === 'n1')).toBe(true);
+    expect(partial.pending.some((item) => item.reason === 'missing_scale')).toBe(true);
+    expect(maquetaLiftOf(partial).pending.some((item) => item.reason === 'missing_scale')).toBe(false);
+    expect(buildingWarnings(partial)[0]).toBe('Quedan fuera por no tener escala o tamaño: Segundo nivel.');
+    expect(prepareBuildingMaqueta(partial, new Set()).maqueta).not.toBeNull();
+  });
+
+  it('a level whose sheet is not loaded is listed as missing', () => {
+    const missing = liftBuilding([level({ id: 'x', pageId: 'pg-9' })], SHEETS, CONDITIONS);
+    expect(missing.levels[0].missing).toBe(true);
+    expect(missing.solids).toEqual([]);
+    expect(missing.bounds).toBeNull();
+  });
+});
+
+describe('maqueta of the building', () => {
+  it('is one closed shell per piece, two storeys high, on its plate', () => {
+    const building = liftBuilding(TWO_LEVELS, SHEETS, CONDITIONS);
+    const { maqueta } = prepareBuildingMaqueta(building, new Set());
+    expect(maqueta).not.toBeNull();
+    if (!maqueta) return;
+    for (const shell of maqueta.shells) expect(openEdges(shell)).toBe(0);
+    // Walls of both levels (2 stretches each), both slabs and the pilar of the first level, then the plate.
+    expect(maqueta.pieces).toBe(7);
+    const k = 1000 / maqueta.denominator;
+    expect(maqueta.size.z).toBeCloseTo(2 * WALL_H * k + PLATE_MM, 6);
+    expect(SLAB_T * k).toBeGreaterThan(1.2);
+  });
+
+  it('leaves out the partidas hidden in the view', () => {
+    const building = liftBuilding(TWO_LEVELS, SHEETS, CONDITIONS);
+    const { maqueta } = prepareBuildingMaqueta(building, new Set(['c-muro', 'c-pilar']));
+    expect(maqueta?.pieces).toBe(2);
+  });
+});
+
+describe('weights of the backend totals', () => {
+  it('a typical floor counts once per level and a sheet split in zones once', () => {
+    const weights = sheetWeights([
+      level({ id: 'a', pageId: 'tipo' }),
+      level({ id: 'b', pageId: 'tipo' }),
+      level({ id: 'c', pageId: 'doble', zone: { x0: 0, y0: 0, x1: 1, y1: 0.5 } }),
+      level({ id: 'd', pageId: 'doble', zone: { x0: 0, y0: 0.5, x1: 1, y1: 1 } }),
+    ]);
+    expect(Object.fromEntries(weights)).toEqual({ tipo: 2, doble: 1 });
+  });
+});
+
+describe('levels store helpers', () => {
+  it('suggests one level per floor plan sheet, every 2,5 m', () => {
+    let n = 0;
+    const pages = [
+      makePage({ id: 'e', page_number: 3, name: 'ARQ-03 Elevaciones' }),
+      makePage({ id: 'b', page_number: 2, name: 'ARQ-02 Plantas segundo y tercer nivel' }),
+      makePage({ id: 'a', page_number: 1, name: 'ARQ-01 PLANTA primer nivel' }),
+    ];
+    expect(suggestLevels(pages, () => `id${(n += 1)}`)).toEqual([
+      { id: 'id1', name: 'Primer nivel', pageId: 'a', zone: null, refs: [], elevation: 0 },
+      { id: 'id2', name: 'Segundo nivel', pageId: 'b', zone: null, refs: [], elevation: 2.5 },
+    ]);
+    expect(levelName(10)).toBe('Nivel 11');
+  });
+
+  it('reads what was saved and drops what does not fit', () => {
+    const raw = JSON.stringify({
+      levels: [
+        { id: 'a', name: 'Uno', pageId: 'p', zone: { x0: 0.5, y0: 0, x1: 0.2, y1: 1 }, refs: [{ image: { x: 2, y: 0 } }, { image: { x: 0.5, y: 0.5 }, building: { x: 3, y: 'no' } }], elevation: 'alto' },
+        { name: 'sin id', pageId: 'p' },
+      ],
+    });
+    expect(readLevels(raw)).toEqual({ levels: [{ id: 'a', name: 'Uno', pageId: 'p', zone: null, refs: [{ image: { x: 0.5, y: 0.5 }, building: null }], elevation: 0 }] });
+    expect(readLevels('{roto')).toBeNull();
+  });
+});

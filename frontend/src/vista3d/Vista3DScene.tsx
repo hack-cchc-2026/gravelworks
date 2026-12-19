@@ -108,7 +108,7 @@ function Walls({ solid, color, edge, shadows }: { solid: WallSolid; color: strin
   );
   useDispose(geometry);
   return (
-    <group position={[middle.x, flat ? FLAT_LIFT / 2 : solid.base + solid.height / 2, middle.z]} rotation={[0, turn, 0]}>
+    <group position={[middle.x, flat ? solid.base + FLAT_LIFT / 2 : solid.base + solid.height / 2, middle.z]} rotation={[0, turn, 0]}>
       <mesh geometry={geometry} castShadow={shadows} receiveShadow={shadows}>
         <meshStandardMaterial color={color} polygonOffset polygonOffsetFactor={1} polygonOffsetUnits={1} />
       </mesh>
