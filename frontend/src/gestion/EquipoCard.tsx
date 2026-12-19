@@ -1,4 +1,5 @@
 import { Pencil, Plus, Trash2, Users } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { plural } from '../lib/format';
 import { OverflowMenu } from '../ui/OverflowMenu';
 import type { Persona } from './types';
@@ -8,15 +9,18 @@ type Props = {
   onAdd: () => void;
   onEdit: (persona: Persona) => void;
   onDelete: (persona: Persona) => void;
+  /** Another way to add people, next to «Agregar persona» (the directory of the company). */
+  action?: ReactNode;
 };
 
 /** The people of the team, by area. The one who studies the tender is marked. */
-export function EquipoCard({ equipo, onAdd, onEdit, onDelete }: Props) {
+export function EquipoCard({ equipo, onAdd, onEdit, onDelete, action }: Props) {
   return (
     <section className="gw-card gw-card--pad gw-gest__card" aria-labelledby="gw-gest-equipo">
       <div className="gw-gest__card-head">
         <h2 id="gw-gest-equipo">Equipo</h2>
         <span className="gw-muted gw-num">{plural(equipo.length, 'persona', 'personas')}</span>
+        {action}
         <button type="button" className="gw-btn gw-btn--sm gw-gest__card-action" onClick={onAdd}>
           <Plus aria-hidden="true" />
           Agregar persona
