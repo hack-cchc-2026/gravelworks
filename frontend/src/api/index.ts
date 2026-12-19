@@ -1,6 +1,7 @@
 import type { ApiClient } from './client';
 import { createHttpClient } from './http';
 import { createMockClient } from './mock';
+import { fetchLocalPack } from './mockLocalPack';
 
 export type { ApiClient, UploadProgress } from './client';
 export { ApiError, errorMessage } from './errors';
@@ -14,6 +15,11 @@ export const IS_MOCK = import.meta.env.VITE_API_MOCK === '1';
  * and the simulation is dropped from a production bundle.
  */
 export function createApiClient(): ApiClient {
-  if (import.meta.env.VITE_API_MOCK === '1') return createMockClient({ seed: true, delayMs: 180, assistantStepMs: 250 });
+  if (import.meta.env.VITE_API_MOCK === '1') {
+    // Dev server only: `npm run dev:mock:local` may hand out extra sample projects from a folder outside the repo.
+    // The DEV check makes Vite drop the request (and its URL) from any build.
+    const localPack = import.meta.env.DEV ? fetchLocalPack() : undefined;
+    return createMockClient({ seed: true, delayMs: 180, assistantStepMs: 250, localPack });
+  }
   return createHttpClient();
 }
