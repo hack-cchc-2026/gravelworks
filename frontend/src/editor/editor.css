@@ -44,78 +44,129 @@
 }
 
 /*
- * Floating controls: toolbar top centre, zoom bottom left. They look like the shared gw-toolbar
- * (see styles/components.css); the right column is left free for docked panels.
+ * The toolbar of the plan: one vertical rail on the right edge of the canvas, clear of a panel
+ * docked on the right (properties), under Exportar (top right, on the same axis) with the same
+ * 16 px between them as between the rail and the edge of the canvas. Top to bottom: the tools, undo and redo, the scale,
+ * then (a second pill joined to the first) the zoom and full screen. It is as wide as every
+ * floating piece is high, --editor-pill-height: 32 px buttons in an even padding. The rail
+ * itself is a transparent column of that height, so the scale popover can open to its left
+ * from the top and stay on screen.
  */
-.gw-viewer__toolbar,
-.gw-viewer__zoom {
+.gw-viewer__rail {
   position: absolute;
+  top: var(--editor-float-offset);
+  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  bottom: var(--editor-gap);
   z-index: var(--z-float);
   display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  pointer-events: none;
+}
+
+.gw-viewer__pill {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: var(--space-0-5);
-  padding: var(--space-1-5);
+  gap: var(--space-1);
+  min-width: var(--editor-pill-height);
+  padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--shadow-float);
+  pointer-events: auto;
 }
 
-.gw-viewer__toolbar {
-  top: var(--editor-gap);
-  left: 50%;
-  transform: translateX(-50%);
+/* The two pills read as one rail: the first has no bottom padding nor rounded corners there,
+   so between its last button, the separator that opens the second pill and the button after it
+   there is the same 4 px as everywhere else. */
+.gw-viewer__pill:has(+ .gw-viewer__pill) {
+  padding-bottom: var(--space-0);
+  border-bottom-right-radius: var(--space-0);
+  border-bottom-left-radius: var(--space-0);
+}
+
+.gw-viewer__pill + .gw-viewer__pill {
+  border-top-left-radius: var(--space-0);
+  border-top-right-radius: var(--space-0);
 }
 
 .gw-viewer__zoom {
-  bottom: var(--editor-gap);
-  left: var(--editor-gap);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
 }
 
+/* One spacing in the rail, 4 px: its padding, between buttons and on each side of a separator. */
 .gw-viewer__sep {
-  align-self: center;
-  width: var(--hairline);
-  height: var(--size-sep);
-  margin: 0 var(--space-2);
+  flex: none;
+  width: var(--size-sep);
+  height: var(--hairline);
   background: var(--color-border);
 }
 
-.gw-viewer__zoom-value {
-  min-width: var(--size-value);
-  color: var(--color-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+/*
+ * The texts of the rail (the percentage and the scale): on one line inside the 32 px of a button,
+ * up to «2000%» and «1:2500». Never wrapped, never cut.
+ */
+.gw-viewer__zoom-value,
+.gw-viewer__tool.gw-scale__chip .gw-toolbar__label {
+  display: block;
+  font-size: var(--text-3xs);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
   text-align: center;
+  white-space: nowrap;
 }
 
-/* A button of the floating controls. */
+/* The percentage, between + and −. */
+.gw-viewer__zoom-value {
+  width: var(--control-height-sm);
+  padding: var(--space-0-5) 0;
+  color: var(--color-text);
+}
+
+/* The one button of the rail: 32 px, icon only (name in aria-label, name and shortcut in title). */
 .gw-viewer__tool {
   display: inline-flex;
+  flex: none;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1-5);
-  height: var(--size-icon-btn);
-  padding: 0 var(--space-3);
+  gap: var(--space-0-5);
+  width: var(--control-height-sm);
+  min-height: var(--control-height-sm);
+  padding: var(--space-1) 0;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-soft);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
   white-space: nowrap;
   cursor: pointer;
   transition:
     background-color var(--dur) var(--ease-out),
-    color var(--dur) var(--ease-out);
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
 .gw-viewer__tool--icon {
-  width: var(--size-icon-btn);
+  height: var(--control-height-sm);
   padding: 0;
 }
 
-.gw-viewer__tool:hover:not([aria-disabled='true'], [aria-pressed='true']) {
+.gw-viewer__tool:hover:not(:disabled, [aria-disabled='true'], [aria-pressed='true']) {
   background: var(--color-surface-sunken);
   color: var(--color-text);
+}
+
+.gw-viewer__tool:active:not(:disabled, [aria-disabled='true']) {
+  transform: scale(var(--press-scale-icon));
 }
 
 /* The active tool is amber: selection is what amber is for */
@@ -124,6 +175,7 @@
   color: var(--color-on-accent);
 }
 
+.gw-viewer__tool:disabled,
 .gw-viewer__tool[aria-disabled='true'] {
   opacity: var(--opacity-disabled);
   cursor: not-allowed;
@@ -135,25 +187,97 @@
   flex: none;
 }
 
+/* The scale chip: a 14 px ruler over «1:100» (or «—» without a scale), 32 wide and as tall
+   as that needs. It looks like every other button of the rail: no background of its own, only
+   hover and pressed. The missing scale is said in aria-label and title. */
+.gw-viewer__tool.gw-scale__chip svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}
+
 /*
- * The top row of the canvas also holds Exportar and Asistente at the right. To never meet them,
- * the toolbar sheds its labels, then moves to the left, as the viewport narrows (canvas = viewport
- * minus the side panel). Tool names stay in the accessible name and in the title. Text-only buttons
- * (the scale chip) keep their text.
+ * The scale popover opens to the left of the rail, from its top, and scrolls if it is taller
+ * than the rail. Its anchor steps aside so the rail is what it is placed against. The canvas
+ * clips what overflows it, so the popover is never wider than the canvas less its margins, and
+ * when the room left of the rail (less a panel docked on the right, --editor-inset-right) is
+ * short, it slides right, over the rail and that panel, until its left edge is at the margin.
+ * While it is open the rail goes above the docked panel.
  */
-@media (max-width: 1368px) {
-  .gw-viewer__toolbar .gw-viewer__tool:not(.gw-viewer__tool--icon):has(> svg) {
-    gap: 0;
-    width: var(--size-icon-btn);
-    padding: 0;
-    font-size: 0;
+.gw-viewer__rail:has(.gw-scale__popover) {
+  z-index: var(--z-menu);
+}
+
+.gw-viewer__rail .gw-menu-anchor {
+  position: static;
+}
+
+.gw-viewer__rail .gw-scale__popover {
+  top: 0;
+  right: min(
+    calc(100% + var(--space-2)),
+    calc(
+      100cqw - 2 * var(--editor-gap) - var(--editor-inset-right) -
+        min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)))
+    )
+  );
+  left: auto;
+  width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
+  max-width: none;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* The calibration strip is as wide as its content, within the same room, and as high as the
+   other floating pieces: its 32 px buttons in a 4 px track. */
+.gw-viewer__rail .gw-scale__popover--strip {
+  height: var(--editor-pill-height);
+  padding-block: var(--space-1);
+  width: max-content;
+  max-width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
+}
+
+/*
+ * A short canvas sheds, in this order: the percentage (still read in the zoom group), the
+ * separators, and then the zoom goes to a pill of its own at the bottom right. Container queries
+ * only see the width of the canvas, so these follow the height of the window
+ * (canvas = window - top bar - bottom margin).
+ */
+@media (max-height: 600px) {
+  .gw-viewer__zoom-value {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
-@media (max-width: 1100px) {
-  .gw-viewer__toolbar {
-    left: var(--editor-gap);
-    max-width: calc(100% - 2 * var(--editor-gap));
-    transform: none;
+@media (max-height: 560px) {
+  .gw-viewer__sep {
+    display: none;
+  }
+}
+
+/* The zoom on its own pill at the bottom. When the window is shorter still, each pill shrinks
+   and scrolls (thin scrollbar) rather than leave a button out of reach. The scale popover is
+   placed against the rail, not the pill, so the pill's scrolling does not clip it. */
+@media (max-height: 520px) {
+  .gw-viewer__rail {
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .gw-viewer__pill:has(+ .gw-viewer__pill),
+  .gw-viewer__pill + .gw-viewer__pill {
+    padding: var(--space-1);
+    border-radius: var(--radius-pill);
+  }
+
+  .gw-viewer__pill {
+    flex: 0 1 auto;
+    min-height: var(--editor-pill-height);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }

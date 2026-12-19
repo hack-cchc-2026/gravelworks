@@ -47,6 +47,19 @@ describe('conditions panel of the editor', () => {
     expect(frame()).not.toHaveClass('gw-editor--side-hidden');
   });
 
+  it('is a tab on the left edge of the canvas, not a button of the title', async () => {
+    await openEditor();
+    const tab = screen.getByRole('button', { name: 'Ocultar partidas' });
+    expect(tab).toHaveClass('gw-editor__edge-tab');
+    expect(tab.parentElement).toHaveClass('gw-editor__canvas');
+    expect(tab).toHaveAttribute('title', 'Ocultar partidas ([)');
+    expect(tab).toHaveAttribute('aria-controls', side()?.id);
+    // The title keeps only the back button and the name of the sheet.
+    const title = document.querySelector('.gw-editor__bar');
+    expect(title?.querySelectorAll('a, button')).toHaveLength(1);
+    expect(title?.querySelector('a')).toHaveAccessibleName('Volver a las hojas');
+  });
+
   it('remembers the choice for the session', async () => {
     const { user, unmount, project, page, client } = await openEditor();
     await user.click(screen.getByRole('button', { name: 'Ocultar partidas' }));

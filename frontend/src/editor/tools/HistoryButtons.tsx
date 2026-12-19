@@ -16,7 +16,7 @@ export function HistoryButtons({ page }: { page: Page }) {
     <>
       <button
         type="button"
-        className="gw-icon-btn"
+        className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Deshacer"
         title="Deshacer (Ctrl+Z)"
         disabled={!undoable}
@@ -27,7 +27,7 @@ export function HistoryButtons({ page }: { page: Page }) {
       </button>
       <button
         type="button"
-        className="gw-icon-btn"
+        className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label="Rehacer"
         title="Rehacer (Ctrl+Shift+Z)"
         disabled={!redoable}

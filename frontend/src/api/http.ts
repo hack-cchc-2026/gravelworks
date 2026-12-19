@@ -16,6 +16,8 @@ export type PutTransport = (args: {
 export type HttpClientOptions = {
   /** Prefix of the API on the same origin. */
   baseUrl?: string;
+  /** Prefix of the CAD service (DWG to PDF) on the same origin. */
+  cadBaseUrl?: string;
   fetchFn?: typeof fetch;
   putTransport?: PutTransport;
 };
@@ -57,6 +59,7 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
   const baseUrl = (options.baseUrl ?? '/api').replace(/\/$/, '');
   const fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
   const putTransport = options.putTransport ?? xhrPutTransport;
+  const cadBaseUrl = (options.cadBaseUrl ?? '/cad').replace(/\/$/, '');
 
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
     let response: Response;
@@ -97,6 +100,26 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
         signal,
       });
       if (result.status < 200 || result.status >= 300) throw toApiError(result.status, result.body);
+    },
+    async convertDwg(file, signal) {
+      const failure = (status: number) => new ApiError(status, 'dwg_conversion_failed', 'DWG conversion failed');
+      let response: Response;
+      try {
+        response = await fetchFn(`${cadBaseUrl}/dwg-to-pdf`, {
+          method: 'POST',
+          // Header values are Latin-1 only: the service decodes the name.
+          headers: { 'Content-Type': 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) },
+          body: file,
+          signal,
+        });
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+        throw failure(0);
+      }
+      if (!response.ok) throw failure(response.status);
+      const pdf = await response.blob();
+      if (pdf.size === 0) throw failure(response.status);
+      return pdf;
     },
     completeUpload: (sourceFileId) => request('POST', `/uploads/${id(sourceFileId)}/complete`),
     getUpload: (sourceFileId) => request('GET', `/uploads/${id(sourceFileId)}`),

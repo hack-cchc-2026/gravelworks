@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useMatches } from 'react-router-dom';
 import { IS_MOCK } from '../api';
-import { AskButton, AskButtonSpace } from '../assistant/AskButton';
+import { AskButton } from '../assistant/AskButton';
 import { HelpButton } from '../help/HelpButton';
 import { SearchBox } from '../search/SearchBox';
 import { paths } from './paths';
@@ -34,8 +34,8 @@ export function Shell() {
           </span>
         )}
         <div className="gw-shell__tools">
-          {/* «Preguntar» keeps its place on every view, so the search and the help never move. */}
-          {assistant ? <AskButton /> : <AskButtonSpace />}
+          {/* «Preguntar» only on the views that mount the assistant; elsewhere nothing takes its place. */}
+          {assistant && <AskButton />}
           <SearchBox />
           <HelpButton />
         </div>

@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IS_MOCK } from '../../api';
 import { paths } from '../../app/paths';
 import { renderApp } from '../../test/utils';
 import { setPriceStore } from '../prices';
@@ -139,8 +140,38 @@ describe('LicitacionScreen', () => {
     expect(await screen.findByText('OBRA GRUESA')).toBeInTheDocument();
   });
 
-  it('offers no example outside the simulated app', async () => {
+  // CI runs the tests with VITE_API_MOCK=1, so this checks whichever side the build is on.
+  it('offers the example only in the simulated app', async () => {
     await open();
-    expect(screen.queryByRole('button', { name: 'Cargar ejemplo' })).not.toBeInTheDocument();
+    const example = screen.queryByRole('button', { name: 'Cargar ejemplo' });
+    if (IS_MOCK) expect(example).toBeInTheDocument();
+    else expect(example).not.toBeInTheDocument();
+  });
+});
+
+describe('LicitacionScreen in the project layout', () => {
+  it('keeps the Itemizado tab active and offers the way back', async () => {
+    const { user, router } = await open();
+    expect(screen.getByRole('link', { name: 'Itemizado' })).toHaveAttribute('aria-current', 'page');
+    await user.click(screen.getByRole('link', { name: 'Volver al itemizado' }));
+    expect(router.state.location.pathname).toBe(paths.itemizado(PROJECT_ID));
+  });
+
+  it('puts the actions and the note in the head of the project', async () => {
+    const { user } = await open();
+    await pasteAndLoad(user);
+    const actions = screen.getByTestId('project-actions');
+    expect(within(actions).getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
+    expect(within(actions).getByRole('button', { name: 'Cargar otro' })).toBeInTheDocument();
+    // One of the three rows has no link, and the note says so.
+    expect(within(screen.getByTestId('project-note')).getByText('1 fila sin enlazar')).toBeInTheDocument();
+  });
+
+  it('is reached from the itemizado', async () => {
+    const view = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    const user = userEvent.setup();
+    await screen.findByRole('table');
+    await user.click(within(screen.getByTestId('project-actions')).getByRole('link', { name: 'Itemizado de la licitación' }));
+    expect(view.router.state.location.pathname).toBe(paths.licitacion(PROJECT_ID));
   });
 });

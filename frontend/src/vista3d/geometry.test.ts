@@ -19,6 +19,9 @@ import {
   DEFAULT_THICKNESS_M,
   MARKER_SIZE_M,
   liftSheet,
+  ringArea,
+  sheetProblem,
+  SHEET_REASONS,
   solidVolume,
   type BoxSolid,
   type SlabSolid,
@@ -221,5 +224,52 @@ describe('liftSheet: what it does not invent', () => {
     expect(lift.bounds?.height).toBeCloseTo(3.048, 9);
     expect(lift.bounds?.minX).toBeCloseTo(5.08 - 0.1016, 9);
     expect(lift.bounds?.maxX).toBeCloseTo(17.78 + 0.1016, 9);
+  });
+});
+
+describe('sheetProblem', () => {
+  it('is null for a sheet that can be converted to meters', () => {
+    expect(sheetProblem(makePage())).toBeNull();
+  });
+
+  it('a sheet with no scale is missing_scale, never a default scale', () => {
+    expect(sheetProblem(makePage({ scale: null }))).toBe('missing_scale');
+  });
+
+  it('a sheet with no size is missing_size, and it is checked before the scale', () => {
+    expect(sheetProblem(makePage({ width_px: null }))).toBe('missing_size');
+    expect(sheetProblem(makePage({ height_px: null, scale: null }))).toBe('missing_size');
+    expect(sheetProblem(makePage({ width_px: 0 }))).toBe('missing_size');
+  });
+
+  it('a scale of zero, negative or not finite is invalid_scale', () => {
+    for (const value of [0, -0.12, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(sheetProblem(makePage({ scale: { value, custom_value: null, source: 'preset' } })), String(value)).toBe('invalid_scale');
+    }
+  });
+
+  it('a missing or non-positive dpi is invalid_dpi', () => {
+    expect(sheetProblem(makePage({ dpi: null }))).toBe('invalid_dpi');
+    expect(sheetProblem(makePage({ dpi: 0 }))).toBe('invalid_dpi');
+  });
+
+  it('every reason it can give stops the whole sheet', () => {
+    for (const page of [makePage({ width_px: null }), makePage({ scale: null }), makePage({ dpi: null })]) {
+      expect(SHEET_REASONS).toContain(sheetProblem(page));
+    }
+  });
+});
+
+describe('ringArea', () => {
+  it('is the area of the ring, the same whichever way it is wound', () => {
+    const square = [{ x: 0, y: 0 }, { x: 4, y: 0 }, { x: 4, y: 3 }, { x: 0, y: 3 }];
+    expect(ringArea(square)).toBe(12);
+    expect(ringArea([...square].reverse())).toBe(12);
+  });
+
+  it('a degenerate ring has no area', () => {
+    expect(ringArea([])).toBe(0);
+    expect(ringArea([{ x: 1, y: 1 }])).toBe(0);
+    expect(ringArea([{ x: 0, y: 0 }, { x: 5, y: 5 }])).toBe(0);
   });
 });

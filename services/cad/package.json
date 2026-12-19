@@ -1,0 +1,12 @@
+{
+  "name": "gravelworks-cad",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Converts a DWG to PDF with the Autodesk Platform Services API. No dependencies.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  }
+}

@@ -1,9 +1,13 @@
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEditorLayoutStore, useSidePanelShortcut } from './editorLayout';
 
 export const SIDE_PANEL_ID = 'gw-editor-side';
 
-/** Hides or shows the conditions panel; also with `[`. */
+/**
+ * Hides or shows the conditions panel; also with `[`. A half-circle tab on the left edge of
+ * the canvas, just below the title pill: on the border with the panel when it is shown, near
+ * the window edge when it is hidden.
+ */
 export function SidePanelToggle() {
   const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
   const toggleSide = useEditorLayoutStore((state) => state.toggleSide);
@@ -13,14 +17,14 @@ export function SidePanelToggle() {
   return (
     <button
       type="button"
-      className="gw-icon-btn gw-icon-btn--sm gw-editor__side-toggle"
+      className="gw-editor__edge-tab"
       aria-label={label}
       title={`${label} ([)`}
       aria-expanded={!sideHidden}
       aria-controls={SIDE_PANEL_ID}
       onClick={toggleSide}
     >
-      {sideHidden ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+      {sideHidden ? <ChevronRight aria-hidden="true" /> : <ChevronLeft aria-hidden="true" />}
     </button>
   );
 }
