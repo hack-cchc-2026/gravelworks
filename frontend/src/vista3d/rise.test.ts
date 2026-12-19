@@ -2,21 +2,25 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { frameBounds } from './framing';
 import {
   easeInOutCubic,
-  groupOf,
-  isRiseOver,
+  LEVELS_FLAT,
+  levelsAt,
+  levelsEnd,
+  levelsFor,
   PLAN_ELEVATION,
+  planRise,
+  planTransition,
   prefersReducedMotion,
-  RISE_GROUP_MS,
+  reachedStage,
   RISE_MS,
-  RISE_STAGGER_MS,
-  riseProgress,
   risePose,
-  riseValues,
   shouldPlay,
-  TOTAL_MS,
+  STAGE_MAX_MS,
+  totalMs,
   TURN_MS,
   turnProgress,
+  tweensEnd,
 } from './rise';
+import { STAGES, type Stage } from './stages';
 
 const BOX = { minX: 0, maxX: 12, minY: 0, maxY: 8, height: 3 };
 const OPTIONS = { fov: 30, aspect: 1.6 };
@@ -44,59 +48,127 @@ describe('easeInOutCubic', () => {
   });
 });
 
-describe('the timing', () => {
-  it('rises in about 2.5 s and the camera turn comes after', () => {
-    expect(RISE_MS).toBe(RISE_STAGGER_MS * 2 + RISE_GROUP_MS);
-    expect(RISE_MS).toBeGreaterThanOrEqual(2400);
-    expect(RISE_MS).toBeLessThanOrEqual(2600);
-    expect(TOTAL_MS).toBe(RISE_MS + TURN_MS);
-  });
-
-  it('starts everything flat', () => {
-    expect(riseValues(0)).toEqual({ slab: 0, wall: 0, piece: 0 });
-    expect(turnProgress(0)).toBe(0);
-  });
-
-  it('raises the slabs first, then the walls, and the pieces last', () => {
-    const early = riseValues(RISE_STAGGER_MS);
-    expect(early.slab).toBeGreaterThan(0);
-    expect(early.wall).toBe(0);
-    expect(early.piece).toBe(0);
-
-    const middle = riseValues(RISE_STAGGER_MS * 1.5);
-    expect(middle.slab).toBeGreaterThan(middle.wall);
-    expect(middle.wall).toBeGreaterThan(middle.piece);
-    expect(middle.piece).toBe(0);
-
-    const late = riseValues(RISE_STAGGER_MS * 2 + RISE_GROUP_MS / 2);
-    expect(late.slab).toBe(1);
-    expect(late.wall).toBeGreaterThan(late.piece);
-    expect(late.piece).toBeGreaterThan(0);
-  });
-
-  it('has every group standing when the rise ends, and not a moment before for the last one', () => {
-    expect(riseValues(RISE_MS)).toEqual({ slab: 1, wall: 1, piece: 1 });
-    expect(riseProgress('piece', RISE_MS - 1)).toBeLessThan(1);
-    expect(riseValues(RISE_MS + 5000)).toEqual({ slab: 1, wall: 1, piece: 1 });
-  });
-
-  it('keeps the camera still while the solids rise and turns it afterwards', () => {
-    expect(turnProgress(RISE_MS - 1)).toBe(0);
-    expect(turnProgress(RISE_MS + TURN_MS / 2)).toBeCloseTo(0.5, 10);
-    expect(turnProgress(TOTAL_MS)).toBe(1);
-  });
-
-  it('is over after the turn', () => {
-    expect(isRiseOver(TOTAL_MS - 1)).toBe(false);
-    expect(isRiseOver(TOTAL_MS)).toBe(true);
+describe('levelsFor', () => {
+  it('stands the stage and every stage before it, and keeps the rest flat', () => {
+    expect(levelsFor('structure')).toEqual({ structure: 1, walls: 0, roof: 0, finish: 0 });
+    expect(levelsFor('roof')).toEqual({ structure: 1, walls: 1, roof: 1, finish: 0 });
+    expect(levelsFor('finish')).toEqual({ structure: 1, walls: 1, roof: 1, finish: 1 });
   });
 });
 
-describe('groupOf', () => {
-  it('puts areas first, lines second and count items last', () => {
-    expect(groupOf('slab')).toBe('slab');
-    expect(groupOf('wall')).toBe('wall');
-    expect(groupOf('box')).toBe('piece');
+describe('the rise from the plan', () => {
+  const ALL: Stage[] = [...STAGES];
+
+  it('takes about 2.5 s with the four stages, and the camera turn comes after', () => {
+    const tweens = planRise(ALL);
+    expect(tweensEnd(tweens)).toBeCloseTo(RISE_MS, 6);
+    expect(RISE_MS).toBeGreaterThanOrEqual(2400);
+    expect(RISE_MS).toBeLessThanOrEqual(2600);
+    expect(totalMs(tweens)).toBeCloseTo(RISE_MS + TURN_MS, 6);
+  });
+
+  it('does not wait for a stage without solids: the empty one takes no time', () => {
+    const tweens = planRise(['structure', 'walls', 'finish']);
+    expect(tweensEnd(tweens)).toBeGreaterThan(2000);
+    expect(tweensEnd(tweens)).toBeLessThanOrEqual(RISE_MS);
+    const roof = tweens.find((tween) => tween.stage === 'roof');
+    expect(roof?.duration).toBe(0);
+    // The finish starts when the walls are half way, not after an empty gap.
+    const walls = tweens.find((tween) => tween.stage === 'walls');
+    const finish = tweens.find((tween) => tween.stage === 'finish');
+    expect(finish?.delay).toBeCloseTo((walls?.delay ?? 0) + (walls?.duration ?? 0) / 2, 6);
+  });
+
+  it('never takes a stage longer than its maximum, even with a single stage', () => {
+    const tweens = planRise(['walls']);
+    expect(tweens.find((tween) => tween.stage === 'walls')?.duration).toBe(STAGE_MAX_MS);
+    expect(tweensEnd(tweens)).toBe(STAGE_MAX_MS);
+  });
+
+  it('starts everything flat', () => {
+    expect(levelsAt(LEVELS_FLAT, planRise(ALL), 0)).toEqual(LEVELS_FLAT);
+    expect(turnProgress(0, RISE_MS)).toBe(0);
+  });
+
+  it('raises the structure first, then the walls, then the roof, and the finish last', () => {
+    const tweens = planRise(ALL);
+    const early = levelsAt(LEVELS_FLAT, tweens, 300);
+    expect(early.structure).toBeGreaterThan(0);
+    expect(early.walls).toBe(0);
+
+    const middle = levelsAt(LEVELS_FLAT, tweens, 900);
+    expect(middle.structure).toBeGreaterThan(middle.walls);
+    expect(middle.walls).toBeGreaterThan(middle.roof);
+    expect(middle.roof).toBeGreaterThanOrEqual(middle.finish);
+    expect(middle.finish).toBe(0);
+
+    const late = levelsAt(LEVELS_FLAT, tweens, RISE_MS - 100);
+    expect(late.structure).toBe(1);
+    expect(late.finish).toBeGreaterThan(0);
+    expect(late.finish).toBeLessThan(1);
+  });
+
+  it('has every stage standing when the rise ends, and stays so', () => {
+    const tweens = planRise(ALL);
+    expect(levelsAt(LEVELS_FLAT, tweens, RISE_MS)).toEqual(levelsFor('finish'));
+    expect(levelsAt(LEVELS_FLAT, tweens, RISE_MS * 3)).toEqual(levelsFor('finish'));
+    expect(levelsEnd(LEVELS_FLAT, tweens)).toEqual(levelsFor('finish'));
+  });
+
+  it('keeps the camera still while the stages rise and turns it afterwards', () => {
+    expect(turnProgress(RISE_MS - 1, RISE_MS)).toBe(0);
+    expect(turnProgress(RISE_MS + TURN_MS / 2, RISE_MS)).toBeCloseTo(0.5, 10);
+    expect(turnProgress(RISE_MS + TURN_MS, RISE_MS)).toBe(1);
+  });
+
+  it('reports the stage it is on, in order, and never one without solids', () => {
+    const tweens = planRise(['structure', 'walls', 'finish']);
+    expect(reachedStage(tweens, 0)).toBe('structure');
+    const walls = tweens.find((tween) => tween.stage === 'walls');
+    expect(reachedStage(tweens, (walls?.delay ?? 0) + 1)).toBe('walls');
+    expect(reachedStage(tweens, RISE_MS)).toBe('finish');
+    for (let elapsed = 0; elapsed <= RISE_MS; elapsed += 50) expect(reachedStage(tweens, elapsed)).not.toBe('roof');
+  });
+
+  it('reports nothing when no stage has solids', () => {
+    expect(reachedStage(planRise([]), 1000)).toBeNull();
+  });
+});
+
+describe('a change of stage', () => {
+  const ALL: Stage[] = [...STAGES];
+
+  it('raises only the stages that are missing, in order, from the level they are at', () => {
+    const tweens = planTransition(levelsFor('structure'), 'roof', ALL);
+    expect(tweens.map((tween) => tween.stage)).toEqual(['walls', 'roof']);
+    expect(tweens.every((tween) => tween.from === 0 && tween.to === 1)).toBe(true);
+    expect(levelsEnd(levelsFor('structure'), tweens)).toEqual(levelsFor('roof'));
+    expect(tweens[0].delay).toBe(0);
+    expect(tweens[1].delay).toBeGreaterThan(0);
+  });
+
+  it('lowers the last stage first when going back', () => {
+    const tweens = planTransition(levelsFor('finish'), 'walls', ALL);
+    expect(tweens.map((tween) => tween.stage)).toEqual(['finish', 'roof']);
+    expect(tweens.every((tween) => tween.from === 1 && tween.to === 0)).toBe(true);
+    expect(levelsEnd(levelsFor('finish'), tweens)).toEqual(levelsFor('walls'));
+  });
+
+  it('does nothing when the view is already at that stage', () => {
+    expect(planTransition(levelsFor('walls'), 'walls', ALL)).toEqual([]);
+  });
+
+  it('starts from where an interrupted rise was', () => {
+    const half = { structure: 1, walls: 0.5, roof: 0, finish: 0 };
+    const tweens = planTransition(half, 'walls', ALL);
+    expect(tweens).toEqual([expect.objectContaining({ stage: 'walls', from: 0.5, to: 1 })]);
+  });
+
+  it('changes a stage without solids at once', () => {
+    const tweens = planTransition(levelsFor('structure'), 'roof', ['structure', 'walls']);
+    const roof = tweens.find((tween) => tween.stage === 'roof');
+    expect(roof).toMatchObject({ delay: 0, duration: 0, to: 1 });
+    expect(levelsAt(levelsFor('structure'), tweens, 0).roof).toBe(1);
   });
 });
 
@@ -112,7 +184,6 @@ describe('risePose', () => {
   it('starts almost straight above the center, looking at the same point', () => {
     const pose = risePose(BOX, OPTIONS, 0);
     expect(pose.target).toEqual(end.target);
-    // Seen from above: the camera is over the center and high, not at the side.
     const side = Math.hypot(pose.position[0] - pose.target[0], pose.position[2] - pose.target[2]);
     const up = pose.position[1] - pose.target[1];
     expect(up).toBeGreaterThan(side * 10);
@@ -154,7 +225,7 @@ describe('shouldPlay', () => {
     expect(shouldPlay(true)).toBe(false);
   });
 
-  it('does not play with prefers-reduced-motion: the model is standing from the start', () => {
+  it('does not play with prefers-reduced-motion: the stage is set without animating', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }));
     expect(shouldPlay(false)).toBe(false);
   });

@@ -1,5 +1,5 @@
 import { ArrowUpFromLine, Bird, Box, Focus, Video, X } from 'lucide-react';
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
@@ -11,6 +11,8 @@ import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
+import { classifyStages, LAST_STAGE, STAGE_LABEL, STAGES, type Stage } from './stages';
+import { StageBar } from './StageBar';
 import { useVista3D } from './useVista3D';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
@@ -67,12 +69,17 @@ export function Vista3DScreen() {
   const [showFloor, setShowFloor] = useState(true);
   const [recenter, setRecenter] = useState(0);
   const [rise, setRise] = useState(0);
+  const [stageState, setStageState] = useState<{ pageId: string; stage: Stage }>({ pageId: '', stage: LAST_STAGE });
   const [bird, setBird] = useState(false);
   const [diorama, setDiorama] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
   const { page, lift } = view;
+  // Every sheet opens on the last stage, with the whole model standing.
+  const stage = page && stageState.pageId === page.id ? stageState.stage : LAST_STAGE;
+  const stageOfCondition = useMemo(() => classifyStages(view.conditions), [view.conditions]);
+  const chooseStage = useCallback((next: Stage) => setStageState({ pageId: page?.id ?? '', stage: next }), [page?.id]);
   const canRecord = canRecordCanvas();
   const projectName = project.data?.name;
   // The scene is gone when the sheet has nothing to lift: so is any recording of it.
@@ -108,6 +115,7 @@ export function Vista3DScreen() {
     solidsByCondition.set(solid.conditionId, [...(solidsByCondition.get(solid.conditionId) ?? []), solid]);
   }
   const rows = view.conditions.filter((condition) => solidsByCondition.has(condition.id));
+  const stageCounts = Object.fromEntries(STAGES.map((candidate) => [candidate, rows.filter((condition) => stageOfCondition[condition.id] === candidate).length])) as Record<Stage, number>;
   const visibleSolids = (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId));
 
   function toggle(conditionId: string) {
@@ -185,6 +193,9 @@ export function Vista3DScreen() {
                     floorImage={api.pageImageUrl(page)}
                     recenter={recenter}
                     riseKey={`${page.id}:${rise}`}
+                    stage={stage}
+                    stages={stageOfCondition}
+                    onStage={chooseStage}
                     bird={bird}
                     diorama={diorama}
                     recording={isRecording}
@@ -226,6 +237,7 @@ export function Vista3DScreen() {
                       disabled={isRecording}
                       onClick={() => {
                         setBird(false);
+                        chooseStage(LAST_STAGE);
                         setRise((count) => count + 1);
                       }}
                       title="Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas"
@@ -284,6 +296,12 @@ export function Vista3DScreen() {
                     )}
                   </div>
                 </div>
+                <StageBar
+                  stage={stage}
+                  onSelect={chooseStage}
+                  counts={stageCounts}
+                  disabledReason={isRecording ? 'No se puede cambiar de etapa mientras se graba el recorrido.' : null}
+                />
                 {recordError && (
                   <p className="gw-hint gw-vista3d__help" role="alert">
                     {recordError}
@@ -320,7 +338,10 @@ export function Vista3DScreen() {
                             </span>
                           )}
                         </label>
-                        <p className="gw-hint gw-vista3d__detail">{describeSolids(solids)}</p>
+                        <p className="gw-hint gw-vista3d__detail">
+                          {describeSolids(solids)}
+                          <span className="gw-vista3d__stage-tag"> Etapa: {STAGE_LABEL[stageOfCondition[condition.id] ?? LAST_STAGE]}.</span>
+                        </p>
                       </li>
                     );
                   })}
