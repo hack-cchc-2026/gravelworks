@@ -6,6 +6,8 @@ export const paths = {
   project: (projectId: string) => `/projects/${projectId}`,
   /** The summary of the project: progress, dates, alerts, plans and 3D. */
   resumen: (projectId: string) => `/projects/${projectId}/resumen`,
+  /** The studies of the team: type, state, cierre and progress of every project. */
+  estudios: () => '/projects/estudios',
   /** The team of every project (tasks by person). */
   equipo: () => '/projects/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
