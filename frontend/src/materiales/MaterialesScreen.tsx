@@ -12,7 +12,7 @@ import { downloadCsv } from '../itemizado/csv';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { useCollapsedGroups } from '../ui/useCollapsedGroups';
 import { CostosPanel } from './CostosPanel';
 import { buildCsv, materialesFileName } from './csv';
@@ -113,14 +113,16 @@ export function MaterialesScreen() {
       )}
 
       {loaded && (
-        <div className="gw-segmented gw-mat__views" role="group" aria-label="Qué ver de los materiales">
-          <button type="button" aria-pressed={!costs} onClick={() => show('cantidades')}>
-            Cantidades
-          </button>
-          <button type="button" aria-pressed={costs} onClick={() => show('costos')}>
-            Costos
-          </button>
-        </div>
+        <ProjectFilters>
+          <div className="gw-segmented" role="group" aria-label="Qué ver de los materiales">
+            <button type="button" aria-pressed={!costs} onClick={() => show('cantidades')}>
+              Cantidades
+            </button>
+            <button type="button" aria-pressed={costs} onClick={() => show('costos')}>
+              Costos
+            </button>
+          </div>
+        </ProjectFilters>
       )}
 
       {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
