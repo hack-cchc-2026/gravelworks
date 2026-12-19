@@ -1,5 +1,5 @@
 import { ListChecks, Plus, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
@@ -7,7 +7,8 @@ import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { calcularAlertas, resumenCorto } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
 import { Conexiones } from './Conexiones';
-import { CronogramaView } from './CronogramaView';
+import { CronogramaSection } from './cronograma/CronogramaSection';
+import { enfocarFila } from './cronograma/focus';
 import { todayDay, type Day } from './dates';
 import { EquipoCard } from './EquipoCard';
 import { FechasCard } from './FechasCard';
@@ -38,12 +39,11 @@ import { AREAS, type Clave, type Estado, type Persona, type Tarea } from './type
 import { SIN_FILTRO, type Filtro } from './vistas';
 import './gestion.css';
 
-type Vista = 'lista' | 'persona' | 'cronograma';
+type Vista = 'lista' | 'persona';
 
 const VISTAS: { id: Vista; label: string }[] = [
   { id: 'lista', label: 'Lista' },
   { id: 'persona', label: 'Por persona' },
-  { id: 'cronograma', label: 'Cronograma' },
 ];
 
 type Dialog =
@@ -68,6 +68,12 @@ export function GestionScreen() {
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // The task the cronograma sent us to, once the list is on screen.
+  // An object, so going to the same task twice runs the effect twice.
+  const [irA, setIrA] = useState<{ id: string } | null>(null);
+  useEffect(() => {
+    if (irA !== null) enfocarFila('data-tarea-id', irA.id);
+  }, [irA]);
 
   // Read at every render: the screen is only alive while someone looks at it.
   const today: Day = todayDay();
@@ -153,6 +159,17 @@ export function GestionScreen() {
         />
       </div>
 
+      <CronogramaSection
+        projectId={projectId}
+        state={state}
+        today={today}
+        onVerTarea={(tareaId) => {
+          setVista('lista');
+          setFiltro(SIN_FILTRO);
+          setIrA({ id: tareaId });
+        }}
+      />
+
       <section className="gw-gest__tasks" aria-labelledby="gw-gest-tareas">
         <div className="gw-gest__tasks-head">
           <h2 id="gw-gest-tareas">Tareas</h2>
@@ -195,10 +212,8 @@ export function GestionScreen() {
           </div>
         ) : vista === 'lista' ? (
           <ListaView state={state} today={today} areas={areas} filtro={filtro} onFiltro={setFiltro} actions={actions} />
-        ) : vista === 'persona' ? (
-          <PersonasView state={state} today={today} />
         ) : (
-          <CronogramaView state={state} today={today} />
+          <PersonasView state={state} today={today} />
         )}
       </section>
 

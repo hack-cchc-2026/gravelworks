@@ -2,6 +2,7 @@ import { FileSearch, ListPlus, Pencil, Plus, Trash2, Wand2 } from 'lucide-react'
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { paths } from '../app/paths';
+import { useEnfocarDesdeUrl } from '../gestion/cronograma/focus';
 import { formatDay, todayDay, type Day } from '../gestion/dates';
 import { ConfirmDelete, Modal } from '../gestion/Modal';
 import { useGestion } from '../gestion/store';
@@ -46,6 +47,8 @@ export function EntregablesScreen() {
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The cronograma of Gestión links here with ?entregable=<id>.
+  useEnfocarDesdeUrl('entregable', 'data-entregable-id', state.items.length);
 
   // Read at every render: the screen is only alive while someone looks at it.
   const today: Day = todayDay();

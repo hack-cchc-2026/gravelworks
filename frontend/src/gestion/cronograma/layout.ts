@@ -5,7 +5,7 @@ export const GEO = {
   /** The widest a day gets when the line is short and the screen is wide. */
   diaMax: 56,
   /** Weeks row plus days row of the header. */
-  cabecera: 44,
+  cabecera: 56,
   fila: 28,
   carrilPad: 6,
   marca: 16,

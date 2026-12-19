@@ -78,6 +78,8 @@ export type ItemCrono = {
   detalle: string;
   forma: Forma;
   estado: EstadoCrono;
+  /** The state in words: its label, or «Ya pasó» for a key date that went by. */
+  estadoTexto: string;
   /** «Vence en 3 días», «Venció ayer», «Listo». */
   plazoTexto: string;
   fecha: Day | null;
@@ -263,7 +265,7 @@ export function porFechaYFuente(a: Pick<ItemCrono, 'fecha' | 'fuente' | 'titulo'
   return FUENTE_ORDEN[a.fuente] - FUENTE_ORDEN[b.fuente] || a.titulo.localeCompare(b.titulo, 'es');
 }
 
-type Datos = Omit<Borrador, 'plazoTexto' | 'estado'> & { estado: EstadoCrono; plazoTextoFijo?: string };
+type Datos = Omit<Borrador, 'plazoTexto' | 'estado' | 'estadoTexto'> & { estado: EstadoCrono; plazoTextoFijo?: string };
 
 /**
  * Builds the cronograma. `filtro` is empty for everyone, `SIN_RESPONSABLE` for what nobody is in charge of, or a person id.
@@ -369,6 +371,7 @@ export function armarCronograma(entrada: Entrada, today: Day, filtro = ''): Cron
   const { inicio, fin, dias } = rangoFechas(fechasConocidas, today, fechas.cierre);
   const borradores: Borrador[] = datos.map(({ plazoTextoFijo, ...dato }) => ({
     ...dato,
+    estadoTexto: dato.fuente === 'hito' && dato.estado === 'listo' ? 'Ya pasó' : ESTADO_CRONO_LABEL[dato.estado],
     plazoTexto: plazoTextoFijo ?? plazoTexto(dato.estado, dato.fecha, today),
   }));
 
@@ -411,6 +414,12 @@ export function armarCronograma(entrada: Entrada, today: Day, filtro = ''): Cron
     cuentas,
     vacio: todos.length === 0,
   };
+}
+
+/** The state for a tooltip or a screen reader: «Vencido: venció ayer», and just «Listo» when there is no more to say. */
+export function describirEstado(item: Pick<ItemCrono, 'estadoTexto' | 'plazoTexto' | 'estado'>): string {
+  const cerrado = item.estado === 'listo' || item.estado === 'entregado';
+  return cerrado && item.estadoTexto !== 'Ya pasó' ? item.estadoTexto : `${item.estadoTexto}: ${item.plazoTexto.toLowerCase()}`;
 }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
