@@ -99,6 +99,8 @@ resource "google_sql_database_instance" "postgres" {
   database_version    = "POSTGRES_16"
   deletion_protection = true
   settings {
+    # PostgreSQL 16 defaults to Enterprise Plus, which rejects shared-core tiers.
+    edition           = "ENTERPRISE"
     tier              = "db-f1-micro"
     availability_type = "ZONAL"
     disk_autoresize   = true

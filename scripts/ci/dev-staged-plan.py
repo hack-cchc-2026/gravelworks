@@ -35,6 +35,13 @@ def review(plan, stage, commit):
             raise ValueError('Database stage permits only initial database or secret-metadata creation')
         if resource.get('mode') != 'managed':
             raise ValueError('Unexpected non-managed resource change')
+        if stage == 'database' and resource.get('type') == 'google_sql_database_instance':
+            settings = (change.get('after') or {}).get('settings') or []
+            if len(settings) != 1 or not isinstance(settings[0], dict) or any(
+                    settings[0].get(key) != expected for key, expected in (
+                        ('edition', 'ENTERPRISE'), ('tier', 'db-f1-micro'),
+                        ('availability_type', 'ZONAL'))):
+                raise ValueError('DEV database requires explicit Enterprise, db-f1-micro and ZONAL')
         actionable.append(resource)
     payload = {'dev_commit': commit, 'stage': stage,
                'changes': sorted(actionable, key=lambda change: change['address'])}
@@ -57,7 +64,7 @@ def main():
                 if not isinstance(settings, dict):
                     raise ValueError('Unexpected SQL settings')
                 capacity = {key: settings.get(key) for key in (
-                    'tier', 'availability_type', 'disk_size', 'disk_type')}
+                    'edition', 'tier', 'availability_type', 'disk_size', 'disk_type')}
                 print(f"  Cloud SQL capacity: {capacity}", file=sys.stderr)
     print(f'Review fingerprint: {fingerprint}', file=sys.stderr)
     print(fingerprint)
