@@ -199,9 +199,9 @@ describe('PresupuestoScreen', () => {
     const bytes = await Promise.all(blobs.map(readBlob));
     expect(Array.from(new Uint8Array(bytes[0]).slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
     const [presupuesto, apu] = bytes.map((buffer) => new TextDecoder().decode(buffer));
-    expect(presupuesto).toContain('3;Radier;m²;40,50;10000;405000;100,0');
+    expect(presupuesto).toContain('1;Radier;m²;40,50;10000;405000;100,0');
     expect(presupuesto).toContain(';Total parcial;;;;609667;');
-    expect(apu).toContain('3;Radier;m²;Materiales;Hormigón;;0,1;100000;10000');
+    expect(apu).toContain('1;Radier;m²;Materiales;Hormigón;;0,1;100000;10000');
   });
 
   it('offers the sample APUs only in the simulated app', async () => {

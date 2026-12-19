@@ -53,7 +53,8 @@
 .gw-list__row.gw-project-row__link {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) auto auto var(--icon-size);
+  /* Fixed columns for the bar and the date, so they line up from row to row, also in a row without a bar. */
+  grid-template-columns: minmax(0, 1fr) var(--width-mini-meter) var(--width-list-date) var(--icon-size);
   align-items: center;
   min-width: 0;
 }
@@ -72,8 +73,8 @@
   font-size: var(--text-sm);
 }
 
-.gw-project-row__progress:empty {
-  display: none;
+.gw-project-row__date {
+  justify-self: end;
 }
 
 .gw-mini {
@@ -126,6 +127,10 @@
 
   .gw-project-row__progress {
     grid-area: progress;
+  }
+
+  .gw-project-row__progress:empty {
+    display: none;
   }
 
   .gw-project-row__date {

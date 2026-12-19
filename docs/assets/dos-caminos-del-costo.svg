@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="356" viewBox="0 0 1000 356" role="img" aria-labelledby="title desc">
+<title id="title">Dos caminos del costo</title>
+<desc id="desc">La cubicación y el APU alimentan el costo directo; la estrategia constructiva y el plazo afectan los gastos generales.</desc>
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+<path d="M24 0H0V24" fill="none" stroke="#d7e0d6" stroke-width="1"/>
+</pattern>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+<path d="M0 0 L10 5 L0 10 Z" fill="#2b674e"/>
+</marker>
+</defs>
+<rect x="1" y="1" width="998" height="354" rx="18" fill="#f7f7ef" stroke="#b9cbbd"/>
+<rect x="12" y="12" width="976" height="332" rx="12" fill="url(#grid)" stroke="none"/>
+<text x="32" y="45" font-family="DejaVu Sans, sans-serif" font-size="14" fill="#2b674e" font-weight="700" letter-spacing="2">02 / ESTUDIO DE PROPUESTAS</text>
+<text x="32" y="85" font-family="DejaVu Sans, sans-serif" font-size="32" fill="#202c25" font-weight="700" letter-spacing="0">Dos caminos del costo</text>
+<rect x="32" y="111" width="389" height="84" rx="14" fill="#ffffff" stroke="#b9cbbd"/>
+<text x="51" y="145" font-family="DejaVu Sans, sans-serif" font-size="22" fill="#202c25" font-weight="700" letter-spacing="0">Cubicación + APU</text>
+<text x="51" y="172" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Cantidades × precios unitarios</text>
+<path d="M433 153L464 153" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="479" y="111" width="488" height="84" rx="14" fill="#e1eddf" stroke="#b9cbbd"/>
+<text x="500" y="145" font-family="DejaVu Sans, sans-serif" font-size="22" fill="#202c25" font-weight="700" letter-spacing="0">Costo directo</text>
+<text x="500" y="172" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Materiales, mano de obra y equipos</text>
+<rect x="32" y="212" width="389" height="84" rx="14" fill="#ffffff" stroke="#b9cbbd"/>
+<text x="51" y="246" font-family="DejaVu Sans, sans-serif" font-size="22" fill="#202c25" font-weight="700" letter-spacing="0">Estrategia + plazo</text>
+<text x="51" y="273" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Secuencia, grúas y meses de obra</text>
+<path d="M433 254L464 254" fill="none" stroke="#2b674e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="479" y="212" width="488" height="84" rx="14" fill="#f5e3bb" stroke="#b9cbbd"/>
+<text x="500" y="246" font-family="DejaVu Sans, sans-serif" font-size="22" fill="#202c25" font-weight="700" letter-spacing="0">Gastos generales</text>
+<text x="500" y="273" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#496052" font-weight="500" letter-spacing="0">Administración y recursos según plazo</text>
+<text x="32" y="331" font-family="DejaVu Sans, sans-serif" font-size="16" fill="#2b674e" font-weight="600" letter-spacing="0">Un cambio de plano no demuestra por sí solo un cambio de plazo.</text>
+</svg>
