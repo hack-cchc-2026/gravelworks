@@ -415,6 +415,40 @@ describe('PlanCanvas', () => {
     expect(scroller.scrollLeft).toBeLessThanOrEqual(600 * zoom - 600);
   });
 
+  it('keeps the centre of a zoomed view when the canvas widens and the browser clamps the scroll first', async () => {
+    const user = userEvent.setup();
+    const centres: Point[] = [];
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button
+          type="button"
+          onClick={() => centres.push(view.clientToPlan(AREA.left + AREA.width / 2, AREA.top + AREA.height / 2))}
+        >
+          centro
+        </button>
+      );
+    }
+    const { box, scroller } = setup(<Probe />);
+    for (let step = 0; step < 4; step += 1) await user.click(screen.getByRole('button', { name: 'Acercar' }));
+    // Scrolled towards the right of the sheet, then the side panel closes.
+    scroller.scrollLeft = parseFloat(box.style.width) - AREA.width - 200;
+    fireEvent.scroll(scroller);
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+
+    // The canvas grows before the refit: the browser clamps the offset to the old box and says so.
+    const before = scroller.scrollLeft;
+    AREA.width = 1336;
+    scroller.scrollLeft = scroller.scrollLeft;
+    expect(scroller.scrollLeft).toBeLessThan(before);
+    fireEvent.scroll(scroller);
+    act(() => resized.forEach((callback) => callback()));
+
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[1].x).toBeCloseTo(centres[0].x, 6);
+    expect(centres[1].y).toBeCloseTo(centres[0].y, 6);
+  });
+
   it('gives the tools clicks and movement as normalized points, except while panning', async () => {
     const clicks: Point[] = [];
     const moves: Point[] = [];

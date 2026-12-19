@@ -96,8 +96,10 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     [container, imageWidth, imageHeight],
   );
 
-  // What the event handlers read: they act between renders.
-  const live = useRef({ zoom: ZOOM_MIN, container: EMPTY, fit, panMode });
+  // What the event handlers read: they act between renders. `scroll` is the last offset seen
+  // while the canvas still had the size of `container`: once it grows, the browser clamps the
+  // offset to the old box before the refit runs, and that clamped offset is not the person's view.
+  const live = useRef({ zoom: ZOOM_MIN, container: EMPTY, fit, panMode, scroll: { x: 0, y: 0 } as ScreenPoint });
   const [tracker] = useState(createScrollTracker);
   const [listeners] = useState(() => new Set<PlanPointerHandlers>());
 
@@ -112,6 +114,8 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const group = groupRef.current;
     if (!el || !group) return;
     const scroll = tracker.read(el);
+    const rect = el.getBoundingClientRect();
+    if (sameSize({ width: rect.width, height: rect.height }, live.current.container)) live.current.scroll = scroll;
     group.setAttrs({ x: -scroll.x, y: -scroll.y, scaleX: live.current.zoom, scaleY: live.current.zoom });
     group.getLayer()?.batchDraw();
   }, [tracker]);
@@ -163,7 +167,8 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const zoomed = live.current.zoom > ZOOM_MIN && previous.width > 0 && previous.height > 0;
     const before = zoomed ? fitPlan(previous, image) : null;
     const after = fitPlan(container, image);
-    const view = { zoom: live.current.zoom, scroll: tracker.read(el) };
+    // Not the element's offset: a wider canvas has already clamped it to the old box.
+    const view = { zoom: live.current.zoom, scroll: live.current.scroll };
     const nextZoom = before ? refitZoom(view.zoom, before, after) : live.current.zoom;
     box.style.width = `${container.width * nextZoom}px`;
     box.style.height = `${container.height * nextZoom}px`;
