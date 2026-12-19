@@ -59,11 +59,13 @@ describe('ExportMenu in the project', () => {
     await user.click(exportButton());
 
     const items = screen.getAllByRole('menuitem');
-    expect(items.map((item) => item.textContent)).toEqual(['Cantidades del proyecto (Excel)', 'Cantidades del proyecto (CSV)']);
-    const excel = screen.getByRole('menuitem', { name: 'Cantidades del proyecto (Excel)' });
+    expect(items.map((item) => item.textContent)).toEqual(['Excel', 'CSV']);
+    const excel = screen.getByRole('menuitem', { name: 'Excel' });
+    expect(excel).toHaveAttribute('title', 'Cantidades del proyecto (Excel)');
     expect(excel).toHaveAttribute('href', `/api/projects/${project.id}/export.xlsx`);
     expect(excel).toHaveAttribute('download', 'sede-vecinal-pudahuel-cantidades.xlsx');
-    const csv = screen.getByRole('menuitem', { name: 'Cantidades del proyecto (CSV)' });
+    const csv = screen.getByRole('menuitem', { name: 'CSV' });
+    expect(csv).toHaveAttribute('title', 'Cantidades del proyecto (CSV)');
     expect(csv).toHaveAttribute('href', `/api/projects/${project.id}/export.csv`);
     expect(csv).toHaveAttribute('download', 'sede-vecinal-pudahuel-cantidades.csv');
     expect(screen.queryByRole('menuitem', { name: /PDF/ })).not.toBeInTheDocument();
@@ -136,7 +138,8 @@ describe('ExportMenu in the editor', () => {
     await user.click(exportButton());
 
     expect(screen.getAllByRole('menuitem')).toHaveLength(3);
-    const pdf = screen.getByRole('menuitem', { name: 'Esta hoja con sus mediciones (PDF)' });
+    const pdf = screen.getByRole('menuitem', { name: 'PDF de la hoja' });
+    expect(pdf).toHaveAttribute('title', 'Esta hoja con sus mediciones (PDF)');
     expect(pdf).toHaveAttribute('href', `/api/pages/${page.id}/export.pdf`);
     expect(pdf).toHaveAttribute('download', 'sede-vecinal-pudahuel-a-101-planta-general.pdf');
     expect(screen.getByRole('menuitem', { name: /Excel/ })).toHaveAttribute('href', `/api/projects/${project.id}/export.xlsx`);

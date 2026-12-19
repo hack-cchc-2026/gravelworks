@@ -129,20 +129,22 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
             className="gw-export__item"
             href={api.exportXlsxUrl(projectId)}
             download={quantitiesFileName(projectName, 'xlsx')}
+            title="Cantidades del proyecto (Excel)"
             onClick={closeAfterClick}
           >
             <FileSpreadsheet aria-hidden="true" />
-            Cantidades del proyecto (Excel)
+            Excel
           </a>
           <a
             role="menuitem"
             className="gw-export__item"
             href={api.exportCsvUrl(projectId)}
             download={quantitiesFileName(projectName, 'csv')}
+            title="Cantidades del proyecto (CSV)"
             onClick={closeAfterClick}
           >
             <FileText aria-hidden="true" />
-            Cantidades del proyecto (CSV)
+            CSV
           </a>
           {pageId && (
             <a
@@ -150,10 +152,11 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
               className="gw-export__item"
               href={api.exportPdfUrl(pageId)}
               download={sheetFileName(projectName, page.data?.name)}
+              title="Esta hoja con sus mediciones (PDF)"
               onClick={closeAfterClick}
             >
               <FileText aria-hidden="true" />
-              Esta hoja con sus mediciones (PDF)
+              PDF de la hoja
             </a>
           )}
         </div>
