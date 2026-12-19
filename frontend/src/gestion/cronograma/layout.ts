@@ -13,8 +13,8 @@ export const GEO = {
   marca: 16,
   barra: 18,
   /** Width of the fixed column of lane names. */
-  etiquetasLejos: 168,
-  etiquetasCerca: 112,
+  etiquetasLejos: 248,
+  etiquetasCerca: 128,
 } as const;
 
 /** The day width that fills the space, never narrower than the model assumed and never wider than `diaMax`. */
