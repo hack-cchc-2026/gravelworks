@@ -21,7 +21,7 @@ const PROJECTS: HelpSection[] = [
     title: 'Proyectos',
     text: 'Cada proyecto reúne sus planos, sus partidas y sus cantidades. Ábrelo para ver sus hojas.',
   },
-  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG o PNG.' },
+  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG, PNG o DWG.' },
   SEARCH,
 ];
 
@@ -32,7 +32,7 @@ const PROJECT: HelpSection[] = [
   },
   {
     title: 'Subir planos',
-    text: 'PDF, JPG o PNG. Quédate en la pantalla hasta que termine la transferencia; cada hoja aparece cuando queda lista.',
+    text: 'PDF, JPG, PNG o DWG de AutoCAD; un DWG se convierte a PDF antes de subirse. Quédate en la pantalla hasta que termine la transferencia; cada hoja aparece cuando queda lista.',
   },
   {
     title: 'Escala',

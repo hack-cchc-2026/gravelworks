@@ -36,7 +36,7 @@ function FileRow({ item, onRetry }: { item: UploadItem; onRetry: (id: string) =>
     <li className="gw-upload-row">
       <div className="gw-upload-row__line">
         {item.phase === 'queued' && <Clock aria-hidden="true" />}
-        {(item.phase === 'sending' || item.phase === 'processing') && <LoaderCircle aria-hidden="true" className="gw-upload-spin" />}
+        {(item.phase === 'converting' || item.phase === 'sending' || item.phase === 'processing') && <LoaderCircle aria-hidden="true" className="gw-upload-spin" />}
         {item.phase === 'done' && !withErrors && <CircleCheck aria-hidden="true" className="gw-upload-row__ok" />}
         {(failed || (item.phase === 'done' && withErrors)) && <CircleAlert aria-hidden="true" className="gw-upload-row__bad" />}
         <span className="gw-upload-row__name" title={item.name}>
@@ -44,6 +44,7 @@ function FileRow({ item, onRetry }: { item: UploadItem; onRetry: (id: string) =>
         </span>
         <span className="gw-muted gw-num gw-upload-row__state">
           {item.phase === 'queued' && 'En espera'}
+          {item.phase === 'converting' && 'Convirtiendo DWG'}
           {item.phase === 'sending' &&
             `Subiendo · ${percent(item.sent, item.size)} % · ${formatBytes(item.sent)} de ${formatBytes(item.size)}`}
           {item.phase === 'processing' && (item.pageCount === null ? 'Procesando el archivo' : `Procesando · ${sheetSummary(item)}`)}

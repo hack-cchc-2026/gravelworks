@@ -8,6 +8,7 @@ import { createMockAssistant } from './assistantMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
+import { minimalPdf } from './mockDwgPdf';
 import { buildingPlanDataUrl, MOCK_PLAN, PX_PER_M, syntheticPlanDataUrl } from './mockPlan';
 import { quantitiesCsv, textDataUrl } from './mockExports';
 import { simulateMeasurements } from './mockQuantities';
@@ -60,6 +61,9 @@ export const MOCK_SEED = {
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
 } as const;
+
+/** Fixed id of a seeded condition, so what a screen saves about it (links, prices) survives a reload of the simulated app. */
+const conditionId = (n: number): string => `5eed0000-0000-4000-8000-000000000${n}`;
 
 const INCHES_PER_METRE = 39.3701;
 /** Metres to the inches the conditions store (3 decimals, like the sample conditions). */
@@ -164,7 +168,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
   function addCondition(projectId: string, input: Partial<Condition> & Pick<Condition, 'name' | 'kind'>): Condition {
     const condition: Condition = {
-      id: uuid(),
+      id: input.id ?? uuid(),
       project_id: projectId,
       name: input.name,
       kind: input.kind,
@@ -205,6 +209,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     first.scale = { value: 12 / 100, custom_value: null, source: 'preset' };
 
     const muro = addCondition(project.id, {
+      id: conditionId(301),
       name: 'Muro perimetral',
       kind: 'linear',
       color: '#D9480F',
@@ -215,6 +220,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const radier = addCondition(project.id, {
+      id: conditionId(302),
       name: 'Radier',
       kind: 'area',
       color: '#1C7ED6',
@@ -225,6 +231,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const luminaria = addCondition(project.id, {
+      id: conditionId(303),
       name: 'Luminarias',
       kind: 'count',
       color: '#2F9E44',
@@ -275,6 +282,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     });
 
     const muro = addCondition(project.id, {
+      id: conditionId(401),
       name: 'Muro de hormigón e=20 cm',
       kind: 'linear',
       color: '#D9480F',
@@ -287,6 +295,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const tabique = addCondition(project.id, {
+      id: conditionId(402),
       name: 'Tabique e=10 cm',
       kind: 'linear',
       color: '#AE3EC9',
@@ -298,6 +307,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const pilar = addCondition(project.id, {
+      id: conditionId(403),
       name: 'Pilar 30×30',
       kind: 'count',
       color: '#0C8599',
@@ -311,6 +321,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     });
     // Like the sample raft, an area condition takes its thickness from `height_in` for the volume.
     const losa = addCondition(project.id, {
+      id: conditionId(404),
       name: 'Losa e=15 cm',
       kind: 'area',
       color: '#1C7ED6',
@@ -321,6 +332,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const radier = addCondition(project.id, {
+      id: conditionId(405),
       name: 'Radier e=10 cm',
       kind: 'area',
       color: '#2F9E44',
@@ -330,8 +342,9 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         { type: 'volume', uom: 'M3' },
       ],
     });
-    const puertas = addCondition(project.id, { name: 'Puertas', kind: 'count', color: '#F59F00', quantities: [{ type: 'count', uom: 'EA' }] });
+    const puertas = addCondition(project.id, { id: conditionId(406), name: 'Puertas', kind: 'count', color: '#F59F00', quantities: [{ type: 'count', uom: 'EA' }] });
     const artefactos = addCondition(project.id, {
+      id: conditionId(407),
       name: 'Artefactos sanitarios',
       kind: 'count',
       color: '#E03131',
@@ -443,6 +456,12 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         onProgress?.({ loaded: Math.round((file.size * step) / steps), total: file.size });
       }
       upload.received = file.size;
+    },
+    async convertDwg(_file, signal) {
+      // Simulated: nothing is read or sent; a minimal valid PDF comes back after a short wait.
+      if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs * 4));
+      if (signal?.aborted) throw new DOMException('Conversion aborted', 'AbortError');
+      return new Blob([minimalPdf() as BlobPart], { type: 'application/pdf' });
     },
     completeUpload: (sourceFileId) =>
       wait(() => {

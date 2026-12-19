@@ -13,6 +13,7 @@ import { TakeoffNotice } from './tools/TakeoffNotice';
 import { TakeoffTools } from './tools/TakeoffTools';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
+import { ToolbarZoom } from './ZoomControl';
 import './editor.css';
 
 type Props = {
@@ -22,9 +23,9 @@ type Props = {
 };
 
 /**
- * The plan of one sheet: the image on a Konva canvas with zoom and pan, the floating
- * toolbar and the zoom control. FE-05 adds the scale to the toolbar; FE-07 and FE-08
- * draw their measuring tools over the image.
+ * The plan of one sheet: the image on a Konva canvas with zoom and pan, and the toolbar: a
+ * rail on the right edge that ends with the zoom once the image is loaded. FE-05 adds the
+ * scale to the toolbar; FE-07 and FE-08 draw their measuring tools over the image.
  */
 export function PlanViewer({ page, children }: Props) {
   // Another sheet is another viewer: zoom and scroll start over.
@@ -44,9 +45,9 @@ function PlanViewerFrame({ page, children }: Props) {
   const status = state.status === 'ready' && !size ? 'empty' : state.status;
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
   const toolbar = (
-    <Toolbar tools={<MeasureButton page={page} />}>
+    <Toolbar tools={<MeasureButton page={page} />} after={<ToolbarZoom />}>
       <HistoryButtons page={page} />
-      <span className="gw-toolbar__sep" aria-hidden="true" />
+      <span className="gw-viewer__sep" aria-hidden="true" />
       <ScaleControl page={page} />
     </Toolbar>
   );
