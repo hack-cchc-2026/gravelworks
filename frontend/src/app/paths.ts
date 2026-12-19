@@ -22,6 +22,8 @@ export const paths = {
   gestionTarea: (projectId: string, tareaId: string) => `/projects/${projectId}/gestion?tarea=${encodeURIComponent(tareaId)}`,
   /** What the bases ask to deliver in each envelope, and who prepares it. */
   entregables: (projectId: string) => `/projects/${projectId}/entregables`,
+  /** The OGUC rules against a sheet: which the plan meets, which it does not, which it cannot say. */
+  norma: (projectId: string) => `/projects/${projectId}/norma`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
