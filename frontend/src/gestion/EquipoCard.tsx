@@ -1,0 +1,54 @@
+import { Pencil, Plus, Trash2, Users } from 'lucide-react';
+import { plural } from '../lib/format';
+import type { Persona } from './types';
+
+type Props = {
+  equipo: readonly Persona[];
+  onAdd: () => void;
+  onEdit: (persona: Persona) => void;
+  onDelete: (persona: Persona) => void;
+};
+
+/** The people of the team, by area. The one who studies the tender is marked. */
+export function EquipoCard({ equipo, onAdd, onEdit, onDelete }: Props) {
+  return (
+    <section className="gw-card gw-card--pad gw-gest__card" aria-labelledby="gw-gest-equipo">
+      <div className="gw-gest__card-head">
+        <h2 id="gw-gest-equipo">Equipo</h2>
+        <span className="gw-muted gw-num">{plural(equipo.length, 'persona', 'personas')}</span>
+        <button type="button" className="gw-btn gw-btn--sm gw-gest__card-action" onClick={onAdd}>
+          <Plus aria-hidden="true" />
+          Agregar persona
+        </button>
+      </div>
+
+      {equipo.length === 0 ? (
+        <div className="gw-gest__empty">
+          <Users aria-hidden="true" />
+          <p className="gw-muted">Agrega a quien prepara cada documento: contabilidad, recursos humanos, oficina técnica, legal.</p>
+        </div>
+      ) : (
+        <ul className="gw-gest__people" aria-label="Equipo">
+          {equipo.map((persona) => (
+            <li key={persona.id} className="gw-gest__person">
+              <div className="gw-gest__person-main">
+                <span className="gw-gest__person-name">{persona.nombre}</span>
+                <span className="gw-muted">
+                  {persona.area}
+                  {persona.contacto !== '' && ` · ${persona.contacto}`}
+                </span>
+              </div>
+              {persona.responsableEstudio && <span className="gw-badge gw-badge--info">Responsable del estudio</span>}
+              <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Editar a ${persona.nombre}`} title="Editar" onClick={() => onEdit(persona)}>
+                <Pencil aria-hidden="true" />
+              </button>
+              <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label={`Borrar a ${persona.nombre}`} title="Borrar" onClick={() => onDelete(persona)}>
+                <Trash2 aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
