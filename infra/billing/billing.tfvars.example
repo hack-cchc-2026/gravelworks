@@ -1,7 +1,0 @@
-dev_project_id      = "YOUR_DEV_PROJECT_ID"
-region              = "us-central1"
-billing_account_id  = "YOUR_BILLING_ACCOUNT_ID"
-dev_project_number  = "YOUR_DEV_PROJECT_NUMBER"
-prod_project_number = "YOUR_PROD_PROJECT_NUMBER"
-# The alert is fixed in CLP and must remain aligned with the billing guard.
-alert_amount_clp = 20254

@@ -5,8 +5,7 @@ import sys
 
 PROTECTED_TYPES = {
     'google_storage_bucket', 'google_sql_database_instance', 'google_cloud_run_v2_service',
-    'google_billing_budget', 'google_pubsub_topic', 'google_pubsub_subscription',
-    'google_pubsub_topic_iam_member', 'google_service_account',
+    'google_service_account',
     'google_iam_workload_identity_pool', 'google_iam_workload_identity_pool_provider',
 }
 PUBLIC_MEMBERS = {'allUsers', 'allAuthenticatedUsers'}
