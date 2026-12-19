@@ -151,6 +151,27 @@ describe('OverflowMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Sin hojas' })).not.toHaveAttribute('href');
   });
 
+  it('keeps its keys from the shortcuts of the page', async () => {
+    const { items } = actions();
+    const { user, button } = setup(items);
+    const pageKeys = vi.fn();
+    window.addEventListener('keydown', pageKeys);
+    await user.click(button());
+    await user.keyboard('{ArrowDown}{Delete}{Backspace}{Home}{Escape}');
+    window.removeEventListener('keydown', pageKeys);
+    expect(pageKeys).not.toHaveBeenCalled();
+  });
+
+  it('closes with Escape from the button when every option is disabled', async () => {
+    const { user, button } = setup([{ label: 'Descargar CSV', disabled: true, onSelect: vi.fn() }]);
+    await user.click(button());
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(button()).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button()).toHaveFocus();
+  });
+
   it('renders nothing when there is no option', () => {
     setup([false]);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

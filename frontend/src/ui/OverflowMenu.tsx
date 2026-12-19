@@ -130,12 +130,21 @@ export function OverflowMenu({ items, label = 'Más acciones', buttonRef, classN
   }
 
   function onButtonKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    // With every option disabled the focus stays on the button: Escape closes from there too.
+    if (event.key === 'Escape' && open) {
+      event.preventDefault();
+      event.stopPropagation();
+      setOpen(false);
+      return;
+    }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
     show(event.key === 'ArrowUp' ? 'last' : 'first');
   }
 
   function onMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // The keys of an open menu are the menu's: a shortcut of the page (Delete, Space on the plan) must not run too.
+    if (event.key !== 'Tab') event.stopPropagation();
     const list = enabledItems();
     const index = list.findIndex((item) => item === document.activeElement);
     const move = (to: number) => {
