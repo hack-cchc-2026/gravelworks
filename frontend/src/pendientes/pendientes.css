@@ -14,10 +14,6 @@
   color: var(--color-on-danger-soft);
 }
 
-.gw-pend__views {
-  justify-self: start;
-}
-
 .gw-pend__answer {
   margin: 0;
   font-size: var(--text-sm);

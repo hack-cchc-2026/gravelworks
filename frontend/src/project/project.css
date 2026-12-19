@@ -42,6 +42,24 @@
   padding-inline: var(--space-3);
 }
 
+/*
+ * The filters of the tab (ProjectFilters), at the right end of the row of the tabs. When the tabs and the filters do not
+ * fit on one line, the filters go to the next one, at the right; the tabs never shrink to make room for them.
+ */
+.gw-project__filters {
+  flex: none;
+  max-width: 100%; /* never wider than the row: its fields wrap instead */
+  margin-left: auto;
+}
+
+.gw-project__filters:empty {
+  display: none;
+}
+
+.gw-project__bar .gw-project__nav:has(> .gw-project__filters:not(:empty)) {
+  flex-wrap: wrap;
+}
+
 /* Narrower than the stage and all its tabs (the agent docked beside the page): the tabs scroll in their own line. */
 .gw-project__nav > .gw-project-tabs {
   flex: 0 1 auto;

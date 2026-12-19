@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { BackNav } from '../app/BackNav';
 import './page-header.css';
 
-type Part = 'title' | 'summary' | 'actions' | 'nav';
+type Part = 'title' | 'summary' | 'aside' | 'actions' | 'nav';
 
 type PageHeaderProps = {
   /** The text of the h1: the name of the page or of the project. It wraps, it is never cut. */
@@ -22,6 +22,8 @@ type PageHeaderProps = {
   /** A layout whose child routes fill the head through portals: the empty elements they render into. */
   summarySlot?: Ref<HTMLDivElement>;
   actionsSlot?: Ref<HTMLDivElement>;
+  /** A slot between the summary and the actions, on the first row: what does not fit in the navigation row (filters). */
+  asideSlot?: Ref<HTMLDivElement>;
   navRef?: Ref<HTMLDivElement>;
   /** Extra class names and test ids of the parts, for a layout that styles or finds them by its own names. */
   parts?: Partial<Record<Part, { className?: string; testId?: string }>>;
@@ -36,7 +38,7 @@ const join = (...names: (string | undefined)[]) => names.filter(Boolean).join(' 
  * It adds no wrapper: its parts are its direct children, so a layout can reach them (`:has`, `:empty`, observers).
  * A part shows only when it is given, as content or as a slot.
  */
-export function PageHeader({ title, titleTip, back, summary, actions, nav, className, ref, summarySlot, actionsSlot, navRef, parts = {} }: PageHeaderProps) {
+export function PageHeader({ title, titleTip, back, summary, actions, nav, className, ref, summarySlot, actionsSlot, asideSlot, navRef, parts = {} }: PageHeaderProps) {
   const heading = (
     <h1 className={back ? undefined : join('gw-page-header__title', parts.title?.className)} title={titleTip} data-testid={back ? undefined : parts.title?.testId}>
       {title}
@@ -66,6 +68,7 @@ export function PageHeader({ title, titleTip, back, summary, actions, nav, class
           {summary}
         </div>
       )}
+      {asideSlot && <div ref={asideSlot} className={join('gw-page-header__aside', parts.aside?.className)} data-testid={parts.aside?.testId} />}
       {(actions !== undefined || actionsSlot) && (
         <div ref={actionsSlot} className={join('gw-page-header__actions', parts.actions?.className)} data-testid={parts.actions?.testId}>
           {actions}

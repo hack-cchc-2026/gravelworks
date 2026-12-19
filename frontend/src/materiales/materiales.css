@@ -276,10 +276,6 @@
 }
 
 /* Costs view: the three figures, the table of lines, and the history of one line. */
-.gw-mat__views {
-  justify-self: start;
-}
-
 .gw-mat__costs,
 .gw-mat__cost-section {
   display: grid;

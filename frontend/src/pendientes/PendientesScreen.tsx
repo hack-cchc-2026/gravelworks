@@ -5,7 +5,7 @@ import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { AclaracionesView } from './aclaraciones/AclaracionesView';
 import { answersByQuery } from './aclaraciones/answers';
@@ -75,18 +75,20 @@ export function PendientesScreen() {
 
   return (
     <>
-      <div className="gw-segmented gw-pend__views" role="group" aria-label="Vista de pendientes">
-        {(['consultas', 'aclaraciones'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={option === view}
-            onClick={() => setParams(option === 'consultas' ? {} : { vista: option }, { replace: true })}
-          >
-            {option === 'consultas' ? 'Consultas' : 'Aclaraciones'}
-          </button>
-        ))}
-      </div>
+      <ProjectFilters>
+        <div className="gw-segmented" role="group" aria-label="Vista de pendientes">
+          {(['consultas', 'aclaraciones'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={option === view}
+              onClick={() => setParams(option === 'consultas' ? {} : { vista: option }, { replace: true })}
+            >
+              {option === 'consultas' ? 'Consultas' : 'Aclaraciones'}
+            </button>
+          ))}
+        </div>
+      </ProjectFilters>
 
       {view === 'aclaraciones' ? (
         <AclaracionesView projectId={projectId} consultas={[...active, ...resolved]} />

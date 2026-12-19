@@ -40,6 +40,28 @@
   text-wrap: balance;
 }
 
+/* The aside, when there is one, takes a track of its own between the summary and the actions. */
+.gw-page-header__aside {
+  display: flex;
+  grid-row: 1;
+  grid-column: 4;
+  align-items: center;
+  min-width: 0;
+}
+
+.gw-page-header:has(> .gw-page-header__aside) {
+  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) minmax(min-content, max-content) max-content max-content;
+}
+
+.gw-page-header:has(> .gw-page-header__aside) > .gw-page-header__actions {
+  grid-column: 5;
+}
+
+/* Without actions the aside ends the row: no empty track after it. */
+.gw-page-header:has(> .gw-page-header__aside):not(:has(> .gw-page-header__actions:not(:empty))) {
+  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) minmax(min-content, max-content) max-content;
+}
+
 .gw-page-header__actions {
   display: flex;
   grid-row: 1;
@@ -70,7 +92,18 @@
     text-align: left;
   }
 
-  .gw-page-header__actions {
+  .gw-page-header:has(> .gw-page-header__aside),
+  .gw-page-header:has(> .gw-page-header__aside):not(:has(> .gw-page-header__actions:not(:empty))) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  }
+
+  .gw-page-header__aside {
+    grid-row: auto;
+    grid-column: 1 / -1;
+  }
+
+  .gw-page-header__actions,
+  .gw-page-header:has(> .gw-page-header__aside) > .gw-page-header__actions {
     grid-column: 2;
     min-width: 0;
   }
