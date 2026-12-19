@@ -54,6 +54,13 @@ const GESTION: HelpSection[] = [
   { title: 'Copiar solicitud', text: 'Arma el correo para pedirle el documento a quien corresponde y lo copia. No envía nada y la tarea pasa a Solicitada.' },
 ];
 
+const ENTREGABLES: HelpSection[] = [
+  { title: 'Entregables', text: 'Lo que las bases piden entregar en cada sobre: administrativo, técnico y económico. Cada uno tiene responsable, vencimiento y estado.' },
+  { title: 'Cargar desde las bases', text: 'Arma una lista típica de licitación de obra. Es una lectura simulada para la demo: no lee tus bases, así que revisa cada fuente. Si ya hay entregables, pide confirmación antes de reemplazarlos.' },
+  { title: 'Responsables y fechas', text: 'Los responsables son el equipo de Gestión. Cada entregable vence, por defecto, dos días antes del cierre que anotaste en Gestión.' },
+  { title: 'Vencidos', text: 'Un entregable vence cuando pasa su fecha y no está Listo ni Entregado. Los vencidos también salen como alerta en el Resumen.' },
+];
+
 const ITEMIZADO: HelpSection[] = [
   { title: 'Itemizado', text: 'Cantidad por precio unitario de cada partida. La suma es el costo directo.' },
   { title: 'Precios', text: 'Escribe el precio unitario de cada fila. Una fila sin precio no suma al costo directo.' },
@@ -144,6 +151,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PROJECT;
     case 'gestion':
       return GESTION;
+    case 'entregables':
+      return ENTREGABLES;
     case 'resumen':
       return RESUMEN;
     case 'itemizado':

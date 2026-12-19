@@ -3,6 +3,7 @@ import { buildAlerts, alertTotal, type Alert } from './alerts';
 import { stageBars, licitarProgress, type StageBars } from './progress';
 import { readSnapshot } from './snapshot';
 import { cotizacionesSource } from './sources/cotizaciones';
+import { entregablesSource } from './sources/entregables';
 import { gestionSource, type GestionData } from './sources/gestion';
 import { nextDate, type NextDate } from './upcoming';
 
@@ -20,8 +21,9 @@ export function rowFigures(projectId: string, today: Day): RowFigures {
   const snapshot = readSnapshot(projectId);
   const gestion = gestionSource.read(projectId);
   const cotizaciones = cotizacionesSource.read(projectId);
+  const entregables = entregablesSource.read(projectId);
   const licitar = gestion ? licitarProgress({ gestion, cotizaciones: null, aclaraciones: null, licitacion: null, rows: null, prices: {} }) : null;
-  const alerts = buildAlerts({ projectId, gestion, cotizaciones, sinPrecio: snapshot?.sinPrecio ?? null, revisionNueva: snapshot?.revisionNueva ?? null }, today);
+  const alerts = buildAlerts({ projectId, gestion, cotizaciones, entregables, sinPrecio: snapshot?.sinPrecio ?? null, revisionNueva: snapshot?.revisionNueva ?? null }, today);
   return {
     bars: {
       ...stageBars(null, null, licitar),

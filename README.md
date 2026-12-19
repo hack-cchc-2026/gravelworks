@@ -20,6 +20,7 @@ Abre [localhost:5173](http://localhost:5173) y entra a **Sede vecinal Pudahuel**
 
 - [Demo](docs/demo.md)
 - [Conversión de DWG a PDF](services/cad/README.md)
+- [Visión de arquitectura](docs/architecture.md)
 - [Infraestructura](infra/README.md)
 - [Tablero](backlog/TABLERO.md)
 

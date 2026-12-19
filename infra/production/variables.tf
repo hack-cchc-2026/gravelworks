@@ -83,3 +83,15 @@ variable "enable_assistant" {
   description = "Mount the Anthropic API key secret after its version is created outside Terraform."
   default     = false
 }
+
+variable "enable_database" {
+  type        = bool
+  description = "Provision and attach Cloud SQL when the real backend needs it."
+  default     = false
+}
+
+variable "enable_gcs_uploads" {
+  type        = bool
+  description = "Grant bucket access and signing only when uploads are implemented."
+  default     = false
+}

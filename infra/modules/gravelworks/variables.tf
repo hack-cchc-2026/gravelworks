@@ -91,3 +91,15 @@ variable "deployment_branch" {
     error_message = "The deployment branch must be dev or main."
   }
 }
+
+variable "enable_database" {
+  type        = bool
+  description = "Provision and attach Cloud SQL when the real backend needs it."
+  default     = false
+}
+
+variable "enable_gcs_uploads" {
+  type        = bool
+  description = "Grant bucket access and signing only when uploads are implemented."
+  default     = false
+}
