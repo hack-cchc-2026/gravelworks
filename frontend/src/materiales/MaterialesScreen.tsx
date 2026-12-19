@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, Download, Layers, ListChecks, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
@@ -11,6 +11,7 @@ import { plural } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { useCollapsedGroups } from '../ui/useCollapsedGroups';
+import { CostosPanel } from './CostosPanel';
 import { buildCsv, materialesFileName } from './csv';
 import { ELEMENT_LABEL, ELEMENTS, elementFromName, isElement, type ElementKey } from './elements';
 import { MISSING_SPEC, MISSING_TEXT, type MaterialListLine, type MaterialUse, type PartidaUses } from './materialLines';
@@ -49,6 +50,9 @@ export function MaterialesScreen() {
   // The material just added: its first field takes the focus.
   const [added, setAdded] = useState<string | null>(null);
   const folded = useCollapsedGroups(projectId, 'materiales');
+  const [params, setParams] = useSearchParams();
+  const costs = params.get('vista') === 'costos';
+  const show = (view: 'cantidades' | 'costos') => setParams(view === 'costos' ? { vista: 'costos' } : {}, { replace: true });
 
   const materiales = buildMateriales({ rows: itemizado.rows, items: saved.items, losses: saved.losses, elements: saved.elements });
   const { partidas, lines, incomplete } = materiales;
@@ -79,7 +83,7 @@ export function MaterialesScreen() {
           Descargar CSV
         </button>
       </ProjectActions>
-      {loaded && lines.length > 0 && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
+      {loaded && lines.length > 0 && !costs && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -96,7 +100,20 @@ export function MaterialesScreen() {
         </div>
       )}
 
-      {loaded && partidas.length === 0 && (
+      {loaded && (
+        <div className="gw-segmented gw-mat__views" role="group" aria-label="Qué ver de los materiales">
+          <button type="button" aria-pressed={!costs} onClick={() => show('cantidades')}>
+            Cantidades
+          </button>
+          <button type="button" aria-pressed={costs} onClick={() => show('costos')}>
+            Costos
+          </button>
+        </div>
+      )}
+
+      {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
+
+      {loaded && !costs && partidas.length === 0 && (
         <div className="gw-card gw-empty">
           <ListChecks aria-hidden="true" />
           <div>
@@ -109,7 +126,7 @@ export function MaterialesScreen() {
         </div>
       )}
 
-      {loaded && partidas.length > 0 && (
+      {loaded && !costs && partidas.length > 0 && (
         <>
           <section className="gw-card gw-mat__totals" aria-labelledby="gw-mat-totals-title">
             <div className="gw-card__head">
