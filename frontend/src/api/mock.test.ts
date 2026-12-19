@@ -37,7 +37,7 @@ describe('mock api: projects and uploads', () => {
   it('starts empty unless seeded', async () => {
     await expect(createMockClient().listProjects()).resolves.toEqual([]);
     const seeded = await createMockClient({ seed: true }).listProjects();
-    expect(seeded.map((p) => p.name)).toEqual(['Edificio Los Aromos', 'Sede vecinal Pudahuel']);
+    expect(seeded.map((p) => p.name)).toEqual(['Edificio Las Araucarias', 'Sede vecinal Pudahuel']);
   });
 
   it('never leaks internal state by reference', async () => {
@@ -270,7 +270,7 @@ describe('mock api: the residential building sample', () => {
 
   it('seeds the building first, with its three ready sheets at 1:100', async () => {
     const api = createMockClient({ seed: true });
-    expect((await api.listProjects())[0]).toMatchObject({ id: MOCK_SEED.buildingProjectId, name: 'Edificio Los Aromos' });
+    expect((await api.listProjects())[0]).toMatchObject({ id: MOCK_SEED.buildingProjectId, name: 'Edificio Las Araucarias' });
     const pages = await api.listPages(MOCK_SEED.buildingProjectId);
     expect(pages.map((p) => [p.id, p.name, p.status])).toEqual([
       [MOCK_SEED.buildingPageIds[0], 'A-101 Planta piso tipo (rev. A)', 'ready'],

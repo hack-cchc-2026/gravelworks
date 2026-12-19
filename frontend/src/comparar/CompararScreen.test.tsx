@@ -131,7 +131,7 @@ describe('CompararScreen', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Descargar CSV' }));
-    expect(fileName).toBe('edificio-los-aromos-cambios.csv');
+    expect(fileName).toBe('edificio-las-araucarias-cambios.csv');
     const text = new TextDecoder().decode(await readBlob(blob as Blob));
     expect(text).toContain('Partida;Medida;Unidad;Antes;Después;Diferencia');
     expect(text).toContain('Artefactos sanitarios;Cantidad;un;24;22;-2;-8,3;;;Cambió');
