@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
+import { COMPACT_BAR_QUERY } from '../app/useMediaQuery';
+import { openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { resetCapasStore } from './store';
 
@@ -93,6 +95,18 @@ describe('3D filter by specialty', () => {
     await user.click(within(filter).getByRole('button', { name: 'Arquitectura' }));
     expect(screen.getByTestId('escena')).toHaveAttribute('data-runs', '0');
     expect(Number(screen.getByTestId('escena').getAttribute('data-solids'))).toBe(solids);
+  });
+
+  it('on a phone, where there is no «Opciones», the filter is in the ⋮ of the head', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === COMPACT_BAR_QUERY, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }));
+    renderApp(paths.vista3d(project, floorB), { client: createMockClient({ seed: true }) });
+    const user = userEvent.setup();
+    await waitFor(() => expect(Number(screen.getByTestId('escena').getAttribute('data-runs'))).toBeGreaterThan(0));
+    expect(screen.queryByRole('button', { name: /Opciones/ })).not.toBeInTheDocument();
+    const menu = await openMenu(user, 'Más acciones', screen.getByTestId('project-actions'));
+    await user.click(within(menu).getByRole('menuitem', { name: 'Ver solo Instalaciones' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-solids', '0');
+    vi.unstubAllGlobals();
   });
 
   it('lets the typical height of an installation be edited', async () => {

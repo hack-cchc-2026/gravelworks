@@ -270,6 +270,17 @@ export function Vista3DScreen() {
               setRise((count) => count + 1);
             },
           },
+          // The specialty filter: «Opciones» does not exist on a phone, so each group is one entry here.
+          ...(presentGroups.length > 1
+            ? (['todo', ...presentGroups] as const).map((group) => ({
+                key: 'especialidad-' + group,
+                label: group === 'todo' ? 'Ver todas las especialidades' : 'Ver solo ' + GROUP_LABEL[group],
+                icon: <Layers aria-hidden="true" />,
+                title: group === activeGroup ? 'Es lo que estás viendo' : undefined,
+                disabled: group === activeGroup,
+                onSelect: () => setGroupChoice(group),
+              }))
+            : []),
           ...(isRecording
             ? []
             : [{ label: 'Grabar recorrido', icon: <Video aria-hidden="true" />, title: recordTitle, disabled: !canRecord || comparing, onSelect: startRecording }]),
