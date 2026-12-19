@@ -47,12 +47,12 @@ export function PageEditorScreen() {
         </Link>
         <strong>{page.data?.name}</strong>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
-        <SidePanelToggle />
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
         <ConditionsPanel projectId={projectId} pageId={pageId} />
       </aside>
       <section className="gw-editor__canvas" aria-label="Plano">
+        <SidePanelToggle />
         {page.isError && (
           <div className="gw-alert" role="alert">
             {errorMessage(page.error)}
