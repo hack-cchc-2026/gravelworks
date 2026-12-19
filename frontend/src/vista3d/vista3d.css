@@ -111,6 +111,11 @@
   gap: var(--space-0-5);
 }
 
+/* On a phone (useCompactBar) the bar is one row of icons; its other controls are in the ⋮ of the project head. */
+.gw-vista3d__float-row--compact {
+  flex-wrap: nowrap;
+}
+
 .gw-vista3d__sep {
   flex: none;
   align-self: center;
@@ -172,9 +177,58 @@
   cursor: default;
 }
 
+/*
+ * A partida of the side list: [checkbox][swatch][name, its detail under it][chip]. The name wraps instead of being
+ * cut. Its first line is --size-chip high (--text-lg at --leading-body), so the checkbox, the swatch and the chip
+ * line up with it from the top.
+ */
+.gw-vista3d__side .gw-list__row.gw-vista3d__item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'check swatch name chip'
+    '. . detail detail';
+  align-items: start;
+  column-gap: var(--space-2);
+  row-gap: var(--space-0-5);
+}
+
+/* "No se pudo levantar": no checkbox and no chip. */
+.gw-vista3d__side .gw-list__row.gw-vista3d__item--pending {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'swatch name'
+    '. detail';
+}
+
+.gw-vista3d__item > input {
+  grid-area: check;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  margin: calc((var(--size-chip) - var(--icon-size-sm)) / 2) 0 0;
+}
+
+.gw-vista3d__item > .gw-swatch {
+  grid-area: swatch;
+  margin-top: calc((var(--size-chip) - var(--size-swatch)) / 2);
+}
+
+.gw-vista3d__item > .gw-list__title {
+  grid-area: name;
+  overflow: visible;
+  line-height: var(--leading-body);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.gw-vista3d__item > .gw-chip {
+  grid-area: chip;
+  justify-self: end;
+}
+
 .gw-vista3d__detail {
+  grid-area: detail;
   margin: 0;
-  padding: 0 var(--space-3) var(--space-2) var(--space-3);
 }
 
 .gw-vista3d__pending {
