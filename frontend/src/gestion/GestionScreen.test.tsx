@@ -83,39 +83,17 @@ describe('GestionScreen: encaje', () => {
 });
 
 describe('GestionScreen: fechas y equipo', () => {
-  it('edits the key dates and the boleta, and keeps them in the browser under gw:gestion:<projectId>', async () => {
+  it('edits the key dates and keeps them in the browser under gw:gestion:<projectId>', async () => {
     await open();
     setDate('Cierre de la licitación', '2027-01-02');
     setDate('Cierre de consultas', '2026-12-23');
     setDate('Publicación de respuestas', '2026-12-26');
     setDate('Visita a terreno (opcional)', '2026-12-21');
-    setDate('Fecha de emisión', '2026-12-20');
-    fireEvent.change(screen.getByLabelText('Vigencia exigida (días después del cierre)'), { target: { value: '60' } });
-    fireEvent.change(screen.getByLabelText('Duración de la boleta (días desde la emisión)'), { target: { value: '30' } });
-    const monto = screen.getByLabelText('Monto de la boleta ($)');
-    fireEvent.change(monto, { target: { value: '4.200.000' } });
-    fireEvent.blur(monto);
 
-    expect(saved().fechas).toEqual({
-      cierre: '2027-01-02',
-      consultas: '2026-12-23',
-      respuestas: '2026-12-26',
-      visita: '2026-12-21',
-      boleta: { monto: 4_200_000, vigenciaExigida: 60, emision: '2026-12-20', duracion: 30 },
-    });
-    expect(screen.getByLabelText('Monto de la boleta ($)')).toHaveValue('4.200.000');
-    // 20-12 + 30 days leaves 17 days after the cierre: short of 60.
-    expect(screen.getByText(/Vence el 19-01-2027, 17 días después del cierre\. No alcanza: se exigen 60\./)).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Alertas' })).getByText(/piden 60 días/)).toBeInTheDocument();
-  });
-
-  it('asks for a valid amount', async () => {
-    await open();
-    const monto = screen.getByLabelText('Monto de la boleta ($)');
-    fireEvent.change(monto, { target: { value: 'mucho' } });
-    fireEvent.blur(monto);
-    expect(screen.getByText('Escribe solo el monto, por ejemplo 4.200.000.')).toBeInTheDocument();
-    expect(monto).toHaveAttribute('aria-invalid', 'true');
+    expect(saved().fechas).toEqual({ cierre: '2027-01-02', consultas: '2026-12-23', respuestas: '2026-12-26', visita: '2026-12-21' });
+    // The boleta is no longer a field of the key dates: it lives in its own section, as a list.
+    expect(saved().boletas).toEqual([]);
+    expect(screen.queryByLabelText('Monto de la boleta ($)')).not.toBeInTheDocument();
   });
 
   it('adds people with an area of the list or one of their own, and marks who studies the tender', async () => {
@@ -368,19 +346,24 @@ describe('GestionScreen: alertas y resumen', () => {
     await open();
     const alertas = within(screen.getByRole('region', { name: 'Alertas' }));
     expect(alertas.getByText('Vencida ayer (17-12-2026): Cotizar subcontratos de instalaciones, a cargo de Responsable de adquisiciones.')).toBeInTheDocument();
-    expect(alertas.getByText('Vence en 2 días (20-12-2026): Pedir la boleta de garantía al banco, a cargo de Responsable de contabilidad.')).toBeInTheDocument();
+    expect(alertas.getByText('Vence en 2 días (20-12-2026): Tener la boleta de garantía, a cargo de Responsable de contabilidad.')).toBeInTheDocument();
     expect(alertas.getByText('Responsable de contabilidad acusó recibo hace 3 días y no hay avance: Balance y estado de resultados.')).toBeInTheDocument();
   });
 
   it('puts the short summary in the head of the project', async () => {
     withExample();
     await open();
-    // 1 late (the quotation); only the boleta request (+2 days) is inside the week, and the boleta is in 2 days.
+    // 1 late (the quotation); only the task to have the boleta (+2 days) is inside the week, and the boleta is in 2 days.
     expect(note()).toHaveTextContent('1 vencida · 1 vence esta semana · boleta en 2 días');
   });
 
   it('warns when the boleta is not asked 10 days before the cierre', async () => {
-    withExample((state) => ({ ...state, fechas: { ...state.fechas, cierre: '2026-12-25' } }));
+    withExample((state) => ({
+      ...state,
+      fechas: { ...state.fechas, cierre: '2026-12-25' },
+      boletas: [],
+      tareas: state.tareas.map((t) => (t.clave === 'boleta-pedir' ? { ...t, estado: 'pendiente' as const, entregado: '' } : t)),
+    }));
     await open();
     expect(within(screen.getByRole('region', { name: 'Alertas' })).getByText(/Faltan 7 días para el cierre y la boleta de garantía sigue sin pedirse al banco/)).toBeInTheDocument();
   });
@@ -420,7 +403,7 @@ describe('GestionScreen: solicitud', () => {
     expect(text).toContain('Asunto: Tener la boleta de garantía para la licitación «Sede vecinal Pudahuel»');
     expect(text).toContain('Hola Responsable de contabilidad,');
     expect(text).toContain('Para el sobre: Administrativo');
-    expect(text).toContain('Fecha límite: 30-12-2026 (en 12 días)');
+    expect(text).toContain('Fecha límite: 20-12-2026 (en 2 días)');
     expect(text).toContain('envía el documento a Responsable del estudio.');
     expect(stateSelect('Tener la boleta de garantía')).toHaveValue('solicitada');
     expect(screen.getByRole('status')).toHaveTextContent('Solicitud copiada: pégala en un correo para Responsable de contabilidad. La tarea pasó a Solicitada.');
@@ -492,7 +475,7 @@ describe('GestionScreen: vistas', () => {
     const cards = within(screen.getByRole('list', { name: 'Tareas por persona' }));
     const conta = cards.getByRole('heading', { name: 'Responsable de contabilidad' }).closest('li') as HTMLElement;
     expect(within(conta).getByText('4 tareas')).toBeInTheDocument();
-    expect(within(conta).getByText('0 entregadas', { exact: false })).toBeInTheDocument();
+    expect(within(conta).getByText('1 entregada', { exact: false })).toBeInTheDocument();
     expect(within(conta).getByText('1 vence pronto')).toBeInTheDocument();
     expect(within(conta).getByText('Acusó recibo', { selector: '.gw-badge' })).toHaveClass('gw-badge--warning');
     const compras = cards.getByRole('heading', { name: 'Responsable de adquisiciones' }).closest('li') as HTMLElement;
@@ -508,7 +491,7 @@ describe('GestionScreen: vistas', () => {
     await open();
 
     const section = within(screen.getByRole('region', { name: 'Cronograma' }));
-    expect(section.getByRole('img', { name: /^Cronograma del 17 dic al 5 ene: 15 elementos .*El cierre de la licitación es el 2 ene\.$/ })).toBeInTheDocument();
+    expect(section.getByRole('img', { name: /^Cronograma del 11 dic al 5 ene: 15 elementos .*El cierre de la licitación es el 2 ene\.$/ })).toBeInTheDocument();
     expect(section.getByRole('button', { name: 'Tarea: Cotizar subcontratos de instalaciones, Vencido: venció ayer, 17-12-2026' })).toBeInTheDocument();
     expect(section.getByRole('button', { name: 'Tarea: Declaraciones juradas, Entregado, 28-12-2026' })).toBeInTheDocument();
     expect(section.getByRole('button', { name: 'Fecha clave: Cierre de la licitación, En curso: en 15 días, 02-01-2027' })).toBeInTheDocument();

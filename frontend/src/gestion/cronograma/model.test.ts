@@ -3,7 +3,8 @@ import { invitee, item as quoteItem, sampleRequest } from '../../cotizaciones/te
 import { entregable } from '../../entregables/testData';
 import { addDays } from '../../resumen/days';
 import { HOY, ejemplo, persona, tarea } from '../testData';
-import { EMPTY_BOLETA, EMPTY_STATE } from '../types';
+import { EMPTY_STATE } from '../types';
+import { boleta } from '../../boleta/testData';
 import { SIN_RESPONSABLE } from '../vistas';
 import {
   armarCronograma,
@@ -18,7 +19,7 @@ import {
   type Entrada,
 } from './model';
 
-const base = (extra: Partial<Entrada> = {}): Entrada => ({ fechas: EMPTY_STATE.fechas, equipo: [], tareas: [], entregables: [], solicitudes: [], ...extra });
+const base = (extra: Partial<Entrada> = {}): Entrada => ({ fechas: EMPTY_STATE.fechas, boletas: [], equipo: [], tareas: [], entregables: [], solicitudes: [], ...extra });
 const mas = (days: number) => addDays(HOY, days);
 
 describe('estadoPorFecha', () => {
@@ -79,7 +80,8 @@ describe('armarCronograma: lanes', () => {
     const crono = armarCronograma(
       base({
         equipo,
-        fechas: { ...EMPTY_STATE.fechas, cierre: mas(15), visita: mas(1), boleta: { ...EMPTY_BOLETA, emision: mas(10) } },
+        fechas: { ...EMPTY_STATE.fechas, cierre: mas(15), visita: mas(1) },
+        boletas: [boleta('b', { emision: mas(10) })],
         tareas: [tarea('a', { responsableId: 'p1', fecha: mas(3) }), tarea('b', { responsableId: null, fecha: mas(4) }), tarea('c', { responsableId: 'fantasma', fecha: mas(5) })],
         entregables: [entregable('e1', { sobre: 'tecnico', vencimiento: mas(13) }), entregable('e2', { sobre: 'administrativo', vencimiento: mas(13) })],
         solicitudes: [sampleRequest()],
@@ -291,7 +293,7 @@ describe('the sample tender', () => {
     expect(crono.carriles.filter((carril) => carril.id.startsWith('persona:'))).toHaveLength(6);
     expect(crono.todos.filter((i) => i.fuente === 'tarea')).toHaveLength(10);
     expect(crono.cierre).toBe(mas(15));
-    expect(resumenTexto(crono)).toMatch(/^Cronograma del 17 dic al /);
+    expect(resumenTexto(crono)).toMatch(/^Cronograma del 11 dic al /);
     expect(resumenTexto(crono)).toContain('El cierre de la licitación es el 2 ene.');
   });
 });

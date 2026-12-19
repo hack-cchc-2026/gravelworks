@@ -17,7 +17,7 @@ export type UpcomingItem = {
 
 export const UPCOMING_LIMIT = 5;
 
-const HITOS = [
+export const HITOS = [
   ['cierre', 'Cierre de la licitación'],
   ['boletaVence', 'Vence la boleta de garantía'],
   ['consultas', 'Consultas al mandante'],

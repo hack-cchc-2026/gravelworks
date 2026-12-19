@@ -1,15 +1,20 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { defaultCarteraSeed } from '../estudios/ejemplo';
 
-/** Where a tender stands, from the point of view of the business. A project with nothing chosen is «En estudio». */
-export type Estado = 'estudio' | 'enviada' | 'adjudicada' | 'perdida';
+/**
+ * Where a study stands, from the point of view of the business. A project with nothing chosen is «En estudio».
+ * `enviada` is the saved value of «Presentada»: the key stays so what was saved keeps working.
+ */
+export type Estado = 'estudio' | 'enviada' | 'adjudicada' | 'perdida' | 'desistida';
 
-export const ESTADOS: readonly Estado[] = ['estudio', 'enviada', 'adjudicada', 'perdida'];
+export const ESTADOS: readonly Estado[] = ['estudio', 'enviada', 'adjudicada', 'perdida', 'desistida'];
 
 export const ESTADO_LABEL: Record<Estado, string> = {
   estudio: 'En estudio',
-  enviada: 'Enviada',
+  enviada: 'Presentada',
   adjudicada: 'Adjudicada',
   perdida: 'Perdida',
+  desistida: 'Desistida',
 };
 
 export const DEFAULT_ESTADO: Estado = 'estudio';
@@ -75,8 +80,11 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
+/** The entries a portfolio with nothing saved starts with. */
+export type CarteraSeed = Readonly<Record<string, ProjectEntry>>;
+
 /** The portfolio in `localStorage` under `gw:cartera`. If the browser refuses to save, the change lives until the page closes. */
-export function createLocalStorageCarteraStore(storage: Storage | null = safeLocalStorage()): CarteraStore {
+export function createLocalStorageCarteraStore(storage: Storage | null = safeLocalStorage(), seed: CarteraSeed | null = null): CarteraStore {
   const listeners = new Set<() => void>();
   // Kept in memory too, so `get` returns the same object until something changes (needed by `useSyncExternalStore`).
   let cache: { raw: string | null; value: Cartera } | null = null;
@@ -91,7 +99,8 @@ export function createLocalStorageCarteraStore(storage: Storage | null = safeLoc
       raw = cache?.raw ?? null;
     }
     if (cache && cache.raw === raw) return cache.value;
-    cache = { raw, value: readCartera(raw) };
+    // Nothing saved yet: the seed (sample studies of the simulated app). It is kept as saved on the first change.
+    cache = { raw, value: raw === null && seed ? { projects: seed, me: null } : readCartera(raw) };
     return cache.value;
   }
 
@@ -144,7 +153,7 @@ export function createLocalStorageCarteraStore(storage: Storage | null = safeLoc
 let activeStore: CarteraStore | null = null;
 
 export function getCarteraStore(): CarteraStore {
-  activeStore ??= createLocalStorageCarteraStore();
+  activeStore ??= createLocalStorageCarteraStore(undefined, defaultCarteraSeed());
   return activeStore;
 }
 

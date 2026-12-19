@@ -2,10 +2,14 @@
 export const paths = {
   projects: () => '/projects',
   publicos: () => '/publicos',
+  /** The board of every project: the tasks that are due and a calendar of dates. */
+  tablero: () => '/tablero',
   /** The sheets of the project: its index route. */
   project: (projectId: string) => `/projects/${projectId}`,
   /** The summary of the project: progress, dates, alerts, plans and 3D. */
   resumen: (projectId: string) => `/projects/${projectId}/resumen`,
+  /** The studies of the team: type, state, cierre and progress of every project. */
+  estudios: () => '/projects/estudios',
   /** The team of every project (tasks by person). */
   equipo: () => '/projects/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
@@ -18,6 +22,10 @@ export const paths = {
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  /** The detail of the gastos generales of the offer. */
+  gastos: (projectId: string) => `/projects/${projectId}/gastos`,
+  /** The general and technical notes of the budget. */
+  notas: (projectId: string) => `/projects/${projectId}/notas`,
   /** The cash flow of the offer: what comes in each month. */
   flujo: (projectId: string) => `/projects/${projectId}/flujo`,
   cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,

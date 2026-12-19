@@ -1,9 +1,10 @@
 import { progressText, summarizeRequest } from '../../cotizaciones/board';
 import type { QuoteRequest } from '../../cotizaciones/model';
 import { responsableVigente } from '../../entregables/model';
+import { boletaSeriedad } from '../../boleta/model';
 import { ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL, SOBRES_ENTREGABLE, type Entregable } from '../../entregables/types';
 import { addDays, diffDays, formatDayShort, relativeDay, type Day } from '../../resumen/days';
-import { ESTADO_LABEL, type Fechas, type Persona, type Tarea } from '../types';
+import { ESTADO_LABEL, type Boleta, type Fechas, type Persona, type Tarea } from '../types';
 import { SIN_RESPONSABLE } from '../vistas';
 
 /**
@@ -129,6 +130,7 @@ export type Cronograma = {
 
 export type Entrada = {
   fechas: Fechas;
+  boletas: readonly Boleta[];
   equipo: readonly Persona[];
   tareas: readonly Tarea[];
   entregables: readonly Entregable[];
@@ -284,7 +286,7 @@ type Datos = Omit<Borrador, 'plazoTexto' | 'estado' | 'estadoTexto'> & { estado:
  * Cotizaciones have none, so they stay.
  */
 export function armarCronograma(entrada: Entrada, today: Day, filtro = ''): Cronograma {
-  const { fechas, equipo, tareas, entregables, solicitudes } = entrada;
+  const { fechas, boletas, equipo, tareas, entregables, solicitudes } = entrada;
   const nombre = (id: string | null) => equipo.find((persona) => persona.id === id)?.nombre ?? null;
   const conocida = new Set(equipo.map((persona) => persona.id));
   const delFiltro = (responsableId: string | null) => {
@@ -301,7 +303,7 @@ export function armarCronograma(entrada: Entrada, today: Day, filtro = ''): Cron
     { id: 'visita', label: 'Visita a terreno', day: fechas.visita },
     { id: 'consultas', label: 'Cierre de consultas', day: fechas.consultas },
     { id: 'respuestas', label: 'Respuestas del mandante', day: fechas.respuestas },
-    { id: 'boleta', label: 'Emisión de la boleta', day: fechas.boleta.emision },
+    { id: 'boleta', label: 'Emisión de la boleta', day: boletaSeriedad(boletas)?.emision ?? null },
     { id: 'cierre', label: 'Cierre de la licitación', day: fechas.cierre, destacado: true },
   ];
   for (const hito of hitos) {

@@ -2,13 +2,16 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { CompararScreen } from '../comparar/CompararScreen';
 import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { FlujoScreen } from '../flujo/FlujoScreen';
+import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { TeamScreen } from '../cartera/TeamScreen';
+import { EstudiosScreen } from '../estudios/EstudiosScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
+import { NotasScreen } from '../notas/NotasScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectLayout } from '../project/ProjectLayout';
 import { projectRouteHandle } from '../project/stages';
@@ -18,6 +21,7 @@ import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { PublicosScreen } from '../publicos/PublicosScreen';
+import { TableroScreen } from '../tablero/TableroScreen';
 import { LazyVista3DScreen } from '../vista3d/LazyVista3DScreen';
 import { paths } from './paths';
 import { Shell } from './Shell';
@@ -36,6 +40,8 @@ const projectChildren: RouteObject[] = [
   { path: 'presupuesto', element: <PresupuestoScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },
+  { path: 'gastos', element: <GastosScreen /> },
+  { path: 'notas', element: <NotasScreen /> },
   { path: 'cotizaciones', element: <CotizacionesScreen /> },
   { path: 'pendientes', element: <PendientesScreen /> },
   { path: 'versiones', element: <CompararScreen /> },
@@ -49,8 +55,10 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'publicos', element: <PublicosScreen /> },
+      { path: 'tablero', element: <TableroScreen /> },
       // Before the project route: «equipo» is a page of the list, not a project.
       { path: 'projects/equipo', element: <TeamScreen /> },
+      { path: 'projects/estudios', element: <EstudiosScreen /> },
       {
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',
