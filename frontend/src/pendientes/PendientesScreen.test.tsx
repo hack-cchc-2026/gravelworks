@@ -37,12 +37,12 @@ function readBlob(blob: Blob): Promise<ArrayBuffer> {
 }
 
 describe('PendientesScreen', () => {
-  it('keeps the project name as title and shows the tabs with Pendientes current', async () => {
+  it('keeps the project name as title and shows the tabs of its stage with Pendientes current', async () => {
     await open();
     expect(screen.getByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Gestión', 'Itemizado', 'Presupuesto', 'Materiales', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Pendientes', 'Versiones', 'Cotizaciones']);
   });
 
   it('shows each pending with its reason and its proposed question', async () => {

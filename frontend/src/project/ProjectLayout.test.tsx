@@ -16,7 +16,7 @@ const tabs = () => screen.getByRole('navigation', { name: 'Secciones del proyect
 const actions = () => screen.getByTestId('project-actions');
 const note = () => screen.getByTestId('project-note');
 const title = () => screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 });
-const goTo = (name: string) => act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name })));
+const goToStage = (name: string) => act(() => userEvent.setup().click(screen.getByRole('button', { name })));
 
 describe('ProjectLayout', () => {
   it('keeps the same head and tabs while the tab changes', async () => {
@@ -25,11 +25,14 @@ describe('ProjectLayout', () => {
     const nav = tabs();
     const back = screen.getByRole('link', { name: 'Volver a proyectos' });
 
-    await goTo('Itemizado');
+    await goToStage('Presupuestar');
     await screen.findByRole('table', {}, { timeout: 5000 });
-    await goTo('Pendientes');
+    await goToStage('Licitar');
+    // Licitar opens on Gestión, its first tab; Pendientes is one tab away.
+    await screen.findByRole('heading', { level: 2, name: 'Fechas clave' }, { timeout: 5000 });
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
     await screen.findByRole('list', { name: 'Pendientes' });
-    await goTo('Hojas');
+    await goToStage('Medir');
     await screen.findByRole('list', { name: 'Hojas' });
 
     expect(router.state.location.pathname).toBe(paths.project(PROJECT_ID));
@@ -47,14 +50,17 @@ describe('ProjectLayout', () => {
     expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toHaveAttribute('aria-haspopup', 'menu');
     expect(within(actions()).queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
 
-    await goTo('Itemizado');
+    await goToStage('Presupuestar');
     await screen.findByRole('table', {}, { timeout: 5000 });
     expect(within(actions()).getByRole('group', { name: 'Moneda' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
     expect(within(actions()).queryByRole('button', { name: 'Subir planos' })).not.toBeInTheDocument();
 
-    await goTo('Pendientes');
+    await goToStage('Licitar');
+    // Licitar opens on Gestión, its first tab; Pendientes is one tab away.
+    await screen.findByRole('heading', { level: 2, name: 'Fechas clave' }, { timeout: 5000 });
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
     await screen.findByRole('list', { name: 'Pendientes' });
     expect(within(actions()).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
@@ -66,7 +72,7 @@ describe('ProjectLayout', () => {
     await screen.findByRole('list', { name: 'Pendientes' }, { timeout: 5000 });
     expect(note()).toHaveTextContent(/pendiente/);
 
-    await goTo('Itemizado');
+    await goToStage('Presupuestar');
     await screen.findByRole('table', {}, { timeout: 5000 });
     // The itemizado has no note: the note of the previous tab goes away with it.
     expect(note()).toBeEmptyDOMElement();

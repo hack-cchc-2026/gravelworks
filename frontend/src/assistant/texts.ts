@@ -15,6 +15,7 @@ export const TEXTS = {
   connectionLost: 'Se perdió la conexión con el asistente. Vuelve a cargar la conversación.',
   emptyTitle: '¿En qué te ayudo?',
   suggestions: 'Ejemplos',
+  stageSuggestions: (stage: string) => `Ejemplos de la etapa ${stage}`,
   messageLabel: 'Mensaje',
   placeholder: 'Pregunta o pide una medición',
   send: 'Enviar',

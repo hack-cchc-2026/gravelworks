@@ -4,10 +4,11 @@ import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
-import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
-import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
+import { MaterialesScreen } from '../materiales/MaterialesScreen';
+import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectLayout } from '../project/ProjectLayout';
+import { projectRouteHandle } from '../project/stages';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
@@ -16,6 +17,23 @@ import { PublicosScreen } from '../publicos/PublicosScreen';
 import { LazyVista3DScreen } from '../vista3d/LazyVista3DScreen';
 import { paths } from './paths';
 import { Shell } from './Shell';
+
+/**
+ * The screens of the project, each one a tab of the head. The head shows a tab only if its route is here, and
+ * puts it in its stage (project/stages.ts): a new screen adds its route and nothing else.
+ */
+const projectChildren: RouteObject[] = [
+  { index: true, element: <ProjectDetailScreen /> },
+  { path: 'gestion', element: <GestionScreen /> },
+  { path: 'itemizado', element: <ItemizadoScreen /> },
+  { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
+  { path: 'presupuesto', element: <PresupuestoScreen /> },
+  { path: 'materiales', element: <MaterialesScreen /> },
+  { path: 'cotizaciones', element: <CotizacionesScreen /> },
+  { path: 'pendientes', element: <PendientesScreen /> },
+  { path: 'versiones', element: <CompararScreen /> },
+  { path: '3d', element: <LazyVista3DScreen /> },
+];
 
 export const routes: RouteObject[] = [
   {
@@ -28,18 +46,8 @@ export const routes: RouteObject[] = [
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',
         element: <ProjectLayout />,
-        children: [
-          { index: true, element: <ProjectDetailScreen /> },
-          { path: 'gestion', element: <GestionScreen /> },
-          { path: 'itemizado', element: <ItemizadoScreen /> },
-          { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
-          { path: 'presupuesto', element: <PresupuestoScreen /> },
-          { path: 'materiales', element: <MaterialesScreen /> },
-          { path: 'cotizaciones', element: <CotizacionesScreen /> },
-          { path: 'pendientes', element: <PendientesScreen /> },
-          { path: 'versiones', element: <CompararScreen /> },
-          { path: '3d', element: <LazyVista3DScreen /> },
-        ],
+        handle: projectRouteHandle(projectChildren),
+        children: projectChildren,
       },
       { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true, assistant: true } },
       { path: '*', element: <NotFoundScreen /> },

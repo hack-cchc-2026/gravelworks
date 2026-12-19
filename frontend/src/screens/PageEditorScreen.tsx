@@ -12,6 +12,7 @@ import { ExportMenu } from '../export/ExportMenu';
 import { useEditorFullscreen } from '../editor/fullscreen';
 import { PlanViewer } from '../editor/PlanViewer';
 import { useEvidenceCondition } from '../itemizado/useEvidenceCondition';
+import { useCurrentStage } from '../project/useProjectNav';
 import { useEditorLayoutStore } from './editorLayout';
 import { SheetChip } from './SheetChip';
 import { SIDE_PANEL_ID, SidePanelToggle } from './SidePanelToggle';
@@ -31,6 +32,8 @@ export function PageEditorScreen() {
   useEvidenceCondition(projectId);
   const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
   const assistantOpen = useAssistantStore((state) => state.isOpen);
+  // The editor measures, so the assistant offers the prompts of its stage (Medir).
+  const stage = useCurrentStage();
   useEditorFullscreen();
 
   const frame = ['gw-editor', sideHidden && 'gw-editor--side-hidden', assistantOpen && 'gw-editor--assistant-open']
@@ -59,7 +62,7 @@ export function PageEditorScreen() {
           <ExportMenu projectId={projectId} pageId={pageId} />
         </div>
       </section>
-      <AssistantPanel projectId={projectId} pageId={pageId} />
+      <AssistantPanel projectId={projectId} pageId={pageId} stage={stage?.id} />
     </div>
   );
 }
