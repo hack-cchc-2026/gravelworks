@@ -3,12 +3,25 @@ import { isInsidePlan } from '../coords';
 import type { FitRect } from '../fit';
 import type { Tool } from '../toolStore';
 import { areaClick, backoutClick, closeOutline, toggleBackout } from './area/areaTool';
+import type { Change } from './change';
 import type { ShapeCommands } from './commands';
 import type { DrawableShape } from './geometry';
 import { hitTest, sameScreenSpot } from './hitTest';
 import type { Shortcut } from './keys';
 import { chainShapes, countShape, extendChain, nextZIndex } from './lineChain';
-import { notify, notifyOncePerSheet, selectShape, setChain, setSelection, undoChainPoint, useTakeoffStore } from './takeoffStore';
+import {
+  dismissNotice,
+  isDrawing,
+  notify,
+  notifyOncePerSheet,
+  selectShape,
+  setChain,
+  setSelection,
+  undoChainPoint,
+  useTakeoffStore,
+} from './takeoffStore';
+
+type TakeoffState = ReturnType<typeof useTakeoffStore.getState>;
 
 /*
  * What a click or a key does on the plan, as plain functions over the tools store and the
@@ -111,8 +124,32 @@ export function deleteSelection(ctx: Pick<ToolContext, 'shapes' | 'commands'>): 
   const before = ctx.shapes.filter((shape) => selected.has(shape.id));
   setSelection([]);
   if (before.length === 0) return false;
-  void ctx.commands.commit({ before, after: [] });
-  notify(before.length === 1 ? 'Forma borrada' : `${before.length} formas borradas`);
+  const change: Change = { before, after: [] };
+  const saved = ctx.commands.commit(change);
+  // The same undo as Ctrl+Z, once the delete is saved, and only while it is still the last step:
+  // a delete that failed is not in the history, and must not undo the gesture before it.
+  const isLastStep = (state: TakeoffState) => !isDrawing(state) && state.history.undo.at(-1) === change;
+  notify(before.length === 1 ? 'Forma borrada' : `${before.length} formas borradas`, 'info', {
+    label: 'Deshacer',
+    run: () =>
+      void saved.then(() => {
+        if (isLastStep(useTakeoffStore.getState())) return ctx.commands.undo();
+      }),
+  });
+  // A message with an action is always shown anew, so this is its id.
+  const id = useTakeoffStore.getState().notice?.id;
+  if (id === undefined) return true;
+  // Once saved, the message goes as soon as the delete stops being the last step (an undo, a new
+  // gesture, a line or an outline started), so «Deshacer» is never shown when it would do nothing.
+  void saved.then(() => {
+    const stale = (state: TakeoffState) => state.notice?.id !== id || !isLastStep(state);
+    if (stale(useTakeoffStore.getState())) return dismissNotice(id);
+    const unsubscribe = useTakeoffStore.subscribe((state) => {
+      if (!stale(state)) return;
+      unsubscribe();
+      dismissNotice(id);
+    });
+  });
   return true;
 }
 

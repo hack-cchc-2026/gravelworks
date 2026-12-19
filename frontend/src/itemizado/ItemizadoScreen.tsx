@@ -7,6 +7,7 @@ import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { ProjectActions } from '../project/ProjectLayout';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
@@ -44,14 +45,20 @@ export function ItemizadoScreen() {
             </button>
           ))}
         </div>
-        <Link to={paths.licitacion(projectId)} className="gw-btn" title="Completar el itemizado que entrega el mandante">
-          <ClipboardList aria-hidden="true" />
-          Itemizado de la licitación
-        </Link>
         <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0} title="Descargar el itemizado en CSV">
           <Download aria-hidden="true" />
           Descargar
         </button>
+        <OverflowMenu
+          items={[
+            {
+              label: 'Itemizado de la licitación',
+              icon: <ClipboardList aria-hidden="true" />,
+              title: 'Completar el itemizado que entrega el mandante',
+              to: paths.licitacion(projectId),
+            },
+          ]}
+        />
       </ProjectActions>
 
       {itemizado.error !== null && (

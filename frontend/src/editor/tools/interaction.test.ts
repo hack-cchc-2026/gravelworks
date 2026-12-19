@@ -256,6 +256,43 @@ describe('undo and redo', () => {
     expect(useTakeoffStore.getState().notice).toMatchObject({ text: 'Esa forma no es válida.', tone: 'error' });
   });
 
+  it('«Deshacer» of a delete that failed does not undo the gesture before it', async () => {
+    const { batch, click, kind, ctx, takeoff } = await setup();
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    await shapeCallsSettled();
+    const created = useTakeoffStore.getState().history.undo[0];
+    const mark = created.after[0];
+
+    click('select', null, mark.points[0]);
+    batch.mockRejectedValueOnce(new ApiError(422, 'invalid_shape', 'raw server text'));
+    keyOnPlan(ctx('select', null), 'delete');
+    const action = useTakeoffStore.getState().notice?.action;
+    expect(action?.label).toBe('Deshacer');
+    action?.run();
+    await shapeCallsSettled();
+    await shapeCallsSettled();
+
+    expect(batch).toHaveBeenCalledTimes(2); // the count and the failed delete; no undo
+    expect(useTakeoffStore.getState().history.undo).toEqual([created]);
+    expect(takeoff().shapes.some((s) => s.id === mark.id)).toBe(true);
+  });
+
+  it('closes the «Deshacer» of a delete once the delete is no longer the last step', async () => {
+    const { click, kind, ctx } = await setup();
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    await shapeCallsSettled();
+    const mark = useTakeoffStore.getState().history.undo[0].after[0];
+
+    click('select', null, mark.points[0]);
+    keyOnPlan(ctx('select', null), 'delete');
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().notice).toMatchObject({ text: 'Forma borrada', action: { label: 'Deshacer' } });
+
+    click('count', kind('count'), { x: 0.3, y: 0.3 });
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().notice?.action).toBeUndefined();
+  });
+
   it('gives an undo that did not reach the server back to the undo stack', async () => {
     const { batch, click, kind, commands, takeoff } = await setup();
     click('count', kind('count'), { x: 0.5, y: 0.5 });

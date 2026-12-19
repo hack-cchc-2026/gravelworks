@@ -14,6 +14,7 @@ import { usePrices } from '../itemizado/prices';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import './comparar.css';
 import { ComparePlan } from './ComparePlan';
 import { buildChangesCsv, changesFileName } from './csv';
@@ -109,10 +110,9 @@ export function CompararScreen() {
         >
           {replaced ? 'Sumar ambas versiones' : 'Usar solo la versión nueva'}
         </button>
-        <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
-          <Download aria-hidden="true" />
-          Descargar CSV
-        </button>
+        <OverflowMenu
+          items={[{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: download }]}
+        />
       </ProjectActions>
       {replaced && before && (
         <ProjectNote>

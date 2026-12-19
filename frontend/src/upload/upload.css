@@ -4,22 +4,12 @@
  * so shared dialog classes can replace these later.
  */
 
-/* Dialog */
-.gw-upload-dialog__backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-dialog);
-  display: grid;
-  place-items: center;
-  padding: var(--space-5);
-  background: color-mix(in srgb, var(--gw-stone-900) 45%, transparent);
-}
-
+/* Dialog, inside the shared gw-dialog-backdrop. */
 /* Compound selectors: these must win over base.css whatever the order of the bundle. */
 .gw-card.gw-upload-dialog {
   display: flex;
   flex-direction: column;
-  width: min(35rem, 100%);
+  width: min(var(--width-upload-dialog), 100%);
   max-height: 100%;
   box-shadow: var(--shadow-lg);
 }
@@ -53,12 +43,6 @@
   min-height: 0;
   overflow: auto;
   padding: var(--space-5);
-}
-
-.gw-btn.gw-upload-dialog__close {
-  width: var(--control-height);
-  flex: none;
-  padding: 0;
 }
 
 /* Drop zone */
@@ -213,11 +197,8 @@
   font-size: var(--text-sm);
 }
 
+/* Over the shared gw-alert gw-alert--warning: only size, the colours are the alert's. */
 .gw-upload-row__note {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--gw-amber-100);
-  color: var(--gw-amber-700);
   font-size: var(--text-sm);
 }
 

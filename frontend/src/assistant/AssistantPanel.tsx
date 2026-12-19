@@ -491,10 +491,10 @@ function ConfirmationCard({
       <p className="gw-muted">{confirmationSubline(payload)}</p>
       {actionable && (
         <div className="gw-assistant__card-actions">
-          <button type="button" className="gw-btn gw-btn--primary" data-testid="assistant_confirmation_confirm_button" onClick={() => onDecide('confirm')}>
+          <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" data-testid="assistant_confirmation_confirm_button" onClick={() => onDecide('confirm')}>
             {payload.confirm_label}
           </button>
-          <button type="button" className="gw-btn gw-btn--ghost" data-testid="assistant_confirmation_cancel_button" onClick={() => onDecide('cancel')}>
+          <button type="button" className="gw-btn gw-btn--ghost gw-btn--sm" data-testid="assistant_confirmation_cancel_button" onClick={() => onDecide('cancel')}>
             {TEXTS.cancel}
           </button>
         </div>

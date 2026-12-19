@@ -6,16 +6,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../../api/ApiProvider';
 import { createMockClient, MOCK_SEED } from '../../api/mock';
 import { queryKeys } from '../../api/queries';
-import type { Condition, Page } from '../../api/types';
+import type { Condition, Page, TakeoffResponse } from '../../api/types';
 import { ConditionsPanel } from '../../conditions/ConditionsPanel';
 import { resetConditionsStore, useConditionsStore, useSetActiveCondition } from '../../conditions/store';
 import { useToolStore } from '../toolStore';
 import { AREA_HINT, armToolFor, useToolDisarming } from './arming';
-import { shapeCallsSettled } from './commands';
+import { createShapeCommands, shapeCallsSettled } from './commands';
 import { HistoryButtons } from './HistoryButtons';
+import { deleteSelection } from './interaction';
 import { MeasureButton } from './MeasureButton';
 import { NOTICE_MS, TakeoffNotice } from './TakeoffNotice';
-import { notify, openSheet, recordGesture, resetTakeoffStore, setChain, useTakeoffStore } from './takeoffStore';
+import { notify, openSheet, recordGesture, resetTakeoffStore, setChain, setSelection, useTakeoffStore } from './takeoffStore';
 
 async function setup() {
   const client = createMockClient({ seed: true });
@@ -198,6 +199,31 @@ describe('TakeoffNotice', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Ese punto está fuera de la hoja');
     act(() => vi.advanceTimersByTime(NOTICE_MS + 10));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('offers «Deshacer» after a delete, which brings the shape back like Ctrl+Z', async () => {
+    const { client, page, queryClient } = await setup();
+    openSheet(page.id);
+    const commands = createShapeCommands({ api: client, queryClient, pageId: page.id, projectId: page.project_id });
+    const takeoff = () => queryClient.getQueryData<TakeoffResponse>(queryKeys.takeoff(page.id))!;
+    const shape = takeoff().shapes[0];
+    const user = userEvent.setup();
+    render(<TakeoffNotice />);
+
+    act(() => {
+      setSelection([shape.id]);
+      deleteSelection({ shapes: takeoff().shapes, commands });
+    });
+    expect(screen.getByRole('status')).toHaveTextContent('Forma borrada');
+    expect(takeoff().shapes.some((s) => s.id === shape.id)).toBe(false);
+
+    // Right away, while the delete may still be on its way: the undo waits for it.
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    await waitFor(() => expect(takeoff().shapes.some((s) => s.id === shape.id)).toBe(true));
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().history.undo).toEqual([]);
+    expect(useTakeoffStore.getState().history.redo).toHaveLength(1);
   });
 
   it('shows errors as alerts', () => {
