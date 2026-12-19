@@ -505,6 +505,8 @@ describe('conditions panel: focus', () => {
   it('goes to the new row after creating, and to «Nueva partida» after cancelling', async () => {
     const { list, user } = await openSheet();
     await list();
+    // A small button (32 px) in the head of the panel, like every primary button inside a side panel.
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveClass('gw-btn--primary', 'gw-btn--sm');
 
     await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
