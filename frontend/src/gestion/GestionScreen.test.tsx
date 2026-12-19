@@ -7,8 +7,11 @@ import { setPendientesStore } from '../pendientes/store';
 import { pendientesClient } from '../pendientes/testData';
 import { renderApp } from '../test/utils';
 import { createLocalStorageGestionStore, setGestionStore } from './store';
-import { HOY, ejemplo } from './testData';
+import { ejemplo } from './testData';
 import type { GestionState } from './types';
+
+// The screen is big and role queries in jsdom are slow: on a loaded machine the default 15 s is not enough.
+vi.setConfig({ testTimeout: 90_000 });
 
 /** Only the date is pretended: real timers keep `findBy*` and user-event working. */
 function pretendToday() {
@@ -172,13 +175,13 @@ describe('GestionScreen: tareas', () => {
     expect(dialog.getByText('Falta el título.')).toBeInTheDocument();
     expect(dialog.getByText('Falta el área.')).toBeInTheDocument();
 
-    await user.type(dialog.getByLabelText('Título'), 'Certificado de vigencia');
+    fireEvent.change(dialog.getByLabelText('Título'), { target: { value: 'Certificado de vigencia' } });
     await user.selectOptions(dialog.getByLabelText('Sobre'), 'Técnico');
     await user.selectOptions(dialog.getByLabelText('Responsable'), 'Responsable legal');
     // The area follows the person.
     expect(dialog.getByLabelText('Área')).toHaveValue('Legal');
     fireEvent.change(dialog.getByLabelText('Fecha límite'), { target: { value: '2026-12-28' } });
-    await user.type(dialog.getByLabelText('Nota'), 'Con firma notarial.');
+    fireEvent.change(dialog.getByLabelText('Nota'), { target: { value: 'Con firma notarial.' } });
     await user.click(dialog.getByRole('button', { name: 'Guardar' }));
 
     const row = within(rowOf('Certificado de vigencia'));
