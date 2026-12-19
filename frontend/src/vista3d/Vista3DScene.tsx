@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
   BoxGeometry,
   BufferGeometry,
@@ -9,6 +9,7 @@ import {
   EdgesGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
+  MOUSE,
   type InstancedMesh,
   Object3D,
   Path,
@@ -17,11 +18,13 @@ import {
   SRGBColorSpace,
   type Texture,
   TextureLoader,
+  TOUCH,
   Vector2,
   Vector3,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { levelsFor, MAQUETA_PALETTE, roadDashes, shadowReach, sceneryBounds, sunPosition, terrainFor, TREE, treeBaseScale, treePositions, type Rect, type Terrain, type Tree } from './diorama';
+import { COMPARE_AZIMUTH, COMPARE_ELEVATION, COMPARE_MARGIN, projectSheet, roundRect, sameRect, type PixelRect } from './compare';
 import { BIRD_AZIMUTH, BIRD_ELEVATION, frameBounds } from './framing';
 import type { Bounds, BoxSolid, SlabSolid, Solid, Vec2, WallSolid } from './geometry';
 import { elapsedSeconds, orbitPath, orbitPosition, pickMimeType, RECORD_BITRATE, RECORD_FPS, RECORD_HEIGHT, RECORD_SECONDS, RECORD_WIDTH } from './recording';
@@ -61,6 +64,10 @@ type SceneProps = {
   bird?: boolean;
   /** "Modo maqueta": terrain, paths, street, trees and sun shadows around the model, in the colors of a scale model. */
   diorama?: boolean;
+  /** "Comparar con el plano": the camera looks straight down at the whole sheet, rotation is locked and the screen is told where the sheet falls on the canvas. */
+  compare?: boolean;
+  /** Where the sheet is on the canvas (CSS pixels), every time it moves; `null` when it is not being compared. */
+  onCompareRect?: (rect: PixelRect | null) => void;
   /** While true the camera makes one turn around the model and the canvas is recorded. */
   recording?: boolean;
   /** Whole seconds of the recording done so far. */
@@ -239,12 +246,18 @@ function Controls({
   sheet,
   recenter,
   bird,
+  compare,
   orbitRef,
-}: Pick<SceneProps, 'bounds' | 'sheet' | 'recenter'> & { bird: boolean; orbitRef: MutableRefObject<OrbitControls | null> }) {
+}: Pick<SceneProps, 'bounds' | 'sheet' | 'recenter'> & { bird: boolean; compare: boolean; orbitRef: MutableRefObject<OrbitControls | null> }) {
   const get = useThree((state) => state.get);
   const dom = useThree((state) => state.gl.domElement);
   const invalidate = useThree((state) => state.invalidate);
   const hasSize = useThree((state) => state.size.width > 0 && state.size.height > 0);
+  // While comparing, `Comparer` owns the camera: this one must not put it back on the isometric framing.
+  const comparing = useRef(compare);
+  useEffect(() => {
+    comparing.current = compare;
+  });
 
   useEffect(() => {
     const orbit = new OrbitControls(get().camera, dom);
@@ -261,7 +274,7 @@ function Controls({
   // The box is of the whole sheet, so hiding a partida does not move the camera.
   useEffect(() => {
     const orbit = orbitRef.current;
-    if (!orbit || !hasSize) return;
+    if (!orbit || !hasSize || comparing.current) return;
     const { camera, size } = get();
     const box = bounds ?? (sheet ? { minX: 0, maxX: sheet.width, minY: 0, maxY: sheet.depth, height: 0 } : null);
     if (!box) return;
@@ -282,6 +295,100 @@ function Controls({
     invalidate();
     // `recenter` is the trigger of the "Centrar" button: it is not read, it only re-runs this.
   }, [bounds, sheet, recenter, bird, hasSize, get, invalidate, orbitRef]);
+
+  return null;
+}
+
+/**
+ * "Comparar con el plano": while `compare` is on the camera looks straight down at the whole sheet, turning is locked
+ * (drag pans, wheel and pinch zoom) and, on every frame, the four corners of the sheet are projected with the live
+ * camera so the screen can put the image of the plan exactly on the floor. When it turns off, the camera goes back to
+ * where it was.
+ */
+function Comparer({
+  compare,
+  sheet,
+  recenter,
+  orbitRef,
+  onRect,
+}: {
+  compare: boolean;
+  sheet: { width: number; depth: number } | null;
+  recenter: number;
+  orbitRef: MutableRefObject<OrbitControls | null>;
+  onRect?: (rect: PixelRect | null) => void;
+}) {
+  const get = useThree((state) => state.get);
+  const hasSize = useThree((state) => state.size.width > 0 && state.size.height > 0);
+  const active = compare && !!sheet && hasSize;
+  const last = useRef<PixelRect | null>(null);
+  const callback = useRef(onRect);
+  useEffect(() => {
+    callback.current = onRect;
+  });
+  const emit = useCallback((rect: PixelRect | null) => {
+    const rounded = rect && roundRect(rect);
+    if (sameRect(last.current, rounded)) return;
+    last.current = rounded;
+    callback.current?.(rounded);
+  }, []);
+
+  // `recenter` is the "Centrar" button: it only re-runs this, so the camera goes back to the top view.
+  useEffect(() => {
+    const orbit = orbitRef.current;
+    if (!active || !orbit || !sheet) return;
+    const { camera, size, invalidate } = get();
+    const perspective = camera as PerspectiveCamera;
+    const saved = {
+      position: camera.position.clone(),
+      target: orbit.target.clone(),
+      near: camera.near,
+      far: camera.far,
+      minDistance: orbit.minDistance,
+      maxDistance: orbit.maxDistance,
+      enableRotate: orbit.enableRotate,
+      left: orbit.mouseButtons.LEFT,
+      one: orbit.touches.ONE,
+    };
+    const framing = frameBounds(
+      { minX: 0, maxX: sheet.width, minY: 0, maxY: sheet.depth, height: 0 },
+      { fov: perspective.fov, aspect: size.width / size.height, azimuth: COMPARE_AZIMUTH, elevation: COMPARE_ELEVATION, margin: COMPARE_MARGIN },
+    );
+    camera.position.set(...framing.position);
+    camera.near = Math.max(framing.distance / 60, 0.05);
+    camera.far = framing.distance * 12;
+    camera.updateProjectionMatrix();
+    orbit.target.set(...framing.target);
+    orbit.minDistance = framing.radius * 0.2;
+    orbit.maxDistance = framing.distance * 6;
+    orbit.enableRotate = false;
+    orbit.mouseButtons.LEFT = MOUSE.PAN;
+    orbit.touches.ONE = TOUCH.PAN;
+    orbit.update();
+    invalidate();
+
+    return () => {
+      emit(null);
+      camera.position.copy(saved.position);
+      camera.near = saved.near;
+      camera.far = saved.far;
+      camera.updateProjectionMatrix();
+      orbit.target.copy(saved.target);
+      orbit.minDistance = saved.minDistance;
+      orbit.maxDistance = saved.maxDistance;
+      orbit.enableRotate = saved.enableRotate;
+      orbit.mouseButtons.LEFT = saved.left;
+      orbit.touches.ONE = saved.one;
+      orbit.update();
+      invalidate();
+    };
+  }, [active, sheet, recenter, get, orbitRef, emit]);
+
+  useFrame(({ camera, size }) => {
+    if (!active || !sheet) return;
+    camera.updateMatrixWorld();
+    emit(projectSheet(sheet, camera.projectionMatrix.elements, camera.matrixWorldInverse.elements, size, FLOOR_DROP));
+  });
 
   return null;
 }
@@ -545,7 +652,7 @@ const FILL_LIGHT = new Vector3(-0.8, 0.35, -0.4).multiplyScalar(60).toArray();
 /** The model, as a scale model: white volumes. Only what is drawn changes, never what was measured. */
 const MAQUETA_COLOR: Record<Solid['kind'], string> = { wall: MAQUETA_PALETTE.building, slab: MAQUETA_PALETTE.slab, box: MAQUETA_PALETTE.building };
 
-export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorImage, recenter, bird = false, diorama = false, recording = false, onElapsed, onRecorded, onRecordError }: SceneProps) {
+export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorImage, recenter, bird = false, diorama = false, compare = false, onCompareRect, recording = false, onElapsed, onRecorded, onRecordError }: SceneProps) {
   const floorColor = useMemo(() => tokenColor('--color-surface-sunken'), []);
   const gridColor = useMemo(() => tokenColor('--color-border-strong', '#8a8478'), []);
   const edgeColor = useMemo(() => tokenColor('--color-ink', '#222222').getStyle(), []);
@@ -570,7 +677,8 @@ export function Vista3DScene({ solids, colors, sheet, bounds, showFloor, floorIm
       <hemisphereLight args={[0xffffff, diorama ? 0xb9c4b0 : 0x8a8a8a, diorama ? 0.7 : 0.6]} />
       {!diorama && <directionalLight position={KEY_LIGHT as [number, number, number]} intensity={2.2} />}
       <directionalLight position={FILL_LIGHT as [number, number, number]} intensity={diorama ? 0.35 : 0.5} />
-      <Controls bounds={frame} sheet={sheet} recenter={recenter} bird={bird} orbitRef={orbitRef} />
+      <Controls bounds={frame} sheet={sheet} recenter={recenter} bird={bird} compare={compare} orbitRef={orbitRef} />
+      <Comparer compare={compare && !recording} sheet={sheet} recenter={recenter} orbitRef={orbitRef} onRect={onCompareRect} />
       <Recorder recording={recording} box={recordBox} orbitRef={orbitRef} onElapsed={onElapsed} onRecorded={onRecorded} onError={onRecordError} />
       {diorama && terrain && <Diorama terrain={terrain} />}
       {showFloor && !diorama && sheet && <Floor sheet={sheet} image={floorImage} surface={floorColor.getStyle()} line={gridColor.getStyle()} />}
