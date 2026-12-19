@@ -5,6 +5,7 @@ import type { Condition, Page, Shape } from '../api/types';
 import { planToFitted } from '../editor/coords';
 import type { FitRect } from '../editor/fit';
 import { PlanCanvas } from '../editor/PlanCanvas';
+import type { NormRect } from '../editor/contentBox';
 import { planSize } from '../editor/planSize';
 import {
   ACTIVE_LINE_WIDTH_PX,
@@ -23,28 +24,44 @@ import {
 } from '../editor/tools/geometry';
 import { useImage } from '../editor/useImage';
 import { usePlanView } from '../editor/viewContext';
+import type { ShapeChange, SheetChanges } from './changes';
 
-/** What stays of a shape when another partida is the one picked: still there, but quiet. */
+/** What stays of a shape when something else is the one picked: still there, but quiet. */
 const DIMMED_OPACITY = 0.2;
 const COUNT_OUTLINE = '#ffffff';
+/** A count mark is this share of the width of the sheet on screen, so small viewers get small marks. */
+const COUNT_RADIUS_SHARE = 0.006;
+const COUNT_MIN_RADIUS_PX = 3;
+/** The halo behind what changed: the colour of the «Cambió» badge, see-through so the plan reads under it. */
+const HALO_TOKEN = '--color-on-info-soft';
+const HALO_FALLBACK = '#1a5aa8';
+const HALO_OPACITY = 0.45;
+const HALO_WIDTH_PX = 12;
+const HALO_COUNT_PX = 5;
 
 type Props = {
   page: Page;
   shapes: readonly Shape[];
   conditions: readonly Condition[];
-  /** The partida picked in the table: its shapes are drawn strong, the others dimmed. `null` shows all the same. */
+  /** The partida picked in the table: what changed of it is drawn strong, the rest dimmed. `null` shows all the same. */
   highlightId: string | null;
+  /** The shapes of this sheet that are not on the other one: they get a halo. */
+  changes: SheetChanges;
+  /** Partidas with a change on either sheet. A picked partida with none is highlighted whole. */
+  changedIds: ReadonlySet<string>;
+  /** What the first view frames; undefined while the measurements of both sheets load. */
+  contentBox: NormRect | null | undefined;
 };
 
 /**
  * One sheet in read-only mode: the plan with its measurements drawn over it, zoom and pan, and no tools.
  * Another sheet is another viewer, so zoom and scroll start over.
  */
-export function ComparePlan({ page, shapes, conditions, highlightId }: Props) {
-  return <ComparePlanFrame key={page.id} page={page} shapes={shapes} conditions={conditions} highlightId={highlightId} />;
+export function ComparePlan(props: Props) {
+  return <ComparePlanFrame key={props.page.id} {...props} />;
 }
 
-function ComparePlanFrame({ page, shapes, conditions, highlightId }: Props) {
+function ComparePlanFrame({ page, contentBox, ...drawing }: Props) {
   const api = useApi();
   const { state, retry } = useImage(api.pageImageUrl(page));
   const frameRef = useRef<HTMLDivElement>(null);
@@ -60,8 +77,9 @@ function ComparePlanFrame({ page, shapes, conditions, highlightId }: Props) {
           imageHeight={size.height}
           label={`Plano ${page.name}`}
           wheelArea={frameRef}
+          contentBox={contentBox}
         >
-          <CompareShapes shapes={shapes} conditions={conditions} highlightId={highlightId} />
+          <CompareShapes {...drawing} />
         </PlanCanvas>
       )}
       {status === 'loading' && (
@@ -85,27 +103,70 @@ function ComparePlanFrame({ page, shapes, conditions, highlightId }: Props) {
   );
 }
 
-function CompareShapes({ shapes, conditions, highlightId }: Pick<Props, 'shapes' | 'conditions' | 'highlightId'>) {
+type DrawingProps = Pick<Props, 'shapes' | 'conditions' | 'highlightId' | 'changes' | 'changedIds'>;
+
+function haloColor(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(HALO_TOKEN).trim() || HALO_FALLBACK;
+}
+
+function CompareShapes({ shapes, conditions, highlightId, changes, changedIds }: DrawingProps) {
   const { fit, zoom } = usePlanView();
   const drawable = useMemo(() => drawableShapes([...shapes], [...conditions]), [shapes, conditions]);
+  const color = useMemo(() => haloColor(), []);
+  const radius = Math.min(COUNT_RADIUS_PX, Math.max(COUNT_MIN_RADIUS_PX, fit.width * zoom * COUNT_RADIUS_SHARE));
+
+  const modeOf = ({ shape }: DrawableShape): Mode => {
+    if (highlightId === null) return 'plain';
+    if (shape.condition_id !== highlightId) return 'dimmed';
+    return !changedIds.has(highlightId) || changes.has(shape.id) ? 'strong' : 'dimmed';
+  };
+
   return (
     <Group listening={false}>
+      {/* All the halos under all the shapes, so a halo never covers a mark. */}
+      {drawable.map((item) => {
+        const change = changes.get(item.shape.id);
+        if (change === undefined || modeOf(item) === 'dimmed') return null;
+        return <HaloNode key={item.shape.id} item={item} change={change} color={color} radius={radius} fit={fit} zoom={zoom} />;
+      })}
       {drawable.map((item) => (
-        <ShapeNode
-          key={item.shape.id}
-          item={item}
-          fit={fit}
-          zoom={zoom}
-          mode={highlightId === null ? 'plain' : item.shape.condition_id === highlightId ? 'strong' : 'dimmed'}
-        />
+        <ShapeNode key={item.shape.id} item={item} fit={fit} zoom={zoom} radius={radius} mode={modeOf(item)} />
       ))}
     </Group>
   );
 }
 
-type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; mode: 'plain' | 'strong' | 'dimmed' };
+type HaloProps = { item: DrawableShape; change: ShapeChange; color: string; radius: number; fit: FitRect; zoom: number };
 
-const ShapeNode = memo(function ShapeNode({ item, fit, zoom, mode }: NodeProps) {
+const HaloNode = memo(function HaloNode({ item, change, color, radius, fit, zoom }: HaloProps) {
+  const { shape } = item;
+  const stroke = { stroke: color, strokeWidth: screenPx(HALO_WIDTH_PX, zoom), opacity: HALO_OPACITY, lineCap: 'round', lineJoin: 'round', perfectDrawEnabled: false } as const;
+  switch (shape.type) {
+    case 'line':
+      return <Line points={flatPoints(shape.points, fit)} {...stroke} />;
+    case 'lineBezier':
+      return <Line points={bezierPoints(shape, fit)} bezier {...stroke} />;
+    case 'polygon': {
+      // Only the holes that differ, unless the outline itself is new.
+      const holes = change === 'whole' ? null : change.map((index) => shape.meta.backouts?.[index] ?? []);
+      const rings = holes ? holes.map((ring) => ring.map((point) => planToFitted(point, fit))) : polygonRings(shape, fit);
+      return <Path data={ringsToPathData(rings.filter((ring) => ring.length >= 3))} {...stroke} />;
+    }
+    case 'countItem': {
+      const [point] = shape.points;
+      if (!point) return null;
+      const center = planToFitted(point, fit);
+      return <Circle x={center.x} y={center.y} radius={screenPx(radius + HALO_COUNT_PX, zoom)} fill={color} opacity={HALO_OPACITY} perfectDrawEnabled={false} />;
+    }
+    default:
+      return null;
+  }
+});
+
+type Mode = 'plain' | 'strong' | 'dimmed';
+type NodeProps = { item: DrawableShape; fit: FitRect; zoom: number; radius: number; mode: Mode };
+
+const ShapeNode = memo(function ShapeNode({ item, fit, zoom, radius, mode }: NodeProps) {
   const { shape, color } = item;
   const strong = mode === 'strong';
   const opacity = mode === 'dimmed' ? DIMMED_OPACITY : 1;
@@ -137,7 +198,7 @@ const ShapeNode = memo(function ShapeNode({ item, fit, zoom, mode }: NodeProps) 
         <Circle
           x={center.x}
           y={center.y}
-          radius={screenPx(COUNT_RADIUS_PX + (strong ? 3 : 0), zoom)}
+          radius={screenPx(radius + (strong ? 3 : 0), zoom)}
           fill={color}
           stroke={COUNT_OUTLINE}
           strokeWidth={screenPx(COUNT_OUTLINE_PX, zoom)}
