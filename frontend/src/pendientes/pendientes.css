@@ -64,10 +64,6 @@
   gap: var(--space-2);
 }
 
-.gw-btn.gw-pend__delete {
-  color: var(--color-on-danger-soft);
-}
-
 .gw-pend__confirm {
   display: grid;
   gap: var(--space-2);

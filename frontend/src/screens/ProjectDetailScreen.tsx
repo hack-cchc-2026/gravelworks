@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, FileStack, Pencil, Upload } from 'lucide-react';
+import { ChevronRight, FileImage, FileSpreadsheet, FileStack, FileText, Pencil, Upload } from 'lucide-react';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, type Page } from '../api';
 import { useApi } from '../api/context';
-import { queryKeys } from '../api/queries';
+import { queryKeys, useProject } from '../api/queries';
 import { paths } from '../app/paths';
+import { quantitiesFileName } from '../export/filenames';
 import { ProjectActions } from '../project/ProjectLayout';
-import { ExportMenu } from '../export/ExportMenu';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
@@ -40,6 +41,8 @@ function useSheets(projectId: string) {
 /** Project with its sheets: upload plans, follow their progress, rename a sheet and open the editor. */
 export function ProjectDetailScreen() {
   const { projectId = '' } = useParams();
+  const api = useApi();
+  const project = useProject(projectId);
   const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
@@ -55,20 +58,35 @@ export function ProjectDetailScreen() {
   return (
     <>
       <ProjectActions>
-        <ExportMenu projectId={projectId} />
-        <button type="button" className={firstReady ? 'gw-btn' : 'gw-btn gw-btn--primary'} onClick={() => setChoosingFiles(true)}>
+        <button type="button" className="gw-btn gw-btn--primary" onClick={() => setChoosingFiles(true)}>
           <Upload aria-hidden="true" />
           Subir planos
         </button>
-        {firstReady ? (
-          <Link to={paths.page(projectId, firstReady.id)} className="gw-btn gw-btn--primary">
-            Abrir plano
-          </Link>
-        ) : (
-          <button type="button" className="gw-btn" disabled title="Todavía no hay hojas listas para abrir">
-            Abrir plano
-          </button>
-        )}
+        <OverflowMenu
+          items={[
+            {
+              label: 'Abrir plano',
+              icon: <FileImage aria-hidden="true" />,
+              to: firstReady ? paths.page(projectId, firstReady.id) : undefined,
+              disabled: !firstReady,
+              title: firstReady ? undefined : 'Todavía no hay hojas listas para abrir',
+            },
+            {
+              label: 'Exportar a Excel',
+              icon: <FileSpreadsheet aria-hidden="true" />,
+              href: api.exportXlsxUrl(projectId),
+              download: quantitiesFileName(project.data?.name, 'xlsx'),
+              title: 'Cantidades del proyecto (Excel)',
+            },
+            {
+              label: 'Exportar a CSV',
+              icon: <FileText aria-hidden="true" />,
+              href: api.exportCsvUrl(projectId),
+              download: quantitiesFileName(project.data?.name, 'csv'),
+              title: 'Cantidades del proyecto (CSV)',
+            },
+          ]}
+        />
       </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
@@ -233,16 +251,12 @@ function SheetRow({ projectId, page }: { projectId: string; page: Page }) {
           <span className="gw-sheet__no-link" aria-hidden="true" />
         </div>
       )}
-      <button
-        ref={renameButton}
-        type="button"
-        className="gw-btn gw-btn--ghost gw-sheet__rename"
-        aria-label={`Renombrar ${page.name}`}
-        title="Renombrar"
-        onClick={open}
-      >
-        <Pencil aria-hidden="true" />
-      </button>
+      <OverflowMenu
+        label={`Más acciones de ${page.name}`}
+        buttonRef={renameButton}
+        className="gw-sheet__more"
+        items={[{ label: 'Renombrar', icon: <Pencil aria-hidden="true" />, onSelect: open }]}
+      />
     </li>
   );
 }

@@ -4,6 +4,7 @@ import { errorMessage } from '../api';
 import type { Condition, Measurement, QuantitySpec } from '../api/types';
 import { MAX_QUANTITIES, qkey } from '../domain/quantityMatrix';
 import { formatQuantity, measurementReasonText, NOT_MEASURED } from '../lib/quantities';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { KIND_LABEL, quantityLabel, readableOn } from './catalog';
 import { KindIcon } from './KindIcon';
 import { useDeleteCondition } from './queries';
@@ -61,14 +62,14 @@ export function ConditionRow({
   const remove = useDeleteCondition(projectId, pageId);
   const [confirming, setConfirming] = useState(false);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
   const questionId = useId();
 
-  // Focus follows the confirmation: into it when it opens, back to the action when it is cancelled.
+  // Focus follows the confirmation: into it when it opens, back to the ⋮ of the row when it is cancelled.
   useEffect(() => {
     if (confirming) cancelRef.current?.focus();
-    else if (wasConfirming.current) deleteRef.current?.focus();
+    else if (wasConfirming.current) menuRef.current?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
 
@@ -158,29 +159,25 @@ export function ConditionRow({
         </span>
       </button>
       <div className="gw-cond-row__actions">
-        <button
-          type="button"
-          className="gw-icon-btn gw-icon-btn--sm"
-          aria-label={`Editar ${condition.name}`}
-          title="Editar"
-          data-row-edit
-          onClick={onEdit}
-        >
-          <Pencil aria-hidden="true" />
-        </button>
-        <button
-          ref={deleteRef}
-          type="button"
-          className="gw-icon-btn gw-icon-btn--sm"
-          aria-label={`Borrar ${condition.name}`}
-          title="Borrar"
-          onClick={() => {
-            remove.reset();
-            setConfirming(true);
-          }}
-        >
-          <Trash2 aria-hidden="true" />
-        </button>
+        {/* The panel brings the focus back here after the form closes (data-row-edit) or a delete is cancelled. */}
+        <OverflowMenu
+          label={`Más acciones de ${condition.name}`}
+          buttonRef={menuRef}
+          className="gw-cond-more"
+          buttonData={{ 'data-row-edit': true }}
+          items={[
+            { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEdit },
+            {
+              label: 'Borrar',
+              icon: <Trash2 aria-hidden="true" />,
+              danger: true,
+              onSelect: () => {
+                remove.reset();
+                setConfirming(true);
+              },
+            },
+          ]}
+        />
       </div>
       {remove.isError && (
         <div className="gw-alert gw-cond-alert gw-cond-row__error" role="alert">
