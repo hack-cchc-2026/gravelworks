@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { ArrowUp, CircleCheck, CircleX, MessageSquarePlus, Mic, MicOff, Sparkles, Square, TriangleAlert, Undo2, X } from 'lucide-react';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AssistantMessage } from '../api/assistant';
@@ -11,6 +12,7 @@ import './assistant.css';
 import { Markdown } from './markdown';
 import { ASSISTANT_BUTTON_ID, ASSISTANT_PANEL_ID, useAssistantStore } from './store';
 import { assistantSuggestions, stageSuggestions } from './suggestions';
+import { propuestasDe, type AccionPropuesta } from './viewAgent/acciones';
 import { AgentReply } from './viewAgent/AgentReply';
 import { currentViewContext, useViewAgentStore } from './viewAgent/registry';
 import { routeText } from './viewAgent/route';
@@ -190,7 +192,8 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
   const loadBlocked = backend && (state.phase === 'loading' || (state.phase === 'loadFailed' && !view));
   const inputDisabled = loadBlocked || capReached;
   const viewPrompts = view && view.labels.length > 0 ? { label: TEXTS.viewSuggestions(view.name), prompts: view.labels } : null;
-  const title = view?.heading ?? TEXTS.title;
+  const title = view?.title ?? TEXTS.title;
+  const proposals = inputDisabled ? [] : propuestasDe(projectId);
   const docked = placement === 'dock';
   /** Other questions of the view to try, in the panels that have nothing but them. */
   const asked = new Set(thread.entries.map((entry) => entry.user));
@@ -256,7 +259,10 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
     >
       <header className="gw-panel__head gw-assistant__head">
         <Sparkles className="gw-assistant__mark" aria-hidden="true" />
-        <h2 className="gw-panel__title">{title}</h2>
+        <div className="gw-assistant__titles">
+          <h2 className="gw-panel__title">{title}</h2>
+          {view && <p className="gw-assistant__subtitle">{view.heading}</p>}
+        </div>
         <button
           ref={newConversationRef}
           type="button"
@@ -306,6 +312,8 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
         stagePrompts={inputDisabled || !backend ? null : stagePrompts}
         viewPrompts={inputDisabled ? null : viewPrompts}
         followUps={followUps}
+        proposals={proposals}
+        onLeave={() => narrow && closePanel()}
         noQuestions={!backend && !viewPrompts}
         onSuggest={suggest}
         status={running ? <StatusLine phase={state.phase} reconnecting={state.reconnecting} startedAt={state.live?.startedAt ?? 0} lastDeltaAt={state.live?.lastDeltaAt ?? null} activities={state.live?.activities ?? []} /> : null}
@@ -422,6 +430,8 @@ function Transcript({
   stagePrompts,
   viewPrompts,
   followUps,
+  proposals,
+  onLeave,
   noQuestions,
   onSuggest,
   status,
@@ -435,6 +445,9 @@ function Transcript({
   viewPrompts: { label: string; prompts: readonly string[] } | null;
   /** More questions of the view, under the answers. */
   followUps: readonly string[];
+  /** What the subgerente proposes in this project, at the top. */
+  proposals: readonly AccionPropuesta[];
+  onLeave: () => void;
   /** A panel with no model and no question of its own to offer. */
   noQuestions: boolean;
   onSuggest: (text: string) => void;
@@ -459,6 +472,7 @@ function Transcript({
         stick.current = el.scrollHeight - el.scrollTop - el.clientHeight <= STICK_DISTANCE_PX;
       }}
     >
+      {proposals.length > 0 && <Proposals proposals={proposals} onLeave={onLeave} />}
       {loading && (
         <div className="gw-assistant__loading" role="status">
           <div className="gw-skeleton" />
@@ -519,6 +533,28 @@ function Transcript({
       )}
       {status}
     </div>
+  );
+}
+
+/** «Lo que propongo aquí»: up to three things the subgerente would do now, each with its reason. */
+function Proposals({ proposals, onLeave }: { proposals: readonly AccionPropuesta[]; onLeave: () => void }) {
+  return (
+    <section className="gw-assistant__proposals" aria-label={TEXTS.proposals} data-testid="agent_proposals">
+      <h3>{TEXTS.proposals}</h3>
+      <ul>
+        {proposals.map((proposal) => (
+          <li key={proposal.id}>
+            <p className="gw-assistant__proposal-title">{proposal.titulo}</p>
+            <p className="gw-muted">{proposal.porque}</p>
+            {proposal.to && (
+              <Link to={proposal.to} className="gw-btn gw-btn--sm" aria-label={`Ver: ${proposal.titulo}`} onClick={onLeave}>
+                Ver
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

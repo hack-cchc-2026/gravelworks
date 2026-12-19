@@ -34,10 +34,12 @@ export type AgentQuestion = {
 export type ViewAgentContext = {
   /** Stable id of the view: `itemizado`, `cotizaciones`, `editor`... */
   id: string;
-  /** What the panel says it helps with: «Te ayudo con Cotizaciones». */
+  /** What the panel helps with: the title is «Tu subgerente en Cotizaciones» and the line under it «Te ayudo con Cotizaciones». */
   name: string;
-  /** Replaces «Te ayudo con <name>» when the name does not read well after «con». */
-  heading?: string;
+  /** Replaces <name> after «Tu subgerente en» when it does not read well there («el editor»). */
+  place?: string;
+  /** Replaces <name> after «Te ayudo con» when it does not read well there («esta hoja»). */
+  subject?: string;
   projectId: string;
   /** 3 to 5 questions. They are also the suggestions of the panel. */
   questions: readonly AgentQuestion[];
@@ -49,9 +51,13 @@ export type ViewAgentContext = {
 export type ViewSummary = {
   id: string;
   name: string;
+  /** «Tu subgerente en Cotizaciones». */
+  title: string;
+  /** «Te ayudo con Cotizaciones». */
   heading: string;
   projectId: string;
   labels: readonly string[];
 };
 
-export const headingOf = (context: Pick<ViewAgentContext, 'name' | 'heading'>): string => context.heading ?? `Te ayudo con ${context.name}`;
+export const titleOf = (context: Pick<ViewAgentContext, 'name' | 'place'>): string => `Tu subgerente en ${context.place ?? context.name}`;
+export const headingOf = (context: Pick<ViewAgentContext, 'name' | 'subject'>): string => `Te ayudo con ${context.subject ?? context.name}`;

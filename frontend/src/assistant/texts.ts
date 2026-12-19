@@ -23,6 +23,7 @@ export const TEXTS = {
   stopBusy: 'Detener',
   note: 'Respuestas de IA: revísalas antes de usarlas.',
   /** The panel of the views of the project has no model: everything it says is computed from the data. */
+  proposals: 'Lo que propongo aquí',
   noteLocal: 'Respuestas calculadas con los datos del proyecto',
   placeholderLocal: 'Pregunta sobre esta vista',
   localCaption: 'Calculado con los datos del proyecto',

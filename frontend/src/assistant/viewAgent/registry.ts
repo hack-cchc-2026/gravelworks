@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { headingOf, type ViewAgentContext, type ViewSummary } from './types';
+import { headingOf, titleOf, type ViewAgentContext, type ViewSummary } from './types';
 
 /**
  * The view that is on screen and what it can answer. The panel reads the summary (which only changes when the view or
@@ -22,6 +22,7 @@ function summaryOf(context: ViewAgentContext): ViewSummary {
   return {
     id: context.id,
     name: context.name,
+    title: titleOf(context),
     heading: headingOf(context),
     projectId: context.projectId,
     labels: context.questions.map((question) => question.label),
@@ -29,7 +30,7 @@ function summaryOf(context: ViewAgentContext): ViewSummary {
 }
 
 function sameSummary(a: ViewSummary | null, b: ViewSummary): boolean {
-  return a !== null && a.id === b.id && a.name === b.name && a.heading === b.heading && a.projectId === b.projectId && a.labels.join('\n') === b.labels.join('\n');
+  return a !== null && a.id === b.id && a.name === b.name && a.title === b.title && a.heading === b.heading && a.projectId === b.projectId && a.labels.join('\n') === b.labels.join('\n');
 }
 
 /**
