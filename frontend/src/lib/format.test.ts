@@ -4,7 +4,7 @@ import { formatDate, plural } from './format';
 // Chile is behind UTC: the zone where a date with no time used to show the day before.
 // Runs before the imports, so the formatters are built in that zone whatever the machine uses.
 vi.hoisted(() => {
-  process.env.TZ = 'America/Santiago';
+  vi.stubEnv('TZ', 'America/Santiago');
 });
 
 describe('formatDate', () => {
