@@ -7,7 +7,7 @@ output "files_bucket" {
 }
 
 output "cloud_sql_connection_name" {
-  value = google_sql_database_instance.postgres.connection_name
+  value = try(google_sql_database_instance.postgres[0].connection_name, null)
 }
 
 output "workload_identity_provider" {
