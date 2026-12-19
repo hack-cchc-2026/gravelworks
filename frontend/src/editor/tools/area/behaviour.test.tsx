@@ -9,10 +9,10 @@ import { resetConditionsStore, useConditionsStore } from '../../../conditions/st
 import { useToolStore } from '../../toolStore';
 import { useViewerKeys } from '../../useViewerKeys';
 import { armToolFor } from '../arming';
-import { useBackoutUpkeep, useFinishChainOnLeave } from '../behaviour';
+import { useBackoutUpkeep, useFinishChainOnLeave, useSelectionUpkeep } from '../behaviour';
 import { createShapeCommands, shapeCallsSettled } from '../commands';
 import type { ToolContext } from '../interaction';
-import { openSheet, resetTakeoffStore, setOutline, useTakeoffStore } from '../takeoffStore';
+import { openSheet, resetTakeoffStore, setOutline, setSelection, useTakeoffStore } from '../takeoffStore';
 import { startBackout } from './areaTool';
 
 const pageId = MOCK_SEED.pageIds[0];
@@ -90,5 +90,25 @@ describe('useBackoutUpkeep', () => {
     rerender({ list: shapes().filter((s) => s.id !== area.id) });
     expect(useToolStore.getState().tool).toBe('select');
     expect(useTakeoffStore.getState().backoutParentId).toBeNull();
+  });
+});
+
+describe('useSelectionUpkeep', () => {
+  it('another tool empties the selection, and coming back to Seleccionar leaves it empty', async () => {
+    const { shapes } = await setup();
+    const area = shapes().find((s) => s.type === 'polygon') as Shape;
+    renderHook(() => useSelectionUpkeep(shapes()));
+    act(() => setSelection([area.id]));
+    expect(useTakeoffStore.getState().selection).toEqual([area.id]);
+
+    act(() => useToolStore.getState().setTool('line'));
+    expect(useTakeoffStore.getState().selection).toEqual([]);
+    act(() => useToolStore.getState().setTool('select'));
+    expect(useTakeoffStore.getState().selection).toEqual([]);
+
+    act(() => setSelection([area.id]));
+    act(() => useToolStore.getState().setTool('pan'));
+    act(() => useToolStore.getState().setTool('select'));
+    expect(useTakeoffStore.getState().selection).toEqual([]);
   });
 });
