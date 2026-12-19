@@ -749,7 +749,7 @@ describe('on a phone', () => {
     const centre = await screen.findByRole('button', { name: 'Centrar' });
     const row = centre.parentElement as HTMLElement;
     const buttons = within(row).getAllByRole('button');
-    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Centrar', 'Vista de pájaro', 'Comparar con el plano']);
+    expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Centrar', 'Levantar desde el plano', 'Vista de pájaro', 'Comparar con el plano']);
     for (const button of buttons) {
       expect(button.textContent).toBe('');
       expect(button).toHaveAttribute('title');
@@ -816,6 +816,20 @@ describe('on a phone', () => {
 
     await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
     expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'false');
+  });
+
+  it('raises from the plan from the row, and not while comparing', async () => {
+    stubViewport(true);
+    const { user } = await open();
+    const raise = await screen.findByRole('button', { name: 'Levantar desde el plano' });
+    await user.click(screen.getByRole('radio', { name: /Muros/ }));
+    await user.click(raise);
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:1');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    expect(raise).toBeDisabled();
+    expect(raise).toHaveAttribute('title', 'No se puede levantar mientras comparas con el plano. Apaga la comparación.');
   });
 
   it('changes the sheet from the ⋮', async () => {

@@ -23,6 +23,9 @@ import { MaquetaActions } from './maqueta/MaquetaActions';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
 
+const RAISE_HINT = 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas';
+const RAISE_COMPARE_REASON = 'No se puede levantar mientras comparas con el plano. Apaga la comparación.';
+
 const REASON_TEXT: Record<PendingReason, string> = {
   missing_scale: 'La hoja no tiene escala.',
   invalid_scale: 'La escala de la hoja no es válida.',
@@ -151,6 +154,11 @@ export function Vista3DScreen() {
   const centre = () => {
     setBird(false);
     setRecenter((count) => count + 1);
+  };
+  const raise = () => {
+    setBird(false);
+    chooseStage(LAST_STAGE);
+    setRise((count) => count + 1);
   };
   const recordTitle = comparing
     ? COMPARE_RECORD_REASON
@@ -288,6 +296,16 @@ export function Vista3DScreen() {
                     <button
                       type="button"
                       className="gw-icon-btn gw-icon-btn--sm"
+                      aria-label="Levantar desde el plano"
+                      disabled={isRecording || comparing}
+                      onClick={raise}
+                      title={comparing ? RAISE_COMPARE_REASON : RAISE_HINT}
+                    >
+                      <ArrowUpFromLine aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="gw-icon-btn gw-icon-btn--sm"
                       aria-label="Vista de pájaro"
                       aria-pressed={bird}
                       disabled={isRecording || comparing}
@@ -369,16 +387,8 @@ export function Vista3DScreen() {
                       type="button"
                       className="gw-btn gw-btn--sm"
                       disabled={isRecording || comparing}
-                      onClick={() => {
-                        setBird(false);
-                        chooseStage(LAST_STAGE);
-                        setRise((count) => count + 1);
-                      }}
-                      title={
-                        comparing
-                          ? 'No se puede levantar mientras comparas con el plano. Apaga la comparación.'
-                          : 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas'
-                      }
+                      onClick={raise}
+                      title={comparing ? RAISE_COMPARE_REASON : RAISE_HINT}
                     >
                       <ArrowUpFromLine aria-hidden="true" />
                       Levantar desde el plano
