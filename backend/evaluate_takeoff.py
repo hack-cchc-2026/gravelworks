@@ -83,8 +83,23 @@ def evaluate(estimate, benchmark):
         rows.append({"id": code, "unit": unit, "status": state, "quantity": quantity,
                      "comparisons": comparisons, "offer_spread": spread})
     count = sum(row["status"] == "measured" for row in rows)
-    return {"scope": scope, "coverage": {"measured": count, "required": len(rows),
-                                         "pct": count / len(rows) * 100 if rows else None},
+    detail = {item["id"].strip(): item for item in estimate["items"]}
+    for row in rows:
+        given = detail.get(row["id"], {})
+        row["pending_reason"] = given.get("reason") if row["status"] == "pending" else None
+    by_reference = []
+    for name, (kind, _) in observed.items():
+        comparisons = [c for row in rows for c in row["comparisons"] if c["reference_id"] == name]
+        errors = [c["absolute_error_pct"] for c in comparisons if c["absolute_error_pct"] is not None]
+        by_reference.append({"id": name, "kind": kind, "comparable_references": len(comparisons),
+                             "compared_quantities": sum(c["absolute_error"] is not None for c in comparisons),
+                             "percentage_error_items": len(errors),
+                             "median_absolute_error_pct": median(errors) if errors else None})
+    run_kind = estimate.get("run_kind") or "not_declared"
+    return {"scope": scope, "run_kind": run_kind,
+            "is_model_performance": run_kind == "live_openai", "references": by_reference,
+            "coverage": {"measured": count, "required": len(rows),
+                         "pct": count / len(rows) * 100 if rows else None},
             "items": rows, "extra_items": sorted(measured.keys() - declared.keys())}
 
 

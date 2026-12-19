@@ -50,3 +50,17 @@ class TakeoffMetricsTest(unittest.TestCase):
         self.assertEqual(r["coverage"]["pct"], 100)
         with self.assertRaises(ValueError):
             evaluate(doc(datum, datum), doc(row("1")))
+
+    def test_offline_simulation_is_not_model_performance(self):
+        expected = doc(row("1"), row("2"), references=[
+            doc(row("1", 100), row("2", 100), id="a", kind="offer"),
+        ])
+        test_result = doc(row("1", 90, status="measured"),
+                          row("2", status="pending") | {"reason": "missing_height"},
+                          run_kind="offline_simulation")
+        r = evaluate(test_result, expected)
+        self.assertFalse(r["is_model_performance"])
+        self.assertEqual(r["run_kind"], "offline_simulation")
+        self.assertEqual(r["references"][0]["median_absolute_error_pct"], 10)
+        self.assertEqual(r["references"][0]["compared_quantities"], 1)
+        self.assertEqual(r["items"][1]["pending_reason"], "missing_height")
