@@ -155,7 +155,7 @@ describe('ItemizadoScreen', () => {
       fileName = this.download;
     });
 
-    await user.click(screen.getByRole('button', { name: 'Descargar itemizado (CSV)' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar CSV' }));
     expect(fileName).toBe('sede-vecinal-pudahuel-itemizado.csv');
     expect(blob?.type).toContain('text/csv');
 
@@ -173,7 +173,7 @@ describe('ItemizadoScreen', () => {
     const client = fixtureClient({ listConditions: async () => [], listQuantities: async () => [] });
     renderApp(paths.itemizado(PROJECT_ID), { client });
     expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Descargar itemizado (CSV)' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Descargar CSV' })).toBeDisabled();
   });
 
   it('asks again when the measurement changes elsewhere: the quantity is read from the API each time the screen opens', async () => {

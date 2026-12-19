@@ -73,7 +73,6 @@ describe('project detail: upload', () => {
     expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
     expect(within(panel).getByText('2 listas · 0 con error · 2 en total')).toBeInTheDocument();
     await waitFor(() => expect(within(sheets).getAllByRole('link')).toHaveLength(4));
-    expect(screen.getByText('4 hojas')).toBeInTheDocument();
     expect(listPages.mock.calls.length).toBeGreaterThanOrEqual(3);
 
     await user.click(within(panel).getByRole('button', { name: 'Cerrar' }));

@@ -66,7 +66,7 @@ export function ItemizadoScreen() {
           </div>
           <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
             <Download aria-hidden="true" />
-            Descargar itemizado (CSV)
+            Descargar CSV
           </button>
         </div>
       </div>
