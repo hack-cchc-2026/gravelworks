@@ -224,8 +224,8 @@ describe('the head of the project', () => {
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
     expect(rule('.gw-project__bar')).toMatch(/'title note actions'\s*'nav nav nav'/);
     // The whole name: it wraps to a second line before it is cut.
-    expect(rule('.gw-project__title > h1')).toMatch(/line-clamp:\s*2/);
-    expect(rule('.gw-project__title > h1')).toMatch(/white-space:\s*normal/);
+    expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/line-clamp:\s*2/);
+    expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/white-space:\s*normal/);
     expect(rule('.gw-project__note')).toMatch(/grid-area:\s*note/);
     expect(rule('.gw-project__actions')).toMatch(/grid-area:\s*actions/);
     expect(rule('.gw-project__nav')).toMatch(/grid-area:\s*nav/);
