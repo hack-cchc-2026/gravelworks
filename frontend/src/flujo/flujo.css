@@ -260,9 +260,9 @@
 }
 
 .gw-flujo__table tfoot > tr > * {
-  padding-top: var(--space-4);
-  padding-bottom: var(--space-4);
-  background: var(--color-surface-sunken);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  box-shadow: 0 -1px 0 var(--color-border);
   font-weight: var(--weight-semibold);
 }
 
