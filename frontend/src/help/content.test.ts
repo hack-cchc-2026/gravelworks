@@ -35,14 +35,15 @@ describe('helpFor', () => {
     const measure = (activeKind: 'linear' | 'area' | 'count' | null) =>
       textOf(helpFor('editor', { hasScale: true, activeKind }), 'Medir') ?? '';
     // Active is not armed: every measurable case says where to arm it.
-    for (const kind of [null, 'linear', 'count'] as const) {
+    for (const kind of [null, 'linear', 'area', 'count'] as const) {
       expect(measure(kind)).toMatch(/^Elige la partida en el panel, o con el botón «Medir» de la barra/);
     }
     expect(measure('linear')).toContain('cada punto del tramo');
     expect(measure('count')).toContain('cada clic suma uno');
-    // Areas cannot be measured yet: the help does not promise it.
-    expect(measure('area')).toBe('Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.');
-    expect(measure('area')).not.toMatch(/contorno|clic/);
+    expect(measure('area')).toContain('cierra en el primer punto o con doble clic');
+    expect(measure('area')).toContain('«Agregar hueco»');
+    expect(measure(null)).toContain('líneas, áreas y conteos');
+    for (const kind of [null, 'linear', 'area', 'count'] as const) expect(measure(kind)).not.toMatch(/pronto|…|todavía/);
   });
 });
 

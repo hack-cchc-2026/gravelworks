@@ -5,6 +5,7 @@ import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
+import { AreaMenu } from './tools/area/AreaMenu';
 import { HistoryButtons } from './tools/HistoryButtons';
 import { MeasureButton } from './tools/MeasureButton';
 import { ShapesLayer } from './tools/ShapesLayer';
@@ -88,6 +89,7 @@ function PlanViewerFrame({ page, children }: Props) {
       )}
       {status !== 'ready' && toolbar}
       <TakeoffNotice />
+      <AreaMenu page={page} />
     </div>
   );
 }

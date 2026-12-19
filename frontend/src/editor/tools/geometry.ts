@@ -17,7 +17,7 @@ export const COUNT_RADIUS_PX = 6;
 /** White outline of a count mark, in screen pixels. */
 export const COUNT_OUTLINE_PX = 2;
 /** Opacity of the fill of an area. */
-export const AREA_FILL_OPACITY = 0.3;
+export const AREA_FILL_OPACITY = 0.5;
 
 /** A length in screen pixels as a length in fitted-plan pixels at this zoom. */
 export function screenPx(px: number, zoom: number): number {
