@@ -5,7 +5,9 @@ import { monthLabel, type FlujoRow } from './model';
 
 const HEIGHT = 280;
 const FALLBACK_WIDTH = 640;
-const MARGIN = { top: 12, right: 16, bottom: 32, left: 56 };
+const MARGIN = { top: 12, right: 16, bottom: 42, left: 56 };
+/** Half the width of the tooltip, so it never covers the amounts of the axis. */
+const TOOLTIP_HALF = 100;
 /** Room one month label needs, so the labels are thinned out before they overlap. */
 const LABEL_WIDTH = 30;
 
@@ -59,7 +61,7 @@ export function FlujoChart({ rows, currency, contract }: Props) {
     `El pago más grande es ${monthLabel(biggest).toLowerCase()}, con ${formatMoney(biggest.net, currency)}.`;
 
   const shown = hover === null ? null : rows[hover];
-  const tooltipLeft = hover === null ? 0 : Math.min(Math.max(x(hover), 90), Math.max(width - 90, 90));
+  const tooltipLeft = hover === null ? 0 : Math.min(Math.max(x(hover), MARGIN.left + TOOLTIP_HALF), Math.max(width - TOOLTIP_HALF, MARGIN.left + TOOLTIP_HALF));
 
   return (
     <figure className="gw-flujo__chart">
@@ -102,7 +104,7 @@ export function FlujoChart({ rows, currency, contract }: Props) {
           ))}
           <path d={line} className="gw-flujo__line" />
           {band >= 14 && rows.map((row, index) => <circle key={`dot-${row.kind}-${row.month}`} cx={x(index)} cy={y(row.cumulative)} r={3} className="gw-flujo__dot" />)}
-          <text x={MARGIN.left + plotWidth / 2} y={HEIGHT - 2} textAnchor="middle" className="gw-flujo__axis-title">
+          <text x={MARGIN.left + plotWidth / 2} y={HEIGHT - 6} textAnchor="middle" className="gw-flujo__axis-title">
             Mes
           </text>
           {rows.map((row, index) => (

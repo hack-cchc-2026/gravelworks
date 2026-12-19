@@ -2,6 +2,7 @@
 
 .gw-flujo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   min-width: 0;
 }
@@ -13,7 +14,7 @@
 /* Parameters. */
 .gw-flujo__params {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-4) var(--space-5);
   align-items: start;
 }
@@ -46,13 +47,14 @@
 /* Figures. */
 .gw-flujo__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-3);
 }
 
 /* Chart. */
 .gw-flujo__chart-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
 
@@ -62,6 +64,7 @@
 
 .gw-flujo__chart {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   margin: 0;
 }
@@ -203,6 +206,7 @@
   color: var(--color-text-muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+  white-space: nowrap;
   box-shadow: 0 1px 0 var(--color-divider);
 }
 
@@ -227,10 +231,6 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.gw-flujo__table thead .gw-flujo__num {
-  white-space: normal;
 }
 
 .gw-flujo__net {
