@@ -209,6 +209,7 @@
   --width-search: 280px; /* search field of the top bar; its results take the same width */
   --height-search-menu: 420px;
   --width-switcher: 240px; /* project switcher of the top bar: a longer name ends in an ellipsis */
+  --width-switcher-compact: 40vw; /* and at most this on the compact top bar (below 720px) */
   --height-switcher-list: 320px; /* its list of projects scrolls past this */
   --width-page-narrow: 560px;
   --width-upload-dialog: 35rem; /* upload dialog: room for a long file name with its size */
@@ -268,6 +269,7 @@
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
    *   1100px  viewport: smaller frame measures (below)
    *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
+   *    720px  viewport: the top bar goes compact, still one row (app/shell.css, search/search.css, COMPACT_BAR_QUERY)
    *    600px  viewport height: the plan rail hides the zoom percentage from sight (editor/editor.css)
    *    560px  viewport height: the plan rail drops its separators
    *    520px  viewport height: the zoom leaves the plan rail for its own pill at the bottom right
