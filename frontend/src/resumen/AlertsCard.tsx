@@ -2,10 +2,13 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Alert } from './alerts';
 
-/** What needs attention, one line per kind, each leading to the tab where it is solved. With no alerts it says so. */
-export function AlertsCard({ alerts }: { alerts: readonly Alert[] }) {
+/**
+ * What needs attention, one line per kind, each leading to the tab where it is solved. With no alerts it says so.
+ * `full` takes the whole row, for when two columns would leave the rest of it empty.
+ */
+export function AlertsCard({ alerts, full = false }: { alerts: readonly Alert[]; full?: boolean }) {
   return (
-    <section className="gw-card gw-card--pad gw-resumen__card gw-resumen__card--wide" aria-label="Alertas">
+    <section className={`gw-card gw-card--pad gw-resumen__card gw-resumen__card--${full ? 'full' : 'wide'}`} aria-label="Alertas">
       <div className="gw-resumen__head">
         <h2>Alertas</h2>
       </div>

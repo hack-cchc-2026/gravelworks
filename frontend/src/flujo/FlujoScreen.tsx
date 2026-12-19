@@ -13,6 +13,7 @@ import { NumberInput } from '../presupuesto/NumberInput';
 import '../presupuesto/presupuesto.css';
 import { formatPercent, IVA_PERCENT, missingText, parsePercent, percentToText } from '../presupuesto/summary';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { flujoContract } from './contract';
 import { buildFlujoCsv, flujoFileName } from './csv';
 import { FlujoChart } from './FlujoChart';
 import {
@@ -54,8 +55,7 @@ export function FlujoScreen() {
 
   const loaded = !itemizado.isLoading && itemizado.error === null;
   // Without a total (no row has a price) the amount is typed by hand; with one, the budget decides and nothing is typed.
-  const fromBudget = offer !== null;
-  const contract = offer ? offer.neto : (params.manualAmount ?? 0);
+  const { amount: contract, fromBudget } = flujoContract(offer, params.manualAmount);
   const ready = loaded && contract > 0;
   const iva = offer ? offer.iva : roundMoney((contract * IVA_PERCENT) / 100, currency);
   const partial = fromBudget && missing > 0;

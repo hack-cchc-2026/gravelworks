@@ -12,3 +12,39 @@
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+/* Top-right corner of the editor canvas: «Ver en 3D» and «Exportar», side by side. */
+.gw-editor__corner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* «Ver en 3D»: a pill at the height of the other floating pieces. */
+.gw-view3d {
+  height: var(--editor-pill-height);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-view3d svg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
+
+/* On a phone it is round and icon-only, like «Exportar»; the name stays for screen readers. */
+@media (width <= 720px) {
+  .gw-view3d {
+    width: var(--editor-pill-height);
+    padding: 0;
+  }
+
+  .gw-view3d__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

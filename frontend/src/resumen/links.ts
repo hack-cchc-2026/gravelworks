@@ -13,5 +13,6 @@ export const resumenLinks = {
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   cotizaciones: paths.cotizaciones,
   entregables: paths.entregables,
+  flujo: paths.flujo,
   aclaraciones: (projectId: string) => `${paths.pendientes(projectId)}?vista=aclaraciones`,
 };

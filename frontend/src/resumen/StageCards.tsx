@@ -6,7 +6,7 @@ import { resumenLinks } from './links';
 import { MeterLine } from './Meter';
 import type { LicitarProgress, MedirProgress, PresupuestarProgress } from './progress';
 
-function CardHead({ title, to, action }: { title: string; to: string; action: string }) {
+export function CardHead({ title, to, action }: { title: string; to: string; action: string }) {
   return (
     <div className="gw-resumen__head">
       <h2>{title}</h2>
