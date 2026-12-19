@@ -37,6 +37,8 @@ export type Persona = {
   contacto: string;
   /** The person who studies the tender. At most one. */
   responsableEstudio: boolean;
+  /** The person of the company directory (src/equipo) this one is. A project team is made of links to the directory. */
+  directorioId?: string;
 };
 
 export type Tarea = {
