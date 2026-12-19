@@ -282,6 +282,10 @@
     flex: 0 1 auto;
     min-height: var(--editor-pill-height);
     overflow-y: auto;
-    scrollbar-width: thin;
+  }
+
+  /* Its scrollbar (base.css: thin, no arrows) keeps off the round ends. */
+  .gw-viewer__pill::-webkit-scrollbar-track {
+    margin-block: calc(var(--editor-pill-height) / 2);
   }
 }

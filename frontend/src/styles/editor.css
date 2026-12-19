@@ -199,6 +199,25 @@
   background: var(--color-surface);
 }
 
+/* The panel scrolls under its head: «Partidas» and «Nueva partida» stay on top (as the head of
+   the partida form already does) and the scrollbar starts below them. The head's height is
+   --gw-cond-head of conditions.css, set on the panel's child, so it is repeated here. */
+.gw-editor__side .gw-cond-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-canvas-ui);
+  background: var(--color-surface);
+}
+
+.gw-editor__side::-webkit-scrollbar-track {
+  margin-top: calc(var(--control-height) + var(--space-3) * 2);
+}
+
+/* Menus and popovers of the editor that scroll keep their scrollbar off the rounded corners. */
+.gw-editor .gw-menu::-webkit-scrollbar-track {
+  margin-block: var(--radius-lg);
+}
+
 .gw-editor__side .gw-list {
   padding: 0;
 }
