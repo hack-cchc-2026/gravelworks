@@ -1,20 +1,32 @@
 /* Head of the project (ProjectLayout). Only tokens of styles/tokens.css and classes of styles/components.css. */
 
 /*
+ * The page is one column as wide as the window: the head (or a wide table) never widens it; what does not fit
+ * scrolls or wraps inside its own box.
+ */
+.gw-project {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/*
  * One row when it fits: [back] [title] [overview] [stages] [tabs of the stage] ... [note] [actions].
- * The actions go to the right end of the same row; only a narrow screen wraps it, never a wide one.
+ * The name gives way first: it ends in an ellipsis down to --width-project-title-min. Only when the row still does
+ * not fit (a narrow window, or a tab with long actions) the actions go to a second row of their own, at its right end
+ * (their auto margin), under the tabs and inside the same gutter.
  */
 .gw-project__bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
   min-height: var(--size-project-bar);
 }
 
+/* Grows up to the whole name and shrinks, with an ellipsis, before anything else of the row wraps. */
 .gw-project__title {
-  flex: 0 1 auto;
-  max-width: 100%;
+  flex: 1 1 0;
+  min-width: min(var(--width-project-title-min), 100%);
+  max-width: max-content;
 }
 
 /* The note takes only what the row has left over, and it is dropped before it can push the actions down. */
@@ -61,7 +73,7 @@
 }
 
 .gw-project-stages > button {
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-3);
   font-size: var(--text-md);
 }
 
@@ -70,7 +82,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  padding: var(--space-2-5) var(--space-4);
+  padding: var(--space-2-5) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
   color: var(--color-text-soft);
@@ -88,4 +100,79 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
   color: var(--color-text);
+}
+
+/* The tabs of the stage, as tight as the stages beside them, so a stage of five tabs and its actions fit in one row. */
+.gw-tabs.gw-project-tabs > a {
+  padding-inline: var(--space-3);
+}
+
+/* Resumen, the stages and the tabs. On a wide screen the box is not there: they are items of the row like before. */
+.gw-project__nav {
+  display: contents;
+}
+
+/*
+ * Phone (below 720px, COMPACT_BAR_QUERY in app/useMediaQuery.ts): two rows, same nodes.
+ *   1. [back] [title, cut with an ellipsis] ... [⋮ with every action of the tab]
+ *   2. [Resumen] [stages] [tabs of the stage], one line that scrolls sideways (its current tab is scrolled into view)
+ * The note, when the tab has one, goes under them on one line. Nothing is wider than the page.
+ */
+@media (width < 720px) {
+  /* An item of the page grid is never wider than the page: what does not fit scrolls or wraps inside it. */
+  .gw-project > * {
+    min-width: 0;
+  }
+
+  .gw-project__bar {
+    gap: var(--space-2);
+  }
+
+  .gw-project__title {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .gw-project__actions {
+    order: 1;
+    flex: none;
+    flex-wrap: nowrap;
+  }
+
+  /*
+   * Room on every side, taken back by the margin, so the scroll box does not cut the shadow of the pills or the focus ring.
+   * Its margin box is the whole row, so it always goes under the title, also when the tab has no actions (Resumen).
+   */
+  .gw-project__nav {
+    display: flex;
+    order: 2;
+    flex: 0 0 calc(100% + 2 * var(--space-1));
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: calc(-1 * var(--space-1));
+    padding: var(--space-1);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gw-project__nav > * {
+    flex: none;
+  }
+
+  .gw-project__nav > .gw-project-stages,
+  .gw-project__nav > .gw-project-tabs {
+    max-width: none;
+  }
+
+  .gw-project__nav > .gw-project-tabs {
+    overflow: visible;
+  }
+
+  .gw-project__note:not(:empty) {
+    display: block;
+    order: 3;
+    flex: 0 0 100%;
+    text-align: left;
+  }
 }

@@ -209,16 +209,19 @@ describe('the head of the project is one row', () => {
     const slot = screen.getByTestId('project-actions');
     expect(await within(slot).findByRole('button', { name: 'Descargar' })).toBeInTheDocument();
 
-    // Every piece is a direct child of the one bar: no wrapper rows.
+    // Every piece is an item of the one bar: no wrapper rows. Resumen, the stages and the tabs share a box that is
+    // `display: contents` on a wide screen (it is the strip that scrolls on a phone), so they are items of the bar too.
     const bar = slot.parentElement!;
     expect(bar).toHaveClass('gw-project__bar');
     const children = [...bar.children];
+    const nav = screen.getByTestId('project-nav');
     expect(children).toContain(screen.getByRole('heading', { level: 1 }).parentElement);
-    expect(children).toContain(stagesGroup());
-    expect(children).toContain(tabs());
+    expect(children).toContain(nav);
+    expect([...nav.children]).toContain(stagesGroup());
+    expect([...nav.children]).toContain(tabs());
     // The actions come last, after the tabs: the right end of the row.
     expect(children.indexOf(slot)).toBe(children.length - 1);
-    expect(children.indexOf(slot)).toBeGreaterThan(children.indexOf(tabs()));
+    expect(children.indexOf(slot)).toBeGreaterThan(children.indexOf(nav));
     expect(bar.querySelector('.gw-project__row')).toBeNull();
   });
 
@@ -229,5 +232,7 @@ describe('the head of the project is one row', () => {
     expect(rule('.gw-project__bar')).toMatch(/flex-wrap:\s*wrap/);
     // The note takes what is left over and never pushes the actions down.
     expect(rule('.gw-project__note')).toMatch(/flex:\s*1 1 0/);
+    // The box of Resumen, the stages and the tabs is not there on a wide screen.
+    expect(rule('.gw-project__nav')).toMatch(/display:\s*contents/);
   });
 });

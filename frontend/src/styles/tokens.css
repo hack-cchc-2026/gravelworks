@@ -183,6 +183,7 @@
   --size-tile: 48px;
   --size-logo: 28px;
   --size-project-bar: 41px; /* the row of the project head: tabs height, so nothing jumps between tabs */
+  --width-project-title-min: 180px; /* the back button and the project name shrink to this (ellipsis) before the head wraps */
   --size-title-skeleton: 28px; /* a title that is still loading */
   --width-table-min: 920px; /* the itemizado scrolls sideways below this */
   --width-col-name: 220px;
@@ -268,7 +269,8 @@
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
    *   1100px  viewport: smaller frame measures (below)
    *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
-   *    720px  viewport: the top bar goes compact, still one row (app/shell.css, search/search.css, COMPACT_BAR_QUERY)
+   *    720px  viewport: the top bar goes compact, still one row (app/shell.css, search/search.css, COMPACT_BAR_QUERY);
+   *           the project head goes in two rows (project/project.css) and the side margin drops to 16 (below)
    *    600px  viewport height: the plan rail hides the zoom percentage from sight (editor/editor.css)
    *    560px  viewport height: the plan rail drops its separators
    *    520px  viewport height: the zoom leaves the plan rail for its own pill at the bottom right
@@ -280,5 +282,13 @@
     --editor-side-width: 272px;
     --editor-assistant-width: 340px;
     --editor-props-width: 296px;
+  }
+}
+
+/* Phone: a narrower side margin for the top bar and every page. The editor keeps its 24 (editor/fit.ts counts on it). */
+@media (width < 720px) {
+  :root {
+    --header-gutter: var(--space-4);
+    --editor-inset-x: var(--space-5);
   }
 }

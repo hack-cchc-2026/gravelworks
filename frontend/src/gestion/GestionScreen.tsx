@@ -135,7 +135,12 @@ export function GestionScreen() {
 
   return (
     <>
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          { label: 'Nueva tarea', icon: <Plus aria-hidden="true" />, onSelect: () => setDialog({ kind: 'tarea', tarea: null }) },
+          { label: 'Crear tareas típicas', icon: <Sparkles aria-hidden="true" />, onSelect: () => setDialog({ kind: 'plantilla' }) },
+        ]}
+      >
         <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'plantilla' })}>
           <Sparkles aria-hidden="true" />
           Crear tareas típicas

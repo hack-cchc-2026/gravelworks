@@ -73,7 +73,9 @@ export function CotizacionesScreen() {
 
   return (
     <>
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[{ label: 'Nueva solicitud', icon: <Plus aria-hidden="true" />, disabled: mode.name === 'new', onSelect: () => setMode({ name: 'new' }) }]}
+      >
         <button type="button" className="gw-btn gw-btn--primary" onClick={() => setMode({ name: 'new' })} disabled={mode.name === 'new'}>
           <Plus aria-hidden="true" />
           Nueva solicitud

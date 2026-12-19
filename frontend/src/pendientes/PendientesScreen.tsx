@@ -6,7 +6,7 @@ import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { OverflowMenu } from '../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { AclaracionesView } from './aclaraciones/AclaracionesView';
 import { answersByQuery } from './aclaraciones/answers';
 import { referenceText } from './aclaraciones/format';
@@ -62,6 +62,14 @@ export function PendientesScreen() {
     setNotice({ tone: 'ok', text: 'Consultas descargadas.' });
   }
 
+  const downloadItem: OverflowMenuItem = {
+    label: 'Descargar CSV',
+    icon: <Download aria-hidden="true" />,
+    title: 'Descargar las consultas en CSV',
+    disabled: !loaded || toSend.length === 0,
+    onSelect: download,
+  };
+
   return (
     <>
       <div className="gw-segmented gw-pend__views" role="group" aria-label="Vista de pendientes">
@@ -81,22 +89,17 @@ export function PendientesScreen() {
         <AclaracionesView projectId={projectId} consultas={[...active, ...resolved]} />
       ) : (
         <>
-          <ProjectActions>
+          <ProjectActions
+            compactItems={[
+              { label: 'Copiar', icon: <Copy aria-hidden="true" />, title: 'Copiar las consultas', disabled: !loaded || toSend.length === 0, onSelect: () => void copy() },
+              downloadItem,
+            ]}
+          >
             <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
               <Copy aria-hidden="true" />
               Copiar
             </button>
-            <OverflowMenu
-              items={[
-                {
-                  label: 'Descargar CSV',
-                  icon: <Download aria-hidden="true" />,
-                  title: 'Descargar las consultas en CSV',
-                  disabled: !loaded || toSend.length === 0,
-                  onSelect: download,
-                },
-              ]}
-            />
+            <OverflowMenu items={[downloadItem]} />
           </ProjectActions>
 
           {loaded && (
