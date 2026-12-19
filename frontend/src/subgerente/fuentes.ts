@@ -383,7 +383,9 @@ export function accionesDelEstudio(datos: DatosProyecto, hoy: Day): Accion[] {
             agente: 'analista-de-bases',
             riesgo: 'bajo',
             proyecto,
-            titulo: `El cierre es ${relativeDay(hoy, cierre)} y el estudio va en ${total === null ? 'su primera etapa' : `${total} %`}`,
+            titulo: dias < 0
+              ? `El cierre fue ${relativeDay(hoy, cierre)} y el estudio quedó en ${total === null ? 'su primera etapa' : `${total} %`}`
+              : `El cierre es ${relativeDay(hoy, cierre)} y el estudio va en ${total === null ? 'su primera etapa' : `${total} %`}`,
             porque: `${frentes.slice(0, 3).join('; ')}.${bloqueadas.length > 0 ? ` ${plural(bloqueadas.length, 'tarea bloqueada', 'tareas bloqueadas')}: ${bloqueadas.map((tarea) => tarea.titulo).slice(0, 2).join(', ')}.` : ''}`,
             impacto: { dias },
             vence: cierre,
