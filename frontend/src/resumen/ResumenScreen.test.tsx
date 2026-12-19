@@ -75,10 +75,10 @@ describe('ResumenScreen', () => {
     expect(screen.queryByText(/pronto|sin dato/i)).not.toBeInTheDocument();
   });
 
-  it('alerts the partidas without price, and says nothing is open when every partida has one', async () => {
+  it('alerts the partidas without price once, with no count apart from the text, and says nothing is open when every partida has one', async () => {
     const first = open();
     const alerts = await card('Alertas');
-    expect(within(alerts).getByRole('link', { name: /4 partidas sin precio/ })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
+    expect(within(alerts).getByRole('link', { name: '4 partidas sin precio' })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
     first.unmount();
 
     savePrices({ [MURO_LM]: 1, [MURO_SM]: 1, [RADIER]: 1, [CIELO]: 1 });
@@ -101,14 +101,14 @@ describe('ResumenScreen', () => {
     expect(links[0]).toHaveTextContent('Rev. A');
     expect(links[1]).toHaveTextContent('Rev. B');
 
-    expect(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir vista 3D' })).toHaveAttribute('href', paths.vista3d(PROJECT_ID));
+    expect(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir 3D' })).toHaveAttribute('href', paths.vista3d(PROJECT_ID));
     // A newer revision of A-101 is out and nobody marked the old one as replaced.
     expect(within(await card('Alertas')).getByRole('link', { name: /1 hoja con revisión nueva/ })).toHaveAttribute('href', paths.versiones(PROJECT_ID));
   });
 
   it('opens the 3D view from its card', async () => {
     const { router } = open();
-    await act(async () => userEvent.setup().click(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir vista 3D' })));
+    await act(async () => userEvent.setup().click(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir 3D' })));
     await waitFor(() => expect(router.state.location.pathname).toBe(paths.vista3d(PROJECT_ID)));
   });
 

@@ -1,3 +1,4 @@
+import { useDetailedGg } from '../gastos/useDetailedGg';
 import { useItemizado, type Itemizado } from '../itemizado/useItemizado';
 import type { Currency } from '../itemizado/money';
 import { usePrices } from '../itemizado/prices';
@@ -23,8 +24,9 @@ export function useBudgetTotal(projectId: string): BudgetTotal {
   const { prices, currency } = usePrices(projectId);
   const { settings } = usePresupuestoSettings(projectId);
   const summary = summarize(itemizado.rows, prices);
+  const ggDetail = useDetailedGg(projectId, summary.directCost, currency);
   const missing = missingRows(summary);
   const contributing = itemizado.rows.length - missing;
-  const offer = contributing > 0 ? summarizeOffer(summary.directCost, settings, currency) : null;
+  const offer = contributing > 0 ? summarizeOffer(summary.directCost, settings, currency, ggDetail) : null;
   return { itemizado, currency, offer, missing };
 }

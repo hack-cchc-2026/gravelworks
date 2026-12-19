@@ -18,7 +18,11 @@
   grid-template-areas:
     'title note actions'
     'nav nav nav';
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  /*
+   * The actions take their whole width and the name what is left: ProjectLayout puts them in the ⋮ when that leaves the
+   * name less than about 28 characters, so the buttons never squeeze it.
+   */
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
@@ -28,8 +32,11 @@
   min-height: var(--size-project-bar); /* the editor lines its top floats up with this row */
 }
 
-/* The whole name, on two lines at most: only a name longer than that ends in an ellipsis. */
-.gw-project__title > h1 {
+/*
+ * The whole name, on two lines at most: only a name longer than that ends in an ellipsis. The selector is as specific as
+ * the one of .gw-backnav (single line), which it must beat whatever the order of the style sheets.
+ */
+.gw-project__bar .gw-project__title > h1 {
   display: -webkit-box;
   overflow: hidden;
   white-space: normal;

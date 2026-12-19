@@ -13,3 +13,10 @@ export async function chooseFromMenu(user: UserEvent, button: string | RegExp, i
   const menu = await openMenu(user, button, container);
   await user.click(within(menu).getByRole('menuitem', { name: item }));
 }
+
+/** The «Opciones» panel of the bar of the 3D view, opened (left as it is when it already is), as queries over it. */
+export async function optionsOf(user: UserEvent) {
+  const button = await screen.findByRole('button', { name: /Opciones/ });
+  if (button.getAttribute('aria-expanded') !== 'true') await user.click(button);
+  return within(screen.getByRole('group', { name: 'Opciones de la vista' }));
+}

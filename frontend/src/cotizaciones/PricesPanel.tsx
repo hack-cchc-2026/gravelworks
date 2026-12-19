@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { pricedBy, priceOf } from './board';
-import { formatDay, isDay, type Day } from './dates';
+import { CondicionesNotas } from './condiciones/CondicionesNotas';
+import { formatDay, isDay, todayOf, type Day } from './dates';
 import { formatItemQuantity, specText } from './format';
 import { STATUS_LABEL, type QuoteRequest } from './model';
 import { QuotePriceInput } from './QuotePriceInput';
@@ -10,10 +11,13 @@ type PricesPanelProps = {
   request: QuoteRequest;
   onPrice: (inviteeId: string, itemId: string, value: number | null) => void;
   onReceivedAt: (inviteeId: string, day: Day | null) => void;
+  /** Notes of the quote of an invitee. Without it the notes area is not shown. */
+  projectId?: string;
+  onNotes?: (inviteeId: string, notes: string) => void;
 };
 
 /** The unit prices one invitee gave, item by item, and the day they were received. One invitee at a time. */
-export function PricesPanel({ request, onPrice, onReceivedAt }: PricesPanelProps) {
+export function PricesPanel({ request, onPrice, onReceivedAt, projectId, onNotes }: PricesPanelProps) {
   const pickerId = useId();
   const dateId = useId();
   const [chosen, setChosen] = useState<string | null>(null);
@@ -108,6 +112,11 @@ export function PricesPanel({ request, onPrice, onReceivedAt }: PricesPanelProps
           </table>
         </div>
       </div>
+      {projectId !== undefined && onNotes && (
+        <div className="gw-card gw-card--pad">
+          <CondicionesNotas key={invitee.id} projectId={projectId} invitee={invitee} today={todayOf()} disabled={declined} onNotes={(notes) => onNotes(invitee.id, notes)} />
+        </div>
+      )}
       <p className="gw-hint">Al escribir el primer precio, el invitado pasa a «Cotizó». Un ítem sin precio queda sin precio, no en cero.</p>
     </div>
   );

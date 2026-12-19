@@ -2,12 +2,18 @@
 export const paths = {
   projects: () => '/projects',
   publicos: () => '/publicos',
+  /** The board of every project: the tasks that are due and a calendar of dates. */
+  tablero: () => '/tablero',
   /** The sheets of the project: its index route. */
   project: (projectId: string) => `/projects/${projectId}`,
   /** The summary of the project: progress, dates, alerts, plans and 3D. */
   resumen: (projectId: string) => `/projects/${projectId}/resumen`,
+  /** The studies of the team: type, state, cierre and progress of every project. */
+  estudios: () => '/projects/estudios',
   /** The team of every project (tasks by person). */
   equipo: () => '/projects/equipo',
+  /** The directory of the company: staff and contractors, whatever the project. */
+  directorio: () => '/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   /** Gestión with one task brought into view. */
@@ -18,6 +24,11 @@ export const paths = {
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  estructura: (projectId: string) => `/projects/${projectId}/estructura`,
+  /** The detail of the gastos generales of the offer. */
+  gastos: (projectId: string) => `/projects/${projectId}/gastos`,
+  /** The general and technical notes of the budget. */
+  notas: (projectId: string) => `/projects/${projectId}/notas`,
   /** The cash flow of the offer: what comes in each month. */
   flujo: (projectId: string) => `/projects/${projectId}/flujo`,
   cotizaciones: (projectId: string) => `/projects/${projectId}/cotizaciones`,
@@ -25,6 +36,8 @@ export const paths = {
   /** The history of aclaraciones of the project, with one of them in focus. */
   aclaracion: (projectId: string, aclaracionId: string) =>
     `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
+  /** The value chain of the developer, from the award to the after-sale; with a view (cadena, pagos, ventas, postventa). */
+  inmobiliaria: (projectId: string, vista?: string) => (vista ? `/projects/${projectId}/inmobiliaria?vista=${vista}` : `/projects/${projectId}/inmobiliaria`),
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>

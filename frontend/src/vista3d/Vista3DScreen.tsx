@@ -1,6 +1,6 @@
 import { ArrowUpFromLine, Bird, Box, Columns2, File as FileIcon, Focus, Layers, PenLine, Trees, Video, X } from 'lucide-react';
 import { useCallback, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
 import { useProject } from '../api/queries';
@@ -15,16 +15,22 @@ import { isMeasuredPiece } from './closure';
 import { COMPARE_BIRD_REASON, COMPARE_RECORD_REASON, compareBlocker, type PixelRect } from './compare';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
+import { BarOptions } from './BarOptions';
 import { PlanCompare } from './PlanCompare';
 import { classifyStages, LAST_STAGE, STAGE_LABEL, STAGES, type Stage } from './stages';
 import { StageBar } from './StageBar';
 import { useVista3D } from './useVista3D';
 import { MaquetaActions } from './maqueta/MaquetaActions';
+import { buildingWarnings, maquetaLiftOf, shortWarning } from './building/buildingMaqueta';
+import { LevelsPanel } from './building/LevelsPanel';
+import { ModeSwitch, type ViewMode } from './building/ModeSwitch';
+import { useLevels } from './building/store';
+import { buildingMeasurements, useBuilding } from './building/useBuilding';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
 
-const RAISE_HINT = 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas';
-const RAISE_COMPARE_REASON = 'No se puede levantar mientras comparas con el plano. Apaga la comparación.';
+/** The stage state is kept per sheet; the building is one more key. */
+const BUILDING_STAGE_KEY = 'edificio';
 
 const REASON_TEXT: Record<PendingReason, string> = {
   missing_scale: 'La hoja no tiene escala.',
@@ -93,18 +99,33 @@ export function Vista3DScreen() {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
-  const { page, lift } = view;
-  // Every sheet opens on the last stage, with the whole model standing.
-  const stage = page && stageState.pageId === page.id ? stageState.stage : LAST_STAGE;
+  // «?vista=edificio» opens the building, so a link can show it.
+  const [search, setSearch] = useSearchParams();
+  const mode: ViewMode = search.get('vista') === 'edificio' ? 'edificio' : 'hoja';
+  const levelsApi = useLevels(projectId);
+  const isBuilding = mode === 'edificio';
+  const building = useBuilding(levelsApi.levels, view.conditions, isBuilding);
+  const { page } = view;
+  // What the scene shows: the chosen sheet, or every level of the building.
+  const lift = isBuilding ? building.lift : view.lift;
+  // The maqueta reads the building without the levels left out; kept between renders so it is built once per change.
+  const maquetaLift = useMemo(() => building.lift && maquetaLiftOf(building.lift), [building.lift]);
+  const warnings = isBuilding && building.lift ? buildingWarnings(building.lift) : [];
+  const measurements = isBuilding ? buildingMeasurements(view.conditions, levelsApi.levels, building.takeoffs) : view.measurements;
+  // Every sheet, and the building, opens on the last stage, with the whole model standing.
+  const stageKey = isBuilding ? BUILDING_STAGE_KEY : (page?.id ?? '');
+  const stage = stageKey && stageState.pageId === stageKey ? stageState.stage : LAST_STAGE;
   const stageOfCondition = useMemo(() => classifyStages(view.conditions), [view.conditions]);
-  const chooseStage = useCallback((next: Stage) => setStageState({ pageId: page?.id ?? '', stage: next }), [page?.id]);
+  const chooseStage = useCallback((next: Stage) => setStageState({ pageId: stageKey, stage: next }), [stageKey]);
   const canRecord = canRecordCanvas();
   const projectName = project.data?.name;
   // The scene is gone when the sheet has nothing to lift: so is any recording of it.
   const isRecording = recording && !!lift && lift.solids.length > 0;
   // The plan can be laid over the model only when the sheet has an image and a scale (that is, a size in meters).
   const planImage = page ? api.pageImageUrl(page) : null;
-  const compareReason = compareBlocker(planImage, lift?.sheet ?? null, failedImage !== null && failedImage === planImage);
+  const compareReason = isBuilding
+    ? 'En el modo Edificio no hay una sola hoja con la que comparar.'
+    : compareBlocker(planImage, lift?.sheet ?? null, failedImage !== null && failedImage === planImage);
   const comparing = compare && compareReason === null;
 
   if (recording && !isRecording) setRecording(false);
@@ -132,6 +153,10 @@ export function Vista3DScreen() {
     setPlanRect(null);
     view.selectPage(pageId);
   };
+  const changeMode = (next: ViewMode) => {
+    setRecording(false);
+    setSearch(next === 'edificio' ? { vista: 'edificio' } : {}, { replace: true });
+  };
 
   const conditionById = new Map(view.conditions.map((condition) => [condition.id, condition]));
   const colors = Object.fromEntries(view.conditions.map((condition) => [condition.id, condition.color]));
@@ -155,17 +180,43 @@ export function Vista3DScreen() {
     setBird(false);
     setRecenter((count) => count + 1);
   };
-  const raise = () => {
-    setBird(false);
-    chooseStage(LAST_STAGE);
-    setRise((count) => count + 1);
-  };
   const recordTitle = comparing
     ? COMPARE_RECORD_REASON
     : canRecord
     ? `Gira la cámara alrededor del modelo durante ${RECORD_SECONDS} segundos y descarga el video`
     : 'Este navegador no puede grabar video del lienzo. Prueba con Chrome, Edge o Firefox.';
-  // On a phone the floating bar keeps one row of icons; the rest of its controls go into the ⋮ of the project head:
+  const birdTitle = comparing ? COMPARE_BIRD_REASON : 'Vista aérea en tres cuartos, con fondo liso, para tomar la captura';
+  const compareTitle =
+    compareReason ?? (isRecording ? 'No se puede comparar mientras se graba el recorrido' : 'Pone la cámara sobre la hoja y superpone el plano al modelo, con un divisor que arrastras');
+  const floorTitle = isBuilding
+    ? 'En el modo Edificio no hay una sola hoja bajo el modelo'
+    : diorama
+      ? 'En el modo maqueta el terreno reemplaza al plano de piso'
+      : undefined;
+  // While the orbit is recorded the bar shows the red dot, the counter and the cancel, on a phone and on a desktop.
+  const recordingStatus = isRecording && (
+    <>
+      <span className="gw-vista3d__sep" aria-hidden="true" />
+      <span className="gw-vista3d__rec" role="status">
+        <span className="gw-vista3d__rec-dot" aria-hidden="true" />
+        <span className="gw-sr-only">Grabando, {RECORD_SECONDS} s</span>
+        <span className="gw-vista3d__rec-count">
+          {elapsed} / {RECORD_SECONDS} s
+        </span>
+      </span>
+      <button
+        type="button"
+        className={compact ? 'gw-icon-btn gw-icon-btn--sm' : 'gw-btn gw-btn--sm'}
+        onClick={() => setRecording(false)}
+        aria-label={compact ? 'Cancelar' : undefined}
+        title="Cortar la grabación y no descargar nada"
+      >
+        <X aria-hidden="true" />
+        {!compact && 'Cancelar'}
+      </button>
+    </>
+  );
+  // On a phone the bar keeps one row of icons; the rest of its controls go into the ⋮ of the project head:
   // these before the printable model, the sheets after it (the shown one disabled), so many sheets push nothing out.
   const barItems: OverflowMenuItem[] =
     page && lift && lift.solids.length > 0
@@ -217,11 +268,28 @@ export function Vista3DScreen() {
 
   return (
     <div className="gw-vista3d">
-      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} barItems={barItems} sheetItems={sheetItems} />}
-      {view.error !== null && (
+      {page && (
+        <MaquetaActions
+          lift={isBuilding ? maquetaLift : lift}
+          hidden={hidden}
+          projectName={projectName}
+          sheetName={isBuilding ? 'Edificio' : page.name}
+          warning={warnings.length > 0 ? { short: shortWarning(building.lift), detail: warnings.join(' ') } : null}
+          barItems={barItems}
+          sheetItems={sheetItems}
+        />
+      )}
+      {(view.error ?? (isBuilding ? building.error : null)) !== null && (
         <div className="gw-alert" role="alert">
-          <span>{errorMessage(view.error)}</span>
-          <button type="button" className="gw-btn" onClick={view.refetch}>
+          <span>{errorMessage(view.error ?? building.error)}</span>
+          <button
+            type="button"
+            className="gw-btn"
+            onClick={() => {
+              view.refetch();
+              building.refetch();
+            }}
+          >
             Reintentar
           </button>
         </div>
@@ -248,27 +316,156 @@ export function Vista3DScreen() {
 
       {page && (
         <>
-          {lift && lift.solids.length === 0 && !view.isLoading && (
+          {!isBuilding && lift && lift.solids.length === 0 && !view.isLoading && (
             <>
               <div className="gw-vista3d__bar">
+                <ModeSwitch mode={mode} onChange={changeMode} />
+                <span className="gw-vista3d__sep" aria-hidden="true" />
                 <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
               </div>
               <NothingToLift page={page} projectId={projectId} pending={lift.pending} shapeCount={view.shapeCount} />
             </>
           )}
 
-          {lift && lift.solids.length > 0 && (
+          {(isBuilding || (lift && lift.solids.length > 0)) && (
             <div className="gw-vista3d__layout">
               <div className="gw-card gw-vista3d__stage">
+                <div className="gw-vista3d__toolbar">
+                  {compact ? (
+                    <div className="gw-vista3d__toolbar-row gw-vista3d__toolbar-row--compact">
+                      <button type="button" className="gw-icon-btn gw-icon-btn--sm" onClick={centre} aria-label="Centrar" title="Volver al encuadre inicial">
+                        <Focus aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="gw-icon-btn gw-icon-btn--sm"
+                        aria-label="Vista de pájaro"
+                        aria-pressed={bird}
+                        disabled={isRecording || comparing}
+                        onClick={() => setBird((on) => !on)}
+                        title={birdTitle}
+                      >
+                        <Bird aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        className="gw-icon-btn gw-icon-btn--sm"
+                        aria-label="Comparar con el plano"
+                        aria-pressed={comparing}
+                        disabled={compareReason !== null || isRecording}
+                        onClick={() => setCompare((on) => !on)}
+                        title={compareTitle}
+                      >
+                        <Columns2 aria-hidden="true" />
+                      </button>
+                      {recordingStatus}
+                    </div>
+                  ) : (
+                    <div className="gw-vista3d__toolbar-row">
+                      <ModeSwitch mode={mode} onChange={changeMode} />
+                      {!isBuilding && <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />}
+                      <span className="gw-vista3d__sep" aria-hidden="true" />
+                      {/* Neighbors differ by emphasis: text, outlined, contained. */}
+                      <button type="button" className="gw-btn gw-btn--sm gw-btn--text" onClick={centre} title="Volver al encuadre inicial">
+                        <Focus aria-hidden="true" />
+                        <span className="gw-vista3d__btn-label">Centrar</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="gw-btn gw-btn--sm"
+                        aria-pressed={bird}
+                        disabled={isRecording || comparing}
+                        onClick={() => setBird((on) => !on)}
+                        title={birdTitle}
+                      >
+                        <Bird aria-hidden="true" />
+                        <span className="gw-vista3d__btn-label">Vista de pájaro</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={comparing}
+                        className="gw-btn gw-btn--sm gw-btn--primary"
+                        disabled={compareReason !== null || isRecording}
+                        onClick={() => {
+                          // The plan is compared with the whole model: the stage goes back to the last one.
+                          if (!comparing) chooseStage(LAST_STAGE);
+                          setCompare(!comparing);
+                        }}
+                        title={compareTitle}
+                      >
+                        <Columns2 aria-hidden="true" />
+                        <span className="gw-vista3d__btn-label">Comparar con el plano</span>
+                      </button>
+                      {recordingStatus}
+                      <BarOptions>
+                        {(close) => (
+                          <>
+                            <label className="gw-menu__item gw-vista3d__option" title={floorTitle}>
+                              <input type="checkbox" checked={showFloor && !isBuilding} disabled={diorama || isBuilding} onChange={(event) => setShowFloor(event.target.checked)} />
+                              Plano de piso
+                            </label>
+                            <label className="gw-menu__item gw-vista3d__option" title="Agrega terreno, veredas, calle, árboles y sombras de sol, con colores de maqueta">
+                              <input type="checkbox" role="switch" checked={diorama} disabled={isRecording} onChange={(event) => setDiorama(event.target.checked)} />
+                              Modo maqueta
+                            </label>
+                            <div className="gw-menu__sep" role="separator" />
+                            <button
+                              type="button"
+                              className="gw-menu__item"
+                              disabled={isRecording || comparing}
+                              onClick={() => {
+                                close();
+                                setBird(false);
+                                chooseStage(LAST_STAGE);
+                                setRise((count) => count + 1);
+                              }}
+                              title={
+                                comparing
+                                  ? 'No se puede levantar mientras comparas con el plano. Apaga la comparación.'
+                                  : 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas'
+                              }
+                            >
+                              <ArrowUpFromLine aria-hidden="true" />
+                              Levantar desde el plano
+                            </button>
+                            {!isBuilding && (
+                              <Link to={paths.page(projectId, page.id)} className="gw-menu__item" title={`Medir ${page.name} en el editor`}>
+                                <PenLine aria-hidden="true" />
+                                Abrir en el editor
+                              </Link>
+                            )}
+                            {!isRecording && (
+                              <button
+                                type="button"
+                                className="gw-menu__item"
+                                disabled={!canRecord || comparing}
+                                onClick={() => {
+                                  close();
+                                  startRecording();
+                                }}
+                                title={recordTitle}
+                              >
+                                <Video aria-hidden="true" />
+                                Grabar recorrido
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </BarOptions>
+                    </div>
+                  )}
+                </div>
                 <div className="gw-vista3d__view">
-                <div className="gw-vista3d__canvas" role="img" aria-label={`Vista 3D de la hoja ${page.name}`}>
+                {lift && lift.solids.length > 0 ? (
+                <div className="gw-vista3d__canvas" role="img" aria-label={isBuilding ? 'Vista 3D del edificio' : `Vista 3D de la hoja ${page.name}`}>
                   <Vista3DScene
                     solids={visibleSolids}
                     colors={colors}
                     sheet={lift.sheet}
                     bounds={lift.bounds}
-                    showFloor={showFloor}
-                    floorImage={api.pageImageUrl(page)}
+                    showFloor={showFloor && !isBuilding}
+                    floorImage={isBuilding ? null : api.pageImageUrl(page)}
                     recenter={recenter}
                     riseKey={`${page.id}:${rise}`}
                     stage={stage}
@@ -285,191 +482,18 @@ export function Vista3DScreen() {
                     onRecordError={onRecordError}
                   />
                 </div>
+                ) : (
+                  <div className="gw-vista3d__canvas gw-vista3d__canvas--empty" role="status">
+                    <p className="gw-muted">
+                      {building.isLoading
+                        ? 'Cargando los niveles.'
+                        : levelsApi.levels.length === 0
+                          ? 'Arma los niveles del edificio en el panel «Niveles»: una hoja de planta por nivel, con su cota.'
+                          : 'Los niveles no tienen nada medido que levantar. Revisa sus hojas y zonas en el panel «Niveles».'}
+                    </p>
+                  </div>
+                )}
                 {comparing && planImage && <PlanCompare image={planImage} rect={planRect} onImageError={() => setFailedImage(planImage)} />}
-                </div>
-                <div className="gw-vista3d__float">
-                  {compact ? (
-                  <div className="gw-vista3d__float-row gw-vista3d__float-row--compact">
-                    <button type="button" className="gw-icon-btn gw-icon-btn--sm" onClick={centre} aria-label="Centrar" title="Volver al encuadre inicial">
-                      <Focus aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="gw-icon-btn gw-icon-btn--sm"
-                      aria-label="Levantar desde el plano"
-                      disabled={isRecording || comparing}
-                      onClick={raise}
-                      title={comparing ? RAISE_COMPARE_REASON : RAISE_HINT}
-                    >
-                      <ArrowUpFromLine aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="gw-icon-btn gw-icon-btn--sm"
-                      aria-label="Vista de pájaro"
-                      aria-pressed={bird}
-                      disabled={isRecording || comparing}
-                      onClick={() => setBird((on) => !on)}
-                      title={comparing ? COMPARE_BIRD_REASON : 'Vista aérea en tres cuartos, con fondo liso, para tomar la captura'}
-                    >
-                      <Bird aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="gw-icon-btn gw-icon-btn--sm"
-                      aria-label="Comparar con el plano"
-                      aria-pressed={comparing}
-                      disabled={compareReason !== null || isRecording}
-                      onClick={() => {
-                        // As in the wide bar: the plan is compared with the whole model.
-                        if (!comparing) chooseStage(LAST_STAGE);
-                        setCompare(!comparing);
-                      }}
-                      title={compareReason ?? (isRecording ? 'No se puede comparar mientras se graba el recorrido' : 'Pone la cámara sobre la hoja y superpone el plano al modelo, con un divisor que arrastras')}
-                    >
-                      <Columns2 aria-hidden="true" />
-                    </button>
-                    {isRecording && (
-                      <>
-                        <span className="gw-vista3d__sep" aria-hidden="true" />
-                        <span className="gw-vista3d__rec" role="status">
-                          <span className="gw-vista3d__rec-dot" aria-hidden="true" />
-                          <span className="gw-sr-only">Grabando, {RECORD_SECONDS} s</span>
-                          <span className="gw-vista3d__rec-count">
-                            {elapsed} / {RECORD_SECONDS} s
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          className="gw-icon-btn gw-icon-btn--sm"
-                          onClick={() => setRecording(false)}
-                          aria-label="Cancelar"
-                          title="Cortar la grabación y no descargar nada"
-                        >
-                          <X aria-hidden="true" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  ) : (
-                  <>
-                  <div className="gw-vista3d__float-row">
-                    <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
-                    <Link to={paths.page(projectId, page.id)} className="gw-btn gw-btn--sm" title={`Medir ${page.name} en el editor`}>
-                      <PenLine aria-hidden="true" />
-                      <span className="gw-vista3d__wide-label">Abrir en el editor</span>
-                    </Link>
-                    <span className="gw-vista3d__sep" aria-hidden="true" />
-                    <label className="gw-vista3d__check">
-                      <input
-                        type="checkbox"
-                        checked={showFloor}
-                        disabled={diorama}
-                        title={diorama ? 'En el modo maqueta el terreno reemplaza al plano de piso' : undefined}
-                        onChange={(event) => setShowFloor(event.target.checked)}
-                      />
-                      Plano de piso
-                    </label>
-                    <span className="gw-vista3d__sep" aria-hidden="true" />
-                    <button
-                      type="button"
-                      className="gw-btn gw-btn--sm"
-                      onClick={() => {
-                        setBird(false);
-                        setRecenter((count) => count + 1);
-                      }}
-                      title="Volver al encuadre inicial"
-                    >
-                      <Focus aria-hidden="true" />
-                      Centrar
-                    </button>
-                    <button
-                      type="button"
-                      className="gw-btn gw-btn--sm"
-                      disabled={isRecording || comparing}
-                      onClick={raise}
-                      title={comparing ? RAISE_COMPARE_REASON : RAISE_HINT}
-                    >
-                      <ArrowUpFromLine aria-hidden="true" />
-                      Levantar desde el plano
-                    </button>
-                  </div>
-                  <div className="gw-vista3d__float-row">
-                    <button
-                      type="button"
-                      className="gw-btn gw-btn--sm"
-                      aria-pressed={bird}
-                      disabled={isRecording || comparing}
-                      onClick={() => setBird((on) => !on)}
-                      title={comparing ? COMPARE_BIRD_REASON : 'Vista aérea en tres cuartos, con fondo liso, para tomar la captura'}
-                    >
-                      <Bird aria-hidden="true" />
-                      Vista de pájaro
-                    </button>
-                    <span className="gw-vista3d__sep" aria-hidden="true" />
-                    <label className="gw-vista3d__check" title="Agrega terreno, veredas, calle, árboles y sombras de sol, con colores de maqueta">
-                      <input type="checkbox" role="switch" checked={diorama} disabled={isRecording} onChange={(event) => setDiorama(event.target.checked)} />
-                      Modo maqueta
-                    </label>
-                    <span className="gw-vista3d__sep" aria-hidden="true" />
-                    <label
-                      className="gw-vista3d__check"
-                      title={
-                        compareReason ??
-                        (isRecording
-                          ? 'No se puede comparar mientras se graba el recorrido'
-                          : 'Pone la cámara sobre la hoja y superpone el plano al modelo, con un divisor que arrastras')
-                      }
-                    >
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={comparing}
-                        disabled={compareReason !== null || isRecording}
-                        onChange={(event) => {
-                          // The plan is compared with the whole model: the stage goes back to the last one.
-                          if (event.target.checked) chooseStage(LAST_STAGE);
-                          setCompare(event.target.checked);
-                        }}
-                      />
-                      Comparar con el plano
-                    </label>
-                    <span className="gw-vista3d__sep" aria-hidden="true" />
-                    {isRecording ? (
-                      <>
-                        <span className="gw-vista3d__rec" role="status">
-                          <span className="gw-vista3d__rec-dot" aria-hidden="true" />
-                          Grabando, {RECORD_SECONDS} s
-                          <span className="gw-vista3d__rec-count">
-                            {elapsed} / {RECORD_SECONDS} s
-                          </span>
-                        </span>
-                        <button type="button" className="gw-btn gw-btn--sm" onClick={() => setRecording(false)} title="Cortar la grabación y no descargar nada">
-                          <X aria-hidden="true" />
-                          Cancelar
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="gw-btn gw-btn--sm"
-                        disabled={!canRecord || comparing}
-                        onClick={startRecording}
-                        title={
-                          comparing
-                            ? COMPARE_RECORD_REASON
-                            : canRecord
-                            ? `Gira la cámara alrededor del modelo durante ${RECORD_SECONDS} segundos y descarga el video`
-                            : 'Este navegador no puede grabar video del lienzo. Prueba con Chrome, Edge o Firefox.'
-                        }
-                      >
-                        <Video aria-hidden="true" />
-                        Grabar recorrido
-                      </button>
-                    )}
-                  </div>
-                  </>
-                  )}
                 </div>
                 <StageBar
                   stage={stage}
@@ -488,7 +512,7 @@ export function Vista3DScreen() {
                     Arrastra el divisor: plano a la izquierda, modelo a la derecha. Para grabar, levantar o usar la vista de pájaro, apaga la comparación.
                   </p>
                 )}
-                {compareReason !== null && (
+                {compareReason !== null && !isBuilding && (
                   <p className="gw-hint gw-vista3d__help">No se puede comparar con el plano: {compareReason}</p>
                 )}
                 {recordError && (
@@ -498,18 +522,22 @@ export function Vista3DScreen() {
                 )}
                 {!comparing && (
                 <p className="gw-hint gw-vista3d__help">
-                  Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano. Arrastra para girar, rueda para acercar, botón derecho para desplazar.
+                  {isBuilding
+                    ? 'Muestra lo que mediste en cada nivel, apilado a su cota. No es un modelo generado a partir de los planos.'
+                    : 'Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano.'}{' '}
+                  Arrastra para girar, rueda para acercar, botón derecho para desplazar.
                 </p>
                 )}
               </div>
 
-              <aside className="gw-card gw-vista3d__side" aria-label="Partidas de la hoja">
+              <aside className="gw-card gw-vista3d__side" aria-label={isBuilding ? 'Niveles y partidas del edificio' : 'Partidas de la hoja'}>
+                {isBuilding && <LevelsPanel levelsApi={levelsApi} pages={view.pages} conditions={view.conditions} building={building.lift} warnings={warnings} />}
                 <div className="gw-card__head">
                   <h2>Partidas</h2>
                 </div>
                 <ul className="gw-list gw-list--dense">
                   {rows.map((condition) => {
-                    const total = totalOf(condition, view.measurements);
+                    const total = totalOf(condition, measurements);
                     const solids = solidsByCondition.get(condition.id) ?? [];
                     return (
                       <li key={condition.id}>
@@ -538,8 +566,13 @@ export function Vista3DScreen() {
                   })}
                 </ul>
 
-                {lift.pending.length > 0 && (
-                  <PendingList pending={lift.pending} conditionById={conditionById} projectId={projectId} pageId={page.id} />
+                {isBuilding && rows.length > 0 && (
+                  <p className="gw-hint gw-vista3d__detail">
+                    Totales del backend por hoja. Una hoja repetida en varios niveles se suma una vez por nivel; una hoja partida en zonas, una sola vez.
+                  </p>
+                )}
+                {lift && lift.pending.length > 0 && (
+                  <PendingList pending={lift.pending} conditionById={conditionById} projectId={projectId} pageId={isBuilding ? undefined : page.id} />
                 )}
               </aside>
             </div>
@@ -571,7 +604,8 @@ function PendingList({
   pending: Pending[];
   conditionById: Map<string, Condition>;
   projectId: string;
-  pageId: string;
+  /** The sheet to open; none in the building, whose partidas come from several. */
+  pageId?: string;
 }) {
   return (
     <div className="gw-vista3d__pending">
@@ -587,9 +621,11 @@ function PendingList({
           </li>
         ))}
       </ul>
-      <Link to={paths.page(projectId, pageId)} className="gw-btn gw-btn--sm">
-        Abrir la hoja
-      </Link>
+      {pageId && (
+        <Link to={paths.page(projectId, pageId)} className="gw-btn gw-btn--sm">
+          Abrir la hoja
+        </Link>
+      )}
     </div>
   );
 }

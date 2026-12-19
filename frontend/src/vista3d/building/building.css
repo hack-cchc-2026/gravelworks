@@ -1,0 +1,202 @@
+/* «Niveles» of the 3D view. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-niveles {
+  display: grid;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--hairline) solid var(--color-border);
+  margin-bottom: var(--space-2);
+}
+
+.gw-niveles__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-niveles__actions,
+.gw-niveles__inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.gw-niveles__empty,
+.gw-niveles__confirm,
+.gw-niveles__warnings {
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+
+.gw-niveles__confirm,
+.gw-niveles__warnings {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.gw-niveles__warnings p,
+.gw-niveles__confirm p {
+  margin: 0;
+}
+
+.gw-niveles__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-niveles__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-3) var(--space-0-5);
+}
+
+.gw-niveles__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-niveles__buttons {
+  display: flex;
+  flex: none;
+}
+
+/* «Hoja / Edificio» in the bar. */
+.gw-vista3d__toolbar .gw-segmented {
+  height: var(--control-height-sm);
+  padding: 0;
+}
+
+/* The dialog of one level: the sheet on the left, the fields on the right. */
+.gw-niveles__dialog {
+  width: min(1180px, 100%);
+}
+
+.gw-niveles__dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gw-niveles__dialog-head h2 {
+  margin: 0;
+}
+
+.gw-niveles__editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (width <= 900px) {
+  .gw-niveles__editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.gw-niveles__sheet-col {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.gw-niveles__tool-help {
+  margin: 0;
+}
+
+.gw-niveles__sheet {
+  position: relative;
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-surface-sunken);
+}
+
+.gw-niveles__sheet img,
+.gw-niveles__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gw-niveles__sheet img {
+  object-fit: fill;
+  user-select: none;
+}
+
+.gw-niveles__overlay {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.gw-niveles__zone {
+  fill: var(--color-accent-soft);
+  fill-opacity: 0.35;
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.gw-niveles__ref circle {
+  fill: var(--color-danger);
+  stroke: var(--color-surface);
+  stroke-width: 2;
+}
+
+.gw-niveles__ref text {
+  fill: var(--color-danger);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-niveles__fields {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-niveles__fields .gw-hint {
+  margin: 0;
+}
+
+.gw-niveles__ref-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.gw-niveles__ref-name {
+  font-weight: var(--weight-semibold);
+  color: var(--color-danger);
+}
+
+/* Edificio without anything to stand: the message in the middle of the stage, clear of the bar. */
+.gw-vista3d__canvas--empty {
+  display: grid;
+  place-items: center;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+  cursor: default;
+}
+
+.gw-vista3d__canvas--empty:active {
+  cursor: default;
+}
+
+.gw-vista3d__canvas--empty p {
+  max-width: 44ch;
+  margin: 0;
+}
+
+/* The whole sheet, moved and scaled so the view (the zone, while marking points) fills the frame. */
+.gw-niveles__plane {
+  position: absolute;
+}
