@@ -3,6 +3,7 @@ import { CompararScreen } from '../comparar/CompararScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
 import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
+import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { ProjectLayout } from '../project/ProjectLayout';
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
           { path: 'gestion', element: <GestionScreen /> },
           { path: 'itemizado', element: <ItemizadoScreen /> },
           { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
+          { path: 'presupuesto', element: <PresupuestoScreen /> },
           { path: 'materiales', element: <MaterialesScreen /> },
           { path: 'pendientes', element: <PendientesScreen /> },
           { path: 'versiones', element: <CompararScreen /> },

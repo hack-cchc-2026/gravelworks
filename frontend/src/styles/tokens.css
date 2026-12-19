@@ -185,14 +185,14 @@
   --size-title-skeleton: 28px; /* a title that is still loading */
   --width-table-min: 920px; /* the itemizado scrolls sideways below this */
   --width-col-name: 220px;
-  --width-col-sheets: 200px;
-  --width-col-price: 168px;
+  --width-col-name-max: 360px; /* the Partida column of the itemizado; past it the name wraps */
   --width-col-num: 112px;
   --width-crono-label: 220px; /* the names of the tasks, at the left of the cronograma */
   --width-crono-day: 22px; /* one day of the cronograma; it scrolls sideways when the span is long */
   --size-crono-row: 40px;
   --size-crono-mark: 14px;
   --size-crono-bar: 6px;
+  --width-price-input: 120px; /* the unit price field of a row */
   --size-sep: 20px;
   --size-toast: 44px;
   --size-row: 56px;
@@ -207,6 +207,8 @@
   --width-popover: 340px; /* a menu that holds text: the help of the top bar */
   --width-search: 280px; /* search field of the top bar; its results take the same width */
   --height-search-menu: 420px;
+  --width-switcher: 240px; /* project switcher of the top bar: a longer name ends in an ellipsis */
+  --height-switcher-list: 320px; /* its list of projects scrolls past this */
   --width-page-narrow: 560px;
   --width-upload-dialog: 35rem; /* upload dialog: room for a long file name with its size */
   --width-unit-input: 7rem; /* a dimension field of the partidas editor, with its unit inside */
