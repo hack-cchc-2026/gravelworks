@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IS_MOCK } from '../../api';
 import { paths } from '../../app/paths';
 import { renderApp } from '../../test/utils';
 import { setPriceStore } from '../prices';
@@ -139,9 +140,12 @@ describe('LicitacionScreen', () => {
     expect(await screen.findByText('OBRA GRUESA')).toBeInTheDocument();
   });
 
-  it('offers no example outside the simulated app', async () => {
+  // CI runs the tests with VITE_API_MOCK=1, so this checks whichever side the build is on.
+  it('offers the example only in the simulated app', async () => {
     await open();
-    expect(screen.queryByRole('button', { name: 'Cargar ejemplo' })).not.toBeInTheDocument();
+    const example = screen.queryByRole('button', { name: 'Cargar ejemplo' });
+    if (IS_MOCK) expect(example).toBeInTheDocument();
+    else expect(example).not.toBeInTheDocument();
   });
 });
 
