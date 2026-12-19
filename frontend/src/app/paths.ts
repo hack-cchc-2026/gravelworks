@@ -2,6 +2,8 @@
 export const paths = {
   projects: () => '/projects',
   publicos: () => '/publicos',
+  /** The board of every project: the tasks that are due and a calendar of dates. */
+  tablero: () => '/tablero',
   /** The sheets of the project: its index route. */
   project: (projectId: string) => `/projects/${projectId}`,
   /** The summary of the project: progress, dates, alerts, plans and 3D. */

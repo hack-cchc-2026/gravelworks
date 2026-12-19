@@ -18,6 +18,7 @@ import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { PublicosScreen } from '../publicos/PublicosScreen';
+import { TableroScreen } from '../tablero/TableroScreen';
 import { LazyVista3DScreen } from '../vista3d/LazyVista3DScreen';
 import { paths } from './paths';
 import { Shell } from './Shell';
@@ -49,6 +50,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
       { path: 'publicos', element: <PublicosScreen /> },
+      { path: 'tablero', element: <TableroScreen /> },
       // Before the project route: «equipo» is a page of the list, not a project.
       { path: 'projects/equipo', element: <TeamScreen /> },
       {
