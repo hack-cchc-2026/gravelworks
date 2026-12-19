@@ -8,7 +8,7 @@ import { queryKeys, useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { quantitiesFileName } from '../export/filenames';
 import { ProjectActions } from '../project/ProjectLayout';
-import { OverflowMenu } from '../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
@@ -55,38 +55,38 @@ export function ProjectDetailScreen() {
     setChoosingFiles(false);
   }
 
+  const more: OverflowMenuItem[] = [
+    {
+      label: 'Abrir plano',
+      icon: <FileImage aria-hidden="true" />,
+      to: firstReady ? paths.page(projectId, firstReady.id) : undefined,
+      disabled: !firstReady,
+      title: firstReady ? undefined : 'Todavía no hay hojas listas para abrir',
+    },
+    {
+      label: 'Exportar a Excel',
+      icon: <FileSpreadsheet aria-hidden="true" />,
+      href: api.exportXlsxUrl(projectId),
+      download: quantitiesFileName(project.data?.name, 'xlsx'),
+      title: 'Cantidades del proyecto (Excel)',
+    },
+    {
+      label: 'Exportar a CSV',
+      icon: <FileText aria-hidden="true" />,
+      href: api.exportCsvUrl(projectId),
+      download: quantitiesFileName(project.data?.name, 'csv'),
+      title: 'Cantidades del proyecto (CSV)',
+    },
+  ];
+
   return (
     <>
-      <ProjectActions>
+      <ProjectActions compactItems={[{ label: 'Subir planos', icon: <Upload aria-hidden="true" />, onSelect: () => setChoosingFiles(true) }, ...more]}>
         <button type="button" className="gw-btn gw-btn--primary" onClick={() => setChoosingFiles(true)}>
           <Upload aria-hidden="true" />
           Subir planos
         </button>
-        <OverflowMenu
-          items={[
-            {
-              label: 'Abrir plano',
-              icon: <FileImage aria-hidden="true" />,
-              to: firstReady ? paths.page(projectId, firstReady.id) : undefined,
-              disabled: !firstReady,
-              title: firstReady ? undefined : 'Todavía no hay hojas listas para abrir',
-            },
-            {
-              label: 'Exportar a Excel',
-              icon: <FileSpreadsheet aria-hidden="true" />,
-              href: api.exportXlsxUrl(projectId),
-              download: quantitiesFileName(project.data?.name, 'xlsx'),
-              title: 'Cantidades del proyecto (Excel)',
-            },
-            {
-              label: 'Exportar a CSV',
-              icon: <FileText aria-hidden="true" />,
-              href: api.exportCsvUrl(projectId),
-              download: quantitiesFileName(project.data?.name, 'csv'),
-              title: 'Cantidades del proyecto (CSV)',
-            },
-          ]}
-        />
+        <OverflowMenu items={more} />
       </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
