@@ -1,0 +1,86 @@
+/*
+ * The head of a page (PageHeader): the title and the actions in the first row, the navigation in the second.
+ * The parts are placed by line, not by named areas, so a part that is not there leaves no empty row and no gap.
+ */
+.gw-page-header {
+  display: grid;
+  grid-template-rows: minmax(var(--control-height), auto);
+  /* The title never collapses: its track is at least as wide as its longest word. */
+  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) minmax(min-content, max-content) max-content;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-page-header__title {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+/* The whole title: it wraps, nothing visible ends in an ellipsis. */
+.gw-page-header h1 {
+  overflow: visible;
+  font-size: var(--text-xl);
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.gw-page-header__nav {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.gw-page-header__summary {
+  grid-row: 1;
+  grid-column: 3;
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-tight);
+  text-align: right;
+  text-wrap: balance;
+}
+
+.gw-page-header__actions {
+  display: flex;
+  grid-row: 1;
+  grid-column: 4;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.gw-page-header__actions:empty {
+  display: none;
+}
+
+.gw-page-header__actions a.gw-btn {
+  text-decoration: none;
+}
+
+/* Phone: the title and the actions, then the navigation, then the summary. Two or more actions take a row of their own. */
+@media (width < 720px) {
+  .gw-page-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  }
+
+  .gw-page-header__summary {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  .gw-page-header__actions {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .gw-page-header:has(> .gw-page-header__actions > :nth-child(2)) > .gw-page-header__title {
+    grid-column: 1 / -1;
+  }
+
+  .gw-page-header:has(> .gw-page-header__actions > :nth-child(2)) > .gw-page-header__actions {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
