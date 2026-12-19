@@ -199,7 +199,7 @@ function armarEje(inicio: Day, dias: number): { ticks: DiaTick[]; semanas: Seman
   return { ticks, semanas };
 }
 
-export const recortarTitulo = (titulo: string, max: number = ETIQUETA_MAX): string => (titulo.length > max ? `${titulo.slice(0, max - 1).trimEnd()}…` : titulo);
+export const recortarTitulo = (titulo: string, max: number = ETIQUETA_MAX): string => (titulo.length > max ? `${titulo.slice(0, max - 1).trimEnd()}.` : titulo);
 
 type Borrador = Omit<ItemCrono, 'pos'> & { carrilId: string };
 
