@@ -1,5 +1,6 @@
 import { IS_MOCK } from '../api';
 import { addDays, todayDay, type Day } from './dates';
+import { ejemploBoleta } from '../boleta/ejemplo';
 import type { GestionState, Persona, Tarea } from './types';
 
 /**
@@ -23,9 +24,9 @@ const EQUIPO: Persona[] = [
 type Base = Pick<Tarea, 'titulo' | 'sobre' | 'responsableId' | 'estado'> & Partial<Tarea> & { dias: number; desde?: number };
 
 /**
- * The sample tender: closes in 15 days, with a team of six and ten tasks in different states. The boleta is
- * asked 2 days from today, so it shows as about to expire; the balance acknowledged receipt 3 days ago and has
- * not moved; one task is late, one is blocked and one is delivered.
+ * The sample tender: closes in 15 days, with a team of six and ten tasks in different states. The boleta de seriedad is
+ * issued, and an extension is waiting for the bank; the balance acknowledged receipt 3 days ago and has
+ * not moved; one task is late, one is blocked and two are delivered.
  */
 export function ejemploGestion(today: Day): GestionState {
   const area = (id: string) => EQUIPO.find((item) => item.id === id)?.area ?? '';
@@ -44,18 +45,19 @@ export function ejemploGestion(today: Day): GestionState {
     };
   };
 
+  const cierre = addDays(today, 15);
   return {
     fechas: {
-      cierre: addDays(today, 15),
+      cierre,
       consultas: addDays(today, 4),
       respuestas: addDays(today, 7),
       visita: addDays(today, 1),
-      boleta: { monto: 4_200_000, vigenciaExigida: 60, emision: addDays(today, 12), duracion: 90 },
     },
     equipo: EQUIPO,
+    boletas: [ejemploBoleta(today, cierre)],
     tareas: [
-      tarea(1, { titulo: 'Pedir la boleta de garantía al banco', sobre: 'Administrativo', responsableId: 'ej-contabilidad', estado: 'pendiente', dias: 2, clave: 'boleta-pedir', nota: 'Monto y vigencia según las bases.' }),
-      tarea(2, { titulo: 'Tener la boleta de garantía', sobre: 'Administrativo', responsableId: 'ej-contabilidad', estado: 'pendiente', dias: 12, clave: 'boleta-tener' }),
+      tarea(1, { titulo: 'Pedir la boleta de garantía al banco', sobre: 'Administrativo', responsableId: 'ej-contabilidad', estado: 'entregada', dias: -7, desde: -7, clave: 'boleta-pedir', nota: 'Monto y vigencia según las bases.', entregado: 'Carta de solicitud al banco.pdf' }),
+      tarea(2, { titulo: 'Tener la boleta de garantía', sobre: 'Administrativo', responsableId: 'ej-contabilidad', estado: 'pendiente', dias: 2, clave: 'boleta-tener', nota: 'A la espera de la extensión del banco.' }),
       tarea(3, { titulo: 'Balance y estado de resultados', sobre: 'Administrativo', responsableId: 'ej-contabilidad', estado: 'acuso', dias: 8, desde: -3, clave: 'balance', nota: 'Auditado, si las bases lo piden.' }),
       tarea(4, { titulo: 'Currículums y certificados del equipo', sobre: 'Técnico', responsableId: 'ej-rrhh', estado: 'solicitada', dias: 8, desde: -1, clave: 'curriculums' }),
       tarea(5, { titulo: 'Certificados de experiencia de obras similares', sobre: 'Técnico', responsableId: 'ej-tecnica', estado: 'en-curso', dias: 8, desde: -2, clave: 'experiencia' }),

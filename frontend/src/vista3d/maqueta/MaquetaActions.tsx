@@ -14,13 +14,15 @@ export type MaquetaActionsProps = {
   hidden: ReadonlySet<string>;
   projectName: string | undefined;
   sheetName: string;
+  /** What to know before printing (no roof, a level that floats): a few words after the notice, the detail in the tooltip. */
+  warning?: { short: string; detail: string } | null;
 };
 
 /**
  * "Maqueta imprimible" of the 3D view, in the head of the project: STL in the button, 3MF in the ⋮. The model is
  * built from the same solids the scene and the IFC export use, so it follows them when the modeling changes.
  */
-export function MaquetaActions({ lift, hidden, projectName, sheetName }: MaquetaActionsProps) {
+export function MaquetaActions({ lift, hidden, projectName, sheetName, warning }: MaquetaActionsProps) {
   const state = useMemo(() => prepareMaqueta(lift, (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId))), [lift, hidden]);
   const [notice, setNotice] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -47,7 +49,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName }: Maqueta
     }
   }
 
-  const hint = maqueta ? maquetaTitle(maqueta) : (reason ?? '');
+  const hint = maqueta ? [maquetaTitle(maqueta), warning?.detail].filter(Boolean).join(' ') : (reason ?? '');
   const threeMf = {
     label: 'Maqueta imprimible (3MF)',
     icon: <Box aria-hidden="true" />,
@@ -71,6 +73,7 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName }: Maqueta
       {notice && (
         <span className="gw-hint" role="status">
           {notice}
+          {warning ? ` ${warning.short}` : ''}
         </span>
       )}
       {failed && (

@@ -10,6 +10,7 @@ const gestion = (equipo: { id: string; nombre: string }[], tareas: GestionTarea[
   fechas: { cierre: null, consultas: null, respuestas: null, visita: null, boletaVence: null },
   equipo: equipo.map((persona) => ({ ...persona, area: 'Estudios' })),
   tareas,
+  boletas: [],
 });
 
 describe('personKey', () => {
