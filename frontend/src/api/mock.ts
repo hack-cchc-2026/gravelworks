@@ -59,6 +59,8 @@ export const MOCK_SEED = {
   buildingProjectId: '5eed0000-0000-4000-8000-000000000002',
   /** Typical floor rev. A, typical floor rev. B and foundations. */
   buildingPageIds: ['5eed0000-0000-4000-8000-000000000201', '5eed0000-0000-4000-8000-000000000202', '5eed0000-0000-4000-8000-000000000203'],
+  /** Fixed ids of two partidas of the building, so what is saved about them in the browser still points at them after a reload. */
+  buildingConditionIds: { tabique: '5eed0000-0000-4000-8000-000000000301', losa: '5eed0000-0000-4000-8000-000000000302' },
 } as const;
 
 const INCHES_PER_METRE = 39.3701;
@@ -164,7 +166,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
   function addCondition(projectId: string, input: Partial<Condition> & Pick<Condition, 'name' | 'kind'>): Condition {
     const condition: Condition = {
-      id: uuid(),
+      id: input.id ?? uuid(),
       project_id: projectId,
       name: input.name,
       kind: input.kind,
@@ -287,6 +289,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       ],
     });
     const tabique = addCondition(project.id, {
+      id: MOCK_SEED.buildingConditionIds.tabique,
       name: 'Tabique e=10 cm',
       kind: 'linear',
       color: '#AE3EC9',
@@ -311,6 +314,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     });
     // Like the sample raft, an area condition takes its thickness from `height_in` for the volume.
     const losa = addCondition(project.id, {
+      id: MOCK_SEED.buildingConditionIds.losa,
       name: 'Losa e=15 cm',
       kind: 'area',
       color: '#1C7ED6',
