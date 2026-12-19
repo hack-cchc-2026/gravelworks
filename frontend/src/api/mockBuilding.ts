@@ -1,5 +1,5 @@
 /**
- * Layout of the sample residential building ("Edificio Los Aromos"), in metres
+ * Layout of the sample residential building ("Edificio Las Araucarias"), in metres
  * on the sheet. The synthetic plan (mockPlan) draws it and the seed (mock.ts)
  * measures it from the same data, so what is drawn and what is measured agree.
  *

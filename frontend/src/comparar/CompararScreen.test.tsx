@@ -134,7 +134,7 @@ describe('CompararScreen', () => {
     // The toggle of the versions stays visible; the download is in the ⋮ of the head.
     expect(within(screen.getByTestId('project-actions')).queryByRole('button', { name: 'Descargar CSV' })).not.toBeInTheDocument();
     await chooseFromMenu(user, 'Más acciones', 'Descargar CSV', screen.getByTestId('project-actions'));
-    expect(fileName).toBe('edificio-los-aromos-cambios.csv');
+    expect(fileName).toBe('edificio-las-araucarias-cambios.csv');
     const text = new TextDecoder().decode(await readBlob(blob as Blob));
     expect(text).toContain('Partida;Medida;Unidad;Antes;Después;Diferencia');
     expect(text).toContain('Artefactos sanitarios;Cantidad;un;24;22;-2;-8,3;;;Cambió');

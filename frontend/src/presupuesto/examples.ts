@@ -3,7 +3,7 @@ import type { Apu, ApuLineType } from './apu';
 
 /**
  * Reference APUs: a short list of examples by kind of partida, to start from instead of an empty APU, and the sample
- * APUs for the simulated "Edificio Los Aromos" project. Every amount here is an invented, round example. None of it
+ * APUs for the simulated "Edificio Las Araucarias" project. Every amount here is an invented, round example. None of it
  * is a market price, a rendimiento or a unit cost of a real work: a person must adjust it before it is used.
  */
 export const REFERENCE_ORIGIN = 'Referencia: edificio habitacional, ejemplo';

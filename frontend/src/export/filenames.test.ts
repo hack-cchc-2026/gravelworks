@@ -28,7 +28,7 @@ describe('file names', () => {
   });
 
   it('names the IFC model after the project and the sheet', () => {
-    expect(sheetFileName('Edificio Los Aromos', 'A-101 Planta piso tipo (rev. A)', 'ifc')).toBe('edificio-los-aromos-a-101-planta-piso-tipo-rev-a.ifc');
+    expect(sheetFileName('Edificio Las Araucarias', 'A-101 Planta piso tipo (rev. A)', 'ifc')).toBe('edificio-las-araucarias-a-101-planta-piso-tipo-rev-a.ifc');
     expect(sheetFileName(undefined, undefined, 'ifc')).toBe('proyecto-hoja.ifc');
   });
 

@@ -83,7 +83,7 @@ describe('buildCsv', () => {
 
 describe('materialesFileName', () => {
   it('names the file after the project', () => {
-    expect(materialesFileName('Edificio Los Aromos')).toBe('edificio-los-aromos-materiales.csv');
+    expect(materialesFileName('Edificio Las Araucarias')).toBe('edificio-las-araucarias-materiales.csv');
     expect(materialesFileName(undefined)).toBe('proyecto-materiales.csv');
   });
 });

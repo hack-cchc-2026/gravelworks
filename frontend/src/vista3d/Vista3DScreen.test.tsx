@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
 import { createMockClient } from '../api/mock';
 import { simulateMeasurements } from '../api/mockQuantities';
@@ -12,15 +12,44 @@ import type { Solid } from './geometry';
 
 // jsdom has no WebGL: the scene is replaced by a div that says what it was asked to draw.
 vi.mock('./Vista3DScene', () => ({
-  Vista3DScene: (props: { solids: Solid[]; showFloor: boolean; floorImage?: string | null; recenter: number }) => (
+  Vista3DScene: (props: {
+    solids: Solid[];
+    showFloor: boolean;
+    floorImage?: string | null;
+    recenter: number;
+    bird?: boolean;
+    diorama?: boolean;
+    recording?: boolean;
+    onRecorded?: (video: Blob) => void;
+    onRecordError?: (message: string) => void;
+  }) => (
     <div
       data-testid="escena"
+      data-bird={String(props.bird)}
+      data-diorama={String(props.diorama)}
+      data-recording={String(props.recording)}
       data-floor={String(props.showFloor)}
       data-image={props.floorImage ?? ''}
       data-recenter={String(props.recenter)}
       data-solids={props.solids.map((solid) => solid.id).join(',')}
-    />
+    >
+      <button type="button" onClick={() => props.onRecorded?.(new Blob(['video'], { type: 'video/webm' }))}>
+        simular fin de la grabación
+      </button>
+      <button type="button" onClick={() => props.onRecordError?.('La grabación salió vacía. Intenta de nuevo.')}>
+        simular error de la grabación
+      </button>
+    </div>
   ),
+}));
+
+// The download is a click on a link: it is replaced by a spy.
+const downloads = vi.hoisted(() => ({ names: [] as string[] }));
+vi.mock('./recording', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./recording')>()),
+  downloadBlob: (_blob: Blob, name: string) => {
+    downloads.names.push(name);
+  },
 }));
 
 const SIN_ALTO = makeCondition({
@@ -89,6 +118,18 @@ async function open(overrides: Partial<ApiClient> = {}) {
   return { ...view, user: userEvent.setup() };
 }
 
+/** What a browser with MediaRecorder looks like to the screen. */
+function withMediaRecorder() {
+  vi.stubGlobal('MediaRecorder', class {});
+  Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', { value: () => ({}), configurable: true });
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  delete (HTMLCanvasElement.prototype as { captureStream?: unknown }).captureStream;
+  downloads.names.length = 0;
+});
+
 const solidsInScene = async () => (await screen.findByTestId('escena')).dataset.solids?.split(',').filter(Boolean) ?? [];
 
 describe('Vista3DScreen', () => {
@@ -137,6 +178,101 @@ describe('Vista3DScreen', () => {
     expect(await screen.findByTestId('escena')).toHaveAttribute('data-recenter', '0');
     await user.click(screen.getByRole('button', { name: 'Centrar' }));
     expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '1');
+  });
+
+  it('offers the aerial view, the maqueta and the recording in the bar of the view', async () => {
+    await open();
+    const bar = (await screen.findByRole('checkbox', { name: 'Plano de piso' })).closest('.gw-vista3d__float') as HTMLElement;
+    expect(within(bar).getByRole('button', { name: 'Vista de pájaro' })).toBeEnabled();
+    expect(within(bar).getByRole('switch', { name: 'Modo maqueta' })).not.toBeChecked();
+    expect(within(bar).getByRole('button', { name: 'Grabar recorrido' })).toBeInTheDocument();
+    expect(within(bar).getByRole('button', { name: 'Centrar' })).toBeInTheDocument();
+  });
+
+  it('disables "Grabar recorrido" and explains why when the browser has no MediaRecorder', async () => {
+    // jsdom has none.
+    await open();
+    const record = await screen.findByRole('button', { name: 'Grabar recorrido' });
+    expect(record).toBeDisabled();
+    expect(record).toHaveAttribute('title', expect.stringMatching(/no puede grabar video/));
+    expect(screen.queryByText(/Grabando/)).not.toBeInTheDocument();
+  });
+
+  it('records the orbit: shows the counter, can be cancelled and downloads nothing', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    const record = await screen.findByRole('button', { name: 'Grabar recorrido' });
+    expect(record).toBeEnabled();
+    await user.click(record);
+
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Grabando, 15 s');
+    expect(screen.queryByRole('button', { name: 'Grabar recorrido' })).not.toBeInTheDocument();
+    // The views cannot change while the camera turns.
+    expect(screen.getByRole('button', { name: 'Vista de pájaro' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Modo maqueta' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'false');
+    expect(screen.getByRole('button', { name: 'Grabar recorrido' })).toBeEnabled();
+    expect(downloads.names).toEqual([]);
+  });
+
+  it('downloads recorrido-<proyecto>.webm when the scene hands over the video', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    await user.click(screen.getByRole('button', { name: 'simular fin de la grabación' }));
+    expect(downloads.names).toEqual(['recorrido-edificio-pudahuel.webm']);
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recording', 'false');
+    expect(screen.getByRole('button', { name: 'Grabar recorrido' })).toBeEnabled();
+  });
+
+  it('says so when the recording fails, and downloads nothing', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    await user.click(screen.getByRole('button', { name: 'simular error de la grabación' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('La grabación salió vacía');
+    expect(downloads.names).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Grabar recorrido' })).toBeEnabled();
+  });
+
+  it('stops recording when the sheet changes', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+    expect(await screen.findByRole('button', { name: 'Grabar recorrido' })).toBeEnabled();
+    expect(downloads.names).toEqual([]);
+  });
+
+  it('puts the camera in the aerial view and back with "Vista de pájaro" and "Centrar"', async () => {
+    const { user } = await open();
+    const bird = await screen.findByRole('button', { name: 'Vista de pájaro' });
+    expect(bird).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'false');
+    await user.click(bird);
+    expect(bird).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'true');
+    await user.click(screen.getByRole('button', { name: 'Centrar' }));
+    expect(bird).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'false');
+  });
+
+  it('turns the maqueta on and off, and it replaces the floor of the sheet', async () => {
+    const { user } = await open();
+    const maqueta = await screen.findByRole('switch', { name: 'Modo maqueta' });
+    await user.click(maqueta);
+    expect(maqueta).toBeChecked();
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-diorama', 'true');
+    expect(screen.getByRole('checkbox', { name: 'Plano de piso' })).toBeDisabled();
+    // The partidas and their totals are the same: the maqueta only changes how the model is drawn.
+    expect(await solidsInScene()).toEqual(['s-muro:0', 's-muro:1', 's-radier', 's-pilar']);
+    expect(screen.getByText('22,86')).toBeInTheDocument();
+    await user.click(maqueta);
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-diorama', 'false');
+    expect(screen.getByRole('checkbox', { name: 'Plano de piso' })).toBeEnabled();
   });
 
   it('keeps the controls over the canvas under the one shared project head', async () => {

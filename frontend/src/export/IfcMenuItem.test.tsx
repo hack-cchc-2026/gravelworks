@@ -55,14 +55,14 @@ describe('Modelo 3D (IFC) in the export menu', () => {
     await user.click(ifcItem());
 
     await waitFor(() => expect(blob).toBeDefined());
-    expect(fileName).toBe('edificio-los-aromos-a-101-planta-piso-tipo-rev-a.ifc');
+    expect(fileName).toBe('edificio-las-araucarias-a-101-planta-piso-tipo-rev-a.ifc');
     const text = await readBlob(blob as Blob);
     expect(text.startsWith('ISO-10303-21;')).toBe(true);
     expect(text).toContain("FILE_SCHEMA(('IFC4'));");
     expect(text).toContain('=IFCWALL(');
     expect(text).toContain('=IFCSLAB(');
     expect(text).toContain('=IFCCOLUMN(');
-    expect(text).toContain("'Edificio Los Aromos'");
+    expect(text).toContain("'Edificio Las Araucarias'");
     await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:ifc'));
   });
 

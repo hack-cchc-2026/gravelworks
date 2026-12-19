@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { errorMessage } from '../api';
 import type { Condition, Measurement, QuantitySpec } from '../api/types';
 import { MAX_QUANTITIES, qkey } from '../domain/quantityMatrix';
+import { CambioPorAclaracion } from '../pendientes/aclaraciones/CambioPorAclaracion';
 import { formatQuantity, measurementReasonText, NOT_MEASURED } from '../lib/quantities';
 import { OverflowMenu } from '../ui/OverflowMenu';
 import { KIND_LABEL, quantityLabel, readableOn } from './catalog';
@@ -158,6 +159,7 @@ export function ConditionRow({
           )}
         </span>
       </button>
+      <CambioPorAclaracion projectId={projectId} conditionId={condition.id} />
       <div className="gw-cond-row__actions">
         {/* The panel brings the focus back here after the form closes (data-row-edit) or a delete is cancelled. */}
         <OverflowMenu
