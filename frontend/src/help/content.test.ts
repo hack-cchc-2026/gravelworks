@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
-import { FLUJO, helpFor, MATERIALES, MCP_CONFIG, MCP_HELP } from './content';
+import { AREA_IDS, AREA_LABEL } from '../estudios/areas';
+import { ESTUDIOS, FLUJO, helpFor, MATERIALES, MCP_CONFIG, MCP_HELP } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -103,6 +104,14 @@ describe('FLUJO', () => {
     expect(titles(FLUJO)).toEqual(['Flujo de caja', 'Pagos', 'Curva']);
     for (const section of FLUJO) expect(section.text).not.toMatch(/…|\.\.\./);
     expect(helpFor('flujo')).toBe(FLUJO);
+  });
+});
+
+describe('ESTUDIOS', () => {
+  it('is the help of the list of studies and names the nine areas in the order of the bars', () => {
+    expect(viewOf('/projects/estudios')).toEqual({ name: 'estudios' });
+    expect(helpFor('estudios')).toBe(ESTUDIOS);
+    expect(ESTUDIOS.find((section) => section.title === 'Avance por área')?.text).toContain(AREA_IDS.map((area) => AREA_LABEL[area]).join(', '));
   });
 });
 

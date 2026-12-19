@@ -5,7 +5,7 @@ import { errorMessage } from '../api';
 import { PageFilters } from '../app/PageActions';
 import { paths } from '../app/paths';
 import { ESTADO_LABEL, ESTADOS, isEstado } from '../cartera/store';
-import { AvanceAreas, LeyendaAreas } from './AvanceAreas';
+import { AvanceAreas } from './AvanceAreas';
 import { cierreTexto, cifras, estaAbierto, filtrar, formatAvance, ordenar, SIN_FILTROS, SIN_INICIAR, type FilaEstudio, type Filtros } from './estudios';
 import { isTipo, TIPO_LABEL, TIPOS } from './tipos';
 import { useFilasEstudios } from './useFilasEstudios';
@@ -34,7 +34,6 @@ export function EstudiosScreen() {
           <PageFilters>
             <Filtros filtros={filtros} onChange={setFiltros} onClear={() => setFiltros(SIN_FILTROS)} showClear={filtering} />
           </PageFilters>
-          <LeyendaAreas />
         </>
       )}
 

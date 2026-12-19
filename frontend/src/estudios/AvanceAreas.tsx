@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { AREA_IDS, AREA_LABEL, type AvancePorArea } from './areas';
+import { AREA_IDS, type AvancePorArea } from './areas';
 import { areaTexto } from './estudios';
 
 /**
@@ -29,9 +29,4 @@ export function AvanceAreas({ porArea }: { porArea: AvancePorArea }) {
       })}
     </ul>
   );
-}
-
-/** The names of the nine areas, in the order of the bars, for whoever reads the list without hovering. */
-export function LeyendaAreas() {
-  return <p className="gw-muted gw-areas__legend">Barras por área, en este orden: {AREA_IDS.map((area) => AREA_LABEL[area]).join(', ')}.</p>;
 }
