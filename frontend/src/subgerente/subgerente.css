@@ -525,8 +525,38 @@
   flex: none;
 }
 
+/*
+ * On a phone the title takes the whole width of the row and the priority sits on the line of the agent, so a long
+ * title wraps onto two lines at most instead of three beside the tag.
+ */
 @media (width < 480px) {
-  .gw-shell .gw-shell__bar .gw-switcher__button {
-    max-width: 6.5rem;
+  .gw-resumen__row.gw-sub-mini__row {
+    display: grid; /* beats the flex of .gw-resumen__row, which resumen.css sets later */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title title chevron'
+      'prio agent chevron';
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .gw-sub-mini__text {
+    display: contents;
+  }
+
+  .gw-sub-mini__row .gw-wrap {
+    grid-area: title;
+  }
+
+  .gw-sub-mini__row .gw-sub-prio {
+    grid-area: prio;
+  }
+
+  .gw-sub-mini__row .gw-sub-agent {
+    grid-area: agent;
+    justify-self: start;
+  }
+
+  .gw-sub-mini__row > svg:last-child {
+    grid-area: chevron;
   }
 }
