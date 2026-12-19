@@ -28,10 +28,10 @@ describe('ProjectTabs', () => {
     expect(within(tabs()).getByRole('link', { name: 'Hojas' })).not.toHaveAttribute('aria-current');
   });
 
-  it('lists Pendientes after Itemizado and opens it', async () => {
+  it('lists Gestión right after Hojas, then Pendientes after Itemizado, and opens Pendientes', async () => {
     const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('table', {}, { timeout: 5000 });
-    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Presupuesto', 'Materiales', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Gestión', 'Itemizado', 'Presupuesto', 'Materiales', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
 
     await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
     await screen.findByRole('list', { name: 'Pendientes' });

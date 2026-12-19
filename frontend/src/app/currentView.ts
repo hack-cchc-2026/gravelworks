@@ -4,6 +4,7 @@ import { matchPath, useLocation } from 'react-router-dom';
 export type CurrentView =
   | { name: 'projects' }
   | { name: 'project'; projectId: string }
+  | { name: 'gestion'; projectId: string }
   | { name: 'itemizado'; projectId: string }
   | { name: 'materiales'; projectId: string }
   | { name: 'cotizaciones'; projectId: string }
@@ -17,6 +18,8 @@ export function viewOf(pathname: string): CurrentView {
   if (editor?.params.projectId && editor.params.pageId) {
     return { name: 'editor', projectId: editor.params.projectId, pageId: editor.params.pageId };
   }
+  const gestion = matchPath('/projects/:projectId/gestion', pathname);
+  if (gestion?.params.projectId) return { name: 'gestion', projectId: gestion.params.projectId };
   const itemizado = matchPath('/projects/:projectId/itemizado', pathname);
   if (itemizado?.params.projectId) return { name: 'itemizado', projectId: itemizado.params.projectId };
   const materiales = matchPath('/projects/:projectId/materiales', pathname);

@@ -188,6 +188,11 @@
   --width-col-name: 220px;
   --width-col-name-max: 360px; /* the Partida column of the itemizado; past it the name wraps */
   --width-col-num: 112px;
+  --width-crono-label: 220px; /* the names of the tasks, at the left of the cronograma */
+  --width-crono-day: 22px; /* one day of the cronograma; it scrolls sideways when the span is long */
+  --size-crono-row: 40px;
+  --size-crono-mark: 14px;
+  --size-crono-bar: 6px;
   --width-price-input: 120px; /* the unit price field of a row */
   --size-sep: 20px;
   --size-toast: 44px;

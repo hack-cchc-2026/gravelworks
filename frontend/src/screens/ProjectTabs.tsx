@@ -9,6 +9,7 @@ import './screens.css';
 function projectSections(projectId: string) {
   return [
     { label: 'Hojas', to: paths.project(projectId), end: true },
+    { label: 'Gestión', to: paths.gestion(projectId), end: true },
     // Not exact: the licitación, a page inside the itemizado, keeps this tab active.
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },
     { label: 'Presupuesto', to: paths.presupuesto(projectId), end: true },
