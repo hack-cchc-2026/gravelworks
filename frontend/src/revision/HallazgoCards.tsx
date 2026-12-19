@@ -13,9 +13,10 @@ export function InconsistenciaCard({ item, to }: { item: Inconsistencia; to: str
         <span className="gw-badge gw-badge--outline">{MODULO_LABEL[item.origen.modulo]}</span>
         <h3>{item.titulo}</h3>
       </div>
-      <p className="gw-rev__detail">{item.detalle}</p>
-      <div className="gw-rev__actions">
-        <Link to={to} className="gw-btn gw-btn--text" aria-label={`Ver el origen de «${item.titulo}»`}>
+      {/* The detail and where to see it share one line: no row of its own for the link. */}
+      <div className="gw-rev__line">
+        <p className="gw-rev__detail">{item.detalle}</p>
+        <Link to={to} className="gw-btn gw-btn--sm gw-btn--text" aria-label={`Ver el origen de «${item.titulo}»`}>
           Ver en {MODULO_LABEL[item.origen.modulo]}
         </Link>
       </div>
