@@ -829,7 +829,11 @@ describe('on a phone', () => {
     const { user } = await open();
     const centre = await screen.findByRole('button', { name: 'Centrar' });
     const row = centre.parentElement as HTMLElement;
-    const buttons = within(row).getAllByRole('button');
+    // «Hoja / Edificio» stays in sight, before the icons.
+    expect(within(row).getByRole('group', { name: 'Qué mostrar' })).toBeInTheDocument();
+    const buttons = within(row)
+      .getAllByRole('button')
+      .filter((button) => button.hasAttribute('aria-label'));
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual(['Centrar', 'Vista de pájaro', 'Comparar con el plano']);
     for (const button of buttons) {
       expect(button.textContent).toBe('');

@@ -72,7 +72,7 @@ export function EstudioSection({ projectId }: { projectId: string }) {
         <div className="gw-estudio__head">
           <h2 id={`estudio-${projectId}`}>
             Estudio
-            {esEjemplo(projectId) && <span className="gw-badge gw-badge--outline"> Ejemplo</span>}
+            {esEjemplo(projectId) && <span className="gw-badge gw-badge--outline">Ejemplo</span>}
           </h2>
           <button type="button" className="gw-btn gw-btn--sm" onClick={open}>
             <Pencil aria-hidden="true" />

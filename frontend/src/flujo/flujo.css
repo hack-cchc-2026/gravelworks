@@ -3,7 +3,7 @@
 .gw-flujo {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
@@ -260,9 +260,9 @@
 }
 
 .gw-flujo__table tfoot > tr > * {
-  padding-top: var(--space-4);
-  padding-bottom: var(--space-4);
-  background: var(--color-surface-sunken);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  box-shadow: 0 -1px 0 var(--color-border);
   font-weight: var(--weight-semibold);
 }
 

@@ -73,9 +73,10 @@ p {
   text-wrap: pretty;
 }
 
+/* Nothing in the app is underlined: a link is told by its weight, its colour or its icon. */
 a {
   color: inherit;
-  text-underline-offset: var(--underline-offset);
+  text-decoration: none;
 }
 
 button,

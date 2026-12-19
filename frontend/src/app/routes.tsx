@@ -19,6 +19,7 @@ import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectWithAgent } from '../assistant/viewAgent/ProjectWithAgent';
 import { ProyectosLayout } from '../cartera/ProyectosLayout';
 import { projectRouteHandle } from '../project/stages';
+import { RevisionScreen } from '../revision/RevisionScreen';
 import { ResumenScreen } from '../resumen/ResumenScreen';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
@@ -50,6 +51,7 @@ const projectChildren: RouteObject[] = [
   { path: 'cotizaciones', element: <CotizacionesScreen /> },
   { path: 'pendientes', element: <PendientesScreen /> },
   { path: 'versiones', element: <CompararScreen /> },
+  { path: 'revision', element: <RevisionScreen /> },
   { path: '3d', element: <LazyVista3DScreen /> },
   { path: 'inmobiliaria', element: <InmobiliariaScreen /> },
 ];

@@ -17,7 +17,7 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-3); /* one gap between every item of the bar */
   min-width: 0;
   padding: 0 var(--header-gutter);
   background: var(--color-chrome);
@@ -28,7 +28,8 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-2-5);
+  gap: var(--space-2);
+  margin-right: var(--space-2); /* the brand closes its group: one step more before the project */
   border-radius: var(--radius-sm);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
@@ -127,7 +128,7 @@
 /* Page: the whole width of the main area, with the same side margin as the top bar. It rises once, when it mounts. */
 .gw-page {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--gap-section);
   width: 100%;
   margin: 0 auto;
   animation: gw-rise var(--dur-panel) var(--ease-out);

@@ -129,7 +129,7 @@ export function TableroScreen() {
             <Cifra icon={<Flag aria-hidden="true" />} value={cifras.cierres} label={cifras.cierres === 1 ? 'Cierre en 14 días' : 'Cierres en 14 días'} />
           </ul>
 
-          <div className="gw-tablero__controls">
+          <div className="gw-tablero__controls gw-filters">
             <div className="gw-segmented" role="group" aria-label="Vista del tablero">
               {VISTAS.map((item) => (
                 <button key={item.id} type="button" aria-pressed={vista === item.id} onClick={() => elegirVista(item.id)}>
@@ -146,9 +146,6 @@ export function TableroScreen() {
                 Todas
               </button>
             </div>
-          </div>
-
-          <div className="gw-tablero__filters">
             <div className="gw-field">
               <label className="gw-label" htmlFor={meId}>
                 Yo soy
@@ -167,7 +164,7 @@ export function TableroScreen() {
                 Proyecto
               </label>
               <select id={`${meId}-proyecto`} className="gw-select gw-input--sm" value={filtro.projectId} onChange={(event) => cambiar({ projectId: event.target.value })}>
-                <option value="">Todos los proyectos</option>
+                <option value="">Todos</option>
                 {snapshots.map((snapshot) => (
                   <option key={snapshot.project.id} value={snapshot.project.id}>
                     {snapshot.project.name}
@@ -180,7 +177,7 @@ export function TableroScreen() {
                 Persona
               </label>
               <select id={`${meId}-persona`} className="gw-select gw-input--sm" value={filtro.persona} onChange={(event) => cambiar({ persona: event.target.value })}>
-                <option value="">Todas las personas</option>
+                <option value="">Todas</option>
                 {personas.map((persona) => (
                   <option key={persona.key} value={persona.key}>
                     {persona.nombre}

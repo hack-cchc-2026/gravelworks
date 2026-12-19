@@ -214,6 +214,38 @@
   gap: var(--space-1-5);
 }
 
+/*
+ * Filters of a list: one line of compact controls, each with its name before it, never above. They go in the row of
+ * the tabs, at its right end, when the view has tabs (see «Densidad» in README.md).
+ */
+.gw-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.gw-filters > .gw-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-filters > .gw-field > .gw-label {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+.gw-filters .gw-select {
+  field-sizing: content; /* as wide as the value chosen, not as its longest option */
+  width: auto;
+  min-width: 0;
+  max-width: var(--width-filter);
+  height: var(--control-height-sm);
+}
+
 .gw-label {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
@@ -367,7 +399,7 @@
 }
 
 .gw-card--pad {
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 
 .gw-card--clip {
@@ -395,11 +427,11 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) 0;
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .gw-card__body {
-  padding: var(--space-5);
+  padding: var(--space-4);
 }
 
 .gw-card__foot {
@@ -407,7 +439,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  padding: 0 var(--space-5) var(--space-5);
+  padding: 0 var(--space-4) var(--space-4);
 }
 
 .gw-divider {
@@ -443,6 +475,66 @@
   background: var(--color-warning-soft);
   box-shadow: none;
   color: var(--color-on-warning-soft);
+}
+
+/*
+ * A notice with more than one line folds into one: <details class="gw-alert gw-disclosure"> whose <summary> carries
+ * the count and the first item, cut to the line; open, the full list goes under it.
+ */
+.gw-alert.gw-disclosure {
+  display: block;
+  padding-block: var(--space-2);
+}
+
+.gw-disclosure__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.gw-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.gw-disclosure__summary > svg {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-disclosure__count {
+  flex: none;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-disclosure__first {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-disclosure__chevron {
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.gw-disclosure[open] .gw-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+/* Open, the first item is already in the list: the summary keeps only the count. */
+.gw-disclosure[open] .gw-disclosure__first {
+  visibility: hidden;
+}
+
+.gw-disclosure > :not(summary) {
+  margin-top: var(--space-2);
+  padding-left: calc(var(--icon-size) + var(--space-2));
 }
 
 /* ---------------------------------------------------------- Chips & badges */
@@ -516,9 +608,9 @@ button.gw-chip:hover {
 .gw-badge {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1-5);
+  gap: var(--space-1);
   height: var(--size-badge);
-  padding: 0 var(--space-2-5);
+  padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
   color: var(--color-text-soft);
@@ -526,6 +618,20 @@ button.gw-chip:hover {
   font-weight: var(--weight-semibold);
   line-height: 1;
   white-space: nowrap;
+}
+
+.gw-badge svg {
+  width: var(--icon-size-xs);
+  height: var(--icon-size-xs);
+  flex: none;
+}
+
+/* A heading that carries a badge keeps it one step away from its text, on its line. */
+:is(h1, h2, h3, h4):has(> .gw-badge) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
 }
 
 .gw-badge--dot::before {
@@ -1238,25 +1344,71 @@ dialog.gw-dialog::backdrop {
   transition: width var(--dur) var(--ease-out);
 }
 
+/*
+ * Projected against budgeted, in two colours: the common part in ink (--share) and the difference after it
+ * (--delta), red when the projection goes over the budget (.is-over) and green when it stays under. The bar spans the
+ * larger of the two amounts.
+ */
+.gw-meter--delta {
+  display: flex;
+}
+
+.gw-meter--delta::before {
+  flex: none;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.gw-meter--delta::after {
+  content: '';
+  flex: none;
+  width: var(--delta, 0%);
+  height: 100%;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--color-on-success-soft);
+  transition: width var(--dur) var(--ease-out);
+}
+
+.gw-meter--delta.is-over::after {
+  background: var(--color-danger);
+}
+
+/* --------------------------------------------------------------- Tables */
+
+/*
+ * The head of every table stays in sight while the page scrolls, so each column keeps its name. A table inside a box
+ * with its own overflow sticks to that box instead (it scrolls only sideways there, so its head does not move).
+ * Totals and group rows have no band of colour: a line above them and semibold text (see «Densidad» in README.md).
+ */
+@media screen {
+  .gw-shell__main thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-canvas-ui);
+    background: var(--color-surface);
+  }
+}
+
 /* --------------------------------------------------------------- Phone: no box inside a box */
 
 /*
- * Below 720px (COMPACT_BAR_QUERY) the information gets the width that boxes take on a wide screen: lists, tables and
- * empty states sit on the page itself (their rows keep their lines), a card inside a card loses its box, and the
- * padding of a card goes down one step. A card that groups a few facts (a figure, a form) keeps its box.
+ * Below 720px (COMPACT_BAR_QUERY) the information gets the width that boxes take on a wide screen: no card of a page
+ * keeps its box. Lists, tables, figures, forms and empty states sit on the page itself, with no side padding of their
+ * own (their rows keep their lines); the gap of the page separates the blocks. A dialog keeps its box.
  */
 @media (width < 720px) {
-  .gw-card--pad {
-    padding: var(--space-4);
-  }
-
-  .gw-card.gw-list,
-  .gw-card.gw-empty,
-  .gw-card:has(> table, > * > table),
-  .gw-card .gw-card {
+  .gw-shell__main .gw-card:not([role='dialog'], .gw-upload-dialog) {
     border-radius: 0;
     background: transparent;
     box-shadow: none;
+  }
+
+  .gw-shell__main .gw-card--pad:not([role='dialog'], .gw-upload-dialog) {
+    padding: var(--space-2) 0;
+  }
+
+  /* Without the card, the head of a table wears the colour of the page. */
+  .gw-shell__main thead th {
+    background: var(--color-bg);
   }
 
   /* The text of a row lines up with the page; its hover or selected background runs into the side margin. */
@@ -1267,9 +1419,5 @@ dialog.gw-dialog::backdrop {
 
   .gw-card.gw-list .gw-list__row {
     border-radius: 0;
-  }
-
-  .gw-card .gw-card.gw-card--pad {
-    padding: 0;
   }
 }

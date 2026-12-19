@@ -2,7 +2,7 @@
 
 .gw-mat {
   display: grid;
-  gap: var(--space-5);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
@@ -273,4 +273,192 @@
 
 .gw-mat__group-count {
   font-size: var(--text-sm);
+}
+
+/* Costs view: the three figures, the table of lines, and the history of one line. */
+.gw-mat__views {
+  justify-self: start;
+}
+
+.gw-mat__costs,
+.gw-mat__cost-section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.gw-mat__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-mat__figure {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-mat__figure-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-mat__figure-value {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-mat__figure-pct {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.gw-mat__figure-note {
+  font-size: var(--text-sm);
+}
+
+.gw-mat__costs-card {
+  min-width: 0;
+}
+
+.gw-mat__table--costs {
+  min-width: 980px;
+}
+
+.gw-mat__sub {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-mat__pct {
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-mat .gw-mat__flag {
+  gap: var(--space-1);
+  height: auto;
+  white-space: normal;
+}
+
+.gw-mat .gw-mat__flag svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* A line over the threshold: a bar at its start besides the badge, so the row reads at a glance. */
+.gw-mat__table tr.is-alert > th:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.gw-mat__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gw-mat__toggle svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.gw-mat__detail-row > td {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface-sunken);
+}
+
+.gw-mat__detail {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.gw-mat__detail h3 {
+  margin: 0;
+}
+
+.gw-mat__table--history {
+  min-width: 640px;
+}
+
+.gw-mat__detail-forms {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gw-mat__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.gw-mat__grow {
+  flex: 1 1 14rem;
+}
+
+.gw-mat__detail-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.gw-mat__detail-alert svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.gw-mat__reference {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .gw-mat__figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The name column has room for a finish's three attributes; the origin of a price wraps instead of running into the next column. */
+.gw-mat__table--costs th:first-child {
+  min-width: 15rem;
+}
+
+.gw-mat__table--costs .gw-mat__sub {
+  max-width: 15rem;
+  white-space: normal;
+}
+
+.gw-mat__table--costs .gw-mat__cell--end .gw-mat__sub {
+  text-align: right;
+}
+
+.gw-mat__table--costs td:nth-child(4) {
+  min-width: 13rem;
+}
+
+.gw-mat__table--costs th .gw-mat__cell {
+  grid-template-columns: minmax(0, 1fr);
 }

@@ -1,5 +1,6 @@
 import { addDays, type Day } from './dates';
-import type { CotizacionesState, Invitee, QuoteItem } from './model';
+import { exampleSupplyRequests } from './exampleSupply';
+import type { CotizacionesState, Invitee, QuoteItem, QuoteRequest } from './model';
 
 /**
  * Two sample requests for the simulated app (`npm run dev:mock`), with generic texts and no real brands. Dates are
@@ -31,6 +32,7 @@ export function exampleState(today: Day): CotizacionesState {
     prices,
     ...(notes === '' ? {} : { notes }),
   });
+  const specialized = (request: QuoteRequest, specialty: string): QuoteRequest => ({ ...request, invitees: request.invitees.map((each) => ({ ...each, specialty })) });
 
   const tiles: QuoteItem[] = [
     item('ej-cer-1', 'Cerámica de piso', 'Esmaltada, tráfico alto, 45 x 45 cm', 'm²', 240),
@@ -49,7 +51,8 @@ export function exampleState(today: Day): CotizacionesState {
 
   return {
     requests: [
-      {
+      specialized(
+        {
         id: 'ej-ceramica',
         kind: 'materiales',
         name: 'Terminaciones: cerámica de piso',
@@ -72,8 +75,11 @@ export function exampleState(today: Day): CotizacionesState {
           }, 'Valores netos, IVA no incluido. Validez 30 días corridos. Entrega en 10 días hábiles. 50 % anticipo.'),
           invitee('ej-cer-c', 'Proveedor Tres', '+56 9 0000 0000', 'sin-respuesta', null),
         ],
-      },
-      {
+        },
+        'Cerámicos',
+      ),
+      specialized(
+        {
         id: 'ej-sanitarias',
         kind: 'especialidad',
         name: 'Especialidad: instalaciones sanitarias',
@@ -91,7 +97,10 @@ export function exampleState(today: Day): CotizacionesState {
           invitee('ej-san-c', 'Contratista Tres', '+56 9 0000 0001', 'declino', null),
           invitee('ej-san-d', 'Contratista Cuatro', 'info@contratista-cuatro.example', 'declino', null),
         ],
-      },
+        },
+        'Instalaciones sanitarias',
+      ),
+      ...exampleSupplyRequests(today),
     ],
   };
 }
