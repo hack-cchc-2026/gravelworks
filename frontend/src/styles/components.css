@@ -293,10 +293,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Same field as gw-input (border, radius, font, side padding), only taller: the text starts where an input's does. */
 .gw-textarea {
   height: auto;
   min-height: var(--size-textarea-min);
-  padding: var(--space-3);
+  padding: var(--space-2) var(--space-3);
   line-height: var(--leading-body);
   resize: none;
 }

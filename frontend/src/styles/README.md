@@ -6,7 +6,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 
 | Archivo | Qué contiene |
 | --- | --- |
-| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min` y `--width-col-*` (columnas del itemizado), `--ring-bottom` (línea fina bajo una fila). |
+| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min`, `--width-col-*` (columnas del itemizado) y `--width-price-input` (el precio de una fila), `--ring-bottom` (línea fina bajo una fila). |
 | `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
@@ -44,7 +44,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 
 Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave): solo para una herramienta o una opción encendida, no para un menú o un popover abierto. Un `<a>` o `<Link>` también puede llevar `gw-btn`.
 
-**Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila.
+**Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila. Vuelve a la pantalla desde la que llegaste (el itemizado que abrió una hoja), saltándose las pestañas del mismo proyecto; si entraste por un enlace, una recarga o una pestaña nueva, va a su destino fijo (`back.to`).
 
 ### Campos
 
