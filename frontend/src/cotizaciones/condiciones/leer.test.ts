@@ -271,6 +271,13 @@ describe('a whole note', () => {
     expect(condiciones.find((condicion) => condicion.tipo === 'entrega')?.valor).toEqual({ dias: 10, habiles: true });
   });
 
+  it('reads the phrase the Dirección asked for: «dura 15 días y el precio considerado es 950 el dólar (puede variar)»', () => {
+    const texto = 'La cotización dura 15 días y el precio considerado es 950 el dólar (puede variar).';
+    const condiciones = leerCondiciones(texto, CONTEXTO);
+    expect(condiciones.map((condicion) => condicion.etiqueta)).toEqual(['Validez: 15 días corridos', 'Dólar a $950', 'Precio puede variar']);
+    expect(condiciones[1].fragmento).toBe('el precio considerado es 950 el dólar');
+  });
+
   it('points every condition to its piece of the text, with accents and capitals as written', () => {
     const texto = 'OFERTA VÁLIDA POR 15 DÍAS.\nEntrega en 20 días. No incluye instalación; IVA incluido';
     const condiciones = leerCondiciones(texto, CONTEXTO);

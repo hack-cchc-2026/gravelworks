@@ -5,6 +5,8 @@ import { flujoContractOf } from '../flujo/contract';
 import { useFlujoParams } from '../flujo/store';
 import { useBudgetTotal } from '../flujo/useContract';
 import { useLicitacion } from '../itemizado/licitacion/store';
+import { getAjustesStore, resumenDeCondiciones } from '../cotizaciones/condiciones/ajustes';
+import { getCotizacionesStore } from '../cotizaciones/store';
 import { usePrices } from '../itemizado/prices';
 import { useItemizado } from '../itemizado/useItemizado';
 import { todayDay } from './days';
@@ -81,6 +83,7 @@ export function useOverview(projectId: string): UseOverview {
           aclaraciones: aclaracionesSource.read(projectId),
           presupuesto: presupuestoSource.read(projectId),
           licitacion,
+          condiciones: resumenDeCondiciones(projectId, getCotizacionesStore().get(projectId), getAjustesStore().get(projectId), { hoy: today, preciosItemizado: prices, moneda: currency }),
         })
       : null;
 

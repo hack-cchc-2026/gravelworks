@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import { buildComparison, pricedBy, type ComparisonCell } from './board';
+import { AlertasCondiciones } from './condiciones/AlertasCondiciones';
+import { alertasDeInvitado, alertasGenerales, type AlertaCondicion } from './condiciones/alertas';
+import { IconoDeAlertas } from './condiciones/ComparativoAlertas';
 import { ConfirmAction } from './ConfirmAction';
 import { formatItemQuantity, specText } from './format';
 import { formatMoney, type Currency } from '../itemizado/money';
@@ -14,11 +18,17 @@ type ComparisonPanelProps = {
   onUsePrice: (item: QuoteItem, price: number, inviteeName: string) => void;
   /** What happened the last time a price went to the itemizado. */
   notice: string | null;
+  /** Alerts from the notes of the quotes: each one shows next to its supplier, the general ones above the table. */
+  alertas?: readonly AlertaCondicion[];
+  onDismissAlerta?: (alertaId: string) => void;
 };
 
 /** Items as rows, invitees as columns. The lowest price of each row is marked; no price is written «Sin precio», never 0. */
-export function ComparisonPanel({ request, currency, prices, onUsePrice, notice }: ComparisonPanelProps) {
+export function ComparisonPanel({ request, currency, prices, onUsePrice, notice, alertas = [], onDismissAlerta }: ComparisonPanelProps) {
   const comparison = buildComparison(request);
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const delAbierto = abierto === null ? [] : alertasDeInvitado(alertas, abierto);
+  const aMostrar = [...alertasGenerales(alertas), ...delAbierto];
 
   if (request.items.length === 0 || comparison.columns.length === 0) {
     return (
@@ -38,6 +48,9 @@ export function ComparisonPanel({ request, currency, prices, onUsePrice, notice 
           <span>{notice}</span>
         </div>
       )}
+      {aMostrar.length > 0 && onDismissAlerta && (
+        <AlertasCondiciones alertas={aMostrar} onDismiss={onDismissAlerta} titulo="Condiciones de las cotizaciones" />
+      )}
       <div className="gw-card gw-cot__table-card">
         <div className="gw-cot__scroll" role="region" aria-label="Cuadro comparativo" tabIndex={0}>
           <table className="gw-cot__table gw-cot__compare">
@@ -50,6 +63,12 @@ export function ComparisonPanel({ request, currency, prices, onUsePrice, notice 
                 {comparison.columns.map((invitee) => (
                   <th key={invitee.id} scope="col" className="gw-cot__num">
                     <span>{invitee.name}</span>
+                    <IconoDeAlertas
+                      nombre={invitee.name}
+                      alertas={alertasDeInvitado(alertas, invitee.id)}
+                      abierto={abierto === invitee.id}
+                      onToggle={() => setAbierto((actual) => (actual === invitee.id ? null : invitee.id))}
+                    />
                     <span className="gw-cot__col-sub">{pricedBy(invitee, request.items)} de {request.items.length} con precio</span>
                   </th>
                 ))}

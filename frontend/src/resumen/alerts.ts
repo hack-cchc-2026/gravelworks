@@ -7,7 +7,7 @@ import { isEntregada, type GestionData } from './sources/gestion';
 /** A task due in this many days or fewer, and not delivered, is about to expire. */
 export const POR_VENCER_DIAS = 3;
 
-export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos';
+export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos' | 'condiciones';
 
 export type Alert = {
   kind: AlertKind;
@@ -29,12 +29,14 @@ export type AlertInput = {
   sinPrecio: number | null;
   /** Sheets that a newer revision overtook. `null` when the sheets are not known. */
   revisionNueva: number | null;
+  /** Open alerts from the notes of the quotes. Optional: without it there is no line about them. */
+  condiciones?: { count: number; danger: boolean } | null;
 };
 
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Overdue, about to expire, partidas without price, invitees without answer and sheets with a new revision. A group with nothing in it is left out. */
-export function buildAlerts({ projectId, gestion, cotizaciones, entregables = null, sinPrecio, revisionNueva }: AlertInput, today: Day): Alert[] {
+export function buildAlerts({ projectId, gestion, cotizaciones, entregables = null, sinPrecio, revisionNueva, condiciones = null }: AlertInput, today: Day): Alert[] {
   const alerts: Alert[] = [];
   if (gestion) {
     const open = gestion.tareas.filter((tarea) => tarea.fecha !== null && !isEntregada(tarea));
@@ -57,6 +59,10 @@ export function buildAlerts({ projectId, gestion, cotizaciones, entregables = nu
   const waiting = cotizaciones ? inviteesSinRespuesta(cotizaciones, today) : 0;
   if (waiting > 0) {
     alerts.push({ kind: 'sin-respuesta', tone: 'warning', count: waiting, text: `${n(waiting, 'invitado sin respuesta', 'invitados sin respuesta')}`, to: resumenLinks.cotizaciones(projectId) });
+  }
+  if (condiciones && condiciones.count > 0) {
+    const text = n(condiciones.count, 'alerta en las condiciones de cotizaciones', 'alertas en las condiciones de cotizaciones');
+    alerts.push({ kind: 'condiciones', tone: condiciones.danger ? 'danger' : 'warning', count: condiciones.count, text, to: resumenLinks.cotizaciones(projectId) });
   }
   if (revisionNueva !== null && revisionNueva > 0) {
     alerts.push({ kind: 'revision-nueva', tone: 'warning', count: revisionNueva, text: `${n(revisionNueva, 'hoja con revisión nueva', 'hojas con revisión nueva')}`, to: resumenLinks.versiones(projectId) });
