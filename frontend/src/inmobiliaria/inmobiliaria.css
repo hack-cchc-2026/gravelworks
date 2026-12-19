@@ -232,7 +232,7 @@
 .gw-inm__empty,
 .gw-inm__note {
   margin: 0;
-  padding: var(--space-3) var(--space-5) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   font-size: var(--text-sm);
 }
 
@@ -251,18 +251,18 @@
 
 .gw-inm__table th,
 .gw-inm__table td {
-  padding: var(--space-3) var(--space-2);
-  vertical-align: top;
+  padding: var(--space-2);
+  vertical-align: middle;
 }
 
 .gw-inm__table th:first-child,
 .gw-inm__table td:first-child {
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
 }
 
 .gw-inm__table th:last-child,
 .gw-inm__table td:last-child {
-  padding-right: var(--space-5);
+  padding-right: var(--space-4);
 }
 
 .gw-inm__table thead th {
@@ -291,6 +291,7 @@
 .gw-inm__num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* an amount never splits in two lines */
 }
 
 .gw-inm__title-cell {
@@ -301,6 +302,12 @@
 .gw-inm__docs,
 .gw-inm__delay {
   display: block;
+}
+
+/* «Crédito»: a chip after the name of the unit, not a sentence under it. */
+.gw-inm__credit {
+  margin-left: var(--space-2);
+  vertical-align: middle;
 }
 
 .gw-inm__docs,

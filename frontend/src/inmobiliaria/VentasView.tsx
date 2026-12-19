@@ -64,7 +64,11 @@ export function VentasView({ cadena, today, change }: Props) {
                     <tr key={unidad.id}>
                       <th scope="row">
                         {unidad.nombre}
-                        {unidad.credito && <span className="gw-muted gw-inm__docs">Con crédito hipotecario</span>}
+                        {unidad.credito && (
+                          <span className="gw-badge gw-badge--outline gw-inm__credit" title="El comprador paga el saldo con crédito hipotecario">
+                            Crédito
+                          </span>
+                        )}
                       </th>
                       <td className="gw-inm__num gw-num">{unidad.m2}</td>
                       <td className="gw-inm__num gw-num">{uf(unidad.precioUf)}</td>
