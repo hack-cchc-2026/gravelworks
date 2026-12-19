@@ -294,6 +294,7 @@
 .gw-vista3d__divider:focus-visible .gw-vista3d__handle {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
 
 /* "Etapas de obra": between the canvas and its footer. The stage chosen and the ones before it are filled. */
 .gw-vista3d__stages {
