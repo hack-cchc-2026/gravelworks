@@ -508,10 +508,7 @@
   outline-offset: var(--focus-offset);
 }
 
+/* The notes are a gw-textarea: padding, radius and font come from there; its height, from rows. */
 .gw-cond-notes {
-  height: auto;
-  min-height: calc(var(--control-height) * 2);
-  padding: var(--space-2) var(--space-3);
-  line-height: 1.4;
   resize: none;
 }
