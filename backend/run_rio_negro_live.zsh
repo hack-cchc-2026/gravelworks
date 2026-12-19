@@ -10,6 +10,8 @@ valid_local_key() {
   [[ "$1" == sk-* && "$1" != *[^a-zA-Z0-9_-]* ]]
 }
 work=backend/fixtures/rio_negro_astra_work.json
+owner=data/Rio-Negro_y_Chaiten/GravelWorks-MercadoPublico/656-33-O125_Rio-Negro/mandante
+result_prefix=rio-negro-astra-live
 if [[ "${1:-}" == --configure ]] && (( $# == 1 )); then
   if ! git check-ignore -q -- "$config" || [[ -e "$config" || -L "$config" ]]; then
     print -ru2 -- "No se sobrescribió ni creó $config: existe o Git no lo ignora."
@@ -26,13 +28,16 @@ if [[ "${1:-}" == --configure ]] && (( $# == 1 )); then
   exit 0
 elif [[ "${1:-}" == --work ]] && (( $# == 2 )); then
   work="$2"
+elif [[ "${1:-}" == --boldos ]] && (( $# == 1 )); then
+  owner=data/Hackathon/Parque_Los_Boldos/parque_los_boldos_mandante
+  work="$owner/encargo_sin_cantidades.json"
+  result_prefix=parque-los-boldos-astra-live
 elif (( $# != 0 )); then
-  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure | --work encargo.json]"
+  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure | --work encargo.json | --boldos]"
   exit 2
 fi
-owner=data/Rio-Negro_y_Chaiten/GravelWorks-MercadoPublico/656-33-O125_Rio-Negro/mandante
 if [[ ! -d "$owner" ]]; then
-  print -ru2 -- "No se encontraron los planos de Río Negro en data/."
+  print -ru2 -- "No se encontró la carpeta de planos del mandante."
   exit 1
 fi
 key="${GRAVELWORKS_OPENAI_API_KEY:-}"
@@ -53,7 +58,7 @@ elif [[ -z "$key" ]]; then
   fi
 fi
 mkdir -p data/_eval
-out=$(mktemp data/_eval/rio-negro-astra-live.XXXXXX)
+out=$(mktemp "data/_eval/$result_prefix.XXXXXX")
 trap 'rm -f -- "$out"' EXIT
 if GRAVELWORKS_OPENAI_API_KEY="$key" python3 -B backend/astra_baseline.py \
     "$work" --owner-root "$owner" --live > "$out"; then

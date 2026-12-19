@@ -30,7 +30,7 @@ class AstraBaselineTests(unittest.TestCase):
             self.assertTrue(content[0]["file_data"].startswith("data:application/pdf;base64,"))
             task = json.loads(content[-1]["text"])
             self.assertNotIn("offers", task)
-            self.assertNotIn("quantity", task["items"][0])
+            self.assertIsNone(task["items"][0]["quantity"])
             self.assertFalse(req["store"])
 
     def test_rejects_nested_fields_and_padded_identity_before_building_request(self):

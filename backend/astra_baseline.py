@@ -83,7 +83,7 @@ def build_request(work, pdfs, model):
     # Explicit projection: expected answers, offer data and extra fields in a manifest
     # are not forwarded to the model.
     task = {"scope": work["scope"], "items": [
-        {k: row[k] for k in ("id", "unit", "description", "rule") if k in row}
+        {k: row[k] for k in ("id", "unit", "description", "rule") if k in row} | {"quantity": None}
         for row in items.values()
     ]}
     content.append({"type": "input_text", "text": json.dumps(task, ensure_ascii=False)})
@@ -98,7 +98,7 @@ def build_request(work, pdfs, model):
     ), "input": [{"role": "user", "content": content}],
         "text": {"format": {"type": "json_schema", "name": "takeoff",
                              "strict": True, "schema": SCHEMA}},
-        "max_output_tokens": 8000}
+        "max_output_tokens": 16000 if len(items) > 20 else 8000}
 
 
 def estimate(work, raw, document_names, run_kind, model):
