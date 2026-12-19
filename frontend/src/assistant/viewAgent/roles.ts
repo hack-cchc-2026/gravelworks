@@ -15,8 +15,8 @@ export const ROLES = [
 ] as const;
 export type Role = (typeof ROLES)[number];
 
-/** What the small line above the title says. */
-export const EYEBROW = 'Agente';
+/** The only name the user sees: the roles above are internal and never shown. */
+export const AGENT_NAME = 'Agente';
 
 /** The role of the view whose id is the key. A new view without an entry falls to the Orquestador. */
 export const VIEW_ROLES = {

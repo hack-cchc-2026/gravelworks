@@ -16,7 +16,6 @@ import { propuestasDe, type AccionPropuesta } from './viewAgent/acciones';
 import { AgentReply } from './viewAgent/AgentReply';
 import { currentViewContext, useViewAgentStore } from './viewAgent/registry';
 import { routeText } from './viewAgent/route';
-import { EYEBROW } from './viewAgent/roles';
 import { useAgentThread, type ThreadEntry } from './viewAgent/useAgentThread';
 import {
   clock,
@@ -263,7 +262,6 @@ function AssistantChat({ projectId, pageId, stage, sleep, backend = true, placem
       <header className="gw-panel__head gw-assistant__head">
         <Sparkles className="gw-assistant__mark" aria-hidden="true" />
         <div className="gw-assistant__titles">
-          {view && <p className="gw-assistant__eyebrow">{EYEBROW}</p>}
           <h2 className="gw-panel__title">{title}</h2>
           {view && <p className="gw-assistant__subtitle">{view.heading}</p>}
         </div>
