@@ -15,7 +15,7 @@ const tabs = () => screen.getByRole('navigation', { name: 'Secciones del proyect
 
 describe('ProjectTabs', () => {
   it('marks Hojas on the project and moves to the itemizado', async () => {
-    const { router } = renderApp(paths.hojas(PROJECT_ID), { client: fixtureClient() });
+    const { router } = renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 });
 
     expect(within(tabs()).getByRole('link', { name: 'Hojas' })).toHaveAttribute('aria-current', 'page');
@@ -31,12 +31,23 @@ describe('ProjectTabs', () => {
   it('lists Pendientes after Itemizado and opens it', async () => {
     const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('table', {}, { timeout: 5000 });
-    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Resumen', 'Hojas', 'Itemizado', 'Pendientes', 'Versiones', '3D']);
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Presupuesto', 'Materiales', 'Pendientes', 'Versiones', '3D']);
 
     await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
     await screen.findByRole('list', { name: 'Pendientes' });
     expect(router.state.location.pathname).toBe(paths.pendientes(PROJECT_ID));
     expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('opens Materiales from the tabs and marks it', async () => {
+    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table', {}, { timeout: 5000 });
+
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Materiales' })));
+    await screen.findByRole('heading', { name: 'Por partida' }, { timeout: 5000 });
+    expect(router.state.location.pathname).toBe(paths.materiales(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Materiales' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
   });
 

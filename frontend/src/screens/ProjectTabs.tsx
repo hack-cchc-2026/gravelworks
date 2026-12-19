@@ -8,11 +8,11 @@ import './screens.css';
  */
 function projectSections(projectId: string) {
   return [
-    // The summary is the first view of a project: its index route.
-    { label: 'Resumen', to: paths.project(projectId), end: true },
-    { label: 'Hojas', to: paths.hojas(projectId), end: true },
+    { label: 'Hojas', to: paths.project(projectId), end: true },
     // Not exact: the licitación, a page inside the itemizado, keeps this tab active.
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },
+    { label: 'Presupuesto', to: paths.presupuesto(projectId), end: true },
+    { label: 'Materiales', to: paths.materiales(projectId), end: true },
     { label: 'Pendientes', to: paths.pendientes(projectId), end: true },
     { label: 'Versiones', to: paths.versiones(projectId), end: true },
     { label: '3D', to: paths.vista3d(projectId), end: true },

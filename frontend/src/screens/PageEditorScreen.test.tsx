@@ -116,7 +116,7 @@ describe('assistant in the editor', () => {
   it('shows «Preguntar» only in the editor', async () => {
     const client = createMockClient({ seed: true });
     const [project] = await client.listProjects();
-    renderApp(paths.hojas(project.id), { client });
+    renderApp(paths.project(project.id), { client });
     await screen.findByRole('heading', { name: project.name });
     expect(screen.queryByRole('button', { name: 'Preguntar' })).not.toBeInTheDocument();
   });

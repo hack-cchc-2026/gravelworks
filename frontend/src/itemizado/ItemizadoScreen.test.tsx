@@ -55,13 +55,33 @@ describe('ItemizadoScreen', () => {
     expect(within(rowOf(/Radier/)).getByText('Sin precio')).toBeInTheDocument();
   });
 
-  it('shows the reason of a pending row, no subtotal, and the notice in the head of the project', async () => {
+  it('shows the reason of a pending row and no subtotal', async () => {
     await open();
     const cielo = rowOf(/Cielo/);
     const reason = within(cielo).getByText('Falta fijar la escala en A-102');
     expect(reason).toHaveClass('gw-badge--warning');
     expect(within(cielo).queryByText('Sin precio')).not.toBeInTheDocument();
-    expect(screen.getByTitle('El costo directo no incluye 1 fila pendiente.')).toHaveTextContent('1 fila pendiente');
+  });
+
+  it('puts no note in the head of the project about pending or unpriced rows', async () => {
+    await open();
+    expect(within(rowOf(/Radier/)).getByText('Sin precio')).toBeInTheDocument();
+    expect(screen.getByTestId('project-note')).toBeEmptyDOMElement();
+    expect(screen.queryByText(/sin precio$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/fila pendiente/)).not.toBeInTheDocument();
+  });
+
+  it('shows each sheet as a chip with its code and revision, and the full name on hover', async () => {
+    const named = { 'pg-101': 'A-101 Planta piso tipo (rev. A)', 'pg-102': 'A-102 Planta cubierta' } as Record<string, string>;
+    const client = fixtureClient({ listPages: async () => structuredClone(PAGES).map((page) => ({ ...page, name: named[page.id] ?? page.name })) });
+    renderApp(paths.itemizado(PROJECT_ID), { client });
+    await screen.findByRole('table');
+
+    const chip = await waitFor(() => within(rowOf(/Radier/)).getByRole('link', { name: 'Abrir A-101 Planta piso tipo (rev. A) con la partida Radier' }));
+    expect(chip).toHaveTextContent(/^A-101 · A$/);
+    expect(chip).toHaveAttribute('title', 'A-101 Planta piso tipo (rev. A)');
+    expect(chip).toHaveClass('gw-chip');
+    expect(chip).toHaveAttribute('href', `/projects/${PROJECT_ID}/pages/pg-101?partida=c-radier`);
   });
 
   it('multiplies quantity by price and adds the subtotals into the direct cost', async () => {
@@ -192,7 +212,7 @@ describe('ItemizadoScreen', () => {
     await screen.findByText('40,50');
 
     radier = 55;
-    await act(() => first.router.navigate(paths.hojas(PROJECT_ID)));
+    await act(() => first.router.navigate(paths.project(PROJECT_ID)));
     await screen.findByRole('heading', { name: 'Sede vecinal Pudahuel' });
     await act(() => first.router.navigate(paths.itemizado(PROJECT_ID)));
     expect(await screen.findByText('55,00')).toBeInTheDocument();

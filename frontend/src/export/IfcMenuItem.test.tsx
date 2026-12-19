@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
@@ -29,9 +29,11 @@ afterEach(() => vi.restoreAllMocks());
 describe('Modelo 3D (IFC) in the export menu', () => {
   it('is only offered in the editor', async () => {
     const user = userEvent.setup();
-    renderApp(paths.hojas(MOCK_SEED.buildingProjectId));
+    renderApp(paths.project(MOCK_SEED.buildingProjectId));
     await screen.findByRole('list', { name: 'Hojas' });
-    await user.click(screen.getByRole('button', { name: 'Exportar' }));
+    // The sheets keep their exports in the ⋮ of the head: Excel and CSV, no IFC.
+    await user.click(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Más acciones' }));
+    expect(screen.getByRole('menuitem', { name: 'Exportar a Excel' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: /IFC/ })).not.toBeInTheDocument();
   });
 

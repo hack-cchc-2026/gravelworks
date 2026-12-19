@@ -1,5 +1,5 @@
-import { Box, Focus } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { Bird, Box, Focus, Video, X } from 'lucide-react';
+import { useCallback, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
@@ -10,6 +10,7 @@ import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
+import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
 import { useVista3D } from './useVista3D';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
@@ -65,7 +66,39 @@ export function Vista3DScreen() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [showFloor, setShowFloor] = useState(true);
   const [recenter, setRecenter] = useState(0);
+  const [bird, setBird] = useState(false);
+  const [diorama, setDiorama] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [recordError, setRecordError] = useState<string | null>(null);
   const { page, lift } = view;
+  const canRecord = canRecordCanvas();
+  const projectName = project.data?.name;
+  // The scene is gone when the sheet has nothing to lift: so is any recording of it.
+  const isRecording = recording && !!lift && lift.solids.length > 0;
+
+  if (recording && !isRecording) setRecording(false);
+
+  const startRecording = () => {
+    setRecordError(null);
+    setElapsed(0);
+    setRecording(true);
+  };
+  const onRecorded = useCallback(
+    (video: Blob) => {
+      downloadBlob(video, recordingFileName(projectName));
+      setRecording(false);
+    },
+    [projectName],
+  );
+  const onRecordError = useCallback((message: string) => {
+    setRecordError(message);
+    setRecording(false);
+  }, []);
+  const selectPage = (pageId: string) => {
+    setRecording(false);
+    view.selectPage(pageId);
+  };
 
   const conditionById = new Map(view.conditions.map((condition) => [condition.id, condition]));
   const colors = Object.fromEntries(view.conditions.map((condition) => [condition.id, condition.color]));
@@ -121,7 +154,7 @@ export function Vista3DScreen() {
             <h2>Todavía no hay hojas para ver en 3D</h2>
             <p className="gw-muted">Sube un plano y mide en él: aquí aparece lo medido en volumen.</p>
           </div>
-          <Link to={paths.hojas(projectId)} className="gw-btn">
+          <Link to={paths.project(projectId)} className="gw-btn">
             Ver las hojas
           </Link>
         </div>
@@ -132,7 +165,7 @@ export function Vista3DScreen() {
           {lift && lift.solids.length === 0 && !view.isLoading && (
             <>
               <div className="gw-vista3d__bar">
-                <SheetSelect pages={view.pages} pageId={page.id} onSelect={view.selectPage} />
+                <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
               </div>
               <NothingToLift page={page} projectId={projectId} pending={lift.pending} shapeCount={view.shapeCount} />
             </>
@@ -150,21 +183,97 @@ export function Vista3DScreen() {
                     showFloor={showFloor}
                     floorImage={api.pageImageUrl(page)}
                     recenter={recenter}
+                    bird={bird}
+                    diorama={diorama}
+                    recording={isRecording}
+                    onElapsed={setElapsed}
+                    onRecorded={onRecorded}
+                    onRecordError={onRecordError}
                   />
                 </div>
                 <div className="gw-vista3d__float">
-                  <SheetSelect pages={view.pages} pageId={page.id} onSelect={view.selectPage} />
-                  <span className="gw-vista3d__sep" aria-hidden="true" />
-                  <label className="gw-vista3d__check">
-                    <input type="checkbox" checked={showFloor} onChange={(event) => setShowFloor(event.target.checked)} />
-                    Plano de piso
-                  </label>
-                  <span className="gw-vista3d__sep" aria-hidden="true" />
-                  <button type="button" className="gw-btn gw-btn--sm" onClick={() => setRecenter((count) => count + 1)} title="Volver al encuadre inicial">
-                    <Focus aria-hidden="true" />
-                    Centrar
-                  </button>
+                  <div className="gw-vista3d__float-row">
+                    <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
+                    <span className="gw-vista3d__sep" aria-hidden="true" />
+                    <label className="gw-vista3d__check">
+                      <input
+                        type="checkbox"
+                        checked={showFloor}
+                        disabled={diorama}
+                        title={diorama ? 'En el modo maqueta el terreno reemplaza al plano de piso' : undefined}
+                        onChange={(event) => setShowFloor(event.target.checked)}
+                      />
+                      Plano de piso
+                    </label>
+                    <span className="gw-vista3d__sep" aria-hidden="true" />
+                    <button
+                      type="button"
+                      className="gw-btn gw-btn--sm"
+                      onClick={() => {
+                        setBird(false);
+                        setRecenter((count) => count + 1);
+                      }}
+                      title="Volver al encuadre inicial"
+                    >
+                      <Focus aria-hidden="true" />
+                      Centrar
+                    </button>
+                  </div>
+                  <div className="gw-vista3d__float-row">
+                    <button
+                      type="button"
+                      className="gw-btn gw-btn--sm"
+                      aria-pressed={bird}
+                      disabled={isRecording}
+                      onClick={() => setBird((on) => !on)}
+                      title="Vista aérea en tres cuartos, con fondo liso, para tomar la captura"
+                    >
+                      <Bird aria-hidden="true" />
+                      Vista de pájaro
+                    </button>
+                    <span className="gw-vista3d__sep" aria-hidden="true" />
+                    <label className="gw-vista3d__check" title="Agrega terreno, veredas, calle, árboles y sombras de sol, con colores de maqueta">
+                      <input type="checkbox" role="switch" checked={diorama} disabled={isRecording} onChange={(event) => setDiorama(event.target.checked)} />
+                      Modo maqueta
+                    </label>
+                    <span className="gw-vista3d__sep" aria-hidden="true" />
+                    {isRecording ? (
+                      <>
+                        <span className="gw-vista3d__rec" role="status">
+                          <span className="gw-vista3d__rec-dot" aria-hidden="true" />
+                          Grabando, {RECORD_SECONDS} s
+                          <span className="gw-vista3d__rec-count">
+                            {elapsed} / {RECORD_SECONDS} s
+                          </span>
+                        </span>
+                        <button type="button" className="gw-btn gw-btn--sm" onClick={() => setRecording(false)} title="Cortar la grabación y no descargar nada">
+                          <X aria-hidden="true" />
+                          Cancelar
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className="gw-btn gw-btn--sm"
+                        disabled={!canRecord}
+                        onClick={startRecording}
+                        title={
+                          canRecord
+                            ? `Gira la cámara alrededor del modelo durante ${RECORD_SECONDS} segundos y descarga el video`
+                            : 'Este navegador no puede grabar video del lienzo. Prueba con Chrome, Edge o Firefox.'
+                        }
+                      >
+                        <Video aria-hidden="true" />
+                        Grabar recorrido
+                      </button>
+                    )}
+                  </div>
                 </div>
+                {recordError && (
+                  <p className="gw-hint gw-vista3d__help" role="alert">
+                    {recordError}
+                  </p>
+                )}
                 <p className="gw-hint gw-vista3d__help">
                   Muestra lo que mediste en el plano, a su escala. No es un modelo generado a partir del plano. Arrastra para girar, rueda para acercar, botón derecho para desplazar.
                 </p>

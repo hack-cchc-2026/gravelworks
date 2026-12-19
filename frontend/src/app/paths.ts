@@ -1,16 +1,16 @@
 /** Paths in one place, so links never spell a route by hand. */
 export const paths = {
   projects: () => '/projects',
-  /** The summary of the project: the first view when it opens. */
   project: (projectId: string) => `/projects/${projectId}`,
-  /** The sheets of the project. */
-  hojas: (projectId: string) => `/projects/${projectId}/hojas`,
-  /** The team of every project (tasks by person). */
-  equipo: () => '/projects/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
+  presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
+  materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
+  /** The history of aclaraciones of the project, with one of them in focus. */
+  aclaracion: (projectId: string, aclaracionId: string) =>
+    `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   vista3d: (projectId: string) => `/projects/${projectId}/3d`,
   /** The editor of a sheet with a condition already active: the evidence of an itemizado row. */

@@ -116,7 +116,7 @@ export function SearchBox() {
         break;
       case 'page':
         // Only a ready sheet opens in the editor; the others are seen in the project.
-        navigate(item.ready ? paths.page(item.projectId, item.id) : paths.hojas(item.projectId));
+        navigate(item.ready ? paths.page(item.projectId, item.id) : paths.project(item.projectId));
         break;
       case 'condition': {
         // Made active from the search, the partida is not armed: the tool stays on Seleccionar.
@@ -126,7 +126,7 @@ export function SearchBox() {
         // Already measuring in this project: stay on this sheet. Else the first ready one.
         if (view.name === 'editor' && view.projectId === item.projectId) break;
         const first = pages.data?.find((page) => page.status === 'ready');
-        navigate(first ? paths.page(item.projectId, first.id) : paths.hojas(item.projectId));
+        navigate(first ? paths.page(item.projectId, first.id) : paths.project(item.projectId));
         break;
       }
     }
