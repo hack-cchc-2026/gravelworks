@@ -95,10 +95,13 @@ export function PendientesScreen() {
               downloadItem,
             ]}
           >
-            <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
-              <Copy aria-hidden="true" />
-              Copiar
-            </button>
+            {/* Only when there is something to copy: never a grey button that cannot be pressed. */}
+            {loaded && toSend.length > 0 && (
+              <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} title="Copiar las consultas">
+                <Copy aria-hidden="true" />
+                Copiar
+              </button>
+            )}
             <OverflowMenu items={[downloadItem]} />
           </ProjectActions>
 
