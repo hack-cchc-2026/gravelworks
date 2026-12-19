@@ -94,12 +94,12 @@ describe('buildAlerts', () => {
 });
 
 describe('upcomingItems', () => {
-  it('takes the 5 nearest, the late tasks first, with who and the state', () => {
+  it('takes the 5 nearest, the late tasks first, with who and the state, and always the close and the boleta', () => {
     const data = gestion(
       [
         tarea('a', '2026-12-30', 'en-curso', { responsableId: 'p1' }),
         tarea('b', '2026-12-18'),
-        tarea('c', '2026-12-21'),
+        tarea('c', '2026-12-21', 'en-curso', { responsableId: 'p1' }),
         tarea('d', '2027-01-10'),
         tarea('e', '2026-12-25'),
         tarea('x', '2026-12-20', 'entregada'),
@@ -108,10 +108,11 @@ describe('upcomingItems', () => {
       { cierre: '2026-12-28', boletaVence: '2027-02-01' },
     );
     const items = upcomingItems(data, 'p-1', TODAY);
-    expect(items.map((item) => item.id)).toEqual(['tarea:b', 'tarea:c', 'tarea:e', 'hito:cierre', 'tarea:a']);
+    expect(items.map((item) => item.id)).toEqual(['tarea:b', 'tarea:c', 'tarea:e', 'hito:cierre', 'hito:boletaVence']);
     expect(items[0]).toMatchObject({ overdue: true, estado: 'Pendiente' });
-    expect(items[4]).toMatchObject({ who: 'Ana Rojas', estado: 'En curso' });
-    expect(items.some((item) => item.id === 'hito:boletaVence')).toBe(false);
+    expect(items[1]).toMatchObject({ who: 'Ana Rojas', estado: 'En curso' });
+    // Ana's task (30 dic) is farther than the three nearest, so the close and the boleta took its place.
+    expect(items.some((item) => item.id === 'tarea:a')).toBe(false);
   });
 
   it('includes the close and the expiry of the boleta when they are saved, and not when they passed', () => {

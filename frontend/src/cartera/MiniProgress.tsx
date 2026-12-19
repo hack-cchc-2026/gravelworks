@@ -15,7 +15,7 @@ export function MiniProgress({ bars }: { bars: Record<StageId, Bar | null> }) {
   return (
     <span className="gw-mini" role="img" aria-label={`Avance: ${label}`} title={label}>
       {shown.map(({ stage, percent }) => (
-        <span key={stage} className="gw-mini__segment" style={{ '--share': `${percent}%` } as CSSProperties} />
+        <span key={stage} className="gw-meter gw-mini__segment" style={{ '--share': `${percent}%` } as CSSProperties} />
       ))}
     </span>
   );

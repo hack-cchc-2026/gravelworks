@@ -44,13 +44,13 @@
   min-width: 160px;
 }
 
-/* A row of the list: the link takes the width and the menu sits at its end, outside the link. */
+/* A row of the list: the link takes the width and the menu sits at its end, outside the link. The compound selector wins over .gw-list__row whatever the order of the bundle. */
 .gw-project-row {
   display: flex;
   align-items: center;
 }
 
-.gw-project-row__link {
+.gw-list__row.gw-project-row__link {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) auto auto var(--icon-size);
@@ -68,6 +68,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--space-0-5) var(--space-2);
   font-size: var(--text-sm);
 }
 
@@ -111,7 +112,7 @@
 
 /* On narrow screens the mini bar goes down to the second line. */
 @media (max-width: 880px) {
-  .gw-project-row__link {
+  .gw-list__row.gw-project-row__link {
     grid-template-columns: minmax(0, 1fr) auto var(--icon-size);
     grid-template-areas:
       'main date chevron'

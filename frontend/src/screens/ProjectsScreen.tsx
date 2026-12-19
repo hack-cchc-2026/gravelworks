@@ -169,7 +169,7 @@ function NewProjectForm({ onClose }: { onClose: () => void }) {
 function meta(parts: (ReactNode | null)[]): ReactNode[] {
   return parts
     .filter((part): part is ReactNode => part !== null)
-    .flatMap((part, index) => (index === 0 ? [part] : [<span key={`dot-${index}`} aria-hidden="true"> · </span>, part]));
+    .flatMap((part, index) => (index === 0 ? [part] : [<span key={`dot-${index}`} aria-hidden="true">·</span>, part]));
 }
 
 function ProjectRow({

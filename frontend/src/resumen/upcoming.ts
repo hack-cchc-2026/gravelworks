@@ -27,7 +27,8 @@ const HITOS = [
 
 /**
  * The nearest dates of the tender: the dates of Gestión that have not passed and the tasks that are not delivered,
- * the late ones first because they are the most pressing. A task without date is not a date.
+ * the late ones first because they are the most pressing. The close and the expiry of the boleta are always shown when saved.
+ * A task without date is not a date.
  */
 export function upcomingItems(gestion: GestionData | null, projectId: string, today: Day, limit: number = UPCOMING_LIMIT): UpcomingItem[] {
   if (!gestion) return [];
@@ -50,7 +51,11 @@ export function upcomingItems(gestion: GestionData | null, projectId: string, to
       to,
     });
   }
-  return items.sort((a, b) => diffDays(b.day, a.day) || (a.kind === b.kind ? 0 : a.kind === 'hito' ? -1 : 1)).slice(0, limit);
+  const byDay = (a: UpcomingItem, b: UpcomingItem) => diffDays(b.day, a.day) || (a.kind === b.kind ? 0 : a.kind === 'hito' ? -1 : 1);
+  // The close and the expiry of the boleta are always there: the nearest tasks fill the rest.
+  const fixed = items.filter((item) => item.id === 'hito:cierre' || item.id === 'hito:boletaVence');
+  const rest = items.filter((item) => !fixed.includes(item)).sort(byDay);
+  return [...fixed, ...rest.slice(0, Math.max(limit - fixed.length, 0))].sort(byDay);
 }
 
 export type NextDate = { label: string; day: Day };
