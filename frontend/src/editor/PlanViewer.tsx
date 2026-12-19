@@ -4,6 +4,9 @@ import type { Page } from '../api/types';
 import { contentBox, imageInkBox } from './contentBox';
 import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
+import { RoomLabelsLayer } from './recintos/RoomLabelsLayer';
+import { RoomsButtons } from './recintos/RoomsButtons';
+import { RoomsPanel } from './recintos/RoomsPanel';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
 import { LayersControl } from '../capas/LayersControl';
@@ -60,6 +63,8 @@ function PlanViewerFrame({ page, children }: Props) {
     <Toolbar tools={<MeasureButton page={page} />} after={<ToolbarZoom />}>
       <HistoryButtons page={page} />
       <span className="gw-viewer__sep" aria-hidden="true" />
+      <RoomsButtons />
+      <span className="gw-viewer__sep" aria-hidden="true" />
       <ScaleControl page={page} />
       <LayersControl page={page} />
     </Toolbar>
@@ -85,6 +90,7 @@ function PlanViewerFrame({ page, children }: Props) {
         >
           <LayersLayer page={page} />
           <ShapesLayer page={page} />
+          <RoomLabelsLayer page={page} />
           <TakeoffTools page={page} />
           {children}
           <MarksLayer page={page} />
@@ -112,6 +118,7 @@ function PlanViewerFrame({ page, children }: Props) {
       )}
       {status !== 'ready' && toolbar}
       <TakeoffNotice />
+      <RoomsPanel page={page} />
     </div>
   );
 }

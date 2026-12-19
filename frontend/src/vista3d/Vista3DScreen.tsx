@@ -257,6 +257,19 @@ export function Vista3DScreen() {
             disabled: isRecording,
             onSelect: () => setDiorama((on) => !on),
           },
+          {
+            label: 'Levantar desde el plano',
+            icon: <ArrowUpFromLine aria-hidden="true" />,
+            title: comparing
+              ? 'No se puede levantar mientras comparas con el plano. Apaga la comparación.'
+              : 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas',
+            disabled: isRecording || comparing,
+            onSelect: () => {
+              setBird(false);
+              chooseStage(LAST_STAGE);
+              setRise((count) => count + 1);
+            },
+          },
           ...(isRecording
             ? []
             : [{ label: 'Grabar recorrido', icon: <Video aria-hidden="true" />, title: recordTitle, disabled: !canRecord || comparing, onSelect: startRecording }]),
@@ -377,7 +390,11 @@ export function Vista3DScreen() {
                         aria-label="Comparar con el plano"
                         aria-pressed={comparing}
                         disabled={compareReason !== null || isRecording}
-                        onClick={() => setCompare((on) => !on)}
+                        onClick={() => {
+                          // As in the wide bar: the plan is compared with the whole model.
+                          if (!comparing) chooseStage(LAST_STAGE);
+                          setCompare(!comparing);
+                        }}
                         title={compareTitle}
                       >
                         <Columns2 aria-hidden="true" />

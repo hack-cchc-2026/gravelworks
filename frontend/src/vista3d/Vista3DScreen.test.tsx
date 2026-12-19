@@ -853,6 +853,7 @@ describe('on a phone', () => {
       'Abrir en el editor',
       'Ocultar el plano de piso',
       'Activar el modo maqueta',
+      'Levantar desde el plano',
       'Grabar recorrido',
       'Maqueta imprimible (STL)',
       'Maqueta imprimible (3MF)',
@@ -886,6 +887,36 @@ describe('on a phone', () => {
     expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'true');
     expect(screen.getByRole('button', { name: 'Comparar con el plano' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Vista de pájaro' })).toBeDisabled();
+  });
+
+  it('compares on the whole model with the rise held, as the wide bar does', async () => {
+    stubViewport(true);
+    const { user } = await open();
+    await screen.findByRole('button', { name: 'Comparar con el plano' });
+    await user.click(screen.getByRole('radio', { name: /Muros/ }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'walls');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'false');
+  });
+
+  it('raises from the plan from the ⋮, and not while comparing', async () => {
+    stubViewport(true);
+    const { user } = await open();
+    await screen.findByRole('button', { name: 'Centrar' });
+    await user.click(screen.getByRole('radio', { name: /Muros/ }));
+    await user.click(within(await openMenu(user, 'Más acciones', head())).getByRole('menuitem', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:1');
+
+    await user.click(screen.getByRole('button', { name: 'Comparar con el plano' }));
+    const raise = within(await openMenu(user, 'Más acciones', head())).getByRole('menuitem', { name: 'Levantar desde el plano' });
+    expect(raise).toHaveAttribute('aria-disabled', 'true');
+    expect(raise).toHaveAttribute('title', 'No se puede levantar mientras comparas con el plano. Apaga la comparación.');
   });
 
   it('changes the sheet from the ⋮', async () => {

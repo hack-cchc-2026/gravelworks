@@ -163,6 +163,49 @@ describe('closeLift: doors', () => {
   });
 });
 
+describe('closeLift: one lintel per opening', () => {
+  // A window drawn over the end of its wall: its end is 1 cm from the wall end, so the opening to the next wall is found from two ends.
+  const beside = [line('wa', 'c-m', [1, 5], [3, 5]), line('win', 'c-v', [2, 5.03], [3.01, 5.03]), line('wb', 'c-m', [3.8, 5], [6, 5])];
+
+  it('gives the door of that opening its lintel and no second one for the empty opening', () => {
+    const { solids } = close([...beside, count('door', 'c-p', 3.4, 4.5)]);
+    const lintels = walls(solids).filter((wall) => wall.role === 'lintel' && wall.conditionId !== 'c-v');
+    expect(lintels).toHaveLength(1);
+    expect(lintels[0].conditionId).toBe('c-p');
+  });
+
+  it('gives that opening a single lintel when it has no door', () => {
+    const { solids } = close(beside);
+    const lintels = walls(solids).filter((wall) => wall.role === 'lintel' && wall.conditionId !== 'c-v');
+    expect(lintels).toHaveLength(1);
+    expect(lintels[0].conditionId).toBe('c-m');
+  });
+});
+
+describe('closeLift: a door in line with a wall, past its end', () => {
+  // The neighbor wall was taken out: the door point is on the line of the wall, 0.45 m before it starts.
+  const shapes = [line('tab', 'c-m', [4, 5], [6, 5]), count('door', 'c-p', 3.55, 5)];
+
+  it('does not set the leaf over the wall: it stands clear of the wall end, with a lintel', () => {
+    const { solids } = close(shapes);
+    const leaf = walls(solids).find((wall) => wall.role === 'door');
+    const lintel = walls(solids).find((wall) => wall.role === 'lintel');
+    expect(leaf?.length).toBeCloseTo(0.9, 9);
+    expect(Math.max(leaf?.a.x ?? 99, leaf?.b.x ?? 99)).toBeLessThanOrEqual(4 + 1e-9);
+    expect(Math.abs((((leaf?.a.x ?? 0) + (leaf?.b.x ?? 0)) / 2) - 3.55)).toBeLessThanOrEqual(0.1);
+    expect(leaf?.thickness).toBe(0.04);
+    expect(lintel?.base).toBe(DOOR_HEIGHT_M);
+    expect(lintel?.conditionId).toBe('c-p');
+  });
+
+  it('still sets it in the wall when the point is over the wall', () => {
+    const { solids } = close([line('tab', 'c-m', [4, 5], [6, 5]), count('door', 'c-p', 4.8, 4.8)]);
+    const leaf = walls(solids).find((wall) => wall.role === 'door');
+    expect(Math.min(leaf?.a.x ?? 0, leaf?.b.x ?? 0)).toBeGreaterThanOrEqual(4 - 1e-9);
+    expect(leaf?.thickness).toBeGreaterThan(WALL_T);
+  });
+});
+
 describe('closeLift: corners and joints', () => {
   const half = WALL_T / 2;
 
