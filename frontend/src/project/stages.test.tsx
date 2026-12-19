@@ -236,8 +236,8 @@ describe('the head of the project', () => {
     const nav = screen.getByTestId('project-nav');
     expect([...bar.children]).toContain(screen.getByRole('heading', { level: 1 }).parentElement);
     expect([...bar.children]).toContain(nav);
-    // One control (Resumen and the stages) and, beside it, the tabs of the stage.
-    expect([...nav.children]).toEqual([stagesGroup(), tabs()]);
+    // One control (Resumen and the stages), beside it the tabs of the stage, and at the end the filters of the tab.
+    expect([...nav.children]).toEqual([stagesGroup(), tabs(), screen.getByTestId('project-filters')]);
   });
 
   it('places the name, the note and the actions in the first row and the navigation in the second', () => {

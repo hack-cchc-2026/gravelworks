@@ -92,6 +92,7 @@ export function ProjectLayout() {
   const project = useProject(projectId);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [note, setNote] = useState<HTMLElement | null>(null);
+  const [filters, setFilters] = useState<HTMLElement | null>(null);
   const nav = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
@@ -136,6 +137,7 @@ export function ProjectLayout() {
           <>
             <ProjectStages projectId={projectId} />
             <ProjectTabs projectId={projectId} />
+            <div ref={setFilters} className="gw-project__filters" data-testid="project-filters" />
           </>
         }
         summarySlot={setNote}
@@ -151,7 +153,7 @@ export function ProjectLayout() {
           </button>
         </div>
       ) : (
-        <SlotsContext.Provider value={{ actions, note, inMenu }}>
+        <SlotsContext.Provider value={{ actions, note, filters, inMenu }}>
           <Outlet />
         </SlotsContext.Provider>
       )}
@@ -175,6 +177,15 @@ export function ProjectActions({ children, compactItems }: ProjectActionsProps) 
   const compact = useCompactBar();
   if (!actions) return null;
   return createPortal((compact || inMenu) && compactItems ? <OverflowMenu items={compactItems} /> : children, actions);
+}
+
+/**
+ * The filters and views of the current tab, at the right end of the row of the tabs: they take no row of their own.
+ * Renders nothing outside the layout.
+ */
+export function ProjectFilters({ children }: { children: ReactNode }) {
+  const { filters } = useContext(SlotsContext);
+  return filters ? createPortal(children, filters) : null;
 }
 
 /** A short note of the current tab, shown in the tabs row of the project head. Renders nothing outside the layout. */
