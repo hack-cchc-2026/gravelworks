@@ -25,9 +25,15 @@ describe('helpFor', () => {
 
   it('explains what used to sit inline: staying while uploading, and a volume without its dimensions', () => {
     expect(textOf(helpFor('project'), 'Subir planos')).toContain('hasta que termine la transferencia');
-    for (const activeKind of [null, 'linear'] as const) {
-      expect(textOf(helpFor('editor', { hasScale: true, activeKind }), 'Partidas')).toContain('El volumen sale de sus dimensiones');
-    }
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Partidas')).toContain('El volumen sale de sus dimensiones');
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: 'linear' }), 'Partidas')).toContain('Si no le das dimensiones');
+  });
+
+  it('with a partida active, «Partidas» is two short sentences, without «…» or «pronto»', () => {
+    const text = textOf(helpFor('editor', { hasScale: true, activeKind: 'linear' }), 'Partidas') ?? '';
+    expect(text).toBe('La resaltada es la activa y su total sale al lado. Si no le das dimensiones, su volumen se ve «—».');
+    expect(text.match(/\.(\s|$)/g)).toHaveLength(2);
+    expect(text).not.toMatch(/…|pronto/i);
   });
 
   it('in the editor, a sheet without scale puts the scale first and says there are no measures', () => {

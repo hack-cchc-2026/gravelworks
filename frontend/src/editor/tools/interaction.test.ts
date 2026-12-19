@@ -277,6 +277,22 @@ describe('undo and redo', () => {
     expect(takeoff().shapes.some((s) => s.id === mark.id)).toBe(true);
   });
 
+  it('closes the «Deshacer» of a delete once the delete is no longer the last step', async () => {
+    const { click, kind, ctx } = await setup();
+    click('count', kind('count'), { x: 0.5, y: 0.5 });
+    await shapeCallsSettled();
+    const mark = useTakeoffStore.getState().history.undo[0].after[0];
+
+    click('select', null, mark.points[0]);
+    keyOnPlan(ctx('select', null), 'delete');
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().notice).toMatchObject({ text: 'Forma borrada', action: { label: 'Deshacer' } });
+
+    click('count', kind('count'), { x: 0.3, y: 0.3 });
+    await shapeCallsSettled();
+    expect(useTakeoffStore.getState().notice?.action).toBeUndefined();
+  });
+
   it('gives an undo that did not reach the server back to the undo stack', async () => {
     const { batch, click, kind, commands, takeoff } = await setup();
     click('count', kind('count'), { x: 0.5, y: 0.5 });

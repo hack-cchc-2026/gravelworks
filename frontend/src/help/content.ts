@@ -84,12 +84,15 @@ const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
   area: 'Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.',
 };
 
+/** With a partida active, two short sentences: which one it is, and the volume without dimensions. */
+const ACTIVE_CONDITION = 'La resaltada es la activa y su total sale al lado. Si no le das dimensiones, su volumen se ve «—».';
+
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
   const lead = 'Cada partida junta lo que mides con un mismo criterio, y su total sale al lado.';
   const volume = 'El volumen sale de sus dimensiones: sin ellas se guarda igual, pero se ve «—».';
   const conditions: HelpSection = {
     title: 'Partidas',
-    text: activeKind ? `${lead} La resaltada es la activa. ${volume}` : `${lead} ${volume}`,
+    text: activeKind ? ACTIVE_CONDITION : `${lead} ${volume}`,
   };
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
   const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
