@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+from ocr_candidates import parse_labels
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -49,3 +51,6 @@ class PDFOCRSmokeTest(unittest.TestCase):
         self.assertRegex(tokens, r"ESCALA\s+1\s*:\s*50")
         self.assertRegex(tokens, re.compile(r"4[.,]91\s*m", re.I))
         self.assertTrue(all(0 <= v <= 1 for token in out["tokens"] for v in token["box"]))
+        candidates = parse_labels(out, declared_unit="m")["candidates"]
+        self.assertTrue(any(c.get("ratio_denominator") == 50 for c in candidates))
+        self.assertTrue(any(c.get("value") == 4.91 and c.get("reason") == "missing_verified_endpoints" for c in candidates))

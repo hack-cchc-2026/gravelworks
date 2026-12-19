@@ -52,3 +52,13 @@ Vivienda izquierda, cinco partidas seleccionadas: 3 medidas (un acceso y dos tip
 
 Extrae texto y cajas normalizadas. Una caja de OCR no define los extremos
 de la cota ni sus unidades: no activa la calibración por sí sola.
+
+### Candidatos de cota desde OCR
+
+    swift backend/pdf_ocr.swift archivo.pdf 1 3000 > /tmp/gw-ocr.json
+    python3 -B backend/ocr_candidates.py /tmp/gw-ocr.json
+
+Separamos la escala impresa de las etiquetas de longitud, rechazamos
+unidades desconocidas o separadores ambiguos y nunca usamos la caja de
+texto como los extremos de la cota. Solo pasa una unidad de vista si está
+verificada por otra fuente; la revisión de extremos sigue siendo necesaria.
