@@ -108,14 +108,14 @@
   box-shadow: var(--ring-selected);
 }
 
-/* First line: swatch and name. The right padding leaves room for the two actions on top. */
+/* First line: swatch and name. The right padding leaves room for the ⋮ on top. */
 .gw-cond-row__line {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
   min-height: var(--gw-cond-iconbtn);
-  padding-right: calc(var(--gw-cond-iconbtn) * 2);
+  padding-right: var(--gw-cond-iconbtn);
 }
 
 .gw-cond-row__swatch {
@@ -188,6 +188,12 @@
   top: var(--space-2);
   right: var(--space-2);
   display: flex;
+}
+
+/* The ⋮ of a row: as small as the line it sits on. */
+.gw-icon-btn.gw-cond-more {
+  width: var(--gw-cond-iconbtn);
+  height: var(--gw-cond-iconbtn);
 }
 
 .gw-cond-row--busy {

@@ -28,14 +28,14 @@ const PROJECTS: HelpSection[] = [
 const PROJECT: HelpSection[] = [
   {
     title: 'Hojas',
-    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
+    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; para cambiarle el nombre, usa «Más acciones» (⋮) de su fila.',
   },
   { title: 'Subir planos', text: 'PDF, JPG o PNG. Cada hoja pasa por «Procesando» y queda lista sola.' },
   {
     title: 'Escala',
     text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
   },
-  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
+  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV, desde «Más acciones» (⋮).' },
 ];
 
 const ITEMIZADO: HelpSection[] = [
@@ -47,7 +47,7 @@ const ITEMIZADO: HelpSection[] = [
 const PENDIENTES: HelpSection[] = [
   { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
   { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
-  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; Descargar las baja en un CSV.' },
+  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; «Descargar CSV», en «Más acciones» (⋮), las baja en un CSV.' },
 ];
 
 const VISTA_3D: HelpSection[] = [

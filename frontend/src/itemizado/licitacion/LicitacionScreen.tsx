@@ -5,6 +5,7 @@ import { errorMessage, IS_MOCK } from '../../api';
 import { useProject } from '../../api/queries';
 import { downloadCsv } from '../csv';
 import { CURRENCIES, CURRENCY_LABEL } from '../money';
+import { OverflowMenu } from '../../ui/OverflowMenu';
 import { usePrices } from '../prices';
 import { useItemizado } from '../useItemizado';
 import { lineOf, totalsOf } from './compute';
@@ -91,14 +92,13 @@ export function LicitacionScreen() {
                   </button>
                 ))}
               </div>
-              <button type="button" className="gw-btn gw-btn--sm" onClick={() => setReplacing(true)}>
-                <Replace aria-hidden="true" />
-                Cargar otro
-              </button>
               <button type="button" className="gw-btn gw-btn--sm" onClick={download}>
                 <Download aria-hidden="true" />
                 Descargar CSV
               </button>
+              <OverflowMenu
+                items={[{ label: 'Cargar otro itemizado', icon: <Replace aria-hidden="true" />, onSelect: () => setReplacing(true) }]}
+              />
             </div>
           </div>
 

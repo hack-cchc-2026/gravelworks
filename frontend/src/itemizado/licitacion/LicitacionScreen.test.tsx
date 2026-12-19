@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '../../app/paths';
+import { chooseFromMenu } from '../../test/menus';
 import { renderApp } from '../../test/utils';
 import { setPriceStore } from '../prices';
 import { PROJECT_ID, fixtureClient } from '../testData';
@@ -56,6 +57,18 @@ describe('LicitacionScreen', () => {
     await user.selectOptions(screen.getByLabelText('Columna 3'), '');
     expect(screen.getByText('Falta elegir la descripción y la unidad.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cargar itemizado' })).toBeDisabled();
+  });
+
+  it('keeps «Descargar CSV» visible and offers «Cargar otro itemizado» from the ⋮, which can be cancelled', async () => {
+    const { user } = await open();
+    await pasteAndLoad(user);
+    expect(screen.getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cargar otro/ })).not.toBeInTheDocument();
+
+    await chooseFromMenu(user, 'Más acciones', 'Cargar otro itemizado');
+    expect(screen.getByLabelText('Pega las celdas desde Excel')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(rowOf(/1\.1/)).toBeInTheDocument();
   });
 
   it('keeps the title, proposes links by name and unit, and flags what is left', async () => {
