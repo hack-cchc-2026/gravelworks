@@ -12,6 +12,7 @@ function projectSections(projectId: string) {
     // Not exact: the licitación, a page inside the itemizado, keeps this tab active.
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },
     { label: 'Pendientes', to: paths.pendientes(projectId), end: true },
+    { label: 'Versiones', to: paths.versiones(projectId), end: true },
     { label: '3D', to: paths.vista3d(projectId), end: true },
   ];
 }
