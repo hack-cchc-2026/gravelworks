@@ -6,7 +6,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 
 | Archivo | Qué contiene |
 | --- | --- |
-| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min` y `--width-col-*` (columnas del itemizado), `--ring-bottom` (línea fina bajo una fila). |
+| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min`, `--width-col-*` (columnas del itemizado) y `--width-price-input` (el precio de una fila), `--ring-bottom` (línea fina bajo una fila). |
 | `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |

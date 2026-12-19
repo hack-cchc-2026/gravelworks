@@ -6,15 +6,15 @@ import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
-import { plural } from '../lib/format';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
 import { CURRENCIES, CURRENCY_LABEL, formatMoney, type Currency } from './money';
 import { PriceInput } from './PriceInput';
 import { usePrices } from './prices';
-import { pendingNotice, subtotalOf, summarize, type ItemRow } from './rows';
+import { subtotalOf, summarize, type ItemRow } from './rows';
+import { sheetChipLabel } from './sheetLabel';
 import { useItemizado } from './useItemizado';
 
 /**
@@ -54,19 +54,6 @@ export function ItemizadoScreen() {
         </button>
       </ProjectActions>
 
-      {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
-        <ProjectNote>
-          <span title={summary.pendingRows > 0 ? pendingNotice(summary.pendingRows) : undefined}>
-            {[
-              summary.pendingRows > 0 ? plural(summary.pendingRows, 'fila pendiente', 'filas pendientes') : null,
-              summary.unpricedRows > 0 ? plural(summary.unpricedRows, 'fila sin precio', 'filas sin precio') : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-        </ProjectNote>
-      )}
-
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(itemizado.error)}</span>
@@ -101,8 +88,8 @@ export function ItemizadoScreen() {
 
       {rows.length > 0 && (
         <div className="gw-card gw-itemizado">
-          <div className="gw-itemizado__scroll" role="region" aria-label="Tabla del itemizado" tabIndex={0}>
-            <table className="gw-itemizado__table">
+          <div className="gw-itemizado__scroll gw-itemizado__scroll--page" role="region" aria-label="Tabla del itemizado" tabIndex={0}>
+            <table className="gw-itemizado__table gw-itemizado__table--compact">
               <thead>
                 <tr>
                   <th scope="col" className="gw-itemizado__name">
@@ -117,10 +104,10 @@ export function ItemizadoScreen() {
                   <th scope="col" className="gw-itemizado__num gw-itemizado__fit">
                     Cantidad
                   </th>
-                  <th scope="col" className="gw-itemizado__sheets-col">
+                  <th scope="col">
                     Hojas
                   </th>
-                  <th scope="col" className="gw-itemizado__num gw-itemizado__price-col">
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__fit">
                     Precio unitario ({unit})
                   </th>
                   <th scope="col" className="gw-itemizado__num gw-itemizado__subtotal-col">
@@ -174,19 +161,19 @@ function ItemRowView({ row, projectId, price, subtotal, currency, onPrice, showQ
     <tr className={pending ? 'gw-itemizado__row is-pending' : 'gw-itemizado__row'}>
       <th scope="row" className="gw-itemizado__name">
         <div className="gw-itemizado__cell">
-        <span className="gw-itemizado__title">
-          <span className="gw-swatch" style={{ '--swatch': row.color } as CSSProperties} aria-hidden="true" />
-          <span>
-            {row.name}
-            {showQuantityName && <span className="gw-muted gw-itemizado__quantity-name"> · {row.quantityName}</span>}
+          <span className="gw-itemizado__title">
+            <span className="gw-swatch" style={{ '--swatch': row.color } as CSSProperties} aria-hidden="true" />
+            <span>
+              {row.name}
+              {showQuantityName && <span className="gw-muted gw-itemizado__quantity-name"> · {row.quantityName}</span>}
+            </span>
           </span>
-        </span>
-        {pending && <span className="gw-badge gw-badge--warning gw-itemizado__pending">{row.pending}</span>}
+          {pending && <span className="gw-badge gw-badge--warning gw-itemizado__pending">{row.pending}</span>}
         </div>
       </th>
-      <td>{KIND_LABEL[row.kind]}</td>
-      <td>{UOM_LABEL[row.uom] ?? row.uom}</td>
-      <td className="gw-itemizado__num">{formatQuantityValue(row.value, row.uom)}</td>
+      <td className="gw-itemizado__fit">{KIND_LABEL[row.kind]}</td>
+      <td className="gw-itemizado__fit">{UOM_LABEL[row.uom] ?? row.uom}</td>
+      <td className="gw-itemizado__num gw-itemizado__fit">{formatQuantityValue(row.value, row.uom)}</td>
       <td>
         {row.sheets.length === 0 ? (
           <span className="gw-muted">—</span>
@@ -196,16 +183,17 @@ function ItemRowView({ row, projectId, price, subtotal, currency, onPrice, showQ
               <Link
                 key={sheet.id}
                 to={paths.pageEvidence(projectId, sheet.id, row.conditionId)}
-                className="gw-btn gw-btn--text gw-btn--sm"
+                className="gw-chip gw-itemizado__sheet"
+                title={sheet.name}
                 aria-label={`Abrir ${sheet.name} con la partida ${row.name}`}
               >
-                {sheet.name}
+                {sheetChipLabel(sheet.name)}
               </Link>
             ))}
           </span>
         )}
       </td>
-      <td className="gw-itemizado__num">
+      <td className="gw-itemizado__num gw-itemizado__fit">
         <PriceInput label={`Precio unitario de ${row.name}${showQuantityName ? `, ${row.quantityName}` : ''}`} value={price} onChange={onPrice} />
       </td>
       <td className="gw-itemizado__num">
