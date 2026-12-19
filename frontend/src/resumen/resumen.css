@@ -54,7 +54,7 @@
 }
 
 /* The text of the link ends on the right edge of the card, as the title starts on its left one. */
-.gw-resumen__head .gw-btn--text {
+.gw-resumen .gw-resumen__head .gw-btn--text {
   margin-right: calc(-1 * var(--space-3));
 }
 
@@ -111,8 +111,13 @@
 .gw-resumen__rows {
   display: grid;
   padding: 0;
-  margin: 0 calc(-1 * var(--space-2));
+  margin: 0;
   list-style: none;
+}
+
+/* Only in the summary, whose rows have that padding (Equipo reuses the list with rows of its own). */
+.gw-resumen .gw-resumen__rows {
+  margin: 0 calc(-1 * var(--space-2));
 }
 
 .gw-resumen__row {
@@ -130,7 +135,7 @@
   background: var(--color-surface-hover);
 }
 
-.gw-resumen__row > svg {
+.gw-resumen .gw-resumen__row > svg {
   width: var(--icon-size);
   height: var(--icon-size);
   color: var(--color-text-muted);
