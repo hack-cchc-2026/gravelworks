@@ -1,25 +1,7 @@
 name: Backend and infrastructure checks
 
 on:
-  pull_request:
-    paths:
-      - 'backend/**'
-      - 'infra/**'
-      - 'scripts/ci/**'
-      - 'frontend/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.github/workflows/**'
-  push:
-    branches: [dev, main]
-    paths:
-      - 'backend/**'
-      - 'infra/**'
-      - 'scripts/ci/**'
-      - 'frontend/**'
-      - 'Dockerfile'
-      - '.dockerignore'
-      - '.github/workflows/**'
+  workflow_call:
 
 permissions:
   contents: read

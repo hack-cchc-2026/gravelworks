@@ -14,7 +14,16 @@ on:
 permissions: {}
 
 jobs:
+  frontend-ci:
+    uses: ./.github/workflows/qa.yml
+    permissions:
+      contents: read
+  backend-infra-ci:
+    uses: ./.github/workflows/backend-infra.yml
+    permissions:
+      contents: read
   terraform:
+    needs: [frontend-ci, backend-infra-ci]
     if: github.ref == 'refs/heads/main' && vars.PROD_GCP_TF_AUTO_APPLY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
