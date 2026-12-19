@@ -12,6 +12,7 @@ import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
+import { PublicosScreen } from '../publicos/PublicosScreen';
 import { LazyVista3DScreen } from '../vista3d/LazyVista3DScreen';
 import { paths } from './paths';
 import { Shell } from './Shell';
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
       { path: 'projects', element: <ProjectsScreen /> },
+      { path: 'publicos', element: <PublicosScreen /> },
       {
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',

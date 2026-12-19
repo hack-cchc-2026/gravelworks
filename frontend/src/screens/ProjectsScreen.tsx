@@ -5,6 +5,7 @@ import { errorMessage } from '../api';
 import { useCreateProject, useProjects } from '../api/queries';
 import { paths } from '../app/paths';
 import { formatDate } from '../lib/format';
+import { ProjectsViewTabs } from '../publicos/ViewTabs';
 import './projects.css';
 import './screens.css';
 
@@ -23,6 +24,8 @@ export function ProjectsScreen() {
           </button>
         )}
       </div>
+
+      <ProjectsViewTabs />
 
       {creating && <NewProjectForm onClose={() => setCreating(false)} />}
 
