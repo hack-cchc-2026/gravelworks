@@ -381,21 +381,22 @@ describe('PlanCanvas', () => {
     expect(scroller.scrollTop).toBeCloseTo(10, 6);
     expect(konva.view.x).toBeCloseTo(-40, 6);
 
-    // Far beyond the content: the native scroll stops at its edge and the view goes on for half
-    // the visible area, no further. The last movement is applied on release.
+    // Far beyond the content: the native scroll stops at its edge and the view goes on until the
+    // edge of the sheet reaches the middle of the visible area. The last movement is applied on release.
     fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: -2000, clientY: -2000 });
     fireEvent.pointerUp(stage, { pointerId: 1, clientX: -2000, clientY: -2000 });
     fireEvent.click(stage, { button: 0, clientX: -2000, clientY: -2000 });
     expect(scroller.scrollLeft).toBeCloseTo(MAX_SCROLL.x, 1);
     expect(scroller.scrollTop).toBeCloseTo(MAX_SCROLL.y, 1);
-    expect(konva.view.x).toBeCloseTo(-(MAX_SCROLL.x + AREA.width / 2), 1);
-    expect(konva.view.y).toBeCloseTo(-(MAX_SCROLL.y + AREA.height / 2), 1);
+    const fit = fitPlan({ width: AREA.width, height: AREA.height }, { width: 7200, height: 4800 });
+    expect(konva.view.x).toBeCloseTo(-((fit.offset.x + fit.width) * NOTCH - AREA.width / 2), 1);
+    expect(konva.view.y).toBeCloseTo(-((fit.offset.y + fit.height) * NOTCH - AREA.height / 2), 1);
     expect(stage).toHaveAttribute('data-mode', 'select');
     // The click that ends a pan is not a click on the plan.
     expect(clicks).toHaveLength(1);
   });
 
-  it('pans at the fitted zoom too, up to half the visible area past the sheet, and keeps clicks and zoom on the plan', async () => {
+  it('pans at the fitted zoom too, until an edge of the sheet reaches the middle, and keeps clicks and zoom on the plan', async () => {
     const user = userEvent.setup();
     const clicks: Point[] = [];
     function Tool() {
@@ -432,18 +433,36 @@ describe('PlanCanvas', () => {
 
     // A zoom over the plan keeps the point under the pointer, from the panned view.
     const pointer = { x: 400, y: 300 };
-    ctrlWheel(frame, -100, pointer, {});
+    ctrlWheel(stage, -100, pointer, {});
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
     tap({ clientX: AREA.left + pointer.x, clientY: AREA.top + pointer.y });
     expect(clicks[2].x).toBeCloseTo(clicks[1].x, 6);
     expect(clicks[2].y).toBeCloseTo(clicks[1].y, 6);
 
-    // Never further than half the visible area: the sheet stays on screen.
-    fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
-    fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: 5000, clientY: 5000 });
-    await nextFrame();
-    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 5000, clientY: 5000 });
-    expect(konva.view.x).toBeCloseTo(AREA.width / 2, 6);
-    expect(konva.view.y).toBeCloseTo(AREA.height / 2, 6);
+    // No further than the edge of the sheet at the middle of the visible area: the sheet stays on screen.
+    const drag = async (to: number) => {
+      fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
+      fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: to, clientY: to });
+      await nextFrame();
+      fireEvent.pointerUp(stage, { pointerId: 1, clientX: to, clientY: to });
+    };
+    await drag(5000);
+    expect(konva.view.x).toBeCloseTo(AREA.width / 2 - fit.offset.x * NOTCH, 6);
+    expect(konva.view.y).toBeCloseTo(AREA.height / 2 - fit.offset.y * NOTCH, 6);
+
+    // Zoomed far in, a long drag still leaves part of the sheet in the visible area.
+    for (let i = 0; i < 40; i += 1) ctrlWheel(stage, -100, pointer, {});
+    expect(screen.getByText('2000%')).toBeInTheDocument();
+    for (const to of [-1e6, 1e6]) {
+      await drag(to);
+      const sheet = { left: konva.view.x + fit.offset.x * 20, right: konva.view.x + (fit.offset.x + fit.width) * 20 };
+      expect(sheet.left).toBeLessThanOrEqual(AREA.width / 2 + 1e-6);
+      expect(sheet.right).toBeGreaterThanOrEqual(AREA.width / 2 - 1e-6);
+      const top = konva.view.y + fit.offset.y * 20;
+      const bottom = konva.view.y + (fit.offset.y + fit.height) * 20;
+      expect(top).toBeLessThanOrEqual(AREA.height / 2 + 1e-6);
+      expect(bottom).toBeGreaterThanOrEqual(AREA.height / 2 - 1e-6);
+    }
 
     // «Ver hoja completa» centres the sheet again.
     await user.click(screen.getByRole('button', { name: 'Ver hoja completa' }));

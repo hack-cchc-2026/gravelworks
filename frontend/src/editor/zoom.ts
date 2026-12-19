@@ -51,30 +51,29 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-const NO_PLAY: Size = { width: 0, height: 0 };
+type Range = { min: number; max: number };
 
 /**
- * How far past the edges of the content a drag can take the view: half the visible area on
- * each side. Panning always works, at the fitted zoom too, and the sheet never leaves the screen.
+ * The range of the scroll on each axis. Without `fit`, the scrollable range of the content
+ * (`container` × zoom inside `visible`). With it, a drag's range: an edge of the sheet can come
+ * as far as the middle of the visible area, no further. Panning always works, at the fitted
+ * zoom too, and at any zoom part of the sheet stays on screen (zoomed far in, the margin
+ * around the sheet is wider than that, so this range is not the content's).
  */
-export function panPlay(visible: Size): Size {
-  return { width: visible.width / 2, height: visible.height / 2 };
-}
-
-/**
- * The range of the scroll on each axis: the scrollable range of the content (`container` ×
- * zoom inside `visible`), widened by `play` on both sides.
- */
-export function scrollRange(container: Size, visible: Size, zoom: number, play: Size = NO_PLAY) {
+export function scrollRange(container: Size, visible: Size, zoom: number, fit?: FitRect): { x: Range; y: Range } {
+  const axis = (size: number, shown: number, offset: number, sheet: number): Range =>
+    fit
+      ? { min: offset * zoom - shown / 2, max: (offset + sheet) * zoom - shown / 2 }
+      : { min: 0, max: Math.max(size * zoom - shown, 0) };
   return {
-    x: { min: 0 - play.width, max: Math.max(container.width * zoom - visible.width, 0) + play.width },
-    y: { min: 0 - play.height, max: Math.max(container.height * zoom - visible.height, 0) + play.height },
+    x: axis(container.width, visible.width, fit?.offset.x ?? 0, fit?.width ?? 0),
+    y: axis(container.height, visible.height, fit?.offset.y ?? 0, fit?.height ?? 0),
   };
 }
 
 /**
  * Changes the zoom keeping the plan point under `pointer` (container pixels) where it is:
- * o' = (o + p) * s'/s - p on each axis, clamped to the scrollable range widened by `play`.
+ * o' = (o + p) * s'/s - p on each axis, clamped to the scrollable range (a drag's, with `fit`).
  * The content measures `container` × zoom; `visible` is the container minus its scrollbars.
  * At the minimum zoom the scroll returns to the origin.
  */
@@ -84,13 +83,13 @@ export function zoomAt(
   nextZoom: number,
   container: Size,
   visible: Size = container,
-  play: Size = NO_PLAY,
+  fit?: FitRect,
 ): ViewState {
   const zoom = clampZoom(nextZoom);
   if (zoom === view.zoom) return view;
   if (zoom === ZOOM_MIN) return { zoom, scroll: { x: 0, y: 0 } };
   const ratio = zoom / view.zoom;
-  const range = scrollRange(container, visible, zoom, play);
+  const range = scrollRange(container, visible, zoom, fit);
   return {
     zoom,
     scroll: {
@@ -112,20 +111,20 @@ export function refitZoom(zoom: number, before: FitRect, after: FitRect): number
 
 /**
  * Scroll after that change: the plan point that was at the centre of the visible area goes
- * back to its centre, clamped to the new content widened by `play`. At the minimum zoom, the origin.
+ * back to its centre, clamped to the new content (a drag's range with `pan`). At the minimum zoom, the origin.
  */
 export function refitScroll(
   view: ViewState,
   before: { fit: FitRect; visible: Size },
   nextZoom: number,
   after: { fit: FitRect; container: Size; visible: Size },
-  play: Size = NO_PLAY,
+  pan = false,
 ): ScreenPoint {
   if (nextZoom <= ZOOM_MIN || !(before.fit.width > 0 && before.fit.height > 0)) return { x: 0, y: 0 };
   // The centre as a fraction of the sheet, which does not change when the sheet is refitted.
   const u = ((view.scroll.x + before.visible.width / 2) / view.zoom - before.fit.offset.x) / before.fit.width;
   const v = ((view.scroll.y + before.visible.height / 2) / view.zoom - before.fit.offset.y) / before.fit.height;
-  const range = scrollRange(after.container, after.visible, nextZoom, play);
+  const range = scrollRange(after.container, after.visible, nextZoom, pan ? after.fit : undefined);
   return {
     x: clamp((u * after.fit.width + after.fit.offset.x) * nextZoom - after.visible.width / 2, range.x.min, range.x.max),
     y: clamp((v * after.fit.height + after.fit.offset.y) * nextZoom - after.visible.height / 2, range.y.min, range.y.max),
