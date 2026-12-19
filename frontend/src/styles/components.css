@@ -1244,6 +1244,34 @@ dialog.gw-dialog::backdrop {
   transition: width var(--dur) var(--ease-out);
 }
 
+/*
+ * Projected against budgeted, in two colours: the common part in ink (--share) and the difference after it
+ * (--delta), red when the projection goes over the budget (.is-over) and green when it stays under. The bar spans the
+ * larger of the two amounts.
+ */
+.gw-meter--delta {
+  display: flex;
+}
+
+.gw-meter--delta::before {
+  flex: none;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.gw-meter--delta::after {
+  content: '';
+  flex: none;
+  width: var(--delta, 0%);
+  height: 100%;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--color-on-success-soft);
+  transition: width var(--dur) var(--ease-out);
+}
+
+.gw-meter--delta.is-over::after {
+  background: var(--color-danger);
+}
+
 /* --------------------------------------------------------------- Tables */
 
 /*
