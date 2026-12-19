@@ -9,6 +9,7 @@ import { AssistantPanel } from '../assistant/AssistantPanel';
 import { useAssistantStore } from '../assistant/store';
 import { ConditionsPanel } from '../conditions/ConditionsPanel';
 import { ExportMenu } from '../export/ExportMenu';
+import { useEditorFullscreen } from '../editor/fullscreen';
 import { PlanViewer } from '../editor/PlanViewer';
 import { useEvidenceCondition } from '../itemizado/useEvidenceCondition';
 import { useEditorLayoutStore } from './editorLayout';
@@ -29,6 +30,7 @@ export function PageEditorScreen() {
   useEvidenceCondition(projectId);
   const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
   const assistantOpen = useAssistantStore((state) => state.isOpen);
+  useEditorFullscreen();
 
   const frame = ['gw-editor', sideHidden && 'gw-editor--side-hidden', assistantOpen && 'gw-editor--assistant-open']
     .filter(Boolean)
@@ -38,15 +40,15 @@ export function PageEditorScreen() {
     <div className={frame}>
       <div className="gw-editor__bar">
         <BackNav className="gw-editor__nav" back={{ to: paths.project(projectId), label: 'Volver a las hojas' }}>
-          <strong>{page.data?.name}</strong>
+          <strong title={page.data?.name}>{page.data?.name}</strong>
         </BackNav>
         {page.data && !page.data.scale && <span className="gw-badge">Sin escala</span>}
-        <SidePanelToggle />
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
         <ConditionsPanel projectId={projectId} pageId={pageId} />
       </aside>
       <section className="gw-editor__canvas" aria-label="Plano">
+        <SidePanelToggle />
         {page.isError && (
           <div className="gw-alert" role="alert">
             {errorMessage(page.error)}

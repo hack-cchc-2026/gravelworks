@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { useRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Point } from '../api/types';
+import { fitPlan } from './fit';
 import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
 import { wheelZoomFactor, zoomPercent } from './zoom';
+import { ToolbarZoom } from './ZoomControl';
 
 /**
  * Konva needs a real canvas, so the stage is replaced by plain elements and a stand-in
@@ -56,7 +58,14 @@ function Harness({ children }: { children?: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   return (
     <div ref={frame} data-testid="frame">
-      <PlanCanvas image={{} as HTMLImageElement} imageWidth={7200} imageHeight={4800} label="Plano A-101" wheelArea={frame}>
+      <PlanCanvas
+        image={{} as HTMLImageElement}
+        imageWidth={7200}
+        imageHeight={4800}
+        label="Plano A-101"
+        wheelArea={frame}
+        overlay={<ToolbarZoom />}
+      >
         {children}
       </PlanCanvas>
     </div>
@@ -97,7 +106,23 @@ const MAX_SCROLL = { x: AREA.width * (NOTCH - 1), y: AREA.height * (NOTCH - 1) }
 
 const nextFrame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
 
+/** The canvas observer: jsdom has no ResizeObserver, so the test calls it when the area changes. */
+let resized: (() => void)[] = [];
+
 beforeEach(() => {
+  AREA.width = 1000;
+  AREA.height = 700;
+  resized = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resized.push(callback);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
   konva.view = {};
   konva.draws = 0;
   scrollbar = 0;
@@ -116,7 +141,14 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
+
+/** The canvas takes another width, as when the side panel or the assistant opens or closes. */
+function resizeArea(width: number) {
+  AREA.width = width;
+  act(() => resized.forEach((callback) => callback()));
+}
 
 describe('PlanCanvas', () => {
   it('opens with the whole sheet: a box of the size of the container and no scroll', () => {
@@ -128,7 +160,7 @@ describe('PlanCanvas', () => {
     expect(konva.view).toMatchObject({ scaleX: 1, scaleY: 1 });
     expect(konva.view.x).toBeCloseTo(0, 9);
     expect(konva.view.y).toBeCloseTo(0, 9);
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
   it('zooms with Ctrl + wheel around the pointer and stops the browser from zooming the page', () => {
@@ -145,19 +177,19 @@ describe('PlanCanvas', () => {
     expect(konva.view.scaleX).toBeCloseTo(NOTCH, 9);
     expect(konva.view.x).toBeCloseTo(-500 * (NOTCH - 1), 6);
     expect(konva.view.y).toBeCloseTo(-350 * (NOTCH - 1), 6);
-    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
   });
 
   it('zooms with Cmd + wheel too', () => {
     const { frame } = setup();
     expect(ctrlWheel(frame, -100, { x: 10, y: 10 }, { metaKey: true })).toBe(false);
-    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
   });
 
   it('leaves the wheel alone without Ctrl or Cmd, so it scrolls', () => {
     const { frame } = setup();
     expect(ctrlWheel(frame, -100, { x: 500, y: 350 }, {})).toBe(true);
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
   it('keeps the plan point under the pointer through a run of wheel events', () => {
@@ -217,47 +249,47 @@ describe('PlanCanvas', () => {
 
     // Back at 100 % the scrollbars go and the stage takes the whole area again.
     ctrlWheel(frame, 100, pointer);
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(stage.style.width).toBe('1000px');
     expect(stage.style.height).toBe('700px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
   });
 
-  it('never goes above 2000 % or below 100 %', () => {
+  it('never goes above 2000 % or below 100%', () => {
     const { frame, box, scroller } = setup();
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, -5000, { x: 500, y: 350 });
-    expect(screen.getByText('2000 %')).toBeInTheDocument();
+    expect(screen.getByText('2000%')).toBeInTheDocument();
     expect(box.style.width).toBe('20000px');
     expect(screen.getByRole('button', { name: 'Acercar' })).toHaveAttribute('aria-disabled', 'true');
 
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, 5000, { x: 900, y: 600 });
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
     expect(screen.getByRole('button', { name: 'Alejar' })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('keeps the focus on Alejar when the keyboard brings the zoom back to 100 %', async () => {
+  it('keeps the focus on Alejar when the keyboard brings the zoom back to 100%', async () => {
     const user = userEvent.setup();
     const { box } = setup();
     const zoomIn = screen.getByRole('button', { name: 'Acercar' });
     const zoomOut = screen.getByRole('button', { name: 'Alejar' });
     zoomIn.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByText('110 %')).toBeInTheDocument();
+    expect(screen.getByText('110%')).toBeInTheDocument();
 
     zoomOut.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(zoomOut).toHaveFocus();
     expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
     expect(zoomOut).not.toHaveAttribute('disabled');
 
     // Pressing it again changes nothing, and the space bar is still the button's, not a pan.
     await user.keyboard('{Enter}');
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     await user.keyboard('[Space>]');
     expect(screen.getByRole('img', { name: 'Plano A-101' })).toHaveAttribute('data-mode', 'select');
@@ -268,17 +300,17 @@ describe('PlanCanvas', () => {
     const user = userEvent.setup();
     const { box, scroller } = setup();
     await user.click(screen.getByRole('button', { name: 'Acercar' }));
-    expect(screen.getByText('110 %')).toBeInTheDocument();
+    expect(screen.getByText('110%')).toBeInTheDocument();
     expect(scroller.scrollLeft).toBeCloseTo(50, 6);
     expect(scroller.scrollTop).toBeCloseTo(35, 6);
 
     await user.click(screen.getByRole('button', { name: 'Acercar' }));
-    expect(screen.getByText('121 %')).toBeInTheDocument();
+    expect(screen.getByText('121%')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Alejar' }));
-    expect(screen.getByText('110 %')).toBeInTheDocument();
+    expect(screen.getByText('110%')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ajustar' }));
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
@@ -342,6 +374,81 @@ describe('PlanCanvas', () => {
     expect(konva.view.x).toBe(-60);
   });
 
+  it('fits again when the canvas changes width at «Ajustar», and keeps a zoomed view', async () => {
+    const user = userEvent.setup();
+    const centres: Point[] = [];
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button
+          type="button"
+          onClick={() => centres.push(view.clientToPlan(AREA.left + AREA.width / 2, AREA.top + AREA.height / 2))}
+        >
+          centro
+        </button>
+      );
+    }
+    const { box, scroller } = setup(<Probe />);
+
+    // At 100 % the sheet follows the canvas: the side panel collapses, then comes back.
+    resizeArea(1336);
+    expect(box.style.width).toBe('1336px');
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(scroller.scrollLeft).toBe(0);
+    resizeArea(1000);
+    expect(box.style.width).toBe('1000px');
+
+    // Zoomed in and panned: the plan point at the centre stays at the centre, the sheet keeps its size.
+    await user.click(screen.getByRole('button', { name: 'Acercar' }));
+    await user.click(screen.getByRole('button', { name: 'Acercar' }));
+    scroller.scrollLeft = 130;
+    fireEvent.scroll(scroller);
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    resizeArea(600); // the assistant opens: the canvas is width-limited now and the fit is smaller
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[1].x).toBeCloseTo(centres[0].x, 6);
+    expect(centres[1].y).toBeCloseTo(centres[0].y, 6);
+    const zoom = parseFloat(box.style.width) / 600;
+    expect(zoom).toBeGreaterThan(1.21);
+    expect(screen.getByText(`${zoomPercent(zoom)}%`)).toBeInTheDocument();
+    expect(scroller.scrollLeft).toBeGreaterThanOrEqual(0);
+    expect(scroller.scrollLeft).toBeLessThanOrEqual(600 * zoom - 600);
+  });
+
+  it('keeps the centre of a zoomed view when the canvas widens and the browser clamps the scroll first', async () => {
+    const user = userEvent.setup();
+    const centres: Point[] = [];
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button
+          type="button"
+          onClick={() => centres.push(view.clientToPlan(AREA.left + AREA.width / 2, AREA.top + AREA.height / 2))}
+        >
+          centro
+        </button>
+      );
+    }
+    const { box, scroller } = setup(<Probe />);
+    for (let step = 0; step < 4; step += 1) await user.click(screen.getByRole('button', { name: 'Acercar' }));
+    // Scrolled towards the right of the sheet, then the side panel closes.
+    scroller.scrollLeft = parseFloat(box.style.width) - AREA.width - 200;
+    fireEvent.scroll(scroller);
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+
+    // The canvas grows before the refit: the browser clamps the offset to the old box and says so.
+    const before = scroller.scrollLeft;
+    AREA.width = 1336;
+    scroller.scrollLeft = scroller.scrollLeft;
+    expect(scroller.scrollLeft).toBeLessThan(before);
+    fireEvent.scroll(scroller);
+    act(() => resized.forEach((callback) => callback()));
+
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[1].x).toBeCloseTo(centres[0].x, 6);
+    expect(centres[1].y).toBeCloseTo(centres[0].y, 6);
+  });
+
   it('gives the tools clicks and movement as normalized points, except while panning', async () => {
     const clicks: Point[] = [];
     const moves: Point[] = [];
@@ -350,17 +457,19 @@ describe('PlanCanvas', () => {
       return null;
     }
     const { frame, stage } = setup(<Tool />);
-    // The fitted sheet is 858 × 572 at (71, 64): its centre is the centre of the visible area.
-    const centre = { clientX: AREA.left + 500, clientY: AREA.top + 350 };
+    // The fitted sheet sits between the toolbar band, the panel tab and the zoom rail.
+    const fit = fitPlan(AREA, { width: 7200, height: 4800 });
+    const corner = { x: fit.offset.x, y: fit.offset.y };
+    const centre = { clientX: AREA.left + corner.x + fit.width / 2, clientY: AREA.top + corner.y + fit.height / 2 };
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, ...centre });
     fireEvent.click(stage, { button: 0, ...centre });
     expect(clicks).toHaveLength(1);
     expect(clicks[0].x).toBeCloseTo(0.5, 9);
     expect(clicks[0].y).toBeCloseTo(0.5, 9);
 
-    ctrlWheel(frame, -100, { x: 71, y: 64 }); // the corner of the sheet stays under the pointer
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 71, clientY: AREA.top + 64 });
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + 71, clientY: AREA.top + 64 });
+    ctrlWheel(frame, -100, corner); // the corner of the sheet stays under the pointer
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + corner.x, clientY: AREA.top + corner.y });
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: AREA.left + corner.x, clientY: AREA.top + corner.y });
     await nextFrame();
     expect(moves).toHaveLength(1);
     expect(moves[0].x).toBeCloseTo(0, 9);

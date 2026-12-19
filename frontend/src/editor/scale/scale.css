@@ -4,7 +4,7 @@
  * only lays them out. Only tokens from styles/tokens.css.
  */
 
-/* Chip: a gw-toolbar__btn, so it has the height of the tools beside it. Neutral with a
+/* Chip: a gw-viewer__tool, so it has the height of the tools beside it. Neutral with a
    scale (amber stays for the active tool); warning tone without one. */
 .gw-scale__chip .gw-toolbar__label {
   font-variant-numeric: tabular-nums;
@@ -26,7 +26,7 @@
   color: var(--color-text);
 }
 
-/* Popover: a gw-menu that opens below the chip, aligned to its right edge. */
+/* Popover: a gw-menu; in the plan rail it opens to the left of the rail (editor/editor.css). */
 .gw-scale__popover {
   display: grid;
   gap: var(--space-3);

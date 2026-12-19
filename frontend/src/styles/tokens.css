@@ -96,6 +96,7 @@
   /* Type */
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --text-3xs: 0.625rem; /* 10 px: only the scale and the zoom inside the 32 px plan rail */
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
@@ -219,8 +220,19 @@
   --z-toast: 90;
 
   /* Editor frame */
-  --editor-float-offset: 72px; /* side panels start below the top toolbar: gap + toolbar + gap */
   --editor-gap: 16px; /* margin of every floating piece to the canvas edge */
+  /* The one size of every floating piece over the canvas, 40 px: the height of the floating
+     title pill, round Exportar, the panel's edge tab, the calibration strip and the editor's
+     toasts, and the width of the plan rail. Buttons inside stay 32 px (--control-height-sm) in
+     an even 4 px padding, like a segmented control's options in its track, so tops and bottoms
+     line up. Floats only: the app's top bar keeps its own height. */
+  --editor-pill-height: calc(var(--control-height-sm) + 2 * var(--space-1));
+  /* Below the top row of pills (title, Exportar): gap + pill + gap. Side panels and the panel tab start here. */
+  --editor-float-offset: calc(2 * var(--editor-gap) + var(--editor-pill-height));
+  /* Tab on the left edge of the canvas that hides and shows the side panel, the one float below
+     40 px: 32 high, a 12 px straight part against the edge and then a half circle of radius 16. */
+  --editor-edge-tab-height: var(--control-height-sm);
+  --editor-edge-tab-width: calc(var(--space-3) + var(--editor-edge-tab-height) / 2);
   --editor-side-width: 320px;
   --editor-bar-height: 56px;
   --editor-assistant-width: 400px;
@@ -235,11 +247,11 @@
   /*
    * Breakpoints. Custom properties do not work inside @media or @container, so the queries
    * write these numbers literally; keep them in step with this list (see README, "No hagas"):
-   *   1368px  viewport: plan toolbar tools keep only their icons (editor/editor.css)
-   *   1100px  viewport: smaller frame measures (below), plan toolbar to the left edge,
-   *           floating editor bar under the toolbar row
-   *   1100px  canvas (@container): Exportar keeps only its icon
-   *    880px  canvas (@container): toolbar tools keep only their icons (the scale chip keeps its text)
+   *   1100px  viewport: smaller frame measures (below)
+   *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
+   *    600px  viewport height: the plan rail hides the zoom percentage from sight (editor/editor.css)
+   *    560px  viewport height: the plan rail drops its separators
+   *    520px  viewport height: the zoom leaves the plan rail for its own pill at the bottom right
    */
 }
 
