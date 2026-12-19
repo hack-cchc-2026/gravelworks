@@ -143,6 +143,21 @@ resource "google_secret_manager_secret_iam_member" "anthropic" {
   member    = "serviceAccount:${google_service_account.runtime.email}"
 }
 
+resource "google_secret_manager_secret" "openai" {
+  secret_id = "gravelworks-openai-api-key"
+  replication {
+    auto {}
+  }
+  depends_on = [google_project_service.api]
+}
+
+resource "google_secret_manager_secret_iam_member" "openai" {
+  count     = var.enable_openai ? 1 : 0
+  secret_id = google_secret_manager_secret.openai.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.runtime.email}"
+}
+
 resource "google_iam_workload_identity_pool" "github" {
   workload_identity_pool_id = "gravelworks-github"
   display_name              = "GravelWorks GitHub Actions"
@@ -256,6 +271,18 @@ resource "google_cloud_run_v2_service" "app" {
         }
       }
       dynamic "env" {
+        for_each = var.enable_openai ? [1] : []
+        content {
+          name = "OPENAI_API_KEY"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.openai.secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+      dynamic "env" {
         for_each = var.enable_database ? [1] : []
         content {
           name = "DATABASE_URL"
@@ -277,7 +304,11 @@ resource "google_cloud_run_v2_service" "app" {
       error_message = "Provide an immutable image in this project's GravelWorks Artifact Registry repository and at least one explicit IAP principal."
     }
   }
-  depends_on = [google_project_service_identity.iap, google_secret_manager_secret_iam_member.database_url]
+  depends_on = [
+    google_project_service_identity.iap,
+    google_secret_manager_secret_iam_member.database_url,
+    google_secret_manager_secret_iam_member.openai,
+  ]
 }
 
 resource "google_cloud_run_v2_service_iam_member" "iap_invoker" {
