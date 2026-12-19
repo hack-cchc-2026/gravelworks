@@ -66,8 +66,8 @@
   flex: none;
 }
 
-/* «Hoja / Edificio» in the floating bar. */
-.gw-vista3d__float .gw-segmented {
+/* «Hoja / Edificio» in the bar. */
+.gw-vista3d__toolbar .gw-segmented {
   height: var(--control-height-sm);
   padding: 0;
 }
@@ -178,7 +178,7 @@
   color: var(--color-danger);
 }
 
-/* Edificio without anything to stand: the message in the middle of the stage, clear of the floating bar. */
+/* Edificio without anything to stand: the message in the middle of the stage, clear of the bar. */
 .gw-vista3d__canvas--empty {
   display: grid;
   place-items: center;

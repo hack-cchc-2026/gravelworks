@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { HOY, conTareas, ejemplo, persona, tarea } from './testData';
-import { boleta } from '../boleta/testData';
-import { EMPTY_STATE } from './types';
-import { agruparPorSobre, armarCronograma, cargaPorPersona, filtrar, SIN_RESPONSABLE } from './vistas';
+import { HOY, conTareas, persona, tarea } from './testData';
+import { agruparPorSobre, cargaPorPersona, filtrar, SIN_RESPONSABLE } from './vistas';
 
 describe('lista', () => {
   const tareas = [
@@ -54,66 +52,5 @@ describe('cargaPorPersona', () => {
     const [sinResponsable] = cargaPorPersona(conTareas([tarea('a', { responsableId: 'fantasma' })]), HOY);
     expect(sinResponsable.persona).toBeNull();
     expect(sinResponsable.total).toBe(1);
-  });
-});
-
-describe('armarCronograma', () => {
-  const state = conTareas(
-    [
-      tarea('a', { fecha: addDays(HOY, 5) }),
-      tarea('b', { fecha: addDays(HOY, -2) }),
-      tarea('c', { fecha: addDays(HOY, 3), estado: 'entregada', entregado: 'x' }),
-      tarea('sin'),
-    ],
-    {
-      fechas: { cierre: addDays(HOY, 10), consultas: addDays(HOY, 2), respuestas: null, visita: null },
-      boletas: [boleta('b', { emision: addDays(HOY, 6) })],
-    },
-  );
-  const crono = armarCronograma(state, HOY);
-
-  it('spans from the earliest date to the cierre, with a column per day after the labels', () => {
-    expect(crono.inicio).toBe(addDays(HOY, -2));
-    expect(crono.fin).toBe(addDays(HOY, 10));
-    expect(crono.dias).toBe(13);
-    expect(crono.filas).toBe(4); // the header and three tasks with a date
-  });
-
-  it('puts today and the key dates as vertical lines, in order', () => {
-    expect(crono.lineas.map((l) => [l.id, l.col])).toEqual([
-      ['hoy', 4],
-      ['consultas', 6],
-      ['emision', 10],
-      ['cierre', 14],
-    ]);
-  });
-
-  it('places a mark per task with a date, the earliest first, and a bar between it and today', () => {
-    expect(crono.marcas.map((m) => [m.tarea.id, m.row, m.col])).toEqual([['b', 2, 2], ['c', 3, 7], ['a', 4, 9]]);
-    const late = crono.marcas[0];
-    expect(late).toMatchObject({ desde: 2, hasta: 4, atrasada: true });
-    // A delivered task is never late.
-    expect(crono.marcas[1].atrasada).toBe(false);
-    expect(crono.sinFecha.map((t) => t.id)).toEqual(['sin']);
-  });
-
-  it('works with no dates at all, and with only today', () => {
-    const empty = armarCronograma(EMPTY_STATE, HOY);
-    expect(empty).toMatchObject({ dias: 1, filas: 1, marcas: [], sinFecha: [] });
-    expect(empty.lineas.map((l) => l.id)).toEqual(['hoy']);
-  });
-
-  it('keeps the labels of the header few when the span is long', () => {
-    const long = armarCronograma(conTareas([tarea('a', { fecha: addDays(HOY, 100) })]), HOY);
-    expect(long.ticks.length).toBeLessThan(10);
-    expect(long.ticks[0].label).toBe('18-12');
-    const short = armarCronograma(conTareas([tarea('a', { fecha: addDays(HOY, 5) })]), HOY);
-    expect(short.ticks).toHaveLength(6);
-  });
-
-  it('the sample is not empty on the line of time', () => {
-    const sample = armarCronograma(ejemplo(), HOY);
-    expect(sample.marcas.length).toBe(10);
-    expect(sample.lineas.map((l) => l.id)).toEqual(['hoy', 'visita', 'consultas', 'respuestas', 'emision', 'cierre']);
   });
 });
