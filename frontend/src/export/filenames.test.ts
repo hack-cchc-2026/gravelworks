@@ -27,6 +27,11 @@ describe('file names', () => {
     expect(sheetFileName('Liceo Maipú', 'A-101 Planta general', 'dxf')).toBe('liceo-maipu-a-101-planta-general.dxf');
   });
 
+  it('names the IFC model after the project and the sheet', () => {
+    expect(sheetFileName('Edificio Los Aromos', 'A-101 Planta piso tipo (rev. A)', 'ifc')).toBe('edificio-los-aromos-a-101-planta-piso-tipo-rev-a.ifc');
+    expect(sheetFileName(undefined, undefined, 'ifc')).toBe('proyecto-hoja.ifc');
+  });
+
   it('uses a neutral name while the project or the sheet is loading', () => {
     expect(quantitiesFileName(undefined, 'csv')).toBe('proyecto-cantidades.csv');
     expect(sheetFileName(undefined, undefined)).toBe('proyecto-hoja.pdf');

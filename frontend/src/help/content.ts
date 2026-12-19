@@ -21,7 +21,7 @@ const PROJECTS: HelpSection[] = [
     title: 'Proyectos',
     text: 'Cada proyecto reúne sus planos, sus partidas y sus cantidades. Ábrelo para ver sus hojas.',
   },
-  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG o PNG.' },
+  { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG, PNG o DWG.' },
   SEARCH,
 ];
 
@@ -30,7 +30,7 @@ const PROJECT: HelpSection[] = [
     title: 'Hojas',
     text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
   },
-  { title: 'Subir planos', text: 'PDF, JPG o PNG. Cada hoja pasa por «Procesando» y queda lista sola.' },
+  { title: 'Subir planos', text: 'PDF, JPG, PNG o DWG de AutoCAD. Un DWG se convierte a PDF antes de subirse. Cada hoja pasa por «Procesando» y queda lista sola.' },
   {
     title: 'Escala',
     text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
@@ -85,10 +85,10 @@ function scaleSection(hasScale: boolean | null): HelpSection {
 const ARM = 'Elige la partida en el panel, o con el botón «Medir» de la barra, y después';
 
 const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
-  none: `${ARM} haz clic en el plano. Por ahora se miden líneas y conteos.`,
+  none: `${ARM} haz clic en el plano. Se miden líneas, áreas y conteos.`,
   linear: `${ARM} haz clic en cada punto del tramo. Doble clic o Esc termina.`,
   count: `${ARM} haz clic en cada elemento: cada clic suma uno. Esc termina.`,
-  area: 'Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.',
+  area: `${ARM} haz clic en cada esquina y cierra en el primer punto o con doble clic. Para un hueco: clic derecho en el área y «Agregar hueco», o H. Esc descarta.`,
 };
 
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {

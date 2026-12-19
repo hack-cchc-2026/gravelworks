@@ -15,6 +15,6 @@ export function quantitiesFileName(projectName: string | undefined, extension: '
   return `${slug(projectName ?? '', 'proyecto')}-cantidades.${extension}`;
 }
 
-export function sheetFileName(projectName: string | undefined, sheetName: string | undefined, extension: 'pdf' | 'dxf' = 'pdf'): string {
+export function sheetFileName(projectName: string | undefined, sheetName: string | undefined, extension: 'pdf' | 'dxf' | 'ifc' = 'pdf'): string {
   return `${slug(projectName ?? '', 'proyecto')}-${slug(sheetName ?? '', 'hoja')}.${extension}`;
 }

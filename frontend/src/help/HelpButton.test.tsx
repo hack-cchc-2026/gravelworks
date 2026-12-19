@@ -87,7 +87,7 @@ describe('help of the top bar', () => {
     expect(sectionTitles()).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
 
     act(() => useConditionsStore.getState().setActiveCondition(radier?.id ?? null));
-    expect(await within(popover()).findByText('Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.')).toBeInTheDocument();
+    expect(await within(popover()).findByText(/cada esquina y cierra en el primer punto o con doble clic/)).toBeInTheDocument();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Cómo leer esta vista' })).not.toBeInTheDocument();
     expect(helpButton()).toHaveFocus();

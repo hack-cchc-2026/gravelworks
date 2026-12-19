@@ -144,3 +144,30 @@ describe('LicitacionScreen', () => {
     expect(screen.queryByRole('button', { name: 'Cargar ejemplo' })).not.toBeInTheDocument();
   });
 });
+
+describe('LicitacionScreen in the project layout', () => {
+  it('keeps the Itemizado tab active and offers the way back', async () => {
+    const { user, router } = await open();
+    expect(screen.getByRole('link', { name: 'Itemizado' })).toHaveAttribute('aria-current', 'page');
+    await user.click(screen.getByRole('link', { name: 'Volver al itemizado' }));
+    expect(router.state.location.pathname).toBe(paths.itemizado(PROJECT_ID));
+  });
+
+  it('puts the actions and the note in the head of the project', async () => {
+    const { user } = await open();
+    await pasteAndLoad(user);
+    const actions = screen.getByTestId('project-actions');
+    expect(within(actions).getByRole('button', { name: 'Descargar CSV' })).toBeInTheDocument();
+    expect(within(actions).getByRole('button', { name: 'Cargar otro' })).toBeInTheDocument();
+    // One of the three rows has no link, and the note says so.
+    expect(within(screen.getByTestId('project-note')).getByText('1 fila sin enlazar')).toBeInTheDocument();
+  });
+
+  it('is reached from the itemizado', async () => {
+    const view = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    const user = userEvent.setup();
+    await screen.findByRole('table');
+    await user.click(within(screen.getByTestId('project-actions')).getByRole('link', { name: 'Itemizado de la licitación' }));
+    expect(view.router.state.location.pathname).toBe(paths.licitacion(PROJECT_ID));
+  });
+});

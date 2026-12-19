@@ -1,0 +1,68 @@
+name: Deploy production image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image:
+        description: 'Reviewed immutable Artifact Registry image URL (with @sha256 digest)'
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  oidc-check:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.PROD_GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PROD_GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      - name: Install gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Check access token without logging it
+        run: gcloud auth print-access-token >/dev/null
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Authenticate with short-lived Google credentials
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.PROD_GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PROD_GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      - name: Install gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Deploy the reviewed digest
+        env:
+          IMAGE: ${{ inputs.image }}
+          PROJECT_ID: ${{ vars.PROD_GCP_PROJECT_ID }}
+          REGION: ${{ vars.PROD_GCP_REGION }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="${REGION}-docker.pkg.dev/${PROJECT_ID}/gravelworks/"
+          if [[ "$IMAGE" != "$prefix"* ]] || [[ ! "$IMAGE" =~ @sha256:[0-9a-f]{64}$ ]]; then
+            echo 'Image must be a digest in the configured GravelWorks Artifact Registry repository.' >&2
+            exit 1
+          fi
+          gcloud run services update gravelworks --project="$PROJECT_ID" --region="$REGION" --image="$IMAGE" --quiet

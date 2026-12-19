@@ -5,6 +5,7 @@ import { useApi } from '../api/context';
 import { queryKeys, useProject } from '../api/queries';
 import { DxfMenuItem } from './DxfMenuItem';
 import { quantitiesFileName, sheetFileName } from './filenames';
+import { IfcMenuItem } from './IfcMenuItem';
 import './export.css';
 
 export type ExportMenuProps = {
@@ -166,9 +167,10 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
               pageId={pageId}
               page={page.data}
               projectName={projectName}
-              onDone={() => setOpen(false)}
+              onDone={closeAndFocusButton}
             />
           )}
+          {pageId && <IfcMenuItem projectId={projectId} pageId={pageId} projectName={projectName} onDone={closeAfterClick} />}
         </div>
       )}
     </div>

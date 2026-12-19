@@ -7,20 +7,18 @@ import { paths } from './paths';
 const tools = () => screen.getByRole('banner').querySelector('.gw-shell__tools') as HTMLElement;
 
 describe('Shell top bar', () => {
-  it('reserves the place of «Preguntar» on the views that do not have it', async () => {
+  it('shows no «Preguntar» and keeps no place for it on the views without the assistant', async () => {
     renderApp(paths.projects(), { client: fixtureClient() });
     await screen.findByRole('heading', { name: 'Proyectos' });
 
-    const space = screen.getByTestId('assistant_toggle_space');
-    expect(space).toHaveAttribute('aria-hidden', 'true');
-    // Not a control: no button role and nothing to focus.
-    expect(space.tagName).not.toBe('BUTTON');
-    expect(space).not.toHaveAttribute('tabindex');
     expect(screen.queryByRole('button', { name: 'Preguntar' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('assistant_toggle')).not.toBeInTheDocument();
+    // No invisible placeholder either: nothing in the bar carries the text.
+    expect(tools()).not.toHaveTextContent('Preguntar');
+    expect(tools().querySelector('[aria-hidden="true"].gw-btn')).toBeNull();
   });
 
-  it('puts «Preguntar» in the same place in the editor, before the search and the help', async () => {
+  it('puts «Preguntar» before the search and the help in the editor', async () => {
     const { unmount } = renderApp(paths.projects(), { client: fixtureClient() });
     await screen.findByRole('heading', { name: 'Proyectos' });
     const childrenOutside = [...tools().children].map((child) => child.className);
@@ -28,11 +26,9 @@ describe('Shell top bar', () => {
 
     renderApp(paths.page(PROJECT_ID, 'pg-101'), { client: fixtureClient() });
     const ask = await screen.findByTestId('assistant_toggle', {}, { timeout: 5000 });
-    expect(screen.queryByTestId('assistant_toggle_space')).not.toBeInTheDocument();
     expect(tools().firstElementChild).toBe(ask);
-    // Same number of items in the same order: the search and the help do not move.
+    // The rest of the bar is the same, in the same order: «Preguntar» is the only addition.
     const childrenInEditor = [...tools().children].map((child) => child.className);
-    expect(childrenInEditor.slice(1)).toEqual(childrenOutside.slice(1));
-    expect(childrenInEditor).toHaveLength(childrenOutside.length);
+    expect(childrenInEditor.slice(1)).toEqual(childrenOutside);
   });
 });

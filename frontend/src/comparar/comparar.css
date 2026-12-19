@@ -1,0 +1,106 @@
+/* Compare versions: only the body of the screen; the title and tabs come from the project layout. */
+.gw-compare {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.gw-compare__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.gw-compare__select {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.gw-compare__plans {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.gw-compare__plan-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+}
+
+.gw-compare__plan-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+/* The viewer fills a positioned box, so the box needs its own height. */
+.gw-compare__plan {
+  position: relative;
+  height: 400px;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.gw-compare__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-2);
+}
+
+.gw-compare__empty {
+  padding: var(--space-4) var(--space-5);
+}
+
+.gw-compare__table {
+  min-width: 760px;
+}
+
+/* Name and state of a row on one line. */
+.gw-compare__cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-3);
+}
+
+/* The name of a row is a button: it picks the partida to highlight in both plans. */
+.gw-compare__pick {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gw-compare__pick:focus-visible {
+  border-radius: var(--radius-xs);
+  box-shadow: var(--ring-focus);
+  outline: 0;
+}
+
+.gw-compare__table tbody tr.is-selected > * {
+  background: var(--color-accent-soft);
+}
+
+.gw-compare__diff {
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 880px) {
+  .gw-compare__plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

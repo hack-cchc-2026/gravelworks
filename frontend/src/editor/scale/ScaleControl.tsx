@@ -1,4 +1,4 @@
-import { Check, DraftingCompass, Ruler } from 'lucide-react';
+import { Check, Ruler } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Page } from '../../api/types';
@@ -11,9 +11,9 @@ import './scale.css';
 const NOTE_MS = 2500;
 
 /**
- * Scale of the sheet in the plan toolbar: a warning chip «Fija la escala» when
- * the sheet has none, the scale label when it has one. It opens the popover
- * below itself.
+ * Scale of the sheet in the plan rail: the ruler over the scale, or over «—» when the sheet
+ * has none (then named «Fija la escala»). Like every other button of the rail, no tone of its
+ * own. It opens the popover beside the plan rail, to its left (editor/editor.css).
  *
  * The chip itself uses neither the plan view nor the query client: the toolbar
  * is also rendered while the image loads, outside the view context.
@@ -43,17 +43,12 @@ export function ScaleControl({ page }: { page: Page }) {
     }
   }
 
-  // Same height as the other toolbar buttons; neutral with a scale (amber is the active tool),
-  // warning tone without one.
-  const tone = label ? '' : ' gw-scale__chip--missing';
-  const Icon = label ? Ruler : DraftingCompass;
-
   return (
     <div className="gw-menu-anchor">
       <button
         ref={chipRef}
         type="button"
-        className={`gw-toolbar__btn gw-scale__chip${tone}`}
+        className="gw-viewer__tool gw-scale__chip"
         aria-label={label ? `Escala: ${label}` : 'Fija la escala'}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -62,11 +57,11 @@ export function ScaleControl({ page }: { page: Page }) {
         onMouseDown={keepFocus}
         onClick={toggle}
       >
-        <Icon aria-hidden="true" />
-        <span className="gw-toolbar__label">{label ?? 'Fija la escala'}</span>
+        <Ruler aria-hidden="true" />
+        <span className="gw-toolbar__label">{label ?? '—'}</span>
       </button>
       {open && <ScalePopover id={popoverId} page={page} onReturnFocus={() => chipRef.current?.focus()} />}
-      {/* The toolbar is transformed, so a fixed toast inside it would move with it: it goes to the body. */}
+      {/* The canvas clips what overflows it and the rail is a stacking context: the toast goes to the body. */}
       {note &&
         createPortal(
           <div className="gw-toast-region">
