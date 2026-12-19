@@ -170,6 +170,15 @@ describe('Portada del agente', () => {
     expect(within(mcp).getByRole('button', { name: 'Cómo conectarlo' })).toBeInTheDocument();
   });
 
+  it('sin propuestas, el título lo dice y las cifras quedan en cero', async () => {
+    seed();
+    renderApp(`${paths.subgerente()}?proyecto=otro`, { client: client() });
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy no tengo nada que proponerte\.$/);
+    const cifras = screen.getByRole('list', { name: 'Cifras del día' });
+    expect(within(cifras).getAllByRole('listitem')[1]).toHaveTextContent('0por aprobar');
+    expect(screen.getByText('Nada pendiente con estos filtros.')).toBeInTheDocument();
+  });
+
   it('abre con las cifras del día y cada sección como un widget, sin párrafos largos', async () => {
     seed();
     await abrir();
