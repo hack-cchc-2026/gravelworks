@@ -8,6 +8,7 @@ import type { ConditionKind } from '../api/types';
 import { paths } from '../app/paths';
 import { METRIC_DEFAULT_QUANTITY } from '../domain/quantityMatrix';
 import { formatQuantity } from '../lib/quantities';
+import { chooseFromMenu, openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { resetConditionsStore, useConditionsStore } from './store';
 
@@ -198,7 +199,8 @@ describe('conditions panel: create', () => {
     await waitFor(() => expect(createCondition).toHaveBeenCalled());
     expect(createCondition.mock.calls[0][1].height_in).toBe(18);
 
-    await user.click(await screen.findByRole('button', { name: 'Editar Zócalo' }));
+    await screen.findByRole('button', { name: 'Más acciones de Zócalo' });
+    await chooseFromMenu(user, 'Más acciones de Zócalo', 'Editar');
     expect(screen.getByLabelText('Alto: pies')).toHaveValue('1');
     expect(screen.getByLabelText('Alto: pulgadas')).toHaveValue('6');
 
@@ -290,9 +292,9 @@ describe('conditions panel: quantities of the editor', () => {
 
     // A volume without its dimensions warns, and does not block saving.
     const warning = screen.getByRole('alert');
-    expect(warning).toHaveTextContent('ingresa un valor mayor que cero en: Espesor y Alto');
+    expect(warning).toHaveTextContent('Faltan espesor y alto para el volumen');
     await user.type(screen.getByLabelText('Espesor'), '0,2');
-    expect(screen.getByRole('alert')).toHaveTextContent('mayor que cero en: Alto.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Falta alto para el volumen');
 
     await user.click(screen.getByRole('button', { name: 'Crear partida' }));
     await waitFor(() => expect(createCondition).toHaveBeenCalled());
@@ -340,7 +342,7 @@ describe('conditions panel: edit and delete', () => {
     await list();
     const [muro] = await client.listConditions(project.id);
 
-    await user.click(screen.getByRole('button', { name: 'Editar Muro perimetral' }));
+    await chooseFromMenu(user, 'Más acciones de Muro perimetral', 'Editar');
     const form = screen.getByRole('form', { name: 'Editar partida' });
     expect(within(form).getByLabelText('Nombre')).toHaveValue('Muro perimetral');
     expect(within(form).getByLabelText('Alto')).toHaveValue('2,4');
@@ -352,7 +354,7 @@ describe('conditions panel: edit and delete', () => {
     await user.clear(within(form).getByLabelText('Nombre'));
     await user.type(within(form).getByLabelText('Nombre'), 'Muro norte');
     await user.selectOptions(within(form).getByLabelText('Unidad de la cantidad 2'), 'SF');
-    await user.click(within(form).getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
 
     await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
     expect(updateCondition).toHaveBeenCalledTimes(1);
@@ -371,8 +373,8 @@ describe('conditions panel: edit and delete', () => {
     const { client, list, user } = await openSheet();
     const updateCondition = vi.spyOn(client, 'updateCondition');
     await list();
-    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Editar');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(updateCondition).not.toHaveBeenCalled();
   });
@@ -385,10 +387,10 @@ describe('conditions panel: edit and delete', () => {
       },
     });
     await list();
-    await user.click(screen.getByRole('button', { name: 'Editar Tabique' }));
+    await chooseFromMenu(user, 'Más acciones de Tabique', 'Editar');
     await user.clear(screen.getByLabelText('Nombre'));
     await user.type(screen.getByLabelText('Nombre'), 'muro perimetral');
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Ya existe una partida de tipo lineal con ese nombre');
     expect(screen.getByLabelText('Nombre')).toHaveValue('muro perimetral');
   });
@@ -408,15 +410,19 @@ describe('conditions panel: edit and delete', () => {
     await user.click(rowButton('Luminarias'));
     expect(useConditionsStore.getState().activeConditionId).toBe(conditions[2].id);
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Luminarias' }));
+    // Editar and Borrar live in the ⋮ of the row; Borrar is the danger one, and it still asks.
+    const menu = await openMenu(user, 'Más acciones de Luminarias');
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Editar', 'Borrar']);
+    expect(within(menu).getByRole('menuitem', { name: 'Borrar' })).toHaveClass('gw-menu__item--danger');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Borrar' }));
     const question = screen.getByRole('alertdialog', { name: 'Borrar partida' });
     expect(question).toHaveTextContent('¿Borrar «Luminarias»? También se borran sus mediciones en todas las hojas.');
     await user.click(within(question).getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(spy).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Borrar Luminarias' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Más acciones de Luminarias' })).toHaveFocus();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Luminarias' }));
+    await chooseFromMenu(user, 'Más acciones de Luminarias', 'Borrar');
     await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
     const busy = await screen.findByRole('status');
     expect(busy).toHaveTextContent('Borrando «Luminarias»');
@@ -433,7 +439,7 @@ describe('conditions panel: edit and delete', () => {
     const { client, list, user } = await openSheet();
     vi.spyOn(client, 'deleteCondition').mockRejectedValueOnce(new ApiError(0, 'network_error', 'offline'));
     await list();
-    await user.click(screen.getByRole('button', { name: 'Borrar Radier' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Borrar');
     await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo borrar la partida');
     expect(rowButton('Radier')).toBeInTheDocument();
@@ -442,7 +448,7 @@ describe('conditions panel: edit and delete', () => {
 
 describe('conditions panel: focus', () => {
   async function deleteRow(user: ReturnType<typeof userEvent.setup>, name: string) {
-    await user.click(screen.getByRole('button', { name: `Borrar ${name}` }));
+    await chooseFromMenu(user, `Más acciones de ${name}`, 'Borrar');
     await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
     await waitFor(() => expect(screen.queryByText(new RegExp(name))).not.toBeInTheDocument());
   }
@@ -472,33 +478,35 @@ describe('conditions panel: focus', () => {
     });
     await list();
 
-    await user.click(screen.getByRole('button', { name: 'Borrar Radier' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Borrar');
     await user.click(screen.getByRole('button', { name: 'Borrar partida' }));
     await screen.findByRole('status');
-    screen.getByRole('button', { name: 'Editar Muro perimetral' }).focus();
+    screen.getByRole('button', { name: 'Más acciones de Muro perimetral' }).focus();
     open();
     await waitFor(() => expect(screen.queryByText(/Radier/)).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Editar Muro perimetral' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Más acciones de Muro perimetral' })).toHaveFocus();
   });
 
   it('returns to the «Editar» button of the row after saving or cancelling an edit', async () => {
     const { list, user } = await openSheet();
     await list();
 
-    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Editar');
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByRole('button', { name: 'Editar Radier' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Más acciones de Radier' })).toHaveFocus();
 
-    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Editar');
     await user.type(screen.getByLabelText('Nombre'), ' sur');
-    await user.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(screen.queryByRole('form')).not.toBeInTheDocument());
-    expect(screen.getByRole('button', { name: 'Editar Radier sur' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Más acciones de Radier sur' })).toHaveFocus();
   });
 
   it('goes to the new row after creating, and to «Nueva partida» after cancelling', async () => {
     const { list, user } = await openSheet();
     await list();
+    // A small button (32 px) in the head of the panel, like every primary button inside a side panel.
+    expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveClass('gw-btn--primary', 'gw-btn--sm');
 
     await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
@@ -522,7 +530,7 @@ describe('conditions panel: discarding changes', () => {
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Editar');
     await user.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -567,15 +575,15 @@ describe('conditions panel: discarding changes', () => {
     const updateCondition = vi.spyOn(client, 'updateCondition');
     await list();
 
-    await user.click(screen.getByRole('button', { name: 'Editar Radier' }));
+    await chooseFromMenu(user, 'Más acciones de Radier', 'Editar');
     await user.type(screen.getByLabelText('Espesor'), '5');
     await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.getByRole('alertdialog', { name: 'Descartar cambios' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Descartar' }));
     expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(updateCondition).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Editar Radier' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Más acciones de Radier' })).toHaveFocus();
   });
 });

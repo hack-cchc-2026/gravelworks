@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, networkError } from '../api/errors';
 import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
+import { chooseFromMenu, openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 
 const pdf = (name = 'estructura.pdf') => new File([new Uint8Array(2048)], name, { type: 'application/pdf' });
@@ -338,10 +339,30 @@ describe('project detail: sheets', () => {
     const { client, project, router } = await openSeededProject();
     const [first] = await client.listPages(project.id);
 
-    const open = screen.getByRole('link', { name: 'Abrir plano' });
+    // «Subir planos» is the one visible action of the head; the rest is in its ⋮.
+    expect(within(screen.getByTestId('project-actions')).getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'))).toEqual([
+      'Subir planos',
+      'Más acciones',
+    ]);
+    const menu = await openMenu(user, 'Más acciones');
+    const open = within(menu).getByRole('menuitem', { name: 'Abrir plano' });
+    expect(open).toHaveAttribute('href', `/projects/${project.id}/pages/${first.id}`);
     expect(open).not.toHaveAttribute('target');
     await user.click(open);
     expect(router.state.location.pathname).toBe(`/projects/${project.id}/pages/${first.id}`);
+  });
+
+  it('exports the quantities of the project to Excel or CSV from the ⋮ of the head', async () => {
+    const user = userEvent.setup();
+    const { client, project } = await openSeededProject();
+    const menu = await openMenu(user, 'Más acciones');
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Abrir plano', 'Exportar a Excel', 'Exportar a CSV']);
+    const excel = within(menu).getByRole('menuitem', { name: 'Exportar a Excel' });
+    expect(excel).toHaveAttribute('href', client.exportXlsxUrl(project.id));
+    expect(excel.getAttribute('download')).toMatch(/\.xlsx$/);
+    const csv = within(menu).getByRole('menuitem', { name: 'Exportar a CSV' });
+    expect(csv).toHaveAttribute('href', client.exportCsvUrl(project.id));
+    expect(csv.getAttribute('download')).toMatch(/\.csv$/);
   });
 
   it('opens the editor of a ready sheet when its row is clicked', async () => {
@@ -355,9 +376,15 @@ describe('project detail: sheets', () => {
   });
 
   it('disables «Abrir plano» while the project has no ready sheet', async () => {
-    await openEmptyProject();
-    expect(screen.getByRole('button', { name: 'Abrir plano' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Abrir plano' })).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    const { router } = await openEmptyProject();
+    const before = router.state.location.pathname;
+    const menu = await openMenu(user, 'Más acciones');
+    const open = within(menu).getByRole('menuitem', { name: 'Abrir plano' });
+    expect(open).toHaveAttribute('aria-disabled', 'true');
+    expect(open).not.toHaveAttribute('href');
+    await user.click(open);
+    expect(router.state.location.pathname).toBe(before);
   });
 
   it('shows the status of a sheet that is not ready and does not link it', async () => {
@@ -388,10 +415,17 @@ describe('project detail: sheets', () => {
     await client.completeUpload(ticket.source_file_id);
     const listPages = vi.spyOn(client, 'listPages');
     renderApp(`/projects/${project.id}`, { client });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const openPlan = async () => {
+      const menu = await openMenu(user, 'Más acciones');
+      const item = within(menu).getByRole('menuitem', { name: 'Abrir plano' });
+      await user.keyboard('{Escape}');
+      return item;
+    };
 
     const sheets = await screen.findByRole('list', { name: 'Hojas' });
     expect(within(sheets).getAllByText('Procesando')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Abrir plano' })).toBeDisabled();
+    expect(await openPlan()).toHaveAttribute('aria-disabled', 'true');
     const before = listPages.mock.calls.length;
 
     await twoSeconds();
@@ -403,7 +437,7 @@ describe('project detail: sheets', () => {
     await twoSeconds();
     expect(await within(sheets).findByRole('link', { name: /planos · 1/ })).toBeInTheDocument();
     expect(within(sheets).getAllByText('Procesando')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: 'Abrir plano' })).toBeInTheDocument();
+    expect(await openPlan()).toHaveAttribute('href', expect.stringContaining(`/projects/${project.id}/pages/`));
 
     await client.getUpload(ticket.source_file_id);
     await twoSeconds();
@@ -433,7 +467,7 @@ describe('project detail: sheets', () => {
     const renamePage = vi.spyOn(client, 'renamePage');
     const [first] = await client.listPages(project.id);
 
-    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    await chooseFromMenu(user, 'Más acciones de A-101 Planta general', 'Renombrar');
     const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
     expect(input).toHaveFocus();
     expect(input).toHaveValue('A-101 Planta general');
@@ -446,7 +480,7 @@ describe('project detail: sheets', () => {
     expect(renamePage).toHaveBeenCalledWith(first.id, 'A-101 Planta piso 1');
     expect(screen.queryByRole('textbox', { name: 'Nombre de la hoja' })).not.toBeInTheDocument();
     expect(screen.queryByText('A-101 Planta general')).not.toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Renombrar A-101 Planta piso 1' })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Más acciones de A-101 Planta piso 1' })).toHaveFocus());
     expect((await client.getPage(first.id)).name).toBe('A-101 Planta piso 1');
   });
 
@@ -455,7 +489,7 @@ describe('project detail: sheets', () => {
     const { client } = await openSeededProject();
     const renamePage = vi.spyOn(client, 'renamePage');
 
-    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    await chooseFromMenu(user, 'Más acciones de A-101 Planta general', 'Renombrar');
     const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
     await user.clear(input);
     await user.type(input, '   {Enter}');
@@ -474,7 +508,7 @@ describe('project detail: sheets', () => {
     const { client } = await openSeededProject();
     const renamePage = vi.spyOn(client, 'renamePage');
 
-    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    await chooseFromMenu(user, 'Más acciones de A-101 Planta general', 'Renombrar');
     const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
     await user.clear(input);
     await user.type(input, 'Otro nombre');
@@ -484,7 +518,7 @@ describe('project detail: sheets', () => {
     expect(screen.getByRole('link', { name: /A-101 Planta general/ })).toBeInTheDocument();
     expect(renamePage).not.toHaveBeenCalled();
     // The focus went where the person clicked; it is not pulled back to the row.
-    expect(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Más acciones de A-101 Planta general' })).not.toHaveFocus();
   });
 
   it('keeps the rename open when the focus moves to «Guardar», with the keyboard or the mouse', async () => {
@@ -493,7 +527,7 @@ describe('project detail: sheets', () => {
     const renamePage = vi.spyOn(client, 'renamePage');
     const [first, second] = await client.listPages(MOCK_SEED.projectId);
 
-    await user.click(screen.getByRole('button', { name: `Renombrar ${first.name}` }));
+    await chooseFromMenu(user, `Más acciones de ${first.name}`, 'Renombrar');
     let input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
     await user.clear(input);
     await user.type(input, 'Con teclado');
@@ -504,7 +538,7 @@ describe('project detail: sheets', () => {
     expect(await screen.findByRole('link', { name: /Con teclado/ })).toBeInTheDocument();
     expect(renamePage).toHaveBeenLastCalledWith(first.id, 'Con teclado');
 
-    await user.click(screen.getByRole('button', { name: `Renombrar ${second.name}` }));
+    await chooseFromMenu(user, `Más acciones de ${second.name}`, 'Renombrar');
     input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
     await user.clear(input);
     await user.type(input, 'Con mouse');
@@ -518,7 +552,7 @@ describe('project detail: sheets', () => {
     const { client } = await openSeededProject();
     vi.spyOn(client, 'renamePage').mockRejectedValueOnce(new ApiError(0, 'network_error', 'offline'));
 
-    await user.click(screen.getByRole('button', { name: 'Renombrar A-101 Planta general' }));
+    await chooseFromMenu(user, 'Más acciones de A-101 Planta general', 'Renombrar');
     const input = screen.getByRole('textbox', { name: 'Nombre de la hoja' });
     await user.clear(input);
     await user.type(input, 'Planta nueva{Enter}');

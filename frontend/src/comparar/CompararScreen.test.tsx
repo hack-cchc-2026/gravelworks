@@ -5,6 +5,7 @@ import { MOCK_SEED, createMockClient } from '../api/mock';
 import { paths } from '../app/paths';
 import { setPriceStore } from '../itemizado/prices';
 import { PAGES, PROJECT_ID, fixtureClient } from '../itemizado/testData';
+import { chooseFromMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { setSupersededStore } from './superseded';
 
@@ -130,7 +131,9 @@ describe('CompararScreen', () => {
       fileName = this.download;
     });
 
-    await user.click(screen.getByRole('button', { name: 'Descargar CSV' }));
+    // The toggle of the versions stays visible; the download is in the ⋮ of the head.
+    expect(within(screen.getByTestId('project-actions')).queryByRole('button', { name: 'Descargar CSV' })).not.toBeInTheDocument();
+    await chooseFromMenu(user, 'Más acciones', 'Descargar CSV', screen.getByTestId('project-actions'));
     expect(fileName).toBe('edificio-los-aromos-cambios.csv');
     const text = new TextDecoder().decode(await readBlob(blob as Blob));
     expect(text).toContain('Partida;Medida;Unidad;Antes;Después;Diferencia');

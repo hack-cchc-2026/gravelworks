@@ -9,19 +9,52 @@ import type { FitRect, ScreenPoint } from '../fit';
  */
 
 /** Stroke of lines and polygon outlines, in screen pixels. */
-export const LINE_WIDTH_PX = 3;
-/** Stroke of the shapes of the active partida, in screen pixels. */
-export const ACTIVE_LINE_WIDTH_PX = 4;
-/** Radius of a count mark, in screen pixels (about 12 px across). */
-export const COUNT_RADIUS_PX = 6;
+export const LINE_WIDTH_PX = 2;
+/** Stroke of the selected shapes and of those of the active partida, in screen pixels. */
+export const ACTIVE_LINE_WIDTH_PX = 3;
+/** Opacity of lines and outlines: the drawing underneath stays readable. */
+export const LINE_OPACITY = 0.85;
+/** Radius of a count mark at rest, in screen pixels. */
+export const COUNT_RADIUS_PX = 5;
+/** Radius of a count mark under the pointer, selected or of the active partida, in screen pixels. */
+export const COUNT_EMPHASIS_RADIUS_PX = 7;
+/** How far from the centre of a count mark a click or the pointer still reaches it, in screen pixels. */
+export const COUNT_HIT_RADIUS_PX = 10;
 /** White outline of a count mark, in screen pixels. */
-export const COUNT_OUTLINE_PX = 2;
-/** Opacity of the fill of an area. */
-export const AREA_FILL_OPACITY = 0.5;
+export const COUNT_OUTLINE_PX = 1;
+/** Opacity of the fill of an area: the texts of the plan show through. */
+export const AREA_FILL_OPACITY = 0.18;
 
 /** A length in screen pixels as a length in fitted-plan pixels at this zoom. */
 export function screenPx(px: number, zoom: number): number {
   return px / (zoom > 0 ? zoom : 1);
+}
+
+/** Radius of a count mark in screen pixels: larger while it is under the pointer, selected or of the active partida. */
+export function countRadiusPx(emphasis: boolean): number {
+  return emphasis ? COUNT_EMPHASIS_RADIUS_PX : COUNT_RADIUS_PX;
+}
+
+/** The nearest count mark within `radiusPx` of a point (normalized), or null. Distances on screen. */
+export function nearestCountId(
+  items: DrawableShape[],
+  point: Point,
+  fit: FitRect,
+  zoom: number,
+  radiusPx: number = COUNT_HIT_RADIUS_PX,
+): string | null {
+  let best: string | null = null;
+  let bestDistance = radiusPx;
+  for (const { shape } of items) {
+    const [mark] = shape.points;
+    if (shape.type !== 'countItem' || !mark) continue;
+    const distance = Math.hypot((mark.x - point.x) * fit.width * zoom, (mark.y - point.y) * fit.height * zoom);
+    if (distance <= bestDistance) {
+      best = shape.id;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }
 
 /** Normalized points as the flat [x0, y0, x1, y1, …] list of a Konva Line. */

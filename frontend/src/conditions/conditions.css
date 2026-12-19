@@ -9,7 +9,8 @@
 .gw-conditions {
   --gw-cond-icon: var(--space-4);
   --gw-cond-icon-small: var(--space-3);
-  --gw-cond-iconbtn: var(--space-6);
+  /* The height of gw-icon-btn--sm: the row and quantity layouts leave room for those buttons. */
+  --gw-cond-iconbtn: var(--control-height-sm);
   --gw-cond-swatch: calc(var(--space-4) + var(--space-1));
   --gw-cond-head: calc(var(--control-height) + var(--space-3) * 2);
 
@@ -62,14 +63,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.gw-btn.gw-cond-iconbtn {
-  flex: none;
-  width: var(--gw-cond-iconbtn);
-  height: var(--gw-cond-iconbtn);
-  padding: 0;
-  color: var(--color-text-soft);
-}
-
 /* List */
 .gw-cond-list {
   margin: 0;
@@ -108,14 +101,14 @@
   box-shadow: var(--ring-selected);
 }
 
-/* First line: swatch and name. The right padding leaves room for the two actions on top. */
+/* First line: swatch and name. The right padding leaves room for the ⋮ on top. */
 .gw-cond-row__line {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
   min-height: var(--gw-cond-iconbtn);
-  padding-right: calc(var(--gw-cond-iconbtn) * 2);
+  padding-right: var(--gw-cond-iconbtn);
 }
 
 .gw-cond-row__swatch {
@@ -179,8 +172,10 @@
   color: var(--color-text-inverse);
 }
 
-.gw-cond-chip--loading {
-  color: var(--color-text-muted);
+.gw-skeleton.gw-cond-chip-skeleton {
+  width: var(--space-7);
+  height: calc(var(--text-xs) + var(--space-1) * 2);
+  border-radius: var(--radius-pill);
 }
 
 .gw-cond-row__actions {
@@ -188,6 +183,12 @@
   top: var(--space-2);
   right: var(--space-2);
   display: flex;
+}
+
+/* The ⋮ of a row: as small as the line it sits on. */
+.gw-icon-btn.gw-cond-more {
+  width: var(--gw-cond-iconbtn);
+  height: var(--gw-cond-iconbtn);
 }
 
 .gw-cond-row--busy {
@@ -229,17 +230,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-2);
-}
-
-.gw-btn.gw-cond-btn-danger {
-  border-color: var(--color-danger);
-  background: var(--color-danger);
-  color: var(--color-text-inverse);
-}
-
-.gw-btn.gw-cond-btn-danger:hover:not(:disabled) {
-  background: var(--color-danger);
-  filter: brightness(0.92);
 }
 
 /* Editor: takes the place of the list, inside the left panel */
@@ -329,11 +319,13 @@
   font-size: var(--text-xs);
 }
 
-/* Segmented choice built on native radios */
+/* Segmented choice built on native radios. Like gw-segmented: options of --control-height-sm inside a track of --control-height. */
 .gw-cond-seg {
   display: flex;
+  box-sizing: border-box;
   gap: var(--space-0-5);
-  padding: var(--space-1);
+  height: var(--control-height);
+  padding: calc((var(--control-height) - var(--control-height-sm)) / 2);
   border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
 }
@@ -376,8 +368,8 @@
   outline-offset: calc(var(--focus-offset) * -1);
 }
 
+/* Small: same heights, smaller text and wider options. */
 .gw-cond-seg--small .gw-cond-seg__option {
-  height: var(--gw-cond-iconbtn);
   padding: 0 var(--space-3);
   font-size: var(--text-xs);
 }
@@ -426,11 +418,11 @@
 .gw-cond-unitbox {
   position: relative;
   display: block;
-  width: 7rem;
+  width: var(--width-unit-input);
 }
 
 .gw-cond-unitbox--half {
-  width: 4.75rem;
+  width: var(--width-unit-input-half);
 }
 
 .gw-cond-unitbox .gw-input {
@@ -454,7 +446,7 @@
 /* One quantity: type, unit and remove */
 .gw-cond-qty {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.5rem var(--gw-cond-iconbtn);
+  grid-template-columns: minmax(0, 1fr) var(--width-uom-select) var(--gw-cond-iconbtn);
   align-items: center;
   gap: var(--space-1);
 }
@@ -473,13 +465,8 @@
   justify-self: start;
 }
 
+/* Over the shared gw-alert gw-alert--warning: only size, the colours are the alert's. */
 .gw-cond-warning {
-  display: flex;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--hairline) solid var(--color-accent);
-  border-radius: var(--radius-md);
-  background: var(--gw-amber-100);
   font-size: var(--text-sm);
 }
 
@@ -487,7 +474,6 @@
   flex: none;
   width: var(--gw-cond-icon);
   height: var(--gw-cond-icon);
-  color: var(--gw-amber-700);
 }
 
 .gw-cond-swatches {

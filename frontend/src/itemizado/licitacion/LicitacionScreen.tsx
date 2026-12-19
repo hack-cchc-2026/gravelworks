@@ -6,6 +6,7 @@ import { useProject } from '../../api/queries';
 import { paths } from '../../app/paths';
 import { plural } from '../../lib/format';
 import { ProjectActions, ProjectNote } from '../../project/ProjectLayout';
+import { OverflowMenu } from '../../ui/OverflowMenu';
 import { downloadCsv } from '../csv';
 import { CURRENCIES, CURRENCY_LABEL, formatMoney } from '../money';
 import { usePrices } from '../prices';
@@ -68,14 +69,13 @@ export function LicitacionScreen() {
                 </button>
               ))}
             </div>
-            <button type="button" className="gw-btn" onClick={() => setReplacing(true)}>
-              <Replace aria-hidden="true" />
-              Cargar otro
-            </button>
             <button type="button" className="gw-btn" onClick={download}>
               <Download aria-hidden="true" />
               Descargar CSV
             </button>
+            <OverflowMenu
+              items={[{ label: 'Cargar otro itemizado', icon: <Replace aria-hidden="true" />, onSelect: () => setReplacing(true) }]}
+            />
           </>
         )}
       </ProjectActions>

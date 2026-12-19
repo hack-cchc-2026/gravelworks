@@ -1,4 +1,4 @@
-import { Copy, Download, ListChecks } from 'lucide-react';
+import { Copy, Download, ListChecks, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -6,6 +6,7 @@ import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { OverflowMenu } from '../ui/OverflowMenu';
 import { buildCsv, consultasFileName, downloadCsv } from './csv';
 import type { Target } from './detect';
 import { buildList, copyText, sendable, type Consulta } from './list';
@@ -56,14 +57,21 @@ export function PendientesScreen() {
   return (
     <>
       <ProjectActions>
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || toSend.length === 0} title="Descargar las consultas en CSV">
-          <Download aria-hidden="true" />
-          Descargar
-        </button>
         <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
           <Copy aria-hidden="true" />
           Copiar
         </button>
+        <OverflowMenu
+          items={[
+            {
+              label: 'Descargar CSV',
+              icon: <Download aria-hidden="true" />,
+              title: 'Descargar las consultas en CSV',
+              disabled: !loaded || toSend.length === 0,
+              onSelect: download,
+            },
+          ]}
+        />
       </ProjectActions>
 
       {loaded && (
@@ -173,20 +181,14 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
   // Both destructive actions of a card ask first, in place: deleting an own query and dropping a saved edit.
   const [confirming, setConfirming] = useState<'delete' | 'restore' | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const deleteRef = useRef<HTMLButtonElement>(null);
-  const restoreRef = useRef<HTMLButtonElement>(null);
-  const lastConfirm = useRef<'delete' | 'restore'>('delete');
+  const menuRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
   const questionId = useId();
 
-  // Focus follows the confirmation: into it when it opens, back to the action when it is cancelled.
+  // Focus follows the confirmation: into it when it opens, back to the ⋮ of the card when it is cancelled.
   useEffect(() => {
-    if (confirming) {
-      lastConfirm.current = confirming;
-      cancelRef.current?.focus();
-    } else if (wasConfirming.current) {
-      (lastConfirm.current === 'delete' ? deleteRef : restoreRef).current?.focus();
-    }
+    if (confirming) cancelRef.current?.focus();
+    else if (wasConfirming.current) menuRef.current?.focus();
     wasConfirming.current = confirming !== null;
   }, [confirming]);
 
@@ -262,19 +264,18 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
               {link.text}
             </Link>
           ))}
-          {own && (
-            <button ref={deleteRef} type="button" className="gw-btn gw-btn--text gw-pend__delete" onClick={() => setConfirming('delete')}>
-              Borrar
-            </button>
-          )}
-          {item.edited && !item.resolved && (
-            <button ref={restoreRef} type="button" className="gw-btn gw-btn--text" onClick={() => setConfirming('restore')}>
-              Restaurar pregunta
-            </button>
-          )}
           <button type="button" className="gw-btn" onClick={() => saved.setResolved(item.id, !item.resolved)}>
             {item.resolved ? 'Reabrir' : 'Resolver'}
           </button>
+          <OverflowMenu
+            label={`Más acciones de ${own ? 'la consulta propia' : item.title}`}
+            buttonRef={menuRef}
+            items={[
+              item.edited &&
+                !item.resolved && { label: 'Restaurar pregunta', icon: <RotateCcw aria-hidden="true" />, onSelect: () => setConfirming('restore') },
+              own && { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => setConfirming('delete') },
+            ]}
+          />
         </div>
       )}
     </li>

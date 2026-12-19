@@ -42,20 +42,22 @@ describe('ProjectLayout', () => {
   it('shows each tab in the actions slot of the head and removes it when the tab is left', async () => {
     renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
     await title();
-    expect(await within(actions()).findByRole('button', { name: 'Exportar' })).toBeInTheDocument();
-    expect(within(actions()).getByRole('button', { name: 'Subir planos' })).toBeInTheDocument();
-    expect(within(actions()).getByRole('link', { name: 'Abrir plano' })).toBeInTheDocument();
+    // One visible action per head; the rest is in its ⋮ («Más acciones»).
+    expect(await within(actions()).findByRole('button', { name: 'Subir planos' })).toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toHaveAttribute('aria-haspopup', 'menu');
+    expect(within(actions()).queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
 
     await goTo('Itemizado');
     await screen.findByRole('table', {}, { timeout: 5000 });
     expect(within(actions()).getByRole('group', { name: 'Moneda' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
-    expect(within(actions()).queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
+    expect(within(actions()).queryByRole('button', { name: 'Subir planos' })).not.toBeInTheDocument();
 
     await goTo('Pendientes');
     await screen.findByRole('list', { name: 'Pendientes' });
     expect(within(actions()).getByRole('button', { name: 'Copiar' })).toBeInTheDocument();
-    expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
+    expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
     expect(within(actions()).queryByRole('group', { name: 'Moneda' })).not.toBeInTheDocument();
   });
 
