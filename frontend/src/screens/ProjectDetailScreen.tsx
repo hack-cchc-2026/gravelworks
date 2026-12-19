@@ -109,7 +109,7 @@ export function ProjectDetailScreen() {
           <FileStack aria-hidden="true" />
           <div>
             <h2>Este proyecto no tiene planos</h2>
-            <p className="gw-muted">Sube un PDF, JPG o PNG para ver sus hojas aquí.</p>
+            <p className="gw-muted">Sube un PDF, JPG, PNG o DWG para ver sus hojas aquí.</p>
           </div>
         </div>
       )}

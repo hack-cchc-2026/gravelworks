@@ -34,6 +34,7 @@ const MESSAGES: Record<string, string> = {
   file_too_large: 'El archivo supera los 200 MB.',
   empty_file: 'El archivo está vacío.',
   unsupported_file_type: 'Ese tipo de archivo no se admite. Sube un PDF, JPG o PNG.',
+  dwg_conversion_failed: 'No se pudo convertir el DWG.',
   upload_incomplete: 'La subida quedó incompleta. Vuelve a subir el archivo.',
   upload_already_completed: 'Ese archivo ya se había subido.',
   page_not_ready: 'La hoja todavía se está procesando.',

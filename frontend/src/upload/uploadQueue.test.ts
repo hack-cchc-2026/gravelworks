@@ -20,6 +20,12 @@ async function setup(mock: MockOptions = {}) {
 /** Lets pending promises settle and moves the clock. */
 const advance = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
 
+const dwg = (name = 'plano.dwg', bytes = 5000) => ({
+  file: new File([new Uint8Array(bytes)], name, { type: '' }),
+  mime: 'application/pdf',
+  dwg: true,
+});
+
 describe('upload queue', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -400,5 +406,108 @@ describe('upload queue', () => {
     disconnect();
     await advance(5000);
     expect(getUpload).toHaveBeenCalledTimes(1);
+  });
+
+  describe('DWG', () => {
+    it('converts the DWG first, then uploads the PDF it became with the same name and the new size', async () => {
+      const { api, project, queue } = await setup({ pdfPages: 1 });
+      const pdfBlob = new Blob([new Uint8Array(321)], { type: 'application/pdf' });
+      let release = (_blob: Blob) => {};
+      const convertDwg = vi.spyOn(api, 'convertDwg').mockImplementation(
+        () => new Promise<Blob>((resolve) => {
+          release = resolve;
+        }),
+      );
+      const createUpload = vi.spyOn(api, 'createUpload');
+      const putFile = vi.spyOn(api, 'putFile');
+
+      const entry = dwg('Planta 1.DWG');
+      queue.add([entry]);
+      await advance();
+      expect(queue.getSnapshot()).toMatchObject([{ name: 'Planta 1.DWG', size: 5000, phase: 'converting' }]);
+      expect(isActive(queue.getSnapshot())).toBe(true);
+      expect(convertDwg).toHaveBeenCalledWith(entry.file, expect.any(AbortSignal));
+      expect(createUpload).not.toHaveBeenCalled();
+
+      release(pdfBlob);
+      await advance();
+      expect(createUpload).toHaveBeenCalledWith(project.id, { name: 'Planta 1.pdf', mime: 'application/pdf', size: 321 });
+      const sent = putFile.mock.calls[0][1] as File;
+      expect(sent).toMatchObject({ name: 'Planta 1.pdf', type: 'application/pdf', size: 321 });
+      expect(queue.getSnapshot()).toMatchObject([{ name: 'Planta 1.pdf', size: 321, phase: 'processing', sent: 321 }]);
+
+      await advance(1000);
+      expect(queue.getSnapshot()).toMatchObject([{ phase: 'done', pageCount: 1, pagesReady: 1, error: null }]);
+      expect((await api.listPages(project.id)).map((page) => page.name)).toEqual(['Planta 1']);
+    });
+
+    it('does not convert a PDF, and holds the next file while a DWG converts', async () => {
+      const { api, queue } = await setup({ pdfPages: 1 });
+      const convertDwg = vi.spyOn(api, 'convertDwg');
+      const createUpload = vi.spyOn(api, 'createUpload');
+
+      queue.add([pdf('uno.pdf'), dwg('dos.dwg')]);
+      await advance();
+      expect(convertDwg).not.toHaveBeenCalled();
+      await advance(1000);
+      expect(queue.getSnapshot().map((item) => item.phase)).toEqual(['done', 'processing']);
+      expect(convertDwg).toHaveBeenCalledTimes(1);
+      expect(createUpload).toHaveBeenCalledTimes(2);
+    });
+
+    it('fails in one line when the conversion fails, and the retry converts again and finishes', async () => {
+      const { api, project, queue } = await setup({ pdfPages: 1 });
+      const convertDwg = vi
+        .spyOn(api, 'convertDwg')
+        .mockRejectedValueOnce(new ApiError(503, 'dwg_conversion_failed', 'DWG conversion failed'));
+      const createUpload = vi.spyOn(api, 'createUpload');
+
+      queue.add([dwg()]);
+      await advance();
+      const [failed] = queue.getSnapshot();
+      expect(failed).toMatchObject({ name: 'plano.dwg', phase: 'failed', error: 'No se pudo convertir el DWG.', canRetry: true });
+      expect(hasErrors(failed)).toBe(true);
+      expect(createUpload).not.toHaveBeenCalled();
+
+      queue.retry(failed.id);
+      await advance(1000);
+      expect(convertDwg).toHaveBeenCalledTimes(2);
+      expect(queue.getSnapshot()).toMatchObject([{ name: 'plano.pdf', phase: 'done', error: null }]);
+      expect((await api.listPages(project.id)).map((page) => page.name)).toEqual(['plano']);
+    });
+
+    it('does not convert twice when the retry comes after the conversion', async () => {
+      const { api, queue } = await setup({ pdfPages: 1 });
+      const convertDwg = vi.spyOn(api, 'convertDwg');
+      vi.spyOn(api, 'createUpload').mockRejectedValueOnce(new ApiError(500, 'internal', 'boom'));
+
+      queue.add([dwg()]);
+      await advance();
+      const [failed] = queue.getSnapshot();
+      expect(failed).toMatchObject({ phase: 'failed', name: 'plano.pdf' });
+
+      queue.retry(failed.id);
+      await advance(1000);
+      expect(convertDwg).toHaveBeenCalledTimes(1);
+      expect(queue.getSnapshot()).toMatchObject([{ phase: 'done' }]);
+    });
+
+    it('stops quietly when the queue is disconnected during the conversion', async () => {
+      const { api, queue, disconnect } = await setup();
+      vi.spyOn(api, 'convertDwg').mockImplementation(
+        (_file, signal) =>
+          new Promise<Blob>((_resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          }),
+      );
+      const createUpload = vi.spyOn(api, 'createUpload');
+
+      queue.add([dwg()]);
+      await advance();
+      disconnect();
+      await advance(1000);
+      expect(createUpload).not.toHaveBeenCalled();
+      expect(queue.getSnapshot()).toMatchObject([{ phase: 'converting' }]);
+    });
   });
 });

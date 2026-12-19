@@ -8,6 +8,7 @@ import { createMockAssistant } from './assistantMock';
 import type { ApiClient } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
+import { minimalPdf } from './mockDwgPdf';
 import { buildingPlanDataUrl, MOCK_PLAN, PX_PER_M, syntheticPlanDataUrl } from './mockPlan';
 import { quantitiesCsv, textDataUrl } from './mockExports';
 import { simulateMeasurements } from './mockQuantities';
@@ -443,6 +444,12 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         onProgress?.({ loaded: Math.round((file.size * step) / steps), total: file.size });
       }
       upload.received = file.size;
+    },
+    async convertDwg(_file, signal) {
+      // Simulated: nothing is read or sent; a minimal valid PDF comes back after a short wait.
+      if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs * 4));
+      if (signal?.aborted) throw new DOMException('Conversion aborted', 'AbortError');
+      return new Blob([minimalPdf() as BlobPart], { type: 'application/pdf' });
     },
     completeUpload: (sourceFileId) =>
       wait(() => {
