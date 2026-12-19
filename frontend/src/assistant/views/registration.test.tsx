@@ -27,8 +27,8 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   versiones: { id: 'versiones', name: 'Versiones' },
   cotizaciones: { id: 'cotizaciones', name: 'Cotizaciones' },
   estructura: { id: 'estructura', name: 'Estructura' },
-  inmobiliaria: { id: 'inmobiliaria', name: 'Cadena de valor' },
   revision: { id: 'revision', name: 'Revisión' },
+  inmobiliaria: { id: 'inmobiliaria', name: 'Cadena de valor' },
 };
 
 const tabs = [OVERVIEW_TAB, ...STAGES.flatMap((stage) => stage.tabs), ...DESARROLLAR_STAGE.tabs];

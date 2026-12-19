@@ -59,8 +59,8 @@ export function buildResumenView({ projectId, overview }: ResumenData): ViewAgen
       },
       {
         id: 'proximo',
-        label: '¿Qué fechas vienen en los próximos días?',
-        match: [['fechas', 'pronto'], ['proximas'], ['que', 'viene'], ['vence', 'pronto'], ['proximos', 'plazos'], ['cierre']],
+        label: '¿Qué fechas se acercan?',
+        match: [['fechas', 'acercan'], ['fechas', 'pronto'], ['proximas'], ['que', 'viene'], ['vence', 'pronto'], ['proximos', 'plazos'], ['cierre']],
         answer: () => {
           if (!overview) return LOADING;
           if (overview.upcoming.length === 0) return say('No hay fechas ni tareas próximas: faltan las fechas clave en Gestión.', link('Ir a Gestión', paths.gestion(projectId)));

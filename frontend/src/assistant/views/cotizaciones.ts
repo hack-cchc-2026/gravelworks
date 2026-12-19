@@ -66,7 +66,7 @@ export function buildCotizacionesView(data: CotizacionesData, handlers: Cotizaci
             return [`${request.name}: el plazo de respuesta es el ${formatDay(request.responseDeadline)} (${daysLeftText(board.daysLeft).toLowerCase()}) y faltan ${plural(board.missing.length, 'ítem', 'ítems')} sin precio; el cierre es el ${formatDay(request.closingDate)}.`];
           });
           const parts: string[] = [];
-          if (validity.length > 0) parts.push(`**${plural(validity.length, 'cotización vence', 'cotizaciones vencen')} antes del cierre o pronto**:\n\n${bullets(validity.map((alerta) => alerta.texto))}`);
+          if (validity.length > 0) parts.push(`**${plural(validity.length, 'cotización vence', 'cotizaciones vencen')} antes del cierre o están por vencer**:\n\n${bullets(validity.map((alerta) => alerta.texto))}`);
           else parts.push('Ninguna cotización recibida vence antes del cierre ni en los próximos días.');
           if (waiting.length > 0) parts.push(`**Plazos de respuesta que siguen corriendo**:\n\n${bullets(waiting)}`);
           return say(parts.join('\n\n'), here);

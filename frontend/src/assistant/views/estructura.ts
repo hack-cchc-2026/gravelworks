@@ -76,8 +76,8 @@ export function buildEstructuraView(data: EstructuraData): ViewAgentContext {
         answer: () => {
           if (!loaded) return LOADING;
           const lines = [
-            state.slabArea !== null ? `Losa: ${number(state.slabArea)} m², los escribiste tú` : measured.slabArea !== null ? `Losa: ${number(measured.slabArea)} m², medidos en el itemizado` : 'Losa: sin dato, no hay losas medidas ni un valor escrito',
-            state.wallLength !== null ? `Muro: ${number(state.wallLength)} m, los escribiste tú` : measured.wallLength !== null ? `Muro: ${number(measured.wallLength)} m, medidos en el itemizado` : 'Muro: sin dato, no hay muros medidos ni un valor escrito',
+            state.slabArea !== null ? `Losa: ${number(state.slabArea)} m², los escribiste tú` : measured.slabArea !== null ? `Losa: ${number(measured.slabArea)} m², medidos en el itemizado` : 'Losa: no hay losas medidas ni un valor escrito',
+            state.wallLength !== null ? `Muro: ${number(state.wallLength)} m, los escribiste tú` : measured.wallLength !== null ? `Muro: ${number(measured.wallLength)} m, medidos en el itemizado` : 'Muro: no hay muros medidos ni un valor escrito',
             state.levels !== null ? `Niveles: ${state.levels}, los escribiste tú` : buildingLevels !== null ? `Niveles: ${buildingLevels}, tomados del edificio en 3D` : 'Niveles: 1 por defecto, escribe cuántos tiene',
           ];
           return say(bullets(lines), here);
