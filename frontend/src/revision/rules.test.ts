@@ -124,8 +124,8 @@ describe('inconsistencias: fechas de Gestión', () => {
   });
   it('flags a boleta that expires before the minimum validity, and not one that fits', () => {
     const state = gestion();
-    state.fechas.boleta = { monto: 1, vigenciaExigida: 60, emision: addDays(TODAY, 0), duracion: 30 };
-    expect(fechasImposibles(cleanInput({ gestion: state })).map((item) => item.id)).toEqual(['inc:fecha:boleta']);
+    state.boletas = [{ ...state.boletas[0]!, vigenciaExigida: 60, vigenciaMinima: null, emision: addDays(TODAY, 0), duracion: 30, vencimiento: null, extensiones: [] }];
+    expect(fechasImposibles(cleanInput({ gestion: state })).map((item) => item.id)).toEqual([`inc:fecha:boleta:${state.boletas[0]!.id}`]);
     expect(fechasImposibles(cleanInput({ gestion: gestion() }))).toEqual([]);
     expect(fechasImposibles(cleanInput())).toEqual([]);
   });
@@ -200,7 +200,7 @@ describe('supuestos', () => {
   it('asks the dates that Gestión lacks once it is in use', () => {
     const state = gestion();
     state.fechas.cierre = null;
-    state.fechas.boleta.vigenciaExigida = null;
+    state.boletas = [{ ...state.boletas[0]!, vigenciaExigida: null, vigenciaMinima: null }];
     expect(fechasSinDato(cleanInput({ gestion: state })).map((item) => item.id)).toEqual(['sup:fecha:cierre', 'sup:fecha:boleta']);
     expect(fechasSinDato(cleanInput({ gestion: gestion() }))).toEqual([]);
   });

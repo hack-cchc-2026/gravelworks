@@ -1,4 +1,7 @@
-import { addDays, isDay, todayDay, type Day } from '../days';
+import { proximoVencimiento } from '../../boleta/model';
+import { readBoletas } from '../../boleta/read';
+import type { Boleta } from '../../gestion/types';
+import { isDay, todayDay, type Day } from '../days';
 import { asArray, asText, isRecord, readSaved, type ResumenSource } from './source';
 
 /**
@@ -32,16 +35,15 @@ export type GestionFechas = {
   consultas: Day | null;
   respuestas: Day | null;
   visita: Day | null;
-  /** Last day the boleta is valid: its emisión plus its duration. `null` while either is missing. */
+  /** The earliest expiry of the boletas still in play (with their approved extensions). `null` while none is known. */
   boletaVence: Day | null;
 };
 
-export type GestionData = { fechas: GestionFechas; equipo: GestionPersona[]; tareas: GestionTarea[] };
+export type GestionData = { fechas: GestionFechas; equipo: GestionPersona[]; tareas: GestionTarea[]; boletas: Boleta[] };
 
 export const isEntregada = (tarea: Pick<GestionTarea, 'estado'>): boolean => tarea.estado === 'entregada';
 
 const day = (value: unknown): Day | null => (isDay(value) ? value : null);
-const count = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null);
 
 function readPersona(value: unknown): GestionPersona | null {
   if (!isRecord(value) || typeof value.id !== 'string') return null;
@@ -65,19 +67,19 @@ function readTarea(value: unknown): GestionTarea | null {
 export function parseGestion(data: unknown): GestionData | null {
   if (!isRecord(data) || (!Array.isArray(data.tareas) && !Array.isArray(data.equipo) && !isRecord(data.fechas))) return null;
   const fechas = isRecord(data.fechas) ? data.fechas : {};
-  const boleta = isRecord(fechas.boleta) ? fechas.boleta : {};
-  const emision = day(boleta.emision);
-  const duracion = count(boleta.duracion);
+  // Saved by an earlier version, the boleta of the key dates is read as the first of the list.
+  const boletas = readBoletas(data.boletas, fechas.boleta);
   return {
     fechas: {
       cierre: day(fechas.cierre),
       consultas: day(fechas.consultas),
       respuestas: day(fechas.respuestas),
       visita: day(fechas.visita),
-      boletaVence: emision !== null && duracion !== null ? addDays(emision, duracion) : null,
+      boletaVence: proximoVencimiento(boletas),
     },
     equipo: asArray(data.equipo).map(readPersona).filter((persona): persona is GestionPersona => persona !== null),
     tareas: asArray(data.tareas).map(readTarea).filter((tarea): tarea is GestionTarea => tarea !== null),
+    boletas,
   };
 }
 

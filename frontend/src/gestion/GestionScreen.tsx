@@ -3,12 +3,15 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
+import { BoletasSection } from '../boleta/BoletasSection';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { calcularAlertas, resumenCorto } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
 import { Conexiones } from './Conexiones';
 import { CronogramaView } from './CronogramaView';
 import { todayDay, type Day } from './dates';
+import { ElegirDelDirectorio } from '../equipo/ElegirDelDirectorio';
+import { agregarAlProyecto } from '../equipo/proyecto';
 import { EquipoCard } from './EquipoCard';
 import { FechasCard } from './FechasCard';
 import { EntregaDialog, PersonaForm, TareaForm, type PersonaValues, type TareaValues } from './Forms';
@@ -164,8 +167,11 @@ export function GestionScreen() {
           onAdd={() => setDialog({ kind: 'persona', persona: null })}
           onEdit={(persona) => setDialog({ kind: 'persona', persona })}
           onDelete={(persona) => setDialog({ kind: 'borrar-persona', persona })}
+          action={<ElegirDelDirectorio equipo={state.equipo} onAgregar={(personas) => update((current) => agregarAlProyecto(current, personas))} />}
         />
       </div>
+
+      <BoletasSection state={state} today={today} update={update} />
 
       <section className="gw-gest__tasks" aria-labelledby="gw-gest-tareas">
         <div className="gw-gest__tasks-head">

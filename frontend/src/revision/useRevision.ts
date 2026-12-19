@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useApi } from '../api/context';
 import { queryKeys, usePages } from '../api/queries';
 import { useSupersededPages } from '../comparar/superseded';
+import { alertasDelProyecto, useAjustes } from '../cotizaciones/condiciones/ajustes';
 import { useCotizaciones } from '../cotizaciones/store';
 import { useGestion } from '../gestion/store';
 import { useLicitacion } from '../itemizado/licitacion/store';
@@ -49,6 +50,7 @@ export function useRevision(projectId: string): UseRevision {
   const aclaraciones = useAclaraciones(projectId);
   const pendientes = usePendientesState(projectId);
   const state = useRevisionState(projectId);
+  const ajustes = useAjustes(projectId);
 
   // The sheets a newer revision replaced are not in the itemizado, but the review compares them with the new one.
   const ready = (pages.data ?? []).filter((page) => page.status === 'ready');
@@ -85,6 +87,7 @@ export function useRevision(projectId: string): UseRevision {
         takeoffs,
         materiales: { items: materiales.items, losses: materiales.losses, elements: materiales.elements },
         cotizaciones: { requests: cotizaciones.requests },
+        condiciones: alertasDelProyecto(projectId, { requests: cotizaciones.requests }, ajustes, { hoy: todayDay(), preciosItemizado: prices, moneda: currency }),
         gestion,
         presupuesto: { settings, saved: readSaved('gw:presupuesto', projectId) !== null },
         aclaraciones: { items: aclaraciones.items },

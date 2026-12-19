@@ -60,6 +60,8 @@ export type Invitee = {
   receivedAt: Day | null;
   /** Unit price by item id. An item without an entry has no price from this invitee: it is not zero. */
   prices: Readonly<Record<string, number>>;
+  /** Free text from the quote of this invitee: its conditions (validity, exchange rate, IVA, what it does not include). Missing is the same as empty. */
+  notes?: string;
 };
 
 export type QuoteRequest = {
@@ -141,7 +143,7 @@ export function addInvitee(state: CotizacionesState, requestId: string, invitee:
   return mapRequest(state, requestId, (request) => ({ ...request, invitees: [...request.invitees, invitee] }));
 }
 
-export type InviteePatch = Partial<Pick<Invitee, 'name' | 'contact' | 'status' | 'receivedAt'>>;
+export type InviteePatch = Partial<Pick<Invitee, 'name' | 'contact' | 'status' | 'receivedAt' | 'notes'>>;
 
 export function updateInvitee(state: CotizacionesState, requestId: string, inviteeId: string, patch: InviteePatch): CotizacionesState {
   return mapRequest(state, requestId, (request) => ({

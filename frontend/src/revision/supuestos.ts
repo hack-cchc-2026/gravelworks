@@ -1,4 +1,5 @@
 import { paths } from '../app/paths';
+import { estaCerrada } from '../boleta/model';
 import { fold } from '../materiales/elements';
 import { specificationOf, tidy } from '../materiales/materialLines';
 import { inchesToMeters } from '../conditions/dimensions';
@@ -207,7 +208,8 @@ export function fechasSinDato(input: RevisionInput): Supuesto[] {
       }),
     );
   if (fechas.cierre === null) nuevo('cierre', 'Falta la fecha de cierre de la licitación', '¿Cuál es la fecha y la hora de cierre para presentar la oferta?', 'Cierre');
-  if (fechas.boleta.vigenciaExigida === null) {
+  const seriedad = gestion.boletas.find((boleta) => boleta.tipo === 'seriedad' && !estaCerrada(boleta));
+  if (seriedad && seriedad.vigenciaExigida === null && seriedad.vigenciaMinima === null) {
     nuevo('boleta', 'Falta la vigencia que exige la boleta', '¿Cuántos días de vigencia, contados desde el cierre, debe tener la boleta de garantía de seriedad de la oferta?', 'Boleta de garantía');
   }
   return found;

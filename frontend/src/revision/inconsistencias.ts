@@ -6,7 +6,7 @@ import { inchesToMeters } from '../conditions/dimensions';
 import { lineOf } from '../itemizado/licitacion/compute';
 import type { ItemRow } from '../itemizado/rows';
 import { fold } from '../materiales/elements';
-import { vigenciaBoleta } from '../gestion/alertas';
+import { estaCerrada, nombreBoleta, vigencia } from '../boleta/model';
 import { formatDay } from '../gestion/dates';
 import { apuTotal, priceSource } from '../presupuesto/apu';
 import { sheetsWithNewRevision } from '../resumen/revisions';
@@ -254,12 +254,34 @@ export function fechasImposibles(input: RevisionInput): Inconsistencia[] {
   if (fechas.consultas !== null && fechas.respuestas !== null && fechas.respuestas < fechas.consultas) {
     add('orden', 'Las respuestas están antes que las consultas', `Respuestas: ${formatDay(fechas.respuestas)}. Consultas: ${formatDay(fechas.consultas)}.`, 'Respuestas', 'media');
   }
-  const vigencia = vigenciaBoleta(fechas);
-  if (vigencia && !vigencia.cumple) {
-    const despues = vigencia.despuesDelCierre >= 0 ? `${vigencia.despuesDelCierre} días después del cierre` : 'antes del cierre';
-    add('boleta', 'La boleta vence antes de la vigencia mínima', `Vence el ${formatDay(vigencia.vence)}, ${despues}, y las bases piden ${vigencia.exigida} días.`, 'Boleta de garantía');
+  for (const boleta of input.gestion.boletas.filter((item) => !estaCerrada(item))) {
+    const vigente = vigencia(boleta, fechas.cierre);
+    if (!vigente || vigente.cumple) continue;
+    add(
+      `boleta:${boleta.id}`,
+      `${nombreBoleta(boleta)} vence antes de la vigencia mínima`,
+      `Vence el ${formatDay(vigente.vence)} y las bases piden que siga vigente hasta el ${formatDay(vigente.minima)} (faltan ${-vigente.holgura} días).`,
+      nombreBoleta(boleta),
+    );
   }
   return found;
+}
+
+/** A quote whose offer expires before the close or soon, or that was written at an exchange rate that moved: its prices are not safe to use in the budget. */
+export function cotizacionesDesactualizadas(input: RevisionInput): Inconsistencia[] {
+  return (input.condiciones ?? [])
+    .filter((alerta) => alerta.tipo === 'vence-antes-del-cierre' || alerta.tipo === 'vence-pronto' || alerta.tipo === 'tipo-de-cambio')
+    .map((alerta) => {
+      const request = input.cotizaciones?.requests.find((item) => item.id === alerta.requestId);
+      return base({
+        id: `inc:cotizacion:${alerta.id}`,
+        gravedad: alerta.tone === 'danger' ? 'alta' : 'media',
+        titulo: alerta.texto,
+        detalle: alerta.detalle.length > 0 ? alerta.detalle.join(' ') : 'Revisa las condiciones de la cotización antes de usar sus precios.',
+        origen: { modulo: 'cotizaciones', ref: request?.name ?? 'Cotización' },
+        enlace: paths.cotizaciones(input.projectId),
+      });
+    });
 }
 
 /** The units of the mandante's itemizado against the measured ones, and one material in two units inside one partida. */
@@ -366,5 +388,6 @@ export const REGLAS_INCONSISTENCIA = [
   precioLejosDelApu,
   gastosFueraDeRango,
   fechasImposibles,
+  cotizacionesDesactualizadas,
   unidadesMezcladas,
 ] as const;

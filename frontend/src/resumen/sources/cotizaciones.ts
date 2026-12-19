@@ -1,3 +1,4 @@
+import { priceKey } from '../../itemizado/prices';
 import { priceOf } from '../../cotizaciones/board';
 import type { CotizacionesState } from '../../cotizaciones/model';
 import { getCotizacionesStore } from '../../cotizaciones/store';
@@ -58,3 +59,22 @@ export function inviteesSinRespuesta(data: CotizacionesData, today: Day): number
   }
   return count;
 }
+
+/** Quotes asked (one per invited supplier or contractor) and how many came back with at least one price. */
+export function cotizacionesConPrecio(data: CotizacionesData): { solicitadas: number; conPrecio: number } {
+  const invitees = data.requests.flatMap((request) => request.invitees);
+  return { solicitadas: invitees.length, conPrecio: invitees.filter((invitee) => invitee.pricedItemIds.length > 0).length };
+}
+
+/** Keys of the rows (`priceKey`) of the itemizado that have a quoted price from at least one invitee. */
+export function quotedRowKeys(state: CotizacionesState): Set<string> {
+  const keys = new Set<string>();
+  for (const request of state.requests) {
+    for (const item of request.items) {
+      if (item.link && request.invitees.some((invitee) => priceOf(invitee, item.id) !== null)) keys.add(priceKey(item.link.conditionId, item.link.qkey));
+    }
+  }
+  return keys;
+}
+
+export const quotedKeysOf = (projectId: string): Set<string> => quotedRowKeys(getCotizacionesStore().get(projectId));

@@ -7,6 +7,7 @@ import type { TenderState } from '../itemizado/licitacion/compute';
 import type { AclaracionesData } from './sources/aclaraciones';
 import { itemsPriced, type CotizacionesData } from './sources/cotizaciones';
 import { isEntregada, type GestionData } from './sources/gestion';
+import { detailedGgPercent } from '../gastos/model';
 import { summarizeOffer } from '../presupuesto/summary';
 import type { PresupuestoData } from './sources/presupuesto';
 import { makeBar, percentOf, type Bar, type StageId } from './types';
@@ -71,7 +72,7 @@ export function presupuestarProgress(
     apuRows: presupuesto && presupuesto.apuRows > 0 ? presupuesto.apuRows : null,
     offer:
       presupuesto && contributing > 0
-        ? { total: summarizeOffer(summary.directCost, presupuesto.settings, currency).total, currency, partial: summary.pendingRows + summary.unpricedRows > 0 }
+        ? { total: summarizeOffer(summary.directCost, presupuesto.settings, currency, presupuesto.gastos ? detailedGgPercent(presupuesto.gastos, summary.directCost, currency) : null).total, currency, partial: summary.pendingRows + summary.unpricedRows > 0 }
         : null,
   };
 }

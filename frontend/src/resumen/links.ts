@@ -15,5 +15,10 @@ export const resumenLinks = {
   cotizaciones: paths.cotizaciones,
   entregables: paths.entregables,
   flujo: paths.flujo,
+  presupuesto: paths.presupuesto,
+  materiales: paths.materiales,
+  /** Gastos generales and Notas al presupuesto are not in `dev` yet: their paths are spelled here until their routes land in `paths.ts`. */
+  gastos: (projectId: string) => `/projects/${projectId}/gastos`,
+  notas: (projectId: string) => `/projects/${projectId}/notas`,
   aclaraciones: (projectId: string) => `${paths.pendientes(projectId)}?vista=aclaraciones`,
 };
