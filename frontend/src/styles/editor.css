@@ -139,13 +139,6 @@
   height: var(--icon-size);
 }
 
-/* Full screen (the last button of the plan rail, or F): the editor fills the screen
-   on its own background, with the editor margin above it as well. */
-.gw-editor:fullscreen {
-  padding-top: var(--editor-gap);
-  background: var(--color-bg);
-}
-
 .gw-editor__side {
   grid-area: side;
   min-height: 0;

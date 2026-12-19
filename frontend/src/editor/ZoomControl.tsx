@@ -1,5 +1,5 @@
 import { Focus, Maximize, Minimize, Minus, Plus } from 'lucide-react';
-import { useCallback, useContext, useRef } from 'react';
+import { useContext } from 'react';
 import { fullscreenAvailable, useFullscreen } from './fullscreen';
 import { keepFocus } from './keepFocus';
 import { ZOOM_MAX, ZOOM_MIN, zoomPercent } from './zoom';
@@ -65,22 +65,19 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
 }
 
 /**
- * «Pantalla completa» for the whole editor (side panel and assistant included; the app
- * header and the browser's bars go away), behind a separator. Not shown where the browser
- * does not allow it. Esc leaves full screen on its own.
+ * «Pantalla completa» for the whole page: only the browser's bars go away, so the app's top bar
+ * («Preguntar», search, help) and the toasts stay. Behind a separator. Not shown where the
+ * browser does not allow it. Esc leaves full screen on its own.
  */
 export function FullscreenButton() {
-  const ref = useRef<HTMLButtonElement>(null);
   const enabled = fullscreenAvailable();
-  const getTarget = useCallback(() => ref.current?.closest('.gw-editor') ?? ref.current?.closest('.gw-viewer') ?? null, []);
-  const { active, toggle } = useFullscreen(getTarget, enabled);
+  const { active, toggle } = useFullscreen(enabled);
   if (!enabled) return null;
   const label = active ? 'Salir de pantalla completa' : 'Pantalla completa';
   return (
     <>
       <span className="gw-viewer__sep" aria-hidden="true" />
       <button
-        ref={ref}
         type="button"
         className="gw-viewer__tool gw-viewer__tool--icon"
         aria-label={label}

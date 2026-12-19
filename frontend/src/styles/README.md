@@ -176,7 +176,7 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 ```
 
 - El panel izquierdo se oculta y se muestra con la pestaña del borde (`gw-editor__edge-tab`: medio círculo blanco pegado al borde izquierdo del lienzo, justo debajo de la píldora del título (a `--editor-float-offset` del borde de arriba), con un chevrón) o con la tecla `[`. Oculto (`gw-editor--side-hidden`), el lienzo toma su ancho y la barra del editor queda como píldora flotante arriba a la izquierda: volver y el nombre de la hoja.
-- Pantalla completa (último botón del riel del plano o la tecla `F`) pone todo `gw-editor` a pantalla completa (`.gw-editor:fullscreen`): se van la barra superior y las del navegador; el panel y el asistente siguen. Esc sale (lo maneja el navegador).
+- Pantalla completa (último botón del riel del plano o la tecla `F`) pone toda la página a pantalla completa: solo se van las barras del navegador; la barra superior («Preguntar», búsqueda y ayuda), el panel, el asistente y los avisos siguen. No lleva CSS propio. Esc sale (lo maneja el navegador), y salir del editor la deja si la puso el editor.
 - El asistente es una columna del marco (`gw-editor--assistant-open`, `.gw-editor__assistant`, ancho `--editor-assistant-width`), de alto completo, que empuja al lienzo. Lo abre «Preguntar» en la barra superior.
 
 - **Panel izquierdo** (partidas y hojas): dentro de `gw-editor__side`, con `gw-group-title` y `gw-list` (ahí ya se vuelve densa). Una fila por partida: `gw-swatch`, `gw-list__title`, `gw-chip` con la cantidad. La partida activa lleva `is-selected`, y su chip, `gw-chip--ink`.

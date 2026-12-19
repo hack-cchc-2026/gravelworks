@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLeaveFullscreenOnUnmount } from './fullscreen';
 import { FullscreenButton } from './ZoomControl';
 
 /** jsdom has no Fullscreen API: this one keeps the element and fires fullscreenchange like a browser. */
@@ -38,25 +39,30 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'requestFullscreen');
 });
 
-function renderInEditor() {
-  render(
-    <div className="gw-editor" data-testid="editor">
+function Editor() {
+  useLeaveFullscreenOnUnmount();
+  return (
+    <div className="gw-editor">
       <FullscreenButton />
-    </div>,
+    </div>
   );
-  return screen.getByTestId('editor');
+}
+
+function renderInEditor() {
+  return render(<Editor />);
 }
 
 describe('FullscreenButton', () => {
-  it('puts the whole editor full screen and back, and follows the browser', async () => {
+  it('puts the whole page full screen and back, and follows the browser', async () => {
     const user = userEvent.setup();
-    const editor = renderInEditor();
+    renderInEditor();
     const button = screen.getByRole('button', { name: 'Pantalla completa' });
     expect(button).toHaveAttribute('title', 'Pantalla completa (F)');
 
     await user.click(button);
     expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.contexts[0]).toBe(editor);
+    // The page, not the editor: the app's top bar and the toasts portalled to body stay on screen.
+    expect(request.mock.contexts[0]).toBe(document.documentElement);
     expect(screen.getByRole('button', { name: 'Salir de pantalla completa' })).toBe(button);
 
     await user.click(button);
@@ -115,5 +121,35 @@ describe('FullscreenButton', () => {
     expect(error).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeInTheDocument();
     error.mockRestore();
+  });
+
+  it('leaves full screen when the editor goes away, only if the editor put the page there', async () => {
+    const user = userEvent.setup();
+    const first = renderInEditor();
+    await user.click(screen.getByRole('button', { name: 'Pantalla completa' }));
+    expect(current).toBe(document.documentElement);
+    first.unmount();
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(current).toBeNull();
+
+    // Full screen that something else started stays when the editor goes away.
+    const second = renderInEditor();
+    act(() => {
+      void enter(document.documentElement);
+    });
+    second.unmount();
+    expect(exit).toHaveBeenCalledTimes(1);
+    expect(current).toBe(document.documentElement);
+
+    // Left with Esc first: nothing to leave.
+    current = null;
+    const third = renderInEditor();
+    await user.click(screen.getByRole('button', { name: 'Pantalla completa' }));
+    act(() => {
+      current = null;
+      document.dispatchEvent(new Event('fullscreenchange'));
+    });
+    third.unmount();
+    expect(exit).toHaveBeenCalledTimes(1);
   });
 });

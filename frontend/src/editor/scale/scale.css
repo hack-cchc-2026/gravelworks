@@ -4,7 +4,7 @@
  * only lays them out. Only tokens from styles/tokens.css.
  */
 
-/* Chip: a gw-toolbar__btn, so it has the height of the tools beside it. Neutral with a
+/* Chip: a gw-viewer__tool, so it has the height of the tools beside it. Neutral with a
    scale (amber stays for the active tool); warning tone without one. */
 .gw-scale__chip .gw-toolbar__label {
   font-variant-numeric: tabular-nums;
