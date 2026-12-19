@@ -102,8 +102,9 @@
   justify-items: end;
 }
 
-/* A reason can take several lines, unlike a plain badge. */
-.gw-mat__badge {
+/* A reason can take several lines, unlike a plain badge, and never widens its column past a menu's width. */
+.gw-mat .gw-mat__badge {
+  max-width: var(--width-menu);
   height: auto;
   min-height: var(--size-badge);
   padding-block: var(--space-1);
@@ -139,6 +140,7 @@
 .gw-mat__partida-list {
   display: grid;
   gap: var(--space-3);
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
