@@ -5,6 +5,7 @@ import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import { useCurrentView, type CurrentView } from '../app/currentView';
 import { useActiveCondition } from '../conditions/queries';
+import { InstallApp } from '../pwa/InstallApp';
 import { helpFor, type HelpSection } from './content';
 import './help.css';
 
@@ -85,6 +86,7 @@ export function HelpButton({ helpUrl = import.meta.env.VITE_HELP_URL }: { helpUr
             </button>
           </div>
           <ViewHelp view={view} />
+          <InstallApp />
           {helpUrl && (
             <a className="gw-btn gw-btn--block gw-help__center" href={helpUrl} target="_blank" rel="noreferrer">
               Centro de ayuda

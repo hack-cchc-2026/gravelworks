@@ -4,11 +4,12 @@ import { boleta, documento, extension } from '../boleta/testData';
 import type { ItemRow } from '../itemizado/rows';
 import type { MaterialListLine } from '../materiales/materialLines';
 import type { QuoteItem } from '../cotizaciones/model';
-import { areaDeLaTarea, AREA_ORDER, calcularAvance, cuentasDeMateriales, cuentasDePrecios, avanceDelEstudio, NO_APLICA, type AvanceInput } from './avance';
+import { areaDeLaTarea, AREA_ORDER, calcularAvance, cuentasDeMateriales, cuentasDePrecios, avanceDelEstudio, NO_APLICA, respaldosDe, type AvanceInput } from './avance';
 import { addDays } from './days';
 import { saveSnapshot } from './snapshot';
 import { setGestionBridge, type GestionData } from './sources/gestion';
-import { gastosSource, notasSource } from './sources/pluggable';
+import { gastosSource, notasSource, similaresSource } from './sources/modulos';
+import { originText } from '../comparables/similar';
 import { makeBar } from './types';
 
 const TODAY = '2026-12-18';
@@ -52,8 +53,6 @@ beforeEach(() => {
 afterEach(() => {
   localStorage.clear();
   setGestionBridge(null);
-  gastosSource.plug(null);
-  notasSource.plug(null);
 });
 
 describe('calcularAvance, without data', () => {
@@ -154,13 +153,38 @@ describe('the fronts', () => {
     expect(frente({ ...NONE, aclaraciones: { total: 0, open: 0 } }, 'preguntas').estado).toBe('sin-iniciar');
   });
 
-  it('Gastos generales and Notas al presupuesto: «Sin iniciar» with their link until a module plugs in', () => {
+  it('Gastos generales and Notas al presupuesto: «Sin iniciar» with their link until the module has something', () => {
     expect(frente(NONE, 'gastos')).toMatchObject({ estado: 'sin-iniciar', percent: null, to: '/projects/p-1/gastos' });
     expect(frente(NONE, 'notas')).toMatchObject({ estado: 'sin-iniciar', percent: null, to: '/projects/p-1/notas' });
-    gastosSource.plug(() => ({ done: 3, total: 4, detail: '3 de 4 rubros con monto.' }));
-    notasSource.plug(() => ({ done: 2, total: 8, detail: null }));
-    expect(frente({ ...NONE, gastos: gastosSource.read('p-1'), notas: notasSource.read('p-1') }, 'gastos')).toMatchObject({ estado: 'avance', percent: 75, detail: '3 de 4 rubros con monto.' });
-    expect(frente({ ...NONE, notas: notasSource.read('p-1') }, 'notas')).toMatchObject({ estado: 'avance', percent: 25, detail: '2 de 8.' });
+    expect(gastosSource.read('p-1')).toBeNull();
+    expect(notasSource.read('p-1')).toBeNull();
+  });
+
+  it('reads Gastos generales from its saved rows: the ones with their own price out of all of them, examples apart', () => {
+    const fila = (id: string, extra: object) => ({ id, group: 'personal', name: id, quantity: 1, unit: 'mes', months: 2, price: 100, example: false, ...extra });
+    localStorage.setItem('gw:gastos:p-1', JSON.stringify({ rows: [fila('a', {}), fila('b', { example: true }), fila('c', { price: null }), fila('d', {})], useDetail: false }));
+    expect(gastosSource.read('p-1')).toEqual({ done: 2, total: 4, detail: '2 de 4 filas con precio propio · 1 fila sigue con valores de ejemplo · 1 fila sin precio.' });
+    expect(frente({ ...NONE, gastos: gastosSource.read('p-1') }, 'gastos')).toMatchObject({ estado: 'avance', percent: 50 });
+    // Only the template, nothing touched: it is not progress yet.
+    localStorage.setItem('gw:gastos:p-1', JSON.stringify({ rows: [fila('a', { example: true }), fila('b', { example: true })], useDetail: false }));
+    const ejemplo = frente({ ...NONE, gastos: gastosSource.read('p-1') }, 'gastos');
+    expect(ejemplo).toMatchObject({ estado: 'sin-iniciar', percent: null, detail: '2 filas siguen con valores de ejemplo: ajústalas a tu obra.' });
+  });
+
+  it('reads Notas al presupuesto from its saved notes: the complete ones, without a field left in brackets', () => {
+    const nota = (id: string, section: string, text: string) => ({ id, section, title: id, text, link: null, fromTemplate: true });
+    localStorage.setItem('gw:notas:p-1', JSON.stringify({ items: [nota('a', 'generales', 'Validez de 30 días.'), nota('b', 'tecnicas', 'Plazo de [30] días.'), nota('c', 'tecnicas', '')] }));
+    expect(notasSource.read('p-1')).toEqual({ done: 1, total: 3, detail: '1 de 3 notas completas · 2 técnicas y 1 general.' });
+    expect(frente({ ...NONE, notas: notasSource.read('p-1') }, 'notas')).toMatchObject({ estado: 'avance', percent: 33 });
+  });
+
+  it('reads the rows priced with similar projects from the origin of their APU', () => {
+    const lines = [{ id: 'l1', type: 'material', description: 'Hormigón', unit: 'm3', yield: 1, price: 100 }];
+    localStorage.setItem('gw:apu:p-1', JSON.stringify({ apus: { 'a': { lines, origin: originText(3) }, 'b': { lines }, 'c': { lines, origin: 'Referencia: edificio habitacional, ejemplo' } } }));
+    expect(similaresSource.read('p-1')).toEqual(['a']);
+    const { apuKeys, respaldos } = respaldosDe('p-1');
+    expect([...apuKeys].sort()).toEqual(['a', 'b', 'c']);
+    expect(respaldos.some((keys) => keys.has('a'))).toBe(true);
   });
 });
 

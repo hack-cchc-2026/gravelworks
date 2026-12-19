@@ -404,9 +404,16 @@ export function projectConsiderations(target: Target, base: readonly BaseProject
 
 // ------------------------------------------------------------------------------------------- using an APU
 
+const ORIGIN_PREFIX = 'Comparado con ';
+
 /** What the person is told about where an APU came from. */
 export function originText(n: number): string {
-  return `Comparado con ${n} obras similares (datos de ejemplo)`;
+  return `${ORIGIN_PREFIX}${n} obras similares (datos de ejemplo)`;
+}
+
+/** Whether an APU says it came from the comparison with similar projects. */
+export function originEsSimilar(origin: string | undefined): boolean {
+  return origin !== undefined && origin.startsWith(ORIGIN_PREFIX);
 }
 
 /** An amount in pesos in the currency of the project. UF keeps four decimals so a cheap line does not round to zero. */
