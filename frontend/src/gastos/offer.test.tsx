@@ -39,8 +39,8 @@ describe('the detail of gastos generales reaches every total of the offer', () =
     const rows = buildRows({ conditions: CONDITIONS, totals: TOTALS, pages: PAGES, takeoffs: new Map(Object.entries(TAKEOFFS)) });
     const settings = { gg: 15, utilidades: 10, imprevistos: 0, areaKey: null };
     const prices = { [RADIER]: 10_000 };
-    // 597.410 neto + 19 % of IVA (113.508,9 → 113.509) = 710.919.
-    expect(presupuestarProgress(rows, prices, 'CLP', { apuRows: 0, settings, gastos: { rows: ROWS, useDetail: true } })?.offer?.total).toBe(710_919);
+    // 597.410 neto + 19 % of IVA (113.507,9 → 113.508) = 710.918.
+    expect(presupuestarProgress(rows, prices, 'CLP', { apuRows: 0, settings, gastos: { rows: ROWS, useDetail: true } })?.offer?.total).toBe(710_918);
     expect(presupuestarProgress(rows, prices, 'CLP', { apuRows: 0, settings, gastos: { rows: ROWS, useDetail: false } })?.offer?.total).toBe(609_667);
     expect(presupuestarProgress(rows, prices, 'CLP', { apuRows: 0, settings })?.offer?.total).toBe(609_667);
   });

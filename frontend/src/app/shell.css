@@ -95,7 +95,12 @@
   }
 }
 
+/*
+ * The only box that scrolls the page. It is positioned so that whatever is placed absolutely inside it (the hidden
+ * headings of a table, gw-sr-only) scrolls with it instead of making the document scroll too.
+ */
 .gw-shell__main {
+  position: relative;
   overflow: auto;
   padding: var(--space-3) var(--header-gutter) var(--space-5);
 }

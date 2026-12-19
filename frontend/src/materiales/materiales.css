@@ -129,8 +129,12 @@
   display: none;
 }
 
-.gw-mat__empty h3 {
-  margin-bottom: var(--space-2);
+/* The line that stands for the totals while there is no material: what to do, and what does not add up yet. */
+.gw-mat__hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
 }
 
 .gw-mat__partidas {
@@ -222,5 +226,51 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* An element: its head folds the conditions below it. */
+.gw-mat__group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-mat__group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.gw-mat__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gw-mat__group-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-mat__group-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gw-mat__group-toggle span {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-mat__group-count {
   font-size: var(--text-sm);
 }
