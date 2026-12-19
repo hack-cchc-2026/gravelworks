@@ -1,12 +1,13 @@
 import { diffDays, type Day } from './days';
 import { resumenLinks } from './links';
+import { entregablesVencidos, type EntregablesData } from './sources/entregables';
 import { inviteesSinRespuesta, type CotizacionesData } from './sources/cotizaciones';
 import { isEntregada, type GestionData } from './sources/gestion';
 
 /** A task due in this many days or fewer, and not delivered, is about to expire. */
 export const POR_VENCER_DIAS = 3;
 
-export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva';
+export type AlertKind = 'vencidas' | 'por-vencer' | 'sin-precio' | 'sin-respuesta' | 'revision-nueva' | 'entregables-vencidos';
 
 export type Alert = {
   kind: AlertKind;
@@ -22,6 +23,8 @@ export type AlertInput = {
   projectId: string;
   gestion: GestionData | null;
   cotizaciones: CotizacionesData | null;
+  /** The deliverables of the bases. Optional: a caller that does not read them just has no alert about them. */
+  entregables?: EntregablesData | null;
   /** Partidas without a unit price. `null` when the itemizado is not known. */
   sinPrecio: number | null;
   /** Sheets that a newer revision overtook. `null` when the sheets are not known. */
@@ -31,7 +34,7 @@ export type AlertInput = {
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Overdue, about to expire, partidas without price, invitees without answer and sheets with a new revision. A group with nothing in it is left out. */
-export function buildAlerts({ projectId, gestion, cotizaciones, sinPrecio, revisionNueva }: AlertInput, today: Day): Alert[] {
+export function buildAlerts({ projectId, gestion, cotizaciones, entregables = null, sinPrecio, revisionNueva }: AlertInput, today: Day): Alert[] {
   const alerts: Alert[] = [];
   if (gestion) {
     const open = gestion.tareas.filter((tarea) => tarea.fecha !== null && !isEntregada(tarea));
@@ -43,6 +46,10 @@ export function buildAlerts({ projectId, gestion, cotizaciones, sinPrecio, revis
     const to = resumenLinks.gestion(projectId);
     if (late > 0) alerts.push({ kind: 'vencidas', tone: 'danger', count: late, text: `${n(late, 'tarea vencida', 'tareas vencidas')}`, to });
     if (soon > 0) alerts.push({ kind: 'por-vencer', tone: 'warning', count: soon, text: `${n(soon, 'tarea vence', 'tareas vencen')} en ${POR_VENCER_DIAS} días o menos`, to });
+  }
+  const sinEntregar = entregables ? entregablesVencidos(entregables, today) : 0;
+  if (sinEntregar > 0) {
+    alerts.push({ kind: 'entregables-vencidos', tone: 'danger', count: sinEntregar, text: n(sinEntregar, 'entregable vencido', 'entregables vencidos'), to: resumenLinks.entregables(projectId) });
   }
   if (sinPrecio !== null && sinPrecio > 0) {
     alerts.push({ kind: 'sin-precio', tone: 'warning', count: sinPrecio, text: `${n(sinPrecio, 'partida sin precio', 'partidas sin precio')}`, to: resumenLinks.itemizado(projectId) });

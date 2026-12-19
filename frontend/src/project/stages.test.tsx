@@ -46,7 +46,7 @@ describe('stages data', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
       ['Medir', ['Hojas', '3D']],
       ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
-      ['Licitar', ['Gestión', 'Pendientes', 'Versiones', 'Cotizaciones']],
+      ['Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
     ]);
   });
 
@@ -54,6 +54,7 @@ describe('stages data', () => {
     const byLabel = (label: string) => STAGES.flatMap((stage) => stage.tabs).find((tab) => tab.label === label)!;
     expect(tabPath('p1', byLabel('Hojas'))).toBe(paths.project('p1'));
     expect(tabPath('p1', byLabel('Itemizado'))).toBe(paths.itemizado('p1'));
+    expect(tabPath('p1', byLabel('Entregables'))).toBe(paths.entregables('p1'));
     expect(tabPath('p1', byLabel('Pendientes'))).toBe(paths.pendientes('p1'));
     expect(tabPath('p1', byLabel('Versiones'))).toBe(paths.versiones('p1'));
     expect(tabPath('p1', byLabel('3D'))).toBe(paths.vista3d('p1'));
@@ -96,8 +97,8 @@ describe('the stages in the head of the project', () => {
     [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
     [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
     [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales']],
-    [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Pendientes', 'Versiones', 'Cotizaciones']],
-    [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Pendientes', 'Versiones', 'Cotizaciones']],
+    [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
+    [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']],
   ])('on %s marks %s and lists only its tabs', async (path, stage, names) => {
     renderApp(path, { client: fixtureClient() });
     await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 });
