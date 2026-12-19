@@ -1,0 +1,1449 @@
+/*
+ * Shared components of GravelWorks. Features use these classes and do not invent their own.
+ * Every value comes from tokens.css. See README.md in this folder for the markup of each pattern.
+ */
+
+/* ---------------------------------------------------------------- Buttons */
+.gw-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--ring-line), var(--shadow-xs);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.gw-btn:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-surface-sunken);
+}
+
+.gw-btn:active:not(:disabled, [aria-disabled='true']) {
+  transform: scale(var(--press-scale));
+}
+
+.gw-btn:disabled,
+.gw-btn[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-btn[aria-busy='true'] {
+  cursor: progress;
+  opacity: var(--opacity-busy);
+}
+
+.gw-btn svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* Main action: ink */
+.gw-btn--primary {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-on-primary);
+}
+
+.gw-btn--primary:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-primary-hover);
+}
+
+/* Text button: no surface until hover */
+.gw-btn--ghost,
+.gw-btn--text {
+  padding: 0 var(--space-3);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-soft);
+}
+
+.gw-btn--ghost:hover:not(:disabled, [aria-disabled='true']),
+.gw-btn--text:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+/* Destructive: soft by default, solid when the action is irreversible and confirmed */
+.gw-btn--danger {
+  background: var(--color-danger-soft);
+  box-shadow: none;
+  color: var(--color-on-danger-soft);
+}
+
+.gw-btn--danger:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-danger-line);
+}
+
+.gw-btn--danger-solid {
+  background: var(--color-danger);
+  box-shadow: var(--shadow-sm);
+  color: var(--gw-stone-0);
+}
+
+.gw-btn--danger-solid:hover:not(:disabled, [aria-disabled='true']) {
+  background: var(--color-on-danger-soft);
+}
+
+.gw-btn--sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.gw-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+/* Icon only. Always give it an aria-label. */
+.gw-icon-btn {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-icon-btn);
+  height: var(--size-icon-btn);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-soft);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.gw-icon-btn svg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
+
+.gw-icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.gw-icon-btn:active:not(:disabled) {
+  transform: scale(var(--press-scale-icon));
+}
+
+.gw-icon-btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-icon-btn[aria-pressed='true'],
+.gw-icon-btn.is-active {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.gw-icon-btn--sm {
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+}
+
+.gw-icon-btn--sm svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-icon-btn--filled {
+  background: var(--color-surface);
+  box-shadow: var(--ring-line), var(--shadow-xs);
+}
+
+/* Back button on the same line as the screen title (see BackNav). */
+.gw-backnav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-backnav > :is(h1, h2, strong) {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: break-word; /* a long title wraps, it is never cut */
+}
+
+/* Round primary action with an icon only, such as send */
+.gw-icon-btn--primary {
+  background: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-on-primary);
+}
+
+.gw-icon-btn--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  color: var(--color-on-primary);
+}
+
+.gw-spinner {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border: var(--stroke) solid currentcolor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: gw-spin 0.7s linear infinite;
+}
+
+/* ----------------------------------------------------------------- Fields */
+.gw-field {
+  display: grid;
+  gap: var(--space-1-5);
+}
+
+/* The tabs of a section and, at the right end of their row, the filters of the view. */
+.gw-viewbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+
+.gw-viewbar__end {
+  margin-left: auto;
+}
+
+.gw-viewbar__end:empty {
+  display: none;
+}
+
+/*
+ * Filters of a list: one line of compact controls, each with its name before it, never above. They go in the row of
+ * the tabs, at its right end, when the view has tabs (see «Densidad» in README.md).
+ */
+.gw-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.gw-filters > .gw-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-filters > .gw-field > .gw-label {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+.gw-filters .gw-input {
+  width: auto;
+  height: var(--control-height-sm);
+}
+
+.gw-filters .gw-select {
+  field-sizing: content; /* as wide as the value chosen, not as its longest option */
+  width: auto;
+  min-width: 0;
+  max-width: var(--width-filter);
+  height: var(--control-height-sm);
+}
+
+.gw-label {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-hint {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-input,
+.gw-select,
+.gw-textarea {
+  display: block;
+  width: 100%;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--hairline) solid var(--color-field-line);
+  border-radius: var(--radius-md);
+  background-color: var(--color-field);
+  color: var(--color-text);
+  transition:
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.gw-input:hover:not(:disabled, :focus),
+.gw-select:hover:not(:disabled, :focus),
+.gw-textarea:hover:not(:disabled, :focus) {
+  border-color: var(--color-field-line-hover);
+  background-color: var(--color-field-hover);
+}
+
+.gw-input:focus-visible,
+.gw-select:focus-visible,
+.gw-textarea:focus-visible {
+  border-color: var(--color-focus);
+  background-color: var(--color-surface);
+  box-shadow: var(--ring-focus);
+  outline: 0;
+}
+
+.gw-input:disabled,
+.gw-select:disabled,
+.gw-textarea:disabled {
+  background-color: var(--color-surface-sunken);
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-input[aria-invalid='true'],
+.gw-select[aria-invalid='true'],
+.gw-textarea[aria-invalid='true'],
+.gw-input--error {
+  border-color: var(--color-danger);
+  background-color: var(--color-surface);
+}
+
+.gw-input[aria-invalid='true']:focus-visible,
+.gw-select[aria-invalid='true']:focus-visible,
+.gw-textarea[aria-invalid='true']:focus-visible,
+.gw-input--error:focus-visible {
+  border-color: var(--color-danger);
+  box-shadow: var(--ring-danger);
+}
+
+.gw-input--sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.gw-input--num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Same field as gw-input (border, radius, font, side padding), only taller: the text starts where an input's does. */
+.gw-textarea {
+  height: auto;
+  min-height: var(--size-textarea-min);
+  padding: var(--space-2) var(--space-3);
+  line-height: var(--leading-body);
+  resize: none;
+}
+
+/* Native select with a token-colored chevron */
+.gw-select {
+  padding-right: var(--space-6);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - var(--space-4) - var(--chevron-size)) 50%,
+    calc(100% - var(--space-4)) 50%;
+  background-size:
+    var(--chevron-size) var(--chevron-size),
+    var(--chevron-size) var(--chevron-size);
+  background-repeat: no-repeat;
+  appearance: none;
+  cursor: pointer;
+}
+
+/* Input with a leading icon */
+.gw-input-icon {
+  position: relative;
+  display: block;
+}
+
+.gw-input-icon > svg {
+  position: absolute;
+  top: 50%;
+  left: var(--space-3);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-text-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.gw-input-icon > .gw-input {
+  padding-left: calc(var(--space-3) + var(--icon-size) + var(--space-2));
+}
+
+/* Something short at the end of the field, such as a key hint (gw-kbd) */
+.gw-input-icon--end > .gw-input {
+  padding-right: calc(var(--space-2) + var(--size-kbd) + var(--space-2));
+}
+
+.gw-input-icon__end {
+  position: absolute;
+  top: 50%;
+  right: var(--space-2);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.gw-field-error {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* --------------------------------------------------------------- Surfaces */
+.gw-card {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.gw-card--pad {
+  padding: var(--space-4);
+}
+
+.gw-card--clip {
+  overflow: hidden;
+}
+
+.gw-card--sunken {
+  background: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.gw-card--interactive {
+  transition:
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.gw-card--interactive:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translateY(var(--lift));
+}
+
+.gw-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.gw-card__body {
+  padding: var(--space-4);
+}
+
+.gw-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.gw-divider {
+  height: var(--hairline);
+  margin: 0;
+  border: 0;
+  background: var(--color-divider);
+}
+
+.gw-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  box-shadow: var(--ring-danger-line);
+  color: var(--color-on-danger-soft);
+  font-weight: var(--weight-medium);
+}
+
+.gw-alert > span {
+  flex: 1;
+}
+
+.gw-alert--info {
+  background: var(--color-info-soft);
+  box-shadow: none;
+  color: var(--color-on-info-soft);
+}
+
+.gw-alert--warning {
+  background: var(--color-warning-soft);
+  box-shadow: none;
+  color: var(--color-on-warning-soft);
+}
+
+/*
+ * A notice with more than one line folds into one: <details class="gw-alert gw-disclosure"> whose <summary> carries
+ * the count and the first item, cut to the line; open, the full list goes under it.
+ */
+.gw-alert.gw-disclosure {
+  display: block;
+  padding-block: var(--space-2);
+}
+
+.gw-disclosure__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.gw-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.gw-disclosure__summary > svg {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-disclosure__count {
+  flex: none;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-disclosure__first {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-regular);
+  overflow-wrap: break-word;
+}
+
+.gw-disclosure__chevron {
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.gw-disclosure[open] .gw-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+/* Open, the first item is already in the list: the summary keeps only the count. */
+.gw-disclosure[open] .gw-disclosure__first {
+  visibility: hidden;
+}
+
+.gw-disclosure > :not(summary) {
+  margin-top: var(--space-2);
+  padding-left: calc(var(--icon-size) + var(--space-2));
+}
+
+/* ---------------------------------------------------------- Chips & badges */
+
+/* Quantity chip: <span class="gw-chip"><span class="gw-chip__value">186</span><span class="gw-chip__unit">m</span></span> */
+.gw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  height: var(--size-chip);
+  padding: 0 var(--space-2-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.gw-chip__value {
+  color: var(--color-text);
+}
+
+.gw-chip__unit {
+  color: var(--color-text-muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+}
+
+button.gw-chip {
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+button.gw-chip:hover {
+  background: var(--color-field-hover);
+}
+
+.gw-chip--ink {
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+}
+
+.gw-chip--ink .gw-chip__value {
+  color: var(--color-text-inverse);
+}
+
+.gw-chip--ink .gw-chip__unit {
+  color: var(--color-text-disabled);
+}
+
+/* Condition color: <span class="gw-swatch" style="--swatch: #e11d48"></span> (the one inline style allowed: it is data) */
+.gw-swatch {
+  flex: none;
+  width: var(--size-swatch);
+  height: var(--size-swatch);
+  border-radius: var(--space-1);
+  background: var(--swatch, var(--gw-stone-400));
+  box-shadow: var(--ring-inset);
+}
+
+.gw-swatch--lg {
+  width: var(--size-swatch-lg);
+  height: var(--size-swatch-lg);
+  border-radius: var(--radius-xs);
+}
+
+.gw-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-badge);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.gw-badge svg {
+  width: var(--icon-size-xs);
+  height: var(--icon-size-xs);
+  flex: none;
+}
+
+/* A heading that carries a badge keeps it one step away from its text, on its line. */
+:is(h1, h2, h3, h4):has(> .gw-badge) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.gw-badge--dot::before {
+  content: '';
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: 50%;
+  background: currentcolor;
+}
+
+.gw-badge--success {
+  background: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+.gw-badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.gw-badge--danger {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.gw-badge--info {
+  background: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+}
+
+.gw-badge--outline {
+  background: transparent;
+  box-shadow: var(--ring-line);
+  color: var(--color-text-muted);
+}
+
+.gw-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--size-kbd);
+  height: var(--size-kbd);
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  box-shadow: var(--ring-key);
+  color: var(--color-text-soft);
+  font-family: var(--font-sans);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+}
+
+/* ------------------------------------------------------- Tabs & segmented */
+
+/* Tabs: switch between views. Selected = ink. */
+.gw-tabs {
+  display: inline-flex;
+  justify-self: start; /* as wide as its tabs, also as an item of a grid page */
+  gap: var(--space-0-5);
+  max-width: 100%;
+  padding: var(--space-1);
+  overflow-x: auto;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  scrollbar-width: none;
+}
+
+.gw-tabs > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-soft);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+/* Hover only on the tabs that are not current: the current one keeps its light text. */
+.gw-tabs > :is(button, a):not([aria-selected='true'], [aria-current='page'], .is-active):hover {
+  color: var(--color-text);
+}
+
+.gw-tabs > :is([aria-selected='true'], [aria-current='page'], .is-active) {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+/* Segmented control: choose one option of a few. Selected = white. */
+/* Options of --control-height-sm inside a track of --control-height, like a field beside it. */
+.gw-segmented {
+  display: inline-flex;
+  gap: var(--space-0-5);
+  height: var(--control-height);
+  padding: calc((var(--control-height) - var(--control-height-sm)) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.gw-segmented > :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.gw-segmented > :is(button, a):hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.gw-segmented > button:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [aria-current='page']) {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+}
+
+/* --------------------------------------------------------------- Toolbar */
+
+/* Floating pill with tools. Active tool = amber. */
+.gw-toolbar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  max-width: 100%;
+  padding: var(--space-1-5);
+  overflow-x: auto;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  scrollbar-width: none;
+}
+
+.gw-toolbar__btn,
+.gw-toolbar .gw-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1-5);
+  height: var(--size-icon-btn);
+  min-width: var(--size-icon-btn);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out);
+}
+
+.gw-toolbar__btn:has(.gw-toolbar__label) {
+  padding: 0 var(--space-3);
+}
+
+.gw-toolbar__btn svg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
+
+.gw-toolbar__btn:hover:not(:disabled),
+.gw-toolbar .gw-icon-btn:hover:not(:disabled) {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.gw-toolbar__btn:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-toolbar :is(.gw-toolbar__btn, .gw-icon-btn):is([aria-pressed='true'], .is-active) {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.gw-toolbar__sep {
+  flex: none;
+  width: var(--hairline);
+  height: var(--size-sep);
+  margin: 0 var(--space-2);
+  background: var(--color-border);
+}
+
+.gw-toolbar__value {
+  min-width: var(--size-value);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+
+/* ----------------------------------------------------------------- Panel */
+
+/* Rounded panel with header, scrolling body and footer. Dock it or float it (editor.css). */
+.gw-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-panel__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5);
+}
+
+.gw-panel__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.gw-panel__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-2) var(--space-5) var(--space-4);
+  overflow: auto;
+}
+
+.gw-panel__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  box-shadow: var(--ring-top);
+}
+
+/* Group heading inside a panel or list: "Muros interiores" */
+.gw-group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-group-title__action {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ Menu */
+.gw-menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.gw-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: var(--z-menu);
+  min-width: var(--width-menu);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: gw-pop var(--dur) var(--ease-out);
+}
+
+.gw-menu--end {
+  right: 0;
+  left: auto;
+}
+
+/* A menu that holds text instead of options (a popover): fixed width, a head with title and close */
+.gw-menu--wide {
+  width: var(--width-popover);
+  max-width: calc(100vw - var(--space-5));
+}
+
+.gw-menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 0 0 var(--space-2-5);
+}
+
+.gw-menu__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.gw-menu:focus-visible {
+  outline: 0;
+  box-shadow: var(--shadow-lg), var(--ring-focus);
+}
+
+.gw-menu--up {
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+}
+
+.gw-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-icon-btn);
+  padding: var(--space-1-5) var(--space-2-5);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gw-menu__item svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-text-muted);
+}
+
+.gw-menu__item:hover,
+.gw-menu__item:focus-visible,
+.gw-menu__item[aria-selected='true'],
+.gw-menu__item.is-active {
+  background: var(--color-surface-sunken);
+  outline: 0;
+}
+
+.gw-menu__item:focus-visible {
+  box-shadow: var(--ring-focus-inset);
+}
+
+.gw-menu__item:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-menu__item--danger,
+.gw-menu__item--danger svg {
+  color: var(--color-danger);
+}
+
+.gw-menu__label {
+  padding: var(--space-2) var(--space-2-5) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-menu__sep {
+  height: var(--hairline);
+  margin: var(--space-1-5) calc(var(--space-1-5) * -1);
+  background: var(--color-divider);
+}
+
+/* ---------------------------------------------------------------- Dialog */
+
+/* Use <dialog class="gw-dialog"> with showModal(), or .gw-dialog-backdrop wrapping a <div class="gw-dialog">. */
+.gw-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: var(--color-scrim);
+}
+
+.gw-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(var(--width-dialog), 100%);
+  max-height: calc(100dvh - var(--space-7));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text);
+  animation: gw-pop var(--dur-panel) var(--ease-out);
+}
+
+dialog.gw-dialog:not([open]) {
+  display: none;
+}
+
+dialog.gw-dialog::backdrop {
+  background: var(--color-scrim);
+}
+
+.gw-dialog--wide {
+  width: min(var(--width-dialog-wide), 100%);
+}
+
+.gw-dialog__head {
+  padding: var(--space-5) var(--space-5) var(--space-2);
+}
+
+.gw-dialog__body {
+  padding: var(--space-2) var(--space-5);
+  overflow: auto;
+  color: var(--color-text-soft);
+}
+
+.gw-dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+/* ----------------------------------------------------------------- Toast */
+
+/* One line. Put the region once at the root; add .gw-toast children. */
+.gw-toast-region {
+  position: fixed;
+  bottom: var(--space-5);
+  left: 50%;
+  z-index: var(--z-toast);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.gw-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  height: var(--size-toast);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  pointer-events: auto;
+  animation: gw-pop var(--dur-panel) var(--ease-out);
+}
+
+.gw-toast:not(:has(.gw-toast__action)) {
+  padding-right: var(--space-4);
+}
+
+.gw-toast svg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+  color: var(--color-text-inverse);
+}
+
+.gw-toast--danger svg {
+  color: var(--gw-red-200);
+}
+
+.gw-toast__action {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-inverse);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.gw-toast__action:hover {
+  background: var(--gw-stone-700);
+}
+
+/* ------------------------------------------------------------------ List */
+
+/* Rows inside a card. Dividers are inset; hover and selection are soft rounded fills. */
+.gw-list {
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+}
+
+.gw-list > li {
+  position: relative;
+}
+
+.gw-list > li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--space-4);
+  left: var(--space-4);
+  height: var(--hairline);
+  background: var(--color-divider);
+  pointer-events: none;
+}
+
+.gw-list > li:has(+ li:hover)::before,
+.gw-list > li:hover + li::before {
+  background: transparent;
+}
+
+.gw-list__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--size-row);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+}
+
+.gw-list__row--link {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.gw-list__row--link:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-list__row--link:focus-visible {
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+
+.gw-list__row[aria-current='true'],
+.gw-list__row.is-selected {
+  background: var(--color-selected);
+  box-shadow: var(--ring-selected);
+}
+
+.gw-list__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  overflow-wrap: break-word;
+}
+
+.gw-list--dense {
+  padding: 0;
+}
+
+.gw-list--dense .gw-list__row {
+  gap: var(--space-3);
+  min-height: var(--size-row-dense);
+  padding: var(--space-2) var(--space-3);
+}
+
+.gw-list--dense .gw-list__title {
+  font-size: var(--text-md);
+}
+
+.gw-list__meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-list__row > svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-text-disabled);
+  transition:
+    color var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out);
+}
+
+.gw-list__row--link:hover > svg:last-child {
+  color: var(--color-text);
+  transform: translateX(var(--nudge));
+}
+
+/* ------------------------------------------------- Empty, loading, status */
+.gw-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+}
+
+.gw-empty > svg {
+  width: var(--size-tile);
+  height: var(--size-tile);
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.gw-empty h1,
+.gw-empty h2 {
+  margin-bottom: var(--space-2);
+}
+
+.gw-empty p {
+  max-width: 42ch;
+  margin-inline: auto;
+}
+
+.gw-empty--compact {
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+}
+
+.gw-skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--gw-stone-100), var(--gw-stone-150), var(--gw-stone-100));
+  background-size: 200% 100%;
+  animation: gw-shimmer 1.5s linear infinite;
+}
+
+.gw-skeleton--text {
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+/* The title of a screen that is still loading: as tall as the h1, so the head does not move when the name arrives. */
+.gw-skeleton--title {
+  display: inline-block;
+  height: var(--size-title-skeleton);
+}
+
+.gw-skeleton--circle {
+  border-radius: 50%;
+}
+
+/* Narrow canvas (small screens, or a panel docked on the right): tools keep only their icons */
+@container (max-width: 880px) {
+  .gw-toolbar__label {
+    display: none;
+  }
+
+  /* The scale is information, not the name of a tool: the chip always shows it */
+  .gw-scale__chip .gw-toolbar__label {
+    display: inline;
+  }
+
+  .gw-toolbar__sep {
+    margin: 0 var(--space-1);
+  }
+
+  .gw-toolbar__btn,
+  .gw-toolbar .gw-icon-btn {
+    min-width: var(--size-icon-btn-compact);
+  }
+
+  .gw-toolbar .gw-chip {
+    padding: 0 var(--space-2);
+  }
+}
+
+/* ---------------------------------------------------------------- Meter */
+/* A thin bar for a share of something. Width of the fill: --share (0 to 100 %). The label goes in aria-label; the numbers go next to it. */
+.gw-meter {
+  height: var(--size-meter);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.gw-meter::before {
+  content: '';
+  display: block;
+  width: var(--share, 0%);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  transition: width var(--dur) var(--ease-out);
+}
+
+/*
+ * Projected against budgeted, in two colours: the common part in ink (--share) and the difference after it
+ * (--delta), red when the projection goes over the budget (.is-over) and green when it stays under. The bar spans the
+ * larger of the two amounts.
+ */
+.gw-meter--delta {
+  display: flex;
+}
+
+.gw-meter--delta::before {
+  flex: none;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.gw-meter--delta::after {
+  content: '';
+  flex: none;
+  width: var(--delta, 0%);
+  height: 100%;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--color-on-success-soft);
+  transition: width var(--dur) var(--ease-out);
+}
+
+.gw-meter--delta.is-over::after {
+  background: var(--color-danger);
+}
+
+/* A difference, however small, stays in sight: the common part gives way to it. */
+.gw-meter--delta:is(.is-over, .is-under)::before {
+  flex: 1 1 0;
+  width: auto;
+}
+
+.gw-meter--delta:is(.is-over, .is-under)::after {
+  min-width: var(--size-dot);
+}
+
+/* --------------------------------------------------------------- Tables */
+
+/*
+ * The head of every table stays in sight while the page scrolls, so each column keeps its name. A table inside a box
+ * with its own overflow sticks to that box instead (it scrolls only sideways there, so its head does not move).
+ * Totals and group rows have no band of colour: a line above them and semibold text (see «Densidad» in README.md).
+ */
+@media screen {
+  .gw-shell__main thead th {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-canvas-ui);
+    background: var(--color-surface);
+  }
+}
+
+/* --------------------------------------------------------------- Phone: no box inside a box */
+
+/*
+ * Below 720px (COMPACT_BAR_QUERY) the information gets the width that boxes take on a wide screen: no card of a page
+ * keeps its box. Lists, tables, figures, forms and empty states sit on the page itself, with no side padding of their
+ * own (their rows keep their lines); the gap of the page separates the blocks. A dialog keeps its box.
+ */
+@media (width < 720px) {
+  .gw-shell__main .gw-card:not([role='dialog'], .gw-upload-dialog) {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .gw-shell__main .gw-card--pad:not([role='dialog'], .gw-upload-dialog) {
+    padding: var(--space-2) 0;
+  }
+
+  /* Without the card, the head of a table wears the colour of the page. */
+  .gw-shell__main thead th {
+    background: var(--color-bg);
+  }
+
+  /* The text of a row lines up with the page; its hover or selected background runs into the side margin. */
+  .gw-card.gw-list {
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: 0;
+  }
+
+  .gw-card.gw-list .gw-list__row {
+    border-radius: 0;
+  }
+}

@@ -1,0 +1,42 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useApi } from './context';
+
+/** One place for query keys, so every feature invalidates the same cache entries. */
+export const queryKeys = {
+  projects: ['projects'] as const,
+  project: (projectId: string) => ['projects', projectId] as const,
+  pages: (projectId: string) => ['projects', projectId, 'pages'] as const,
+  page: (pageId: string) => ['pages', pageId] as const,
+  conditions: (projectId: string) => ['projects', projectId, 'conditions'] as const,
+  quantities: (projectId: string) => ['projects', projectId, 'quantities'] as const,
+  takeoff: (pageId: string) => ['pages', pageId, 'takeoff'] as const,
+  upload: (sourceFileId: string) => ['uploads', sourceFileId] as const,
+  cubicacionSources: (projectId: string) => ['projects', projectId, 'cubicacion', 'sources'] as const,
+  cubicaciones: (projectId: string) => ['projects', projectId, 'cubicacion', 'revisions'] as const,
+  cubicacion: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId] as const,
+  cubicacionFeedback: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId, 'feedback'] as const,
+};
+
+export function useProjects() {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.projects, queryFn: () => api.listProjects() });
+}
+
+export function useProject(projectId: string) {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.project(projectId), queryFn: () => api.getProject(projectId) });
+}
+
+export function usePages(projectId: string) {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.pages(projectId), queryFn: () => api.listPages(projectId) });
+}
+
+export function useCreateProject() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (name: string) => api.createProject(name),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.projects }),
+  });
+}

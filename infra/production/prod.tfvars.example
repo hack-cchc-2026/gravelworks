@@ -1,0 +1,18 @@
+project_id            = "YOUR_PROJECT_ID"
+region                = "us-central1" # Provisional; choose the team's region.
+github_repository_id  = "REPOSITORY_NUMERIC_ID"
+github_owner_id       = "OWNER_NUMERIC_ID"
+github_workflow_ref   = "hack-cchc-2026/gravelworks/.github/workflows/deploy-prod.yml@refs/heads/main"
+
+# Set true to allow the restricted deployment workflow to impersonate its service account.
+enable_federation = false
+
+# Set after an image, database credentials and IAP OAuth setup exist.
+enable_service   = false
+enable_assistant = false
+enable_openai    = false
+enable_database  = false
+enable_gcs_uploads = false
+# image           = "us-central1-docker.pkg.dev/YOUR_PROJECT_ID/gravelworks/app@sha256:..."
+# iap_members     = ["group:team@example.com"]
+# browser_origins = ["https://service-url.run.app"]

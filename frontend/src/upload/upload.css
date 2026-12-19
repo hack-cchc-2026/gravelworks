@@ -1,0 +1,246 @@
+/*
+ * Upload dialog and progress panel. Thin on purpose: only variables of
+ * styles/tokens.css over the classes of base.css, with names local to upload,
+ * so shared dialog classes can replace these later.
+ */
+
+/* Dialog, inside the shared gw-dialog-backdrop. */
+/* Compound selectors: these must win over base.css whatever the order of the bundle. */
+.gw-card.gw-upload-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(var(--width-upload-dialog), 100%);
+  max-height: 100%;
+  box-shadow: var(--shadow-lg);
+}
+
+.gw-upload-dialog:focus {
+  outline: none;
+}
+
+.gw-upload-dialog__head,
+.gw-upload-dialog__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.gw-upload-dialog__head {
+  justify-content: space-between;
+  padding-left: var(--space-5);
+  border-bottom: var(--hairline) solid var(--color-divider);
+}
+
+.gw-upload-dialog__foot {
+  justify-content: flex-end;
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-upload-dialog__body {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-5);
+}
+
+/* Drop zone */
+.gw-upload-zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border: var(--stroke) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  text-align: center;
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+.gw-upload-zone--over {
+  border-color: var(--color-focus);
+  background: var(--gw-blue-100);
+}
+
+.gw-upload-zone > svg {
+  width: var(--space-6);
+  height: var(--space-6);
+  color: var(--gw-stone-400);
+}
+
+.gw-upload-zone__title {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-upload-zone .gw-btn {
+  margin-top: var(--space-2);
+}
+
+/* Files chosen in the dialog */
+.gw-upload-selection {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-upload-files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-md);
+  list-style: none;
+}
+
+.gw-upload-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+}
+
+.gw-upload-file + .gw-upload-file {
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-upload-file > svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  flex: none;
+  color: var(--gw-stone-400);
+}
+
+.gw-upload-file__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-upload-file__name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere; /* a file name has no spaces: it breaks anywhere rather than being cut */
+}
+
+/* Progress panel */
+.gw-upload-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.gw-upload-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.gw-upload-panel__title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-upload-panel__files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-upload-row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-upload-row:last-child {
+  padding-bottom: 0;
+}
+
+.gw-upload-row__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-upload-row__line > svg {
+  width: var(--space-4);
+  height: var(--space-4);
+  flex: none;
+  color: var(--gw-stone-400);
+}
+
+.gw-upload-row__line > svg.gw-upload-row__ok {
+  color: var(--gw-green-700);
+}
+
+.gw-upload-row__line > svg.gw-upload-row__bad {
+  color: var(--color-danger);
+}
+
+.gw-upload-row__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.gw-upload-row__state {
+  flex: none;
+  font-size: var(--text-sm);
+}
+
+/* Over the shared gw-alert gw-alert--warning: only size, the colours are the alert's. */
+.gw-upload-row__note {
+  font-size: var(--text-sm);
+}
+
+.gw-upload-row__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.gw-upload-row__error .gw-btn {
+  flex: none;
+  color: var(--color-text);
+}
+
+.gw-upload-bar {
+  height: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.gw-upload-bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width var(--dur-panel) var(--ease-out);
+}
+
+.gw-upload-spin {
+  animation: gw-upload-spin 900ms linear infinite;
+}
+
+@keyframes gw-upload-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gw-upload-spin {
+    animation: none;
+  }
+}

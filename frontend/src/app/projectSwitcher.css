@@ -1,0 +1,96 @@
+/* Project switcher of the top bar: the name of the open project and, open, a search over the projects. */
+.gw-switcher {
+  min-width: 0;
+}
+
+.gw-switcher__button {
+  min-width: 0;
+  max-width: var(--width-switcher);
+}
+
+.gw-switcher__button svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* Only on the compact bar (shell.css), where it stands for the name. */
+.gw-switcher__button .gw-switcher__icon {
+  display: none;
+}
+
+/*
+ * Approved cut (styles/noEllipsis.test.ts): the top bar is one row of fixed height, so a name longer than
+ * --width-switcher ends in an ellipsis there; it is whole in title, in aria-label and in the page head.
+ */
+.gw-switcher__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-switcher__button[aria-expanded='true'] {
+  background: var(--color-surface-sunken);
+}
+
+/* The name of the open project is still on its way: the size of a short name. */
+.gw-switcher__skeleton {
+  width: var(--size-value);
+}
+
+.gw-switcher__menu {
+  display: grid;
+  gap: var(--space-1-5);
+}
+
+.gw-switcher__body {
+  max-height: var(--height-switcher-list);
+  overflow-y: auto;
+}
+
+/* Every name whole: a long one wraps instead of ending in an ellipsis. */
+.gw-switcher__option .gw-switcher__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.gw-switcher__option .gw-badge,
+.gw-switcher__option .gw-switcher__check {
+  flex: none;
+}
+
+.gw-switcher__option[aria-current='true'] {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-switcher__option .gw-switcher__check {
+  color: var(--color-text);
+}
+
+.gw-switcher__loading {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2-5);
+}
+
+.gw-switcher__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1-5) var(--space-2-5);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-switcher__empty {
+  padding: var(--space-2) var(--space-2-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* The separator and the fixed link close the menu without the extra gap of the grid. */
+.gw-switcher__menu > .gw-menu__sep {
+  margin-block: 0;
+}

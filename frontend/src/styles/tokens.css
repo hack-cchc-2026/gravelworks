@@ -1,0 +1,295 @@
+/*
+ * Design tokens of GravelWorks. Every screen and component reads these variables;
+ * no raw colors, sizes, shadows or z-indexes live anywhere else.
+ * Layers: palette (--gw-*) -> roles (--color-*) -> components (components.css).
+ */
+:root {
+  /* Palette: warm stone neutrals */
+  --gw-stone-0: #ffffff;
+  --gw-stone-25: #fbfaf8;
+  --gw-stone-50: #f6f4ef;
+  --gw-stone-100: #efece6;
+  --gw-stone-150: #e8e5de;
+  --gw-stone-200: #dfdbd2;
+  --gw-stone-300: #c9c5ba;
+  --gw-stone-400: #a19d94;
+  --gw-stone-500: #6b675f;
+  --gw-stone-600: #4e4b45;
+  --gw-stone-700: #36343a;
+  --gw-stone-800: #26262a;
+  --gw-stone-900: #17191d;
+
+  /* Palette: signal amber. Dark text sits on top of the strong tones. */
+  --gw-amber-50: #fff8e8;
+  --gw-amber-100: #fdf0cf;
+  --gw-amber-200: #fbe0a0;
+  --gw-amber-400: #f5a524;
+  --gw-amber-500: #e8930c;
+  --gw-amber-700: #8f5400;
+
+  /* Palette: states */
+  --gw-red-100: #fde8e6;
+  --gw-red-200: #f6c4be;
+  --gw-red-600: #c4291c;
+  --gw-red-800: #7d1a11;
+  --gw-green-100: #e3f4e6;
+  --gw-green-700: #1b6e30;
+  --gw-blue-100: #e4eefb;
+  --gw-blue-700: #1a5aa8;
+
+  /* Roles: surfaces */
+  --color-bg: var(--gw-stone-50);
+  --color-surface: var(--gw-stone-0);
+  --color-surface-sunken: var(--gw-stone-100);
+  --color-surface-hover: var(--gw-stone-50);
+  --color-field: var(--gw-stone-0);
+  --color-field-hover: var(--gw-stone-0);
+  --color-field-line: var(--gw-stone-300);
+  --color-field-line-hover: var(--gw-stone-400);
+  /* Behind the plan (editor, Versiones): a pastel of the logo's amber, so the sheet stands apart from the app's background. */
+  --color-plan-backdrop: color-mix(in srgb, var(--gw-amber-400) 18%, var(--gw-stone-0));
+  --color-scrim: rgb(23 25 29 / 38%);
+
+  /* Roles: lines. Used sparingly; hierarchy comes from weight, color and shadow. */
+  --color-border: var(--gw-stone-200);
+  --color-border-strong: var(--gw-stone-300);
+  --color-divider: var(--gw-stone-100);
+
+  /* Roles: text. All pairs are at least 4.5:1 on the surfaces they sit on. */
+  --color-text: var(--gw-stone-900);
+  --color-text-soft: var(--gw-stone-600);
+  --color-text-muted: var(--gw-stone-500);
+  --color-text-disabled: var(--gw-stone-400);
+  --color-text-inverse: #f6f4ef;
+
+  /* Roles: top bar */
+  --color-chrome: transparent;
+  --color-chrome-border: transparent;
+  --color-chrome-text: var(--gw-stone-900);
+  --color-chrome-text-muted: var(--gw-stone-500);
+
+  /* Roles: actions. The main action is ink; amber marks brand, selection and highlights. */
+  --color-ink: var(--gw-stone-900);
+  --color-primary: var(--gw-stone-900);
+  --color-primary-hover: var(--gw-stone-700);
+  --color-on-primary: var(--color-text-inverse);
+  --color-accent: var(--gw-amber-400);
+  --color-accent-hover: var(--gw-amber-500);
+  --color-on-accent: var(--gw-stone-900);
+  --color-accent-soft: var(--gw-amber-100);
+  --color-on-accent-soft: var(--gw-amber-700);
+  --color-selected: var(--gw-amber-50);
+  --color-focus: #2f6fe0;
+  --color-focus-soft: rgb(47 111 224 / 20%);
+
+  /* Roles: status */
+  --color-danger: var(--gw-red-600);
+  --color-danger-soft: var(--gw-red-100);
+  --color-on-danger-soft: var(--gw-red-800);
+  --color-danger-line: var(--gw-red-200);
+  --color-success-soft: var(--gw-green-100);
+  --color-on-success-soft: var(--gw-green-700);
+  --color-info-soft: var(--gw-blue-100);
+  --color-on-info-soft: var(--gw-blue-700);
+  --color-warning-soft: var(--gw-amber-100);
+  --color-on-warning-soft: var(--gw-amber-700);
+
+  /* Type */
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --text-3xs: 0.625rem; /* 10 px: only the scale and the zoom inside the 32 px plan rail */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+  --weight-light: 330;
+  --weight-regular: 420;
+  --weight-medium: 520;
+  --weight-semibold: 600;
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-body: 1.5;
+  --tracking-display: -0.025em;
+  --tracking-title: -0.012em;
+
+  /* Space, 4 px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-0: 0px;
+  --gap-section: var(--space-3); /* between the blocks of a view, the same everywhere */
+  --space-0-5: 2px;
+  --space-1-5: 6px;
+  --space-2-5: 10px;
+  --hairline: 1px;
+  --stroke: 2px;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
+
+  /* Shadows: soft, warm-tinted, in layers. Cards use sm/md; floating pieces use float. */
+  --shadow-xs: 0 1px 2px rgb(64 50 20 / 6%);
+  --shadow-sm: 0 1px 2px rgb(64 50 20 / 5%), 0 1px 3px rgb(64 50 20 / 7%);
+  --shadow-md: 0 1px 2px rgb(64 50 20 / 6%), 0 8px 24px rgb(64 50 20 / 8%);
+  --shadow-lg: 0 2px 6px rgb(64 50 20 / 8%), 0 18px 44px rgb(64 50 20 / 15%);
+  --shadow-float: 0 1px 2px rgb(64 50 20 / 8%), 0 6px 16px rgb(64 50 20 / 8%), 0 22px 48px rgb(64 50 20 / 12%);
+  --ring-line: 0 0 0 1px var(--color-border);
+  --ring-focus: 0 0 0 3px var(--color-focus-soft);
+  --ring-selected: inset 0 0 0 1px var(--gw-amber-200);
+  --ring-inset: inset 0 0 0 1px rgb(23 25 29 / 10%);
+  --ring-danger: 0 0 0 3px var(--color-danger-soft);
+  --ring-danger-line: inset 0 0 0 1px var(--color-danger-line);
+  --ring-focus-inset: inset 0 0 0 2px var(--color-focus);
+  --ring-key: var(--ring-line), 0 1px 0 var(--color-border-strong);
+  --ring-top: 0 -1px 0 var(--color-divider);
+  --ring-bottom: 0 1px 0 var(--color-divider);
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --opacity-disabled: 0.45;
+  --opacity-busy: 0.8;
+  --press-scale: 0.98;
+  --press-scale-icon: 0.94;
+  --lift: -2px;
+  --nudge: 2px;
+
+  /* Sizes */
+  --header-height: 56px; /* the same bar in every view */
+  --header-gutter: var(--space-5); /* side margin of the top bar and of every page */
+  --control-height: 36px;
+  --control-height-sm: 32px;
+  --icon-size: 16px;
+  --icon-size-sm: 14px;
+  --icon-size-xs: 12px; /* inside a badge */
+  --icon-size-lg: 20px;
+  --size-icon-btn: 36px;
+  --size-icon-btn-compact: 34px;
+  --size-chip: 24px;
+  --size-badge: 20px;
+  --width-filter: 14rem; /* the longest value of a filter, cut beyond */
+  --size-kbd: 20px;
+  --size-swatch: 12px;
+  --size-swatch-lg: 20px;
+  --size-dot: 6px;
+  --size-tile: 48px;
+  --size-logo: 28px;
+  --size-project-bar: 41px; /* the first row of the project head (back, name, actions), so nothing jumps between tabs */
+  --size-title-skeleton: 28px; /* a title that is still loading */
+  --width-table-min: 920px; /* the itemizado scrolls sideways below this */
+  --width-col-name: 220px;
+  --width-col-name-max: 360px; /* the Partida column of the itemizado; past it the name wraps */
+  --width-col-num: 112px;
+  --size-crono-bar: 6px; /* the bar of a task in the key of the cronograma */
+  --width-price-input: 120px; /* the unit price field of a row */
+  --size-sep: 20px;
+  --size-toast: 44px;
+  --size-row: 56px;
+  --size-row-dense: 44px;
+  --size-textarea-min: 88px;
+  --size-value: 48px;
+  --chevron-size: 5px;
+  --scrollbar-size: 8px; /* thickness of every scrollbar; its space stays reserved while the thumb is hidden */
+  --width-dialog: 480px;
+  --width-dialog-wide: 640px;
+  --width-menu: 220px;
+  --width-popover: 340px; /* a menu that holds text: the help of the top bar */
+  --size-meter: 6px; /* the thin bar of a share (gw-meter) */
+  --width-mini-meter: 96px; /* the three-segment bar of a project in the list */
+  --width-list-date: 11ch; /* the date column of a list («18 dic 2026»), so dates line up from row to row */
+  --width-thumb: 148px; /* a plan thumbnail of the summary */
+  --width-search: 280px; /* search field of the top bar; its results take the same width */
+  --height-search-menu: 420px;
+  --width-switcher: 240px; /* project switcher of the wide top bar: a longer name ends in an ellipsis (the compact bar shows its icon) */
+  --height-switcher-list: 320px; /* its list of projects scrolls past this */
+  --width-page-narrow: 560px;
+  --width-upload-dialog: 35rem; /* upload dialog: room for a long file name with its size */
+  --width-unit-input: 7rem; /* a dimension field of the partidas editor, with its unit inside */
+  --width-unit-input-half: 4.75rem; /* each of the two fields of feet and inches */
+  --width-uom-select: 4.5rem; /* the unit select of a quantity row in the partidas editor */
+  --offset-page-narrow: 8vh;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
+  --dur-panel: 260ms;
+
+  /* Layers (z-index). Never write a raw z-index outside this list. */
+  --z-base: 0;
+  --z-canvas-ui: 10; /* drawn over the plan: selection, handles, labels */
+  --z-float: 20; /* floating toolbar, zoom, other pieces on the canvas */
+  --z-panel: 30; /* floating panels: assistant, properties */
+  --z-menu: 50; /* menus, popovers, tooltips */
+  --z-dialog: 70; /* dialogs and their scrim */
+  --z-toast: 90;
+
+  /* Editor frame */
+  --editor-gap: 16px; /* margin of every floating piece to the canvas edge */
+  /* The one size of every floating piece over the canvas, 40 px: the height of the floating
+     title pill, round Exportar, the panel's edge tab, the calibration strip and the editor's
+     toasts, and the width of the plan rail. Buttons inside stay 32 px (--control-height-sm) in
+     an even 4 px padding, like a segmented control's options in its track, so tops and bottoms
+     line up. Floats only: the app's top bar keeps its own height. */
+  --editor-pill-height: calc(var(--control-height-sm) + 2 * var(--space-1));
+  /* The corners match the head of the other views (ProjectLayout), so nothing moves going into
+     the editor: the sheet chip's left edge, and the right edge of Exportar and of the rail below
+     it, at --header-gutter from the edge of the canvas; the top row of pills centred on the
+     project head row (--space-3 below the top bar, --size-project-bar high). */
+  --editor-inset-x: var(--header-gutter);
+  --editor-inset-top: calc(var(--space-3) + (var(--size-project-bar) - var(--editor-pill-height)) / 2);
+  /* Below the top row of pills (title, Exportar): its top, the pill and the gap. Side panels and the panel tab start here. */
+  --editor-float-offset: calc(var(--editor-inset-top) + var(--editor-pill-height) + var(--editor-gap));
+  /* Tab on the left edge of the canvas that hides and shows the side panel, the one float below
+     40 px: 32 high, a 12 px straight part against the edge and then a half circle of radius 16. */
+  --editor-edge-tab-height: var(--control-height-sm);
+  --editor-edge-tab-width: calc(var(--space-3) + var(--editor-edge-tab-height) / 2);
+  --editor-side-width: 320px;
+  --editor-bar-height: 56px;
+  --editor-assistant-width: 400px;
+  --editor-props-width: 320px;
+
+  /* Where toasts centre in the editor: the canvas runs between these insets of the viewport.
+     These are the defaults (side panel shown, assistant closed); styles/editor.css switches them
+     with the state of the frame, always to other tokens. */
+  --editor-toast-left: var(--editor-side-width);
+  --editor-toast-right: var(--space-0);
+
+  /*
+   * Breakpoints. Custom properties do not work inside @media or @container, so the queries
+   * write these numbers literally; keep them in step with this list (see README, "No hagas"):
+   *   1100px  viewport: smaller frame measures (below)
+   *    880px  canvas (@container): shared gw-toolbar tools keep only their icons (the scale chip keeps its text)
+   *    720px  viewport: the top bar goes compact, still one row (app/shell.css, search/search.css, COMPACT_BAR_QUERY);
+   *           the project head goes in two rows (project/project.css) and the side margin drops to 16 (below)
+   *    600px  viewport height: the plan rail hides the zoom percentage from sight (editor/editor.css)
+   *    560px  viewport height: the plan rail drops its separators
+   *    520px  viewport height: the zoom leaves the plan rail for its own pill at the bottom right
+   */
+}
+
+@media (width <= 1100px) {
+  :root {
+    --editor-side-width: 272px;
+    --editor-assistant-width: 340px;
+    --editor-props-width: 296px;
+  }
+}
+
+/* Phone: a narrower side margin for the top bar and every page. The editor keeps its 24 (editor/fit.ts counts on it). */
+@media (width < 720px) {
+  :root {
+    --header-gutter: var(--space-4);
+    --editor-inset-x: var(--space-5);
+  }
+}

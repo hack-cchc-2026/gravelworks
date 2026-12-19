@@ -1,0 +1,478 @@
+/*
+ * Assistant column of the editor. Built on the shared pieces: gw-panel, gw-textarea, gw-icon-btn, gw-btn.
+ * Only the chat-specific parts live here; the grid placement is .gw-editor__assistant in styles/editor.css.
+ * It looks like the conditions panel: surface, large radius, the same soft shadow.
+ */
+.gw-assistant {
+  box-shadow: var(--shadow-md);
+  animation: gw-pop var(--dur-panel) var(--ease-out);
+}
+
+.gw-assistant[hidden] {
+  display: none;
+}
+
+.gw-assistant__head {
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.gw-assistant__mark {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.gw-assistant__head .gw-panel__title {
+  font-size: var(--text-md);
+}
+
+/* Inline question before deleting the conversation */
+.gw-assistant__confirm {
+  display: grid;
+  flex: none;
+  gap: var(--space-3);
+  margin: 0 var(--space-4) var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-assistant__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.gw-assistant__transcript {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-2) var(--space-5) var(--space-4);
+  overflow-y: auto;
+}
+
+.gw-assistant__loading {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-assistant__loading .gw-skeleton {
+  height: var(--icon-size-sm);
+}
+
+.gw-assistant__empty {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: auto;
+}
+
+.gw-assistant__empty h3 {
+  color: var(--color-text-soft);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__suggestions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-assistant__suggestion {
+  width: 100%;
+  padding: var(--space-2-5) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.gw-assistant__suggestion:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-assistant__user {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.gw-assistant__reply {
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.gw-assistant__markdown > * + * {
+  margin-top: var(--space-2);
+}
+
+.gw-assistant__markdown ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.gw-assistant__markdown code {
+  padding: var(--space-0-5) var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* Confirmation waiting for a decision: a warning, so the warning tone (there is no warning ring token) */
+.gw-assistant__card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-warning-soft);
+}
+
+.gw-assistant__card-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__card-label svg,
+.gw-assistant__resolved svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+}
+
+.gw-assistant__card-title {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.gw-assistant__card-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+/* Resolved confirmation: neutral gray by default (cancelled, expired, stale); soft green when applied */
+.gw-assistant__resolved {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__resolved svg {
+  margin-top: var(--space-0-5);
+  color: var(--color-text-muted);
+}
+
+.gw-assistant__resolved--confirmed {
+  background: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+.gw-assistant__resolved--confirmed svg {
+  color: var(--color-on-success-soft);
+}
+
+.gw-assistant__resolved .gw-muted {
+  color: inherit;
+  opacity: var(--opacity-busy);
+}
+
+/* Receipt of applied changes: soft green while it can still matter, gray after undo */
+.gw-assistant__receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__receipt .gw-muted {
+  font-weight: var(--weight-regular);
+}
+
+.gw-assistant__receipt--undone {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-assistant__receipt--undone > :first-child {
+  order: 2;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  text-decoration: line-through;
+}
+
+.gw-assistant__receipt--undone > .gw-muted {
+  order: 1;
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__clock {
+  margin-left: auto;
+}
+
+.gw-assistant__spinner {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  border: var(--stroke) solid var(--color-border-strong);
+  border-top-color: var(--color-text-muted);
+  border-radius: 50%;
+  animation: gw-spin 0.8s linear infinite;
+}
+
+.gw-assistant__alert {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__composer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  box-shadow: var(--ring-top);
+}
+
+/* One line that never grows: long text scrolls inside. The send button sits inside, on the right. */
+.gw-assistant__input {
+  position: relative;
+}
+
+.gw-assistant__input .gw-assistant__field {
+  height: var(--control-height);
+  min-height: var(--control-height);
+  max-height: var(--control-height);
+  padding: var(--space-2) calc(2 * var(--control-height-sm) + var(--space-1) + var(--space-2)) var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  overflow-y: auto;
+  resize: none;
+}
+
+/* Without dictation (Firefox) only the send button sits inside */
+.gw-assistant__input:not(:has(.gw-assistant__mic)) .gw-assistant__field {
+  padding-right: calc(var(--control-height-sm) + var(--space-2));
+}
+
+.gw-assistant__actions {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  display: flex;
+  gap: var(--space-1);
+  transform: translateY(-50%);
+}
+
+/* Listening: the microphone turns red (danger tone) so it is clear it is on */
+.gw-assistant__mic[aria-pressed='true'],
+.gw-assistant__mic[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.gw-assistant__dictation-error {
+  padding: 0 var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__note,
+.gw-assistant__cap {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__note {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+}
+
+.gw-assistant__cap {
+  color: var(--color-danger);
+}
+
+.gw-assistant__usage {
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-assistant__usage--high {
+  color: var(--color-on-warning-soft);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * The agent of a view of the project. The project route puts the panel beside its page (.gw-agent-frame): a sticky
+ * column while it is open and the screen is wide, a drawer over the page below 1100px (DOCK_NARROW_QUERY in
+ * AssistantPanel.tsx says the same number). Closed, it takes no room.
+ */
+.gw-agent-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.gw-agent-frame__page {
+  min-width: 0;
+}
+
+.gw-agent-frame:has(> .gw-assistant--dock:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) var(--editor-assistant-width);
+  gap: var(--space-4);
+}
+
+.gw-assistant--dock {
+  position: sticky;
+  top: 0;
+  height: calc(100dvh - var(--header-height) - var(--space-5) - var(--space-3));
+  border: var(--hairline) solid var(--color-border);
+}
+
+@media (width < 1100px) {
+  .gw-agent-frame:has(> .gw-assistant--dock:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gw-assistant--dock {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    bottom: 0;
+    z-index: var(--z-panel);
+    width: min(var(--editor-assistant-width), 100%);
+    height: auto;
+    border-radius: 0;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+.gw-assistant__titles {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-assistant__eyebrow {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.gw-assistant__subtitle {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-assistant__proposals {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.gw-assistant__proposals h3 {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__proposals ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-assistant__proposals li {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.gw-assistant__proposal-title {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-assistant__proposals .gw-muted {
+  color: inherit;
+  font-size: var(--text-sm);
+  opacity: var(--opacity-busy);
+}
+
+.gw-assistant__reply--local > * + * {
+  margin-top: var(--space-2);
+}
+
+.gw-assistant__actions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-assistant__actions-list > li:has(.gw-assistant__card, .gw-assistant__resolved) {
+  flex-basis: 100%;
+}
+
+.gw-assistant__caption {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.gw-assistant__follow-ups {
+  margin-top: var(--space-2);
+}

@@ -1,0 +1,562 @@
+/* El subgerente: la portada, su tarjeta dentro del proyecto y la entrada de la barra. La prioridad y el riesgo llevan ícono y texto. */
+
+.gw-sub-link {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--color-chrome-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.gw-sub-link svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.gw-sub-link:hover {
+  color: var(--color-chrome-text);
+}
+
+.gw-sub-link[aria-current='page'] {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-chrome-text);
+}
+
+.gw-sub-link__badge {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.5;
+}
+
+@media (width < 900px) {
+  .gw-sub-link__badge-text {
+    display: none;
+  }
+}
+
+@media (width < 720px) {
+  .gw-sub-link {
+    position: relative;
+    justify-content: center;
+    width: var(--size-icon-btn);
+    height: var(--size-icon-btn);
+    padding: 0;
+  }
+
+  .gw-sub-link__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gw-sub-link__badge {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    padding: 0 var(--space-1-5);
+  }
+}
+
+/* ---------------------------------------------------------------- Portada */
+
+.gw-sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  max-width: 62rem;
+  margin: 0 auto;
+}
+
+.gw-sub__kicker {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-sub__kicker svg,
+.gw-sub__section h2 svg,
+.gw-sub__mcp h2 svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.gw-sub__title {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: var(--text-xl);
+  line-height: 1.3;
+}
+
+.gw-sub__risk {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-soft);
+}
+
+.gw-sub__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: end;
+  justify-content: space-between;
+}
+
+.gw-sub__filters,
+.gw-sub__share {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.gw-sub__filters label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-sub__filters .gw-input {
+  width: auto;
+  min-width: 9rem;
+}
+
+@media (width < 720px) {
+  .gw-sub__filters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .gw-sub__filters .gw-input {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+.gw-sub__share .gw-btn svg,
+.gw-sub-card__actions .gw-btn svg,
+.gw-sub__done-row .gw-btn svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
+.gw-sub__notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+}
+
+.gw-sub__notice span {
+  margin-right: auto;
+}
+
+.gw-sub__section {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.gw-sub__section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.gw-sub__list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-sub__done,
+.gw-sub__soon {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-sub__done-row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.gw-sub__done-row p {
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--text-sm);
+}
+
+.gw-sub__soon li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.gw-sub__soon svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  align-self: center;
+  color: var(--color-text-muted);
+}
+
+.gw-sub__soon-day {
+  min-width: 11rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-sub__auto summary {
+  display: inline-flex;
+  gap: var(--space-1-5);
+  align-items: center;
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+}
+
+.gw-sub__auto svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.gw-sub__auto ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-sub__auto label {
+  display: inline-flex;
+  gap: var(--space-1-5);
+  align-items: center;
+}
+
+.gw-sub__mcp h2 {
+  display: flex;
+  gap: var(--space-1-5);
+  align-items: center;
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.gw-sub__mcp p {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-soft);
+}
+
+/* ---------------------------------------------------------------- Tarjeta de una acción */
+
+.gw-sub-card {
+  display: grid;
+  gap: var(--space-2);
+  border-left: 4px solid var(--color-border-strong);
+}
+
+.gw-sub-card--p1 {
+  border-left-color: var(--color-danger);
+}
+
+.gw-sub-card--p2 {
+  border-left-color: var(--color-accent);
+}
+
+.gw-sub-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  align-items: center;
+}
+
+.gw-sub-card__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: 1.35;
+}
+
+.gw-sub-card__why {
+  margin: 0;
+  color: var(--color-text-soft);
+}
+
+.gw-sub-card__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  margin: 0;
+}
+
+.gw-sub-card__facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.gw-sub-card__facts dd {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.gw-sub-card__draft {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  padding: var(--space-2) var(--space-3);
+}
+
+.gw-sub-card__draft summary {
+  cursor: pointer;
+  font-weight: var(--weight-medium);
+}
+
+.gw-sub-card__label {
+  display: block;
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.gw-sub-card__textarea {
+  width: 100%;
+  height: auto;
+  min-height: 9rem;
+  font-family: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.gw-sub-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.gw-sub-card__actions .gw-btn {
+  gap: var(--space-1-5);
+}
+
+.gw-sub-prio,
+.gw-sub-riesgo,
+.gw-sub-tag {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-sub-prio svg,
+.gw-sub-riesgo svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+
+.gw-sub-prio--1 {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.gw-sub-prio--2 {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.gw-sub-prio--3 {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-sub-tag {
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-sub-riesgo {
+  background: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+.gw-sub-riesgo--alto {
+  background: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+}
+
+.gw-sub-mini {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.gw-sub-mini .gw-resumen__head {
+  flex-wrap: nowrap;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-sub-mini .gw-resumen__head .gw-link {
+  flex: none;
+  white-space: nowrap;
+}
+
+.gw-sub-mini ul,
+.gw-sub-mini li {
+  min-width: 0;
+}
+
+.gw-sub-mini h2 {
+  min-width: 0;
+  display: inline-flex;
+  gap: var(--space-1-5);
+  align-items: center;
+}
+
+.gw-sub-mini h2 svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.gw-sub-mini__row {
+  display: flex;
+  min-width: 0;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.gw-sub-mini__row .gw-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-sub-mini__row .gw-sub-prio {
+  flex: none;
+}
+
+.gw-sub-mini__row svg:last-child {
+  flex: none;
+}
+
+@media (width < 720px) {
+  .gw-sub__done-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .gw-sub__soon-day {
+    min-width: 0;
+  }
+}
+
+/* With the entry of the agent the bar has one more icon: on a phone the gaps get tighter so the last button is not pushed out. */
+@media (width < 480px) {
+  .gw-shell .gw-shell__bar {
+    gap: var(--space-1-5);
+  }
+}
+
+.gw-sub-agent {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 1px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.gw-sub-agent svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex: none;
+}
+
+.gw-sub-mini__text {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  justify-items: start;
+  min-width: 0;
+}
+
+.gw-sub-mini__text .gw-wrap {
+  flex: none;
+}
+
+/*
+ * On a phone the title takes the whole width of the row and the priority sits on the line of the agent, so a long
+ * title wraps onto two lines at most instead of three beside the tag.
+ */
+@media (width < 480px) {
+  .gw-resumen__row.gw-sub-mini__row {
+    display: grid; /* beats the flex of .gw-resumen__row, which resumen.css sets later */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'title title chevron'
+      'prio agent chevron';
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .gw-sub-mini__text {
+    display: contents;
+  }
+
+  .gw-sub-mini__row .gw-wrap {
+    grid-area: title;
+  }
+
+  .gw-sub-mini__row .gw-sub-prio {
+    grid-area: prio;
+  }
+
+  .gw-sub-mini__row .gw-sub-agent {
+    grid-area: agent;
+    justify-self: start;
+  }
+
+  .gw-sub-mini__row > svg:last-child {
+    grid-area: chevron;
+  }
+}

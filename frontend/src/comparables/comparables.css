@@ -1,0 +1,318 @@
+/* «Comparar con proyectos similares». Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-comp {
+  display: grid;
+  gap: var(--gap-section);
+  min-width: 0;
+  padding: var(--space-5);
+}
+
+.gw-comp h2 {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  outline: none;
+}
+
+.gw-comp h3 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-comp h4 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-comp__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.gw-comp__head p {
+  margin-top: var(--space-1);
+  max-width: 72ch;
+  font-size: var(--text-sm);
+}
+
+.gw-comp__section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-comp__small {
+  font-size: var(--text-xs);
+}
+
+.gw-comp__sample {
+  align-items: flex-start;
+}
+
+/* Tu proyecto: five fields that fold into the width they have. */
+.gw-comp__target {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.gw-comp__field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gw-comp__label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-comp__field .gw-presupuesto__number {
+  justify-items: stretch;
+}
+
+.gw-comp__field .gw-presupuesto__number .gw-input {
+  width: 100%;
+  text-align: left;
+}
+
+/* Obras similares. */
+.gw-comp__works,
+.gw-comp__list,
+.gw-comp__why {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-comp__work,
+.gw-comp__item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--ring-line);
+}
+
+.gw-comp__work.is-unused {
+  background: var(--color-surface-sunken);
+  box-shadow: none;
+}
+
+.gw-comp__work-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-comp__work-head strong {
+  flex: 1 1 200px;
+  min-width: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-comp__score {
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.gw-comp__bar {
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+}
+
+.gw-comp__work.is-unused .gw-comp__bar {
+  background: var(--color-border);
+}
+
+.gw-comp__bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+
+.gw-comp details > summary {
+  width: fit-content;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.gw-comp__why {
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.gw-comp__why li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Partidas and considerations. */
+.gw-comp__item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.gw-comp__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.gw-comp__figures dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-comp__figures dd {
+  margin: 0;
+}
+
+.gw-comp__strong {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-comp__none {
+  font-size: var(--text-sm);
+}
+
+.gw-comp__flag,
+.gw-comp__ok {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-comp__flag {
+  color: var(--color-on-warning-soft);
+}
+
+.gw-comp__ok {
+  color: var(--color-on-success-soft);
+}
+
+.gw-comp__flag svg,
+.gw-comp__ok svg {
+  flex: none;
+  width: var(--text-lg);
+  height: var(--text-lg);
+}
+
+.gw-comp__sources {
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.gw-comp__sources-label {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-comp__scroll {
+  margin-top: var(--space-2);
+  overflow-x: auto;
+}
+
+.gw-comp__calc table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.gw-comp__calc th,
+.gw-comp__calc td {
+  padding: var(--space-1) var(--space-2);
+  box-shadow: 0 1px 0 var(--color-divider);
+}
+
+.gw-comp__calc thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.gw-comp__calc tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.gw-comp__r {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.gw-comp__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-comp__confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-comp__confirm p + p {
+  margin-top: var(--space-1);
+}
+
+.gw-comp__warn {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-comp__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@media (width < 720px) {
+  .gw-comp {
+    padding: var(--space-4);
+  }
+
+  .gw-comp__confirm-actions {
+    justify-content: stretch;
+  }
+
+  .gw-comp__confirm-actions .gw-btn {
+    flex: 1 1 100%;
+    height: auto;
+    min-height: var(--control-height);
+    padding-block: var(--space-2);
+    white-space: normal;
+  }
+}

@@ -1,0 +1,189 @@
+/*
+ * Scale of the sheet: toolbar chip and popover. The pieces are the shared ones
+ * (gw-chip, gw-menu, gw-segmented, gw-menu__item, gw-btn, gw-toast); this file
+ * only lays them out. Only tokens from styles/tokens.css.
+ */
+
+/* Chip: a gw-viewer__tool, so it has the height of the tools beside it. Neutral with a
+   scale (amber stays for the active tool); warning tone without one. */
+.gw-scale__chip .gw-toolbar__label {
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-scale__chip--missing,
+.gw-scale__chip--missing:hover:not(:disabled) {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.gw-scale__chip--missing:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 var(--hairline) currentcolor;
+}
+
+/* Open: looks pressed like a hovered tool, not like a focus ring. */
+.gw-scale__chip[aria-expanded='true']:not(.gw-scale__chip--missing) {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+/* Popover: a gw-menu; in the plan rail it opens to the left of the rail (editor/editor.css). */
+.gw-scale__popover {
+  display: grid;
+  gap: var(--space-3);
+  width: var(--width-dialog);
+  max-width: calc(100vw - 2 * var(--editor-gap));
+  padding: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+  white-space: normal;
+  cursor: auto;
+  user-select: text;
+}
+
+/* Calibrating with points still missing: one line, so the plan stays visible under the toolbar. */
+.gw-scale__popover--strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  padding: var(--space-1-5) var(--space-1-5) var(--space-1-5) var(--space-4);
+  border-radius: var(--radius-pill);
+}
+
+.gw-scale__popover--strip .gw-hint {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.gw-scale__tabs {
+  justify-self: start;
+}
+
+.gw-scale__panel {
+  min-height: 0;
+}
+
+/* Known scales */
+.gw-scale__presets {
+  max-height: calc(6 * var(--size-row-dense));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.gw-scale__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gw-scale__preset {
+  /* Anchors its visually hidden radio, so focusing it scrolls the list and nothing else. */
+  position: relative;
+  justify-content: space-between;
+}
+
+.gw-scale__preset[data-selected] {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.gw-scale__preset:has(input:focus-visible) {
+  box-shadow: var(--ring-focus-inset);
+}
+
+.gw-scale__preset-label {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-scale__preset-ratio {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calibration */
+.gw-scale__calibrate {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-scale__result {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-scale__status {
+  margin: 0;
+}
+
+.gw-scale__status[data-tone='success'] {
+  color: var(--color-on-success-soft);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-scale__status[data-tone='warning'] {
+  color: var(--color-on-warning-soft);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-scale__result:empty {
+  display: none;
+}
+
+.gw-scale__measure {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gw-scale__units {
+  justify-self: start;
+}
+
+.gw-scale__inputs {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.gw-scale__unitbox {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-scale__unitbox .gw-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Footer */
+.gw-scale__error {
+  margin: 0;
+}
+
+.gw-scale__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-scale__spacer {
+  flex: 1;
+}
+
+.gw-scale__confirm {
+  flex: 1;
+  font-size: var(--text-sm);
+}
+
+/* While calibrating, the plan shows a crosshair instead of the arrow. */
+.gw-viewer:has(.gw-scale__popover[data-calibrating]) .gw-viewer__stage[data-mode='select'] {
+  cursor: crosshair;
+}

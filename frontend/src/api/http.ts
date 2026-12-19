@@ -1,0 +1,155 @@
+import type { ApiClient, TakeoffScope, UploadProgress } from './client';
+import { createHttpAssistant } from './assistantHttp';
+import { createHttpCubicacion } from './cubicacionHttp';
+import { ApiError, isApiErrorBody, networkError } from './errors';
+import type { CreateUploadResponse } from './types';
+
+/** Sends the file with progress. Injected so the client can be tested without a network. */
+export type PutTransport = (args: {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: Blob;
+  onProgress?: (progress: UploadProgress) => void;
+  signal?: AbortSignal;
+}) => Promise<{ status: number; body: string }>;
+
+export type HttpClientOptions = {
+  /** Prefix of the API on the same origin. */
+  baseUrl?: string;
+  /** Prefix of the CAD service (DWG to PDF) on the same origin. */
+  cadBaseUrl?: string;
+  fetchFn?: typeof fetch;
+  putTransport?: PutTransport;
+};
+
+/** `fetch` has no upload progress, so the file goes through XMLHttpRequest. */
+export const xhrPutTransport: PutTransport = ({ url, method, headers, body, onProgress, signal }) =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.({ loaded: event.loaded, total: event.total });
+    };
+    xhr.onload = () => resolve({ status: xhr.status, body: xhr.responseText });
+    xhr.onerror = () => reject(networkError());
+    xhr.onabort = () => reject(new DOMException('Upload aborted', 'AbortError'));
+    if (signal) {
+      if (signal.aborted) {
+        reject(new DOMException('Upload aborted', 'AbortError'));
+        return;
+      }
+      signal.addEventListener('abort', () => xhr.abort(), { once: true });
+    }
+    xhr.send(body);
+  });
+
+export function toApiError(status: number, text: string): ApiError {
+  let parsed: unknown;
+  try {
+    parsed = text ? JSON.parse(text) : undefined;
+  } catch {
+    parsed = undefined;
+  }
+  if (isApiErrorBody(parsed)) return new ApiError(status, parsed.code, parsed.message, parsed.details ?? {});
+  return new ApiError(status, status === 404 ? 'not_found' : 'http_error', `HTTP ${status}`);
+}
+
+export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
+  const baseUrl = (options.baseUrl ?? '/api').replace(/\/$/, '');
+  const fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
+  const putTransport = options.putTransport ?? xhrPutTransport;
+  const cadBaseUrl = (options.cadBaseUrl ?? '/cad').replace(/\/$/, '');
+
+  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let response: Response;
+    try {
+      response = await fetchFn(`${baseUrl}${path}`, {
+        method,
+        headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (cause) {
+      throw networkError(cause);
+    }
+    const text = await response.text();
+    if (!response.ok) throw toApiError(response.status, text);
+    return (text ? JSON.parse(text) : undefined) as T;
+  }
+
+  const id = encodeURIComponent;
+  /** The scope of a takeoff route goes in the query, never in the body (contract 03 §2). */
+  const scoped = (path: string, scope?: TakeoffScope) =>
+    scope ? `${path}?cubicacion_revision_id=${id(scope.cubicacionRevisionId)}` : path;
+
+  /** `upload_url` is absolute in the cloud and relative to the origin locally. */
+  function resolveUploadUrl(target: CreateUploadResponse): string {
+    return target.upload_url;
+  }
+
+  return {
+    listProjects: () => request('GET', '/projects'),
+    createProject: (name) => request('POST', '/projects', { name }),
+    getProject: (projectId) => request('GET', `/projects/${id(projectId)}`),
+
+    createUpload: (projectId, req) => request('POST', `/projects/${id(projectId)}/uploads`, req),
+    async putFile(target, file, onProgress, signal) {
+      const result = await putTransport({
+        url: resolveUploadUrl(target),
+        method: target.method,
+        headers: target.headers,
+        body: file,
+        onProgress,
+        signal,
+      });
+      if (result.status < 200 || result.status >= 300) throw toApiError(result.status, result.body);
+    },
+    async convertDwg(file, signal) {
+      const failure = (status: number) => new ApiError(status, 'dwg_conversion_failed', 'DWG conversion failed');
+      let response: Response;
+      try {
+        response = await fetchFn(`${cadBaseUrl}/dwg-to-pdf`, {
+          method: 'POST',
+          // Header values are Latin-1 only: the service decodes the name.
+          headers: { 'Content-Type': 'application/octet-stream', 'x-file-name': encodeURIComponent(file.name) },
+          body: file,
+          signal,
+        });
+      } catch (cause) {
+        if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+        throw failure(0);
+      }
+      if (!response.ok) throw failure(response.status);
+      const pdf = await response.blob();
+      if (pdf.size === 0) throw failure(response.status);
+      return pdf;
+    },
+    completeUpload: (sourceFileId) => request('POST', `/uploads/${id(sourceFileId)}/complete`),
+    getUpload: (sourceFileId) => request('GET', `/uploads/${id(sourceFileId)}`),
+
+    listPages: (projectId) => request('GET', `/projects/${id(projectId)}/pages`),
+    getPage: (pageId) => request('GET', `/pages/${id(pageId)}`),
+    renamePage: (pageId, name) => request('PATCH', `/pages/${id(pageId)}`, { name }),
+    pageImageUrl: (page) => page.image_url,
+
+    setPageScale: (pageId, req) => request('PUT', `/pages/${id(pageId)}/scale`, req),
+    clearPageScale: (pageId) => request('DELETE', `/pages/${id(pageId)}/scale`),
+
+    listConditions: (projectId, scope) => request('GET', scoped(`/projects/${id(projectId)}/conditions`, scope)),
+    createCondition: (projectId, input, scope) => request('POST', scoped(`/projects/${id(projectId)}/conditions`, scope), input),
+    updateCondition: (conditionId, patch, scope) => request('PATCH', scoped(`/conditions/${id(conditionId)}`, scope), patch),
+    deleteCondition: (conditionId, scope) => request('DELETE', scoped(`/conditions/${id(conditionId)}`, scope)),
+
+    getTakeoff: (pageId, scope) => request('GET', scoped(`/pages/${id(pageId)}/takeoff`, scope)),
+    shapesBatch: (pageId, req, scope) => request('POST', scoped(`/pages/${id(pageId)}/shapes:batch`, scope), req),
+
+    listQuantities: (projectId) => request('GET', `/projects/${id(projectId)}/quantities`),
+    exportCsvUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.csv`,
+    exportXlsxUrl: (projectId) => `${baseUrl}/projects/${id(projectId)}/export.xlsx`,
+    exportPdfUrl: (pageId) => `${baseUrl}/pages/${id(pageId)}/export.pdf`,
+
+    assistant: createHttpAssistant({ baseUrl, fetchFn }),
+    cubicacion: createHttpCubicacion({ baseUrl, fetchFn }),
+  };
+}

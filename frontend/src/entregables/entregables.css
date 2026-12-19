@@ -1,0 +1,180 @@
+/* Pestaña Entregables de la etapa Licitar. Todo con el prefijo gw-ent__. */
+
+.gw-ent__notice {
+  margin: 0;
+  color: var(--color-on-success-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-ent__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+/* The label that says the reading of the bases is not real. */
+.gw-ent__sim {
+  margin: var(--space-2) 0 0;
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-ent__sim--bar {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-soft);
+}
+
+.gw-ent__sim--bar > svg {
+  flex: none;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  margin-top: var(--space-0-5);
+}
+
+.gw-ent__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* Total, listos, vencidos */
+.gw-ent__figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.gw-ent__figure {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.gw-ent__figure dt {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-ent__figure dd {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-ent__figure-of {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-ent__figure.is-late dd {
+  color: var(--color-on-danger-soft);
+}
+
+/* One deliverable: name and what the bases ask, person, date, state and menu. It wraps on a narrow screen. */
+.gw-list__row.gw-ent__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 280px) 140px 150px auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.gw-ent__main {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-list__title.gw-ent__title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.gw-ent__req,
+.gw-ent__source {
+  font-size: var(--text-sm);
+}
+
+.gw-ent__req {
+  color: var(--color-text-soft);
+}
+
+.gw-ent__row.is-entregado .gw-list__title,
+.gw-ent__row.is-listo .gw-list__title {
+  color: var(--color-text-soft);
+}
+
+.gw-ent__responsable,
+.gw-ent__estado {
+  min-width: 0;
+  width: 100%;
+}
+
+.gw-ent__date {
+  display: grid;
+  gap: var(--space-0-5);
+  font-size: var(--text-sm);
+}
+
+.gw-ent__late {
+  color: var(--color-on-danger-soft);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-ent__soon {
+  color: var(--color-on-warning-soft);
+  font-weight: var(--weight-semibold);
+}
+
+/* The select takes the color of its state; the text always says which one it is. */
+.gw-ent__estado {
+  font-weight: var(--weight-medium);
+}
+
+.gw-ent__estado.is-en-preparacion {
+  background-color: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+}
+
+.gw-ent__estado.is-listo,
+.gw-ent__estado.is-entregado {
+  background-color: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+@media (width <= 900px) {
+  .gw-list__row.gw-ent__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+
+  .gw-ent__main {
+    grid-column: 1 / -1;
+  }
+
+  .gw-ent__date {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2);
+  }
+}
+
+/* On a phone the responsable takes its own line, so neither name is cut inside its select. */
+@media (width <= 560px) {
+  .gw-list__row.gw-ent__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .gw-ent__responsable {
+    grid-column: 1 / -1;
+  }
+}

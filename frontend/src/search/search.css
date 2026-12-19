@@ -1,0 +1,51 @@
+/* Search of the top bar: the field and its results right under it, as wide as the field. */
+.gw-search {
+  flex: 0 1 var(--width-search);
+  min-width: 0;
+}
+
+.gw-search > .gw-input-icon {
+  width: 100%;
+}
+
+.gw-search__menu {
+  right: 0;
+  max-height: var(--height-search-menu);
+  overflow-y: auto;
+}
+
+.gw-search__empty {
+  padding: var(--space-2) var(--space-2-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/*
+ * Compact bar (below 720px, see app/shell.css): a round «Buscar» button. Unfolded, the field and
+ * «Cerrar» cover the whole top bar (the bar is the positioned ancestor there), on the page
+ * background because the bar itself is transparent, and the results take the field's width.
+ */
+.gw-search.gw-search--compact {
+  position: static;
+  flex: none;
+}
+
+.gw-search__over {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-menu);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--header-gutter);
+  background: var(--color-bg);
+}
+
+.gw-search__field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gw-search__field > .gw-input-icon {
+  width: 100%;
+}

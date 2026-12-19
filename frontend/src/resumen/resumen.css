@@ -1,0 +1,268 @@
+/* Summary of a project (ResumenScreen). Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-resumen {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-section);
+}
+
+@media (min-width: 881px) {
+  .gw-resumen {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gw-resumen__card--wide {
+    grid-column: span 2;
+  }
+}
+
+@media (min-width: 1101px) {
+  .gw-resumen {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.gw-resumen__card--full {
+  grid-column: 1 / -1;
+}
+
+/* Every card has the same anatomy: the head (title, and its text link at the right), then its figures. The cards of a
+   row stretch to its height (the grid's default) and keep their content at the top. */
+.gw-resumen__card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+@media (max-width: 880px) {
+  .gw-resumen__card--wide {
+    grid-column: auto;
+  }
+}
+
+/* The small model of the 3D card: it turns with a drag; the wheel and a vertical swipe still scroll the page. */
+.gw-resumen__model {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+  cursor: grab;
+}
+
+.gw-resumen__model:active {
+  cursor: grabbing;
+}
+
+.gw-resumen__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+}
+
+.gw-resumen__head h2 {
+  font-size: var(--text-lg);
+}
+
+/* The text of the link ends on the right edge of the card, as the title starts on its left one. */
+.gw-resumen .gw-resumen__head .gw-btn--text {
+  margin-right: calc(-1 * var(--space-3));
+}
+
+.gw-resumen__metric {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-resumen__figure,
+.gw-resumen__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.gw-resumen__big {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+}
+
+.gw-resumen__of {
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+}
+
+.gw-resumen__amount {
+  font-weight: var(--weight-semibold);
+}
+
+/* Label above its figure, for the facts of a card that do not fit in one line next to each other. */
+.gw-resumen__facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.gw-resumen__facts dd {
+  margin: 0;
+}
+
+.gw-resumen__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Rows of dates and alerts: the whole row is the link. The list goes out by the padding of a row, so its text starts
+   on the left edge of the title. */
+.gw-resumen__rows {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/* Only in the summary, whose rows have that padding (Equipo reuses the list with rows of its own). */
+.gw-resumen .gw-resumen__rows {
+  margin: 0 calc(-1 * var(--space-2));
+}
+
+.gw-resumen__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-tile);
+  padding: var(--space-2) var(--space-2);
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+.gw-resumen__row:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-resumen .gw-resumen__row > svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  color: var(--color-text-muted);
+}
+
+/* An alert: the dot of its severity, the text (with its count) and the chevron, in three columns. */
+.gw-resumen__row--alert {
+  display: grid;
+  grid-template-columns: var(--size-dot) minmax(0, 1fr) var(--icon-size);
+}
+
+.gw-resumen__dot {
+  width: var(--size-dot);
+  height: var(--size-dot);
+  border-radius: var(--radius-pill);
+}
+
+.gw-resumen__dot--danger {
+  background: var(--color-danger);
+}
+
+.gw-resumen__dot--warning {
+  background: var(--color-on-warning-soft);
+}
+
+.gw-resumen__when {
+  display: grid;
+  flex: none;
+  min-width: 84px;
+  font-size: var(--text-sm);
+}
+
+.gw-resumen__when .gw-num {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-resumen__what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-resumen__what .gw-muted {
+  font-size: var(--text-sm);
+}
+
+/*
+ * On a phone a dated row keeps the date on the left and puts its badges under the text, so the text takes the whole
+ * width and wraps onto two lines at most instead of a narrow column beside the badges.
+ */
+@media (width < 480px) {
+  .gw-resumen__row:has(> .gw-resumen__when) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    align-items: start;
+  }
+
+  .gw-resumen__row:has(> .gw-badge) > .gw-resumen__when {
+    grid-row: span 2;
+  }
+
+  .gw-resumen__row > .gw-resumen__what {
+    grid-column: 2 / -1;
+  }
+
+  .gw-resumen__row > .gw-resumen__what ~ .gw-badge:last-child {
+    justify-self: start;
+  }
+}
+
+.gw-resumen__sheets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--width-thumb), 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.gw-resumen__sheet {
+  display: grid;
+  gap: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.gw-resumen__thumb {
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  box-shadow: var(--ring-inset);
+}
+
+.gw-resumen__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.gw-resumen__sheet:hover .gw-resumen__thumb {
+  box-shadow: var(--ring-inset), var(--shadow-sm);
+}
+
+.gw-resumen__sheet-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-weight: var(--weight-semibold);
+}

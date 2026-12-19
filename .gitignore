@@ -1,0 +1,38 @@
+# dependencies and builds
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+!.env.mock
+
+*-debug.log
+
+# tests
+playwright-report/
+test-results/
+
+# python (backend track)
+__pycache__/
+.venv/
+.pytest_cache/
+
+# editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Terraform state and local configuration can contain sensitive values.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+crash.log
+gha-creds-*.json

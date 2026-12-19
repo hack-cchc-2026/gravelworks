@@ -1,0 +1,465 @@
+/* Presupuesto screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+/* The project layout puts the title, the tabs and the actions around this screen. */
+
+/* Cost, neto, total and the price per m²: four equal cards. */
+.gw-presupuesto__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+}
+
+.gw-presupuesto__stat {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.gw-presupuesto__stat-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-presupuesto__stat-value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+}
+
+.gw-presupuesto__stat-note {
+  font-size: var(--text-xs);
+}
+
+.gw-presupuesto__stat .gw-select {
+  margin-top: var(--space-1);
+  min-width: 0;
+}
+
+/* The card is an item of a grid: without this it would grow to the width of the table instead of scrolling it. */
+.gw-presupuesto__card {
+  min-width: 0;
+}
+
+/* Relative, so absolute children (the gw-sr-only headings) stay inside the scroll and never widen the page. */
+.gw-presupuesto__scroll {
+  position: relative;
+  overflow-x: auto;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.gw-presupuesto__table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.gw-presupuesto__table th,
+.gw-presupuesto__table td {
+  padding: var(--space-2-5) var(--space-2);
+  vertical-align: middle;
+}
+
+.gw-presupuesto__table > thead th,
+.gw-presupuesto__table > tbody > tr > :first-child,
+.gw-presupuesto__table > tfoot th:first-child {
+  padding-left: var(--space-5);
+}
+
+.gw-presupuesto__table > thead th:last-child,
+.gw-presupuesto__table > tbody > tr > :last-child {
+  padding-right: var(--space-5);
+}
+
+.gw-presupuesto__table > thead th {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: 0 1px 0 var(--color-divider);
+}
+
+.gw-presupuesto__table > tbody > tr + tr > * {
+  box-shadow: 0 -1px 0 var(--color-divider);
+}
+
+.gw-presupuesto__row:hover > * {
+  background: var(--color-surface-hover);
+}
+
+.gw-presupuesto__table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+.gw-presupuesto__num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gw-presupuesto__index {
+  width: var(--size-sep);
+  color: var(--color-text-muted);
+}
+
+.gw-presupuesto__name {
+  min-width: 200px;
+}
+
+.gw-presupuesto__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-presupuesto__pending {
+  height: auto;
+  min-height: var(--size-badge);
+  margin-top: var(--space-1);
+  padding-block: var(--space-1);
+  line-height: var(--leading-snug);
+  white-space: normal;
+}
+
+.gw-presupuesto__price {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.gw-presupuesto__action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Foot: the summary of the offer. Amounts line up with the subtotals above. */
+.gw-presupuesto__table tfoot th,
+.gw-presupuesto__table tfoot td {
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+  font-weight: var(--weight-medium);
+}
+
+.gw-presupuesto__table tfoot th {
+  text-align: right;
+}
+
+.gw-presupuesto__table tfoot .gw-presupuesto__foot-title th {
+  padding-top: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.gw-presupuesto__table tfoot .gw-presupuesto__foot-title + tr > * {
+  padding-top: var(--space-1);
+}
+
+.gw-presupuesto__foot-strong th,
+.gw-presupuesto__foot-strong td {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-presupuesto__table tfoot .gw-presupuesto__foot-total th,
+.gw-presupuesto__table tfoot .gw-presupuesto__foot-total td {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-presupuesto__hint {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-presupuesto__percent {
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-1-5);
+}
+
+.gw-presupuesto__percent > span[aria-hidden] {
+  padding-top: var(--space-1-5);
+  color: var(--color-text-muted);
+}
+
+.gw-presupuesto__percent .gw-input {
+  width: 72px;
+  text-align: right;
+}
+
+/* Inputs of the APU. */
+.gw-presupuesto__number {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.gw-presupuesto__number .gw-input {
+  text-align: right;
+}
+
+.gw-presupuesto__apu-row > td {
+  padding: 0 var(--space-4) var(--space-4);
+  background: var(--color-surface-hover);
+  box-shadow: none;
+}
+
+.gw-presupuesto__apu {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--ring-line);
+  white-space: normal;
+}
+
+.gw-presupuesto__apu-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.gw-presupuesto__apu-head h3 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-presupuesto__apu-head p {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.gw-presupuesto__copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-presupuesto__copy .gw-select {
+  width: 240px;
+}
+
+.gw-presupuesto__copied {
+  margin-top: calc(var(--space-2) * -1);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+.gw-presupuesto__copied:empty {
+  display: none;
+}
+
+.gw-presupuesto__group {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.gw-presupuesto__group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gw-presupuesto__group-head h4 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-presupuesto__group-head .gw-btn {
+  margin-left: auto;
+}
+
+.gw-presupuesto__lines {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.gw-presupuesto__lines th {
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.gw-presupuesto__lines td {
+  padding: var(--space-1) var(--space-2);
+  vertical-align: top;
+}
+
+.gw-presupuesto__lines th.gw-presupuesto__num,
+.gw-presupuesto__lines td.gw-presupuesto__num {
+  text-align: right;
+}
+
+.gw-presupuesto__lines .gw-input {
+  width: 100%;
+}
+
+.gw-presupuesto__lines td:nth-child(3) .gw-input,
+.gw-presupuesto__lines td:nth-child(4) .gw-input {
+  width: 120px;
+}
+
+.gw-presupuesto__lines .gw-presupuesto__unit-input {
+  width: 72px;
+}
+
+.gw-presupuesto__lines td.gw-presupuesto__subtotal {
+  width: 120px;
+  padding-top: var(--space-2);
+}
+
+.gw-presupuesto__line-action {
+  width: var(--size-icon-btn-compact);
+  text-align: right;
+}
+
+.gw-presupuesto__confirm-row > td {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+
+.gw-presupuesto__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+.gw-presupuesto__confirm-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.gw-presupuesto__apu-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  box-shadow: var(--ring-top);
+  font-size: var(--text-lg);
+}
+
+.gw-presupuesto__apu-total span {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+}
+
+/* Where an APU started from: under the name of the row and in its editor. */
+.gw-presupuesto__origin-line {
+  display: block;
+  margin-top: var(--space-0-5);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.gw-presupuesto__origin {
+  margin-top: var(--space-1);
+  color: var(--color-on-warning-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+/* Start from a reference: only while the APU has no lines. */
+.gw-presupuesto__reference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-size: var(--text-sm);
+}
+
+.gw-presupuesto__reference .gw-select {
+  width: 260px;
+}
+
+.gw-presupuesto__table tfoot .gw-presupuesto__foot-missing td {
+  padding-top: 0;
+  padding-bottom: var(--space-3);
+  padding-right: var(--space-5);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+
+.gw-presupuesto__price {
+  flex-wrap: wrap;
+}
+
+/* The percentage of gastos generales when it comes from the detail of the Gastos tab. */
+.gw-presupuesto__gg-source {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+/* Head of a group of rows: it folds them and carries their subtotal. No band of colour: a stronger line above it. */
+.gw-presupuesto__table > tbody > .gw-presupuesto__section > * {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-2);
+  box-shadow: 0 -1px 0 var(--color-border);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-presupuesto__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.gw-presupuesto__group-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-presupuesto__group-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gw-presupuesto__group-count {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-presupuesto__group-amount {
+  margin-right: var(--space-2);
+}
+
+.gw-presupuesto__group-partial {
+  vertical-align: middle;
+}

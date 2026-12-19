@@ -1,0 +1,17 @@
+/* Measuring tools. The plan's own cursors (pan, panning) come from the viewer and win while panning. */
+.gw-viewer__stage[data-mode='select'] .gw-takeoff--drawing {
+  cursor: crosshair;
+}
+
+/*
+ * The menu of the plan (CanvasContextMenu) is placed like the «⋮» menus (ui/overflow-menu.css).
+ * The shortcut of an action goes at the right end of its row, in a quieter colour.
+ */
+.gw-takeoff-menu__key {
+  margin-left: auto;
+  padding-left: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}

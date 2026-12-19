@@ -1,0 +1,464 @@
+/* Materials tab (its head and actions are the project layout's). Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-mat {
+  display: grid;
+  gap: var(--gap-section);
+  min-width: 0;
+}
+
+/* A card is an item of a grid: without this it would grow to the width of its table instead of scrolling it. */
+.gw-mat__totals,
+.gw-mat__partida {
+  min-width: 0;
+}
+
+.gw-mat__scroll {
+  overflow-x: auto;
+}
+
+.gw-mat__table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.gw-mat__table th,
+.gw-mat__table td {
+  padding: var(--space-3) var(--space-2);
+  vertical-align: top;
+}
+
+.gw-mat__table th:first-child,
+.gw-mat__table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.gw-mat__table th:last-child,
+.gw-mat__table td:last-child {
+  padding-right: var(--space-5);
+}
+
+.gw-mat__table thead th {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: 0 1px 0 var(--color-divider);
+}
+
+.gw-mat__table tbody tr + tr > * {
+  box-shadow: 0 -1px 0 var(--color-divider);
+}
+
+.gw-mat__table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+/* Inside a condition: fields in every cell, so the rows sit closer and the cells center on the fields. */
+.gw-mat__table--dense th,
+.gw-mat__table--dense td {
+  padding-block: var(--space-2);
+}
+
+.gw-mat__table--dense thead th {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.gw-mat__table--dense tbody td {
+  vertical-align: middle;
+}
+
+/* Numbers sit on the right, with figures of the same width so they line up. */
+.gw-mat__num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gw-mat__total {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-mat__cell {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1-5);
+}
+
+.gw-mat__cell--end {
+  justify-items: end;
+}
+
+/* A reason can take several lines, unlike a plain badge, and never widens its column past a menu's width. */
+.gw-mat .gw-mat__badge {
+  max-width: var(--width-menu);
+  height: auto;
+  min-height: var(--size-badge);
+  padding-block: var(--space-1);
+  line-height: var(--leading-snug);
+  white-space: normal;
+  text-align: left;
+}
+
+/* The quantity of a material per element: one short row each, numbers aligned. */
+.gw-mat__elements {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  list-style: none;
+  white-space: nowrap;
+}
+
+.gw-mat__amount {
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-mat__note {
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.gw-mat__note:empty {
+  display: none;
+}
+
+/* The line that stands for the totals while there is no material: what to do, and what does not add up yet. */
+.gw-mat__hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.gw-mat__partidas {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-mat__partida-list {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-mat__partida-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) var(--space-5) 0;
+}
+
+.gw-mat__partida-head h3 {
+  margin: 0;
+}
+
+.gw-mat__bases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  margin-left: auto;
+}
+
+.gw-mat__partida-foot {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+}
+
+.gw-mat .gw-mat__text {
+  min-width: 160px;
+}
+
+.gw-mat .gw-mat__spec {
+  width: 112px;
+}
+
+.gw-mat__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.gw-mat .gw-mat__select {
+  width: auto;
+  min-width: 96px;
+}
+
+.gw-mat__number {
+  display: grid;
+  justify-items: end;
+  gap: var(--space-1);
+}
+
+.gw-mat__number-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.gw-mat .gw-mat__number-input {
+  width: 96px;
+  text-align: right;
+}
+
+.gw-mat__suffix {
+  min-width: 48px;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.gw-mat__action {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.gw-mat__confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* An element: its head folds the conditions below it. */
+.gw-mat__group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-mat__group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+.gw-mat__group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gw-mat__group-toggle:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-mat__group-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gw-mat__group-toggle span {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-mat__group-count {
+  font-size: var(--text-sm);
+}
+
+/* Costs view: the three figures, the table of lines, and the history of one line. */
+.gw-mat__views {
+  justify-self: start;
+}
+
+.gw-mat__costs,
+.gw-mat__cost-section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.gw-mat__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-mat__figure {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-mat__figure-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-mat__figure-value {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-mat__figure-pct {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+}
+
+.gw-mat__figure-note {
+  font-size: var(--text-sm);
+}
+
+.gw-mat__costs-card {
+  min-width: 0;
+}
+
+.gw-mat__table--costs {
+  min-width: 980px;
+}
+
+.gw-mat__sub {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.gw-mat__pct {
+  font-variant-numeric: tabular-nums;
+}
+
+.gw-mat .gw-mat__flag {
+  gap: var(--space-1);
+  height: auto;
+  white-space: normal;
+}
+
+.gw-mat .gw-mat__flag svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+/* A line over the threshold: a bar at its start besides the badge, so the row reads at a glance. */
+.gw-mat__table tr.is-alert > th:first-child {
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.gw-mat__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-medium);
+  text-align: left;
+  cursor: pointer;
+}
+
+.gw-mat__toggle svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
+.gw-mat__detail-row > td {
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-surface-sunken);
+}
+
+.gw-mat__detail {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.gw-mat__detail h3 {
+  margin: 0;
+}
+
+.gw-mat__table--history {
+  min-width: 640px;
+}
+
+.gw-mat__detail-forms {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gw-mat__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.gw-mat__grow {
+  flex: 1 1 14rem;
+}
+
+.gw-mat__detail-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.gw-mat__detail-alert svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.gw-mat__reference {
+  margin: 0;
+}
+
+@media (max-width: 760px) {
+  .gw-mat__figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The name column has room for a finish's three attributes; the origin of a price wraps instead of running into the next column. */
+.gw-mat__table--costs th:first-child {
+  min-width: 15rem;
+}
+
+.gw-mat__table--costs .gw-mat__sub {
+  max-width: 15rem;
+  white-space: normal;
+}
+
+.gw-mat__table--costs .gw-mat__cell--end .gw-mat__sub {
+  text-align: right;
+}
+
+.gw-mat__table--costs td:nth-child(4) {
+  min-width: 13rem;
+}
+
+.gw-mat__table--costs th .gw-mat__cell {
+  grid-template-columns: minmax(0, 1fr);
+}

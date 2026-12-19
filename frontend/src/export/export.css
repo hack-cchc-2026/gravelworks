@@ -1,0 +1,99 @@
+.gw-export {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* Same look as the shared gw-menu */
+.gw-export__menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: var(--z-menu);
+  display: grid;
+  min-width: calc(var(--width-menu) + var(--space-6) * 2);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+  animation: gw-pop var(--dur) var(--ease-out);
+}
+
+.gw-export__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-icon-btn);
+  padding: var(--space-1-5) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The DXF option is a button (built in the browser), not a link: same look */
+button.gw-export__item {
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+
+.gw-export__item[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-export__item[aria-busy='true'] {
+  cursor: progress;
+}
+
+.gw-export__error {
+  max-width: calc(var(--width-menu) + var(--space-6) * 2);
+  padding: var(--space-1-5) var(--space-2-5);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.gw-export__item:hover:not([aria-disabled='true']),
+.gw-export__item:focus-visible {
+  background: var(--color-surface-sunken);
+  outline: 0;
+}
+
+.gw-export__item:focus-visible {
+  box-shadow: var(--ring-focus-inset);
+}
+
+.gw-export__item svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* In the editor the button floats at the top-right corner of the canvas (gw-float--top-right),
+   so it follows the canvas when the side panel hides or the assistant opens. There it is round
+   and icon-only, at the height of the other floating pieces; the label stays for screen readers. */
+.gw-editor__canvas .gw-export > .gw-btn {
+  width: var(--editor-pill-height);
+  height: var(--editor-pill-height);
+  padding: 0;
+  box-shadow: var(--shadow-float);
+}
+
+.gw-editor__canvas .gw-export > .gw-btn svg {
+  width: var(--icon-size-lg);
+  height: var(--icon-size-lg);
+}
+
+.gw-editor__canvas .gw-export__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,240 @@
+/* Itemizado screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+/* $ or UF at the top of the screen on a phone (CurrencyToggle): as wide as its options, at the start of the row. */
+.gw-currency-toggle {
+  justify-self: start;
+}
+
+/* The card is an item of the page grid: without this it would grow to the width of the table instead of scrolling it. */
+.gw-itemizado {
+  min-width: 0;
+}
+
+/* The table scrolls sideways inside its card when the window is narrow. */
+.gw-itemizado__scroll {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+}
+
+.gw-itemizado__table {
+  width: 100%;
+  min-width: var(--width-table-min);
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.gw-itemizado__table th,
+.gw-itemizado__table td {
+  padding: var(--space-3) var(--space-2);
+  vertical-align: top;
+}
+
+.gw-itemizado__table th:first-child,
+.gw-itemizado__table td:first-child {
+  padding-left: var(--space-5);
+}
+
+.gw-itemizado__table th:last-child,
+.gw-itemizado__table td:last-child {
+  padding-right: var(--space-5);
+}
+
+.gw-itemizado__table thead th {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-itemizado__table tbody tr + tr > * {
+  box-shadow: var(--ring-top);
+}
+
+.gw-itemizado__table tbody tr:hover > * {
+  background: var(--color-surface-hover);
+}
+
+.gw-itemizado__table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+/* Numbers sit on the right, with figures of the same width so they line up. */
+.gw-itemizado__num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Columns: the name takes what is left; the others have the width of what they hold, so nothing opens a gap. */
+.gw-itemizado__name {
+  min-width: var(--width-col-name);
+}
+
+.gw-itemizado__table th.gw-itemizado__fit,
+.gw-itemizado__table td.gw-itemizado__fit {
+  width: 1%;
+  padding-inline: var(--space-4);
+  white-space: nowrap;
+}
+
+.gw-itemizado__subtotal-col {
+  width: var(--width-col-num);
+}
+
+/*
+ * The itemizado of the project (not the comparison, which shares the table above): one line per row, the header
+ * stays in view while the page scrolls. Partida has a set width (it wraps past it) and the sheets take what is left;
+ * Tipo, Unidad, Cantidad and the price have the width of what they hold.
+ */
+.gw-itemizado__table--compact th,
+.gw-itemizado__table--compact td {
+  padding-block: var(--space-2);
+  vertical-align: middle;
+}
+
+.gw-itemizado__table--compact thead th {
+  position: sticky;
+  top: 0;
+  padding-block: var(--space-3);
+  background: var(--color-surface);
+}
+
+/* The sticky header is no longer clipped by a scroll box: it keeps the round corners of the card itself. */
+.gw-itemizado__table--compact thead th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+
+.gw-itemizado__table--compact thead th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+
+/*
+ * On a phone the table sits on the page, without its card: its text lines up with the page (no side padding), the
+ * sticky header has no colour of its own (the page's, square) and a line between rows, strong enough on the page.
+ */
+@media (width < 720px) {
+  .gw-itemizado__table th:first-child,
+  .gw-itemizado__table td:first-child {
+    padding-left: 0;
+  }
+
+  .gw-itemizado__table th:last-child,
+  .gw-itemizado__table td:last-child {
+    padding-right: 0;
+  }
+
+  .gw-itemizado__table--compact thead th {
+    background: var(--color-bg);
+  }
+
+  .gw-itemizado__table--compact thead th:is(:first-child, :last-child) {
+    border-radius: 0;
+  }
+
+  .gw-itemizado__table thead th {
+    box-shadow: 0 1px 0 var(--color-border);
+  }
+
+  .gw-itemizado__table tbody tr + tr > * {
+    box-shadow: 0 -1px 0 var(--color-border);
+  }
+}
+
+.gw-itemizado__table--compact .gw-itemizado__name {
+  width: var(--width-col-name-max);
+}
+
+.gw-itemizado__table--compact .gw-itemizado__price {
+  width: var(--width-price-input);
+  margin-left: auto;
+}
+
+/* A price that is not valid explains itself under the field, in as many lines as it needs. */
+.gw-itemizado__table--compact .gw-itemizado__price .gw-field-error {
+  text-align: left;
+  white-space: normal;
+}
+
+/* Above the narrow layout the table fits the page, so it does not scroll by itself and its header can stick. */
+@media (width > 1100px) {
+  .gw-itemizado__scroll--page {
+    overflow-x: visible;
+  }
+}
+
+.gw-itemizado__cell {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1-5);
+}
+
+.gw-itemizado__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-itemizado__quantity-name {
+  font-weight: var(--weight-regular);
+}
+
+/* The reason a row is pending: it can take several lines, unlike a plain badge. */
+.gw-itemizado__pending {
+  height: auto;
+  min-height: var(--size-badge);
+  padding-block: var(--space-1);
+  line-height: var(--leading-snug);
+  white-space: normal;
+}
+
+/* The sheets of a row: one chip per sheet with its code and revision, on one line while they fit. */
+.gw-itemizado__sheets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+a.gw-itemizado__sheet {
+  text-decoration: none;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+a.gw-itemizado__sheet:hover {
+  background: var(--color-field-hover);
+  color: var(--color-text);
+}
+
+.gw-itemizado__price {
+  display: grid;
+  gap: var(--space-1);
+  min-width: var(--width-col-num);
+}
+
+.gw-itemizado__price-input {
+  text-align: right;
+}
+
+/* Total: a clean row with a thin line above, in line with the Subtotal column. No band, no card of its own. */
+.gw-itemizado__table tfoot th,
+.gw-itemizado__table tfoot td {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-4);
+  border-top: var(--hairline) solid var(--color-border);
+  text-align: right;
+}
+
+.gw-itemizado__table tfoot th {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-itemizado__total {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  white-space: nowrap;
+}

@@ -1,0 +1,511 @@
+/*
+ * Conditions panel ("partidas"): the list with its quantities and the editor.
+ * The panel is about 300 px wide. Colours, radii, shadows and heights come
+ * from styles/tokens.css only; the one exception is the colour of each
+ * condition, which is data and is set inline.
+ * Chip, segmented choice and confirmation are kept thin and local (gw-cond-*)
+ * so they can be swapped for the shared classes when those exist.
+ */
+.gw-conditions {
+  --gw-cond-icon: var(--space-4);
+  --gw-cond-icon-small: var(--space-3);
+  /* The height of gw-icon-btn--sm: the row and quantity layouts leave room for those buttons. */
+  --gw-cond-iconbtn: var(--control-height-sm);
+  --gw-cond-swatch: calc(var(--space-4) + var(--space-1));
+  --gw-cond-head: calc(var(--control-height) + var(--space-3) * 2);
+
+  display: grid;
+  /* One column that never grows past the panel, whatever its content. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-height: 100%;
+}
+
+/* With the editor open its only row fills the panel, so the footer can stay at the bottom. */
+.gw-conditions--editing {
+  align-content: stretch;
+}
+
+.gw-cond-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--gw-cond-head);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--hairline) solid var(--color-divider);
+}
+
+.gw-cond-loading {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+}
+
+.gw-cond-loading .gw-skeleton {
+  height: var(--space-4);
+}
+
+.gw-cond-alert {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.gw-cond-empty {
+  padding: var(--space-6) var(--space-4);
+}
+
+.gw-cond-empty h3 {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* List */
+.gw-cond-list {
+  margin: 0;
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+
+.gw-cond-row {
+  position: relative;
+  margin: var(--space-0-5) var(--space-3);
+}
+
+.gw-cond-row__main {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.gw-cond-row__main:hover {
+  background: var(--color-surface-hover);
+}
+
+.gw-cond-row__main:focus-visible {
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+
+.gw-cond-row--active .gw-cond-row__main {
+  background: var(--color-selected);
+  box-shadow: var(--ring-selected);
+}
+
+/* First line: swatch and name. The right padding leaves room for the ⋮ on top. */
+.gw-cond-row__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--gw-cond-iconbtn);
+  padding-right: var(--gw-cond-iconbtn);
+}
+
+.gw-cond-row__swatch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--gw-cond-swatch);
+  height: var(--gw-cond-swatch);
+  border-radius: var(--radius-sm);
+}
+
+.gw-cond-row__swatch svg {
+  width: var(--gw-cond-icon-small);
+  height: var(--gw-cond-icon-small);
+}
+
+.gw-cond-row__name {
+  min-width: 0;
+  font-weight: var(--weight-medium);
+  overflow-wrap: break-word;
+}
+
+.gw-cond-row--active .gw-cond-row__name {
+  font-weight: var(--weight-semibold);
+}
+
+/* Second line: up to three quantities of the open sheet; they wrap instead of overflowing. */
+.gw-cond-row__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-left: calc(var(--gw-cond-swatch) + var(--space-2));
+}
+
+.gw-cond-row__chips:empty {
+  display: none;
+}
+
+.gw-cond-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.gw-cond-row__main:hover .gw-cond-chip {
+  background: var(--gw-stone-150);
+}
+
+.gw-cond-row--active .gw-cond-chip,
+.gw-cond-row--active .gw-cond-row__main:hover .gw-cond-chip {
+  background: var(--color-ink);
+  color: var(--color-text-inverse);
+}
+
+.gw-skeleton.gw-cond-chip-skeleton {
+  width: var(--space-7);
+  height: calc(var(--text-xs) + var(--space-1) * 2);
+  border-radius: var(--radius-pill);
+}
+
+.gw-cond-row__actions {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+}
+
+/* The ⋮ of a row: as small as the line it sits on. */
+.gw-icon-btn.gw-cond-more {
+  width: var(--gw-cond-iconbtn);
+  height: var(--gw-cond-iconbtn);
+}
+
+.gw-cond-row--busy {
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-cond-row__error {
+  margin-top: 0;
+}
+
+/*
+ * Inline question (delete a row, discard the form). Same horizontal padding as
+ * a row, and a column that cannot grow past the panel, so the text keeps its
+ * right margin even with a long name.
+ */
+.gw-cond-confirm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-2);
+  background: var(--color-danger-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-cond-confirm p {
+  overflow-wrap: anywhere;
+}
+
+/* The same question inside the footer of the editor, which has its own padding. */
+.gw-cond-confirm--boxed {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.gw-cond-confirm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Editor: takes the place of the list, inside the left panel */
+.gw-cond-editor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.gw-cond-editor__head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-canvas-ui);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--gw-cond-head);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--hairline) solid var(--color-divider);
+  background: var(--color-surface);
+}
+
+.gw-cond-editor__body {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.gw-cond-editor__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-canvas-ui);
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: var(--hairline) solid var(--color-divider);
+  background: var(--color-surface);
+}
+
+.gw-cond-editor__foot .gw-cond-alert {
+  margin: 0;
+}
+
+.gw-cond-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.gw-cond-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gw-cond-fieldset > legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+}
+
+.gw-cond-section {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-cond-section h3,
+.gw-cond-section__title {
+  margin: 0;
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-cond-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-cond-section__note {
+  font-size: var(--text-xs);
+}
+
+/* Segmented choice built on native radios. Like gw-segmented: options of --control-height-sm inside a track of --control-height. */
+.gw-cond-seg {
+  display: flex;
+  box-sizing: border-box;
+  gap: var(--space-0-5);
+  height: var(--control-height);
+  padding: calc((var(--control-height) - var(--control-height-sm)) / 2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.gw-cond-seg__option {
+  position: relative;
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.gw-cond-seg__option svg {
+  flex: none;
+  width: var(--gw-cond-icon-small);
+  height: var(--gw-cond-icon-small);
+}
+
+.gw-cond-seg__option:hover {
+  color: var(--color-text);
+}
+
+.gw-cond-seg__option:has(input:checked) {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+}
+
+.gw-cond-seg__option:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(var(--focus-offset) * -1);
+}
+
+/* Small: same heights, smaller text and wider options. */
+.gw-cond-seg--small .gw-cond-seg__option {
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.gw-cond-kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-cond-kind__value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.gw-cond-kind__value svg {
+  width: var(--gw-cond-icon-small);
+  height: var(--gw-cond-icon-small);
+}
+
+/* One dimension: label on the left, one or two inputs with their unit on the right */
+.gw-cond-dim {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.gw-cond-dim > .gw-label {
+  font-weight: var(--weight-medium);
+}
+
+.gw-cond-dim__inputs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.gw-cond-dim__error {
+  grid-column: 1 / -1;
+  text-align: right;
+}
+
+.gw-cond-unitbox {
+  position: relative;
+  display: block;
+  width: var(--width-unit-input);
+}
+
+.gw-cond-unitbox--half {
+  width: var(--width-unit-input-half);
+}
+
+.gw-cond-unitbox .gw-input {
+  padding: 0 var(--space-5) 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gw-cond-unitbox__unit {
+  position: absolute;
+  top: 0;
+  right: var(--space-2);
+  display: flex;
+  align-items: center;
+  height: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  pointer-events: none;
+}
+
+/* One quantity: type, unit and remove */
+.gw-cond-qty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--width-uom-select) var(--gw-cond-iconbtn);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.gw-cond-qty .gw-input {
+  min-width: 0;
+  padding: 0 var(--space-1) 0 var(--space-2);
+}
+
+.gw-cond-qty__error {
+  grid-column: 1 / -1;
+}
+
+.gw-cond-add {
+  justify-self: start;
+}
+
+/* Over the shared gw-alert gw-alert--warning: only size, the colours are the alert's. */
+.gw-cond-warning {
+  font-size: var(--text-sm);
+}
+
+.gw-cond-warning svg {
+  flex: none;
+  width: var(--gw-cond-icon);
+  height: var(--gw-cond-icon);
+}
+
+.gw-cond-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1);
+}
+
+.gw-cond-swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.gw-cond-swatch svg {
+  width: var(--gw-cond-icon);
+  height: var(--gw-cond-icon);
+}
+
+.gw-cond-swatch:has(input:checked) {
+  outline: var(--focus-width) solid var(--color-text);
+  outline-offset: var(--focus-offset);
+}
+
+.gw-cond-swatch:has(input:focus-visible) {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* The notes are a gw-textarea: padding, radius and font come from there; its height, from rows. */
+.gw-cond-notes {
+  resize: none;
+}

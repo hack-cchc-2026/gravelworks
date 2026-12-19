@@ -1,0 +1,67 @@
+name: Deploy reviewed image
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev]
+
+permissions: {}
+
+jobs:
+  frontend-ci:
+    uses: ./.github/workflows/qa.yml
+    permissions:
+      contents: read
+  backend-infra-ci:
+    uses: ./.github/workflows/backend-infra.yml
+    permissions:
+      contents: read
+  oidc-check:
+    needs: [frontend-ci, backend-infra-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      - name: Install gcloud
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Check access token without logging it
+        run: gcloud auth print-access-token >/dev/null
+  build-and-deploy:
+    needs: [frontend-ci, backend-infra-ci]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && vars.GCP_IMAGE_BUILD_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: gravelworks-change-dev
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+      - name: Build, publish, and deploy the current commit
+        env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          REGION: ${{ vars.GCP_REGION }}
+          DEPLOY_BRANCH: dev
+          DEPLOY_ENABLED: ${{ vars.GCP_AUTO_DEPLOY || 'false' }}
+        run: bash scripts/ci/build-and-deploy.sh

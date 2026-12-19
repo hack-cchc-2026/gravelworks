@@ -1,0 +1,344 @@
+/*
+ * Editor frame and placement of floating pieces. The frame is owned by the shell;
+ * features only mount their pieces inside it (see README.md, "Reglas del editor").
+ *
+ *   +--------+--------------------------------+-----------+
+ *   | side   | [chip]                         | assistant |
+ *   |        |  canvas (plan + floating       | (when     |
+ *   |        |  pieces)                       |  open)    |
+ *   +--------+--------------------------------+-----------+
+ *
+ * Full bleed: the columns run from the top bar to the edges of the window, with no margin,
+ * radius or frame around them; a hairline separates the canvas from a panel beside it. The
+ * sheet chip (back and «A-101 · 1:100») floats over the top-left corner of the canvas. The
+ * side panel can be hidden (.gw-editor--side-hidden): the canvas takes its width. The
+ * assistant is a column of its own (.gw-editor--assistant-open) that pushes the canvas.
+ */
+.gw-editor {
+  display: grid;
+  grid-template: 'side canvas' minmax(0, 1fr) / var(--editor-side-width) minmax(0, 1fr);
+  height: 100%;
+}
+
+.gw-editor--assistant-open {
+  grid-template: 'side canvas assistant' minmax(0, 1fr) / var(--editor-side-width) minmax(0, 1fr) var(--editor-assistant-width);
+}
+
+.gw-editor--side-hidden {
+  grid-template: 'canvas' minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.gw-editor--side-hidden.gw-editor--assistant-open {
+  grid-template: 'canvas assistant' minmax(0, 1fr) / minmax(0, 1fr) var(--editor-assistant-width);
+}
+
+/* The sheet chip: a pill over the top-left corner of the canvas, at the height of the other
+   floating pieces, with the back button and the sheet. */
+.gw-editor__bar {
+  position: relative;
+  z-index: var(--z-float);
+  display: flex;
+  grid-area: canvas;
+  align-self: start;
+  justify-self: start;
+  align-items: center;
+  max-width: calc(100% - 2 * var(--editor-inset-x));
+  height: var(--editor-pill-height);
+  margin: var(--editor-inset-top) var(--editor-inset-x);
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-editor__nav {
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-sheet-chip {
+  position: relative;
+  min-width: 0;
+}
+
+.gw-sheet-chip__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-2-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.gw-sheet-chip__button:hover,
+.gw-sheet-chip__button[aria-expanded='true'] {
+  background: var(--color-surface-sunken);
+}
+
+/* Approved cut (styles/noEllipsis.test.ts): a chip floating on the canvas; the name is whole in title and aria-label. */
+.gw-sheet-chip__text {
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-sheet-chip__text strong {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-sheet-chip__button svg {
+  flex: none;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  color: var(--color-text-soft);
+}
+
+/* The details: a menu below the chip, from its left edge. */
+.gw-sheet-chip__details {
+  top: calc(100% + var(--space-2) + var(--space-1));
+  left: calc(-1 * (var(--control-height-sm) + var(--space-0-5) + var(--space-1)));
+  display: grid;
+  gap: var(--space-2);
+  width: var(--width-menu);
+  padding: var(--space-3);
+}
+
+.gw-sheet-chip__name {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Label and value rows: two columns, the labels on the left in the secondary colour, every
+   value aligned to the right edge in the same column; the same spacing between all rows. */
+.gw-sheet-chip__rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1-5) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.gw-sheet-chip__rows > div {
+  display: contents;
+}
+
+.gw-sheet-chip__rows dt {
+  color: var(--color-text-soft);
+}
+
+.gw-sheet-chip__rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gw-sheet-chip__action {
+  width: 100%;
+}
+
+/* Tab that hides and shows the side panel: a half circle on the left edge of the canvas, flat
+   side on the edge (so on the border with the panel when it shows), just below the title pill:
+   the pill's bottom plus the gap, which is --editor-float-offset from the top of the canvas. */
+.gw-editor__edge-tab {
+  position: absolute;
+  top: var(--editor-float-offset);
+  left: 0;
+  z-index: var(--z-float);
+  display: grid;
+  place-items: center;
+  width: var(--editor-edge-tab-width);
+  height: var(--editor-edge-tab-height);
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  color: var(--color-text-soft);
+  cursor: pointer;
+  transform-origin: left center;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.gw-editor__edge-tab:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.gw-editor__edge-tab:active {
+  transform: scale(var(--press-scale-icon));
+}
+
+/* The canvas clips what overflows it: the focus ring goes inside the tab. */
+.gw-editor__edge-tab:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.gw-editor__edge-tab svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-editor__side {
+  grid-area: side;
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  border-right: var(--hairline) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+/* The panel scrolls under its head: «Partidas» and «Nueva partida» stay on top (as the head of
+   the partida form already does) and the scrollbar starts below them. The head's height is
+   --gw-cond-head of conditions.css, set on the panel's child, so it is repeated here. */
+.gw-editor__side .gw-cond-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-canvas-ui);
+  background: var(--color-surface);
+}
+
+.gw-editor__side::-webkit-scrollbar-track {
+  margin-top: calc(var(--control-height) + var(--space-3) * 2);
+}
+
+/* Menus and popovers of the editor that scroll keep their scrollbar off the rounded corners. */
+.gw-editor .gw-menu::-webkit-scrollbar-track {
+  margin-block: var(--radius-lg);
+}
+
+.gw-editor__side .gw-list {
+  padding: 0;
+}
+
+.gw-editor__side .gw-list__row {
+  gap: var(--space-3);
+  min-height: var(--size-row-dense);
+  padding: var(--space-2) var(--space-3);
+}
+
+.gw-editor__side .gw-list__title {
+  font-size: var(--text-md);
+}
+
+.gw-editor__canvas {
+  --editor-inset-right: var(--space-0);
+
+  position: relative;
+  z-index: var(--z-base);
+  grid-area: canvas;
+  overflow: hidden;
+  background: var(--color-plan-backdrop);
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+/* Assistant: a column of the frame, full height, that pushes the canvas. Full bleed like the
+   side panel: no radius nor shadow of a card, a hairline on the canvas side. */
+.gw-editor__assistant {
+  grid-area: assistant;
+  min-height: 0;
+}
+
+.gw-editor > .gw-editor__assistant {
+  border-left: var(--hairline) solid var(--color-border);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* A docked panel on the right frees that column for the bottom-right and top-right corners; it starts below the top toolbar */
+.gw-editor:has(.gw-float--right) .gw-editor__canvas {
+  --editor-inset-right: calc(var(--editor-assistant-width) + var(--editor-gap));
+}
+
+.gw-editor:has(.gw-float--properties) .gw-editor__canvas {
+  --editor-inset-right: calc(var(--editor-props-width) + var(--editor-gap));
+}
+
+/* Toasts in the editor: centred over the canvas, under the top toolbar.
+   The canvas runs from the side panel (if shown) to the assistant (if open). */
+body:has(.gw-editor--side-hidden) {
+  --editor-toast-left: var(--space-0);
+}
+
+body:has(.gw-editor--assistant-open) {
+  --editor-toast-right: var(--editor-assistant-width);
+}
+
+body:has(.gw-editor) .gw-toast-region {
+  top: calc(var(--editor-bar-height) + var(--editor-float-offset));
+  bottom: auto;
+  left: calc((100vw + var(--editor-toast-left) - var(--editor-toast-right)) / 2);
+}
+
+/* Over the canvas a toast is a floating piece: the height of the others, its action in the track. */
+body:has(.gw-editor) .gw-toast {
+  height: var(--editor-pill-height);
+}
+
+/* Floating pieces: inside .gw-editor__canvas */
+.gw-float {
+  position: absolute;
+  z-index: var(--z-float);
+}
+
+.gw-float--top {
+  top: var(--editor-inset-top);
+  left: 50%;
+  max-width: calc(100% - 2 * var(--editor-inset-x));
+  transform: translateX(-50%);
+}
+
+.gw-float--top-left {
+  top: var(--editor-inset-top);
+  left: var(--editor-inset-x);
+}
+
+.gw-float--top-right {
+  top: var(--editor-inset-top);
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
+}
+
+.gw-float--bottom {
+  bottom: var(--editor-gap);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.gw-float--bottom-left {
+  bottom: var(--editor-gap);
+  left: var(--editor-inset-x);
+}
+
+.gw-float--bottom-right {
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
+  bottom: var(--editor-gap);
+}
+
+/* Side panels (assistant, properties): full height minus margins, one at a time */
+.gw-float--right {
+  --float-width: var(--editor-assistant-width);
+
+  top: var(--editor-float-offset);
+  right: var(--editor-inset-x);
+  bottom: var(--editor-gap);
+  z-index: var(--z-panel);
+  width: var(--float-width);
+  animation: gw-pop var(--dur-panel) var(--ease-out);
+}
+
+.gw-float--properties {
+  --float-width: var(--editor-props-width);
+}

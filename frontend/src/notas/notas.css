@@ -1,0 +1,134 @@
+/* Notas tab (its head and actions are the project layout's). Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-notas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-section);
+  min-width: 0;
+}
+
+.gw-notas > * {
+  min-width: 0;
+}
+
+.gw-notas__summary {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-notas__progress {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 520px;
+}
+
+.gw-notas__stat-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-notas__stat-value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-tight);
+}
+
+.gw-notas__stat-unit {
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular, 400);
+}
+
+.gw-notas__where {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-notas__ask {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-notas__ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-notas__section {
+  min-width: 0;
+}
+
+.gw-notas__section-head {
+  padding: var(--space-4) var(--space-5) var(--space-2);
+}
+
+.gw-notas__section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-notas__section-hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+.gw-notas__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-notas__list > li {
+  padding: var(--space-3) var(--space-5);
+  box-shadow: 0 -1px 0 var(--color-divider);
+}
+
+.gw-notas__section-foot {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  box-shadow: 0 -1px 0 var(--color-divider);
+}
+
+.gw-notas__note {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-notas__note-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-notas__code {
+  min-width: 2ch;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.gw-notas__title {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.gw-notas__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-notas__link-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gw-notas__link .gw-select {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 480px;
+}

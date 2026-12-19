@@ -1,0 +1,430 @@
+/* Gestión tab. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-gest__top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.gw-gest__card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-gest__card h2,
+.gw-gest__tasks-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.gw-gest__card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-gest__card-action {
+  margin-left: auto;
+}
+
+.gw-gest__subtitle {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-gest__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.gw-gest__vigencia {
+  margin: 0;
+}
+
+/* Alerts */
+
+
+.gw-gest__alert-list {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Team */
+
+.gw-gest__people {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-gest__person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-gest__person:last-child {
+  box-shadow: none;
+}
+
+.gw-gest__person-main {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.gw-gest__person-name {
+  font-weight: var(--weight-medium);
+}
+
+.gw-gest__empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.gw-gest__empty > svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* Tasks */
+
+.gw-gest__tasks {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-gest__tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-gest__views {
+  margin-left: auto;
+}
+
+.gw-gest__proposed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-gest__notice {
+  margin: 0;
+  color: var(--color-on-success-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-gest__notice.is-error {
+  color: var(--color-on-danger-soft);
+}
+
+.gw-gest__view {
+  display: grid;
+  gap: var(--gap-section);
+  min-width: 0;
+}
+
+
+.gw-gest__group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-gest__group-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* One task: title and context, date, state, actions. It wraps to two lines on a narrow screen. */
+/* Two classes, so the grid wins over the flex of `.gw-list__row` whatever the order the CSS loads in. */
+.gw-list__row.gw-gest__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) 150px auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+/* The task a link points to, for a moment of attention. */
+.gw-gest__row.is-destacada {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+  background: var(--color-info-soft);
+}
+
+.gw-gest__row-main {
+  display: grid;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.gw-gest__row-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: normal;
+}
+
+.gw-gest__row-sub,
+.gw-gest__row-note {
+  font-size: var(--text-sm);
+}
+
+.gw-gest__row-state {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-gest__row-state > svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  color: var(--color-on-success-soft);
+}
+
+.gw-gest__row.is-acuso .gw-gest__row-state {
+  color: var(--color-on-warning-soft);
+  font-weight: var(--weight-medium);
+}
+
+.gw-gest__row.is-entregada .gw-list__title {
+  color: var(--color-text-soft);
+}
+
+.gw-gest__row-date {
+  font-size: var(--text-sm);
+}
+
+.gw-gest__late {
+  color: var(--color-on-danger-soft);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-gest__soon {
+  color: var(--color-on-warning-soft);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-gest__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+/* The state select takes the color of its state; the text always says which one it is. */
+.gw-gest__estado {
+  font-weight: var(--weight-medium);
+}
+
+.gw-gest__estado.is-solicitada {
+  background-color: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+}
+
+.gw-gest__estado.is-acuso {
+  background-color: var(--color-warning-soft);
+  color: var(--color-on-warning-soft);
+}
+
+.gw-gest__estado.is-entregada {
+  background-color: var(--color-success-soft);
+  color: var(--color-on-success-soft);
+}
+
+.gw-gest__estado.is-bloqueada {
+  background-color: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}
+
+@media (width <= 900px) {
+  .gw-list__row.gw-gest__row {
+    grid-template-columns: minmax(0, 1fr) 150px;
+  }
+
+  .gw-gest__row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* By person */
+
+.gw-gest__persons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-gest__person-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-gest__person-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.gw-gest__person-head h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.gw-gest__person-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.gw-gest__person-tasks {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-gest__person-tasks > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-0-5) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.gw-gest__person-task-title {
+  grid-column: 1 / -1;
+  font-weight: var(--weight-medium);
+}
+
+/* Links to other tabs */
+
+.gw-gest__links {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-gest__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.gw-gest__link > div {
+  display: grid;
+}
+
+.gw-gest__link-title {
+  font-weight: var(--weight-medium);
+}
+
+.gw-gest__link .gw-btn {
+  text-decoration: none;
+}
+
+/* Dialogs and forms */
+
+.gw-gest__dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gw-gest__dialog-head h2 {
+  margin: 0;
+}
+
+.gw-gest__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-gest__form p {
+  margin: 0;
+}
+
+.gw-gest__form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.gw-gest__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.gw-gest__dialog-note {
+  margin: var(--space-3) 0;
+}
+
+.gw-gest__proposals {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-gest__proposal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-gest__proposal-text {
+  display: grid;
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.gw-gest__proposal-date {
+  width: auto;
+}

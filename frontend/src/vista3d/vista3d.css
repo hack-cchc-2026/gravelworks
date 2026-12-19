@@ -1,0 +1,514 @@
+/* 3D view. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+/*
+ * The view fills what is left of the window under the shell bar and the common head of the project (about 200 px
+ * together), never less than 420 px.
+ */
+.gw-vista3d {
+  --vista3d-height: max(420px, calc(100dvh - 200px));
+
+  display: grid;
+  gap: var(--gap-section);
+}
+
+/* Only when there is no canvas (nothing to lift): the sheet selector on its own. */
+.gw-vista3d__bar {
+  display: flex;
+  align-items: center;
+}
+
+.gw-vista3d__select {
+  width: auto;
+  min-width: var(--width-menu);
+  height: var(--control-height-sm);
+}
+
+.gw-vista3d__check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gw-vista3d__check input,
+.gw-vista3d__row input {
+  flex: none;
+  accent-color: var(--color-ink);
+}
+
+/* The canvas takes the width and the full height; the list of partidas sits on the right and scrolls on its own. */
+.gw-vista3d__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--editor-side-width);
+  gap: var(--space-4);
+  align-items: stretch;
+  height: var(--vista3d-height);
+}
+
+@media (width <= 900px) {
+  .gw-vista3d__layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--vista3d-height) auto;
+    height: auto;
+  }
+}
+
+.gw-vista3d__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+
+/* What is left of the stage over the hint: the canvas and, when comparing, the plan over it. */
+.gw-vista3d__view {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* The WebGL canvas fills its parent; the stage gives it the height. */
+.gw-vista3d__canvas {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-surface);
+  cursor: grab;
+}
+
+.gw-vista3d__canvas:active {
+  cursor: grabbing;
+}
+
+/*
+ * The bar of the view: one row in the flow, on top of the canvas, so it never covers the model (the canvas starts
+ * under it and the scene frames itself on what is left). It is a container: when it is narrow the labels of its
+ * buttons go (their names stay for screen readers).
+ */
+.gw-vista3d__toolbar {
+  flex: none;
+  container: vista3d-bar / inline-size;
+  padding: var(--space-1-5) var(--space-2);
+  border-bottom: var(--hairline) solid var(--color-divider);
+  background: var(--color-surface);
+}
+
+.gw-vista3d__toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* On a phone (useCompactBar) the row is only icons; its other controls are in the ⋮ of the project head. */
+.gw-vista3d__toolbar-row--compact {
+  flex-wrap: nowrap;
+}
+
+.gw-vista3d__toolbar .gw-vista3d__select {
+  min-width: 0;
+  width: 10rem;
+}
+
+/* «Opciones» goes to the end of the row. */
+.gw-vista3d__options {
+  margin-left: auto;
+}
+
+.gw-vista3d__options-panel {
+  min-width: calc(var(--width-menu) + var(--space-6));
+}
+
+/* A checkbox of the panel: the whole line is the target. */
+.gw-vista3d__option {
+  cursor: pointer;
+}
+
+.gw-vista3d__option input {
+  flex: none;
+  accent-color: var(--color-ink);
+}
+
+.gw-vista3d__option:has(input:disabled) {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* A button that is on: the outlined one turns soft, the contained one gets a ring. */
+.gw-vista3d__toolbar .gw-btn[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.gw-vista3d__toolbar .gw-btn--primary[aria-checked='true'] {
+  box-shadow:
+    0 0 0 var(--space-0-5) var(--color-surface),
+    0 0 0 calc(var(--space-0-5) * 2) var(--color-primary);
+}
+
+/* Narrow bar: icons only. */
+@container vista3d-bar (width < 920px) {
+  .gw-vista3d__btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gw-vista3d__toolbar .gw-btn:has(.gw-vista3d__btn-label) {
+    padding: 0 var(--space-2);
+  }
+}
+
+.gw-vista3d__sep {
+  flex: none;
+  align-self: center;
+  width: var(--hairline);
+  height: var(--size-sep);
+  margin: 0 var(--space-2);
+  background: var(--color-border);
+}
+
+/* "Grabando, 15 s" with its counter, in place of the record button. */
+.gw-vista3d__rec {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.gw-vista3d__rec-dot {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+}
+
+.gw-vista3d__rec-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-soft);
+}
+
+/* Footer of the canvas: what the view is and how to move in it. */
+.gw-vista3d__help {
+  flex: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-xs);
+}
+
+.gw-vista3d__side {
+  min-height: 0;
+  padding: var(--space-2);
+  overflow: auto;
+}
+
+/* The title of the list starts where its checkboxes start: the inline padding of a dense row. */
+.gw-vista3d__side > .gw-card__head {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+}
+
+.gw-vista3d__row {
+  cursor: pointer;
+}
+
+/* A row of "No se pudo levantar" is not a control. */
+.gw-vista3d__pending .gw-vista3d__row {
+  cursor: default;
+}
+
+/*
+ * A partida of the side list: [checkbox][swatch][name, its detail under it][chip]. The name wraps instead of being
+ * cut. Its first line is --size-chip high (--text-lg at --leading-body), so the checkbox, the swatch and the chip
+ * line up with it from the top.
+ */
+.gw-vista3d__side .gw-list__row.gw-vista3d__item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'check swatch name chip'
+    '. . detail detail';
+  align-items: start;
+  column-gap: var(--space-2);
+  row-gap: var(--space-0-5);
+}
+
+/* "No se pudo levantar": no checkbox and no chip. */
+.gw-vista3d__side .gw-list__row.gw-vista3d__item--pending {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'swatch name'
+    '. detail';
+}
+
+.gw-vista3d__item > input {
+  grid-area: check;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  margin: calc((var(--size-chip) - var(--icon-size-sm)) / 2) 0 0;
+}
+
+.gw-vista3d__item > .gw-swatch {
+  grid-area: swatch;
+  margin-top: calc((var(--size-chip) - var(--size-swatch)) / 2);
+}
+
+.gw-vista3d__item > .gw-list__title {
+  grid-area: name;
+  overflow: visible;
+  line-height: var(--leading-body);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.gw-vista3d__item > .gw-chip {
+  grid-area: chip;
+  justify-self: end;
+}
+
+.gw-vista3d__detail {
+  grid-area: detail;
+  margin: 0;
+}
+
+.gw-vista3d__pending {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  padding: var(--space-3) var(--space-2) var(--space-2);
+}
+
+
+/*
+ * "Comparar con el plano": a layer over the canvas. It lets every pointer through (the camera still pans and zooms);
+ * only the divider takes them. Below the bar (--z-float).
+ */
+.gw-vista3d__compare {
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-float) - 1);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* The plan, cut at the divider by a clip-path set from the screen. */
+.gw-vista3d__plan {
+  position: absolute;
+  inset: 0;
+  background: var(--color-surface);
+}
+
+/* Placed in pixels over the rectangle the sheet takes on the canvas. */
+.gw-vista3d__plan-img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+
+.gw-vista3d__tag {
+  position: absolute;
+  bottom: var(--space-2);
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  font-size: var(--text-xs);
+  color: var(--color-text-soft);
+}
+
+.gw-vista3d__tag--plan {
+  left: var(--space-2);
+}
+
+.gw-vista3d__tag--model {
+  right: var(--space-2);
+}
+
+/* The divider: a wide hit area with a thin line in its middle and a handle. */
+.gw-vista3d__divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--space-6);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* The handle sits low, clear of the bar. */
+  padding-bottom: var(--space-7);
+  cursor: ew-resize;
+  touch-action: none;
+  pointer-events: auto;
+  outline: none;
+}
+
+.gw-vista3d__divider::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-surface);
+}
+
+.gw-vista3d__handle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-0-5);
+  padding: var(--space-2) var(--space-1-5);
+  border: var(--hairline) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-vista3d__grip {
+  width: 2px;
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+}
+
+.gw-vista3d__divider:focus-visible .gw-vista3d__handle {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* "Etapas de obra": between the canvas and its footer. The stage chosen and the ones before it are filled. */
+.gw-vista3d__stages {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-vista3d__stages-title {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-text-soft);
+}
+
+.gw-vista3d__stages-bar {
+  display: inline-flex;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+  border: var(--hairline) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.gw-vista3d__stage-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.gw-vista3d__stage-opt[data-reached='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.gw-vista3d__stage-opt[aria-checked='true'] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+}
+
+.gw-vista3d__stage-opt:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.gw-vista3d__stage-num {
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.gw-vista3d__stages-reason {
+  margin: 0;
+}
+
+/* On a phone the four stages share the width of the card and never run past it: no numbers, the names fit. */
+@media (width < 720px) {
+  .gw-vista3d__stages {
+    padding-inline: var(--space-3);
+  }
+
+  .gw-vista3d__stages-bar {
+    display: flex;
+    width: 100%;
+  }
+
+  .gw-vista3d__stage-opt {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: var(--space-1);
+    font-size: var(--text-xs);
+  }
+
+  .gw-vista3d__stage-num {
+    display: none;
+  }
+
+  .gw-vista3d__help {
+    padding-inline: var(--space-3);
+  }
+}
+
+/* The stage of a partida, next to its detail in the list. */
+.gw-vista3d__stage-tag {
+  white-space: nowrap;
+}
+
+/* Specialty filter under the stages, on its own row: it never joins the floating bar, which has one row on a phone. */
+.gw-vista3d__groups {
+  flex-wrap: wrap;
+  align-self: flex-start;
+  height: auto;
+  margin: 0;
+}
+
+.gw-vista3d__runs {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.gw-vista3d__run-height {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-vista3d__run-height input {
+  width: 6rem;
+}
