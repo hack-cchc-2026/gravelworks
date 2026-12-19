@@ -18,13 +18,37 @@ describe('validateFile', () => {
     expect(validateFile(file('corte.png', ''))).toEqual({ ok: true, mime: 'image/png' });
   });
 
+  it('accepts an AutoCAD DWG and declares the MIME of the PDF it becomes', () => {
+    const converted = { ok: true, mime: 'application/pdf', dwg: true };
+    // Browsers usually give no type for a DWG; some systems give a vendor one.
+    expect(validateFile(file('plano.dwg', ''))).toEqual(converted);
+    expect(validateFile(file('PLANO.DWG', 'application/octet-stream'))).toEqual(converted);
+    expect(validateFile(file('plano.dwg', 'image/vnd.dwg'))).toEqual(converted);
+    expect(validateFile(file('plano.dwg', 'application/acad'))).toEqual(converted);
+  });
+
+  it('applies the same size checks to a DWG', () => {
+    expect(validateFile(file('plano.dwg', '', 0))).toMatchObject({ ok: false, reason: 'empty' });
+    expect(validateFile(file('plano.dwg', '', MAX_UPLOAD_BYTES))).toMatchObject({ ok: true, dwg: true });
+    expect(validateFile(file('plano.dwg', '', MAX_UPLOAD_BYTES + 1))).toMatchObject({ ok: false, reason: 'too_large' });
+  });
+
+  it('does not take a DWG name with a foreign type as a DWG', () => {
+    expect(validateFile(file('plano.dwg', 'text/html'))).toMatchObject({ ok: false, reason: 'unsupported_type' });
+  });
+
+  it('does not mark PDF, JPG or PNG as DWG', () => {
+    expect(validateFile(file('planos.pdf', 'application/pdf'))).not.toHaveProperty('dwg');
+  });
+
   it('normalizes the non-standard image/jpg', () => {
     expect(validateFile(file('foto.jpg', 'image/jpg'))).toEqual({ ok: true, mime: 'image/jpeg' });
   });
 
   it('rejects other types with a message in Spanish', () => {
     for (const candidate of [
-      file('planta.dwg', ''),
+      file('planta.dxf', ''),
+      file('planta.dwg.txt', ''),
       file('planta.tiff', 'image/tiff'),
       file('notas.txt', 'text/plain'),
       file('sin-extension', ''),
@@ -33,7 +57,7 @@ describe('validateFile', () => {
     ]) {
       const result = validateFile(candidate);
       expect(result).toMatchObject({ ok: false, reason: 'unsupported_type' });
-      expect(result.ok === false && result.message).toBe('Ese tipo de archivo no se admite. Sube un PDF, JPG o PNG.');
+      expect(result.ok === false && result.message).toBe('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.');
     }
   });
 

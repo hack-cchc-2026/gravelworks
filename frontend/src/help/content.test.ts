@@ -35,14 +35,15 @@ describe('helpFor', () => {
     const measure = (activeKind: 'linear' | 'area' | 'count' | null) =>
       textOf(helpFor('editor', { hasScale: true, activeKind }), 'Medir') ?? '';
     // Active is not armed: every measurable case says where to arm it.
-    for (const kind of [null, 'linear', 'count'] as const) {
+    for (const kind of [null, 'linear', 'area', 'count'] as const) {
       expect(measure(kind)).toMatch(/^Elige la partida en el panel, o con el botón «Medir» de la barra/);
     }
     expect(measure('linear')).toContain('cada punto del tramo');
     expect(measure('count')).toContain('cada clic suma uno');
-    // Areas cannot be measured yet: the help does not promise it.
-    expect(measure('area')).toBe('Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.');
-    expect(measure('area')).not.toMatch(/contorno|clic/);
+    expect(measure('area')).toContain('cierra en el primer punto o con doble clic');
+    expect(measure('area')).toContain('«Agregar hueco»');
+    expect(measure(null)).toContain('líneas, áreas y conteos');
+    for (const kind of [null, 'linear', 'area', 'count'] as const) expect(measure(kind)).not.toMatch(/pronto|…|todavía/);
   });
 });
 
@@ -55,5 +56,47 @@ describe('viewOf', () => {
     expect(viewOf('/projects/p1/3d')).toEqual({ name: '3d', projectId: 'p1' });
     expect(viewOf('/projects/p1/pages/s1')).toEqual({ name: 'editor', projectId: 'p1', pageId: 's1' });
     expect(viewOf('/nada')).toEqual({ name: 'other' });
+  });
+});
+
+describe('helpFor, edges', () => {
+  const full = (sections: { title: string; text: string }[]) => sections.every((s) => s.title.trim() !== '' && s.text.trim() !== '');
+
+  it('every section of every screen has a title and a text', () => {
+    for (const view of ['projects', 'project', 'itemizado', 'other'] as const) expect(full(helpFor(view)), view).toBe(true);
+    for (const hasScale of [true, false, null]) {
+      for (const activeKind of [null, 'linear', 'area', 'count'] as const) {
+        expect(full(helpFor('editor', { hasScale, activeKind })), `${hasScale} ${activeKind}`).toBe(true);
+      }
+    }
+  });
+
+  it('an unknown screen gets the help of the projects list', () => {
+    expect(helpFor('other')).toEqual(helpFor('projects'));
+  });
+
+  it('the editor without state reads as a sheet that is still loading', () => {
+    expect(helpFor('editor')).toEqual(helpFor('editor', { hasScale: null, activeKind: null }));
+    expect(textOf(helpFor('editor'), 'Escala')).toMatch(/^La escala se fija con el chip/);
+    expect(titles(helpFor('editor'))[0]).toBe('Partidas');
+  });
+
+  it('puts the scale first only when the sheet is known to have none', () => {
+    expect(titles(helpFor('editor', { hasScale: false, activeKind: 'linear' }))).toEqual(['Escala', 'Partidas', 'Medir', 'Deshacer']);
+    expect(titles(helpFor('editor', { hasScale: null, activeKind: 'linear' }))[0]).toBe('Partidas');
+    expect(titles(helpFor('editor', { hasScale: true, activeKind: 'linear' }))[0]).toBe('Partidas');
+  });
+
+  it('mentions the active partida only when there is one', () => {
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: 'count' }), 'Partidas')).toContain('La resaltada es la activa');
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Partidas')).not.toContain('resaltada');
+  });
+
+  it('with no active partida «Medir» says lines, areas and counts', () => {
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Medir')).toContain('Se miden líneas, áreas y conteos');
+  });
+
+  it('does not depend on the editor state outside the editor', () => {
+    expect(helpFor('project', { hasScale: false, activeKind: 'area' })).toEqual(helpFor('project'));
   });
 });

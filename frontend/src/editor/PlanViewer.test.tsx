@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { Page } from '../api/types';
@@ -60,9 +60,18 @@ describe('PlanViewer', () => {
     act(() => last().onload?.());
     // Without a layout there is no size, so the Konva stage itself is not mounted here.
     expect(screen.getByRole('img', { name: `Plano ${page.name}` })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Zoom del plano' })).toHaveTextContent('100 %');
-    expect(screen.getByRole('button', { name: 'Ajustar' })).toBeEnabled();
-    expect(screen.getByRole('toolbar', { name: 'Herramientas del plano' })).toBeInTheDocument();
+    // The zoom is the lower pill of the plan rail, after the tools.
+    const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
+    expect(toolbar).toHaveAttribute('aria-orientation', 'vertical');
+    const zoom = within(toolbar).getByRole('group', { name: 'Zoom del plano' });
+    expect(zoom).toHaveTextContent('100%');
+    expect(within(zoom).getByRole('button', { name: 'Ajustar' })).toBeInTheDocument();
+    const names = within(toolbar)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label'));
+    expect(names.slice(0, 2)).toEqual(['Seleccionar', 'Mover']);
+    expect(names.indexOf('Deshacer')).toBeLessThan(names.indexOf('Acercar'));
+    expect(names.indexOf('Acercar')).toBeLessThan(names.indexOf('Ajustar'));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 

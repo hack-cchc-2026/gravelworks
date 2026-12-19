@@ -18,14 +18,6 @@
   font-size: var(--text-md);
 }
 
-.gw-licitacion__bar-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-left: auto;
-}
-
 .gw-licitacion__check {
   display: inline-flex;
   align-items: center;

@@ -98,7 +98,7 @@ describe('project detail: upload', () => {
     const chosen = within(dialog).getByRole('list', { name: 'Archivos elegidos' });
     const rows = within(chosen).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('notas.txt');
-    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG o PNG.');
+    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.');
     expect(rows[1]).toHaveTextContent('vacio.pdf');
     expect(rows[1]).toHaveTextContent('El archivo está vacío.');
     expect(rows[2]).toHaveTextContent('enorme.pdf');
@@ -173,7 +173,7 @@ describe('project detail: upload', () => {
     // A click inside the dialog never closes it.
     await user.click(screen.getByRole('button', { name: 'Subir planos' }));
     dialog = screen.getByRole('dialog', { name: 'Subir planos' });
-    await user.click(within(dialog).getByText('PDF, JPG o PNG, de hasta 200 MB cada uno.'));
+    await user.click(within(dialog).getByText('PDF, JPG, PNG o DWG de AutoCAD, de hasta 200 MB cada uno.'));
     expect(dialog).toBeInTheDocument();
   });
 
@@ -230,6 +230,58 @@ describe('project detail: upload', () => {
 
     await user.click(within(panel).getByRole('button', { name: 'Reintentar estructura.pdf' }));
     expect(await within(panel).findByText('Subiendo y procesando los planos')).toBeInTheDocument();
+    await oneSecond();
+    await oneSecond();
+    expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
+    expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('uploads a DWG: shows «Convirtiendo DWG», then goes on with the PDF under the same name', async () => {
+    const user = userWithFakeClock();
+    const { client } = await openEmptyProject();
+    const createUpload = vi.spyOn(client, 'createUpload');
+    // The simulated conversion is instant; hold it to see the state.
+    const realConvert = client.convertDwg.bind(client);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(client, 'convertDwg').mockImplementation(async (file, signal) => {
+      await gate;
+      return realConvert(file, signal);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), new File([new Uint8Array(4096)], 'Planta baja.dwg'));
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    expect(within(dialog).getByText('1 archivo elegido')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Subir' }));
+
+    const panel = await screen.findByRole('region', { name: 'Subida de planos' });
+    expect(await within(panel).findByText('Convirtiendo DWG')).toBeInTheDocument();
+    expect(within(panel).getByText('Planta baja.dwg')).toBeInTheDocument();
+    expect(createUpload).not.toHaveBeenCalled();
+    release();
+    expect(await within(panel).findByText('Planta baja.pdf')).toBeInTheDocument();
+    expect(createUpload).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ name: 'Planta baja.pdf', mime: 'application/pdf' }));
+
+    await oneSecond();
+    await oneSecond();
+    expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
+  });
+
+  it('shows «No se pudo convertir el DWG.» in one line and retries', async () => {
+    const user = userWithFakeClock();
+    const { client } = await openEmptyProject();
+    vi.spyOn(client, 'convertDwg').mockRejectedValueOnce(new ApiError(503, 'dwg_conversion_failed', 'DWG conversion failed'));
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), new File([new Uint8Array(4096)], 'plano.dwg'));
+    await user.click(screen.getByRole('button', { name: 'Subir' }));
+
+    const panel = await screen.findByRole('region', { name: 'Subida de planos' });
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('No se pudo convertir el DWG.');
+    await user.click(within(panel).getByRole('button', { name: 'Reintentar plano.dwg' }));
     await oneSecond();
     await oneSecond();
     expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();

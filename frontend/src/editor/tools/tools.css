@@ -2,3 +2,13 @@
 .gw-viewer__stage[data-mode='select'] .gw-takeoff--drawing {
   cursor: crosshair;
 }
+
+/* The menu of an area (FE-08), at the pointer: left and top come from the right click. */
+.gw-menu-anchor.gw-takeoff-menu {
+  position: fixed;
+  z-index: var(--z-menu);
+}
+
+.gw-takeoff-menu .gw-kbd {
+  margin-left: auto;
+}

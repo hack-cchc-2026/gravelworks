@@ -1,4 +1,4 @@
-import { CirclePlus, PenLine } from 'lucide-react';
+import { CirclePlus, PenLine, Pentagon } from 'lucide-react';
 import type { Page } from '../../api/types';
 import { useActiveCondition } from '../../conditions/queries';
 import { keepFocus } from '../keepFocus';
@@ -7,8 +7,7 @@ import { armToolFor, toolForKind } from './arming';
 import { useTakeoffStore } from './takeoffStore';
 
 /**
- * Shows which tool is armed: one button for the active partida, only when it can be measured
- * (linear or count). Pressed while its tool is armed; a click arms it, or goes back to
+ * Shows which tool is armed: one button for the active partida (linear, area or count). Pressed while its tool is armed; a click arms it, or goes back to
  * Seleccionar. Same classes as Seleccionar and Mover, so it looks pressed the same way.
  */
 export function MeasureButton({ page }: { page: Page }) {
@@ -19,7 +18,7 @@ export function MeasureButton({ page }: { page: Page }) {
   if (!condition || !target) return null;
 
   const armed = tool === target && armedId === condition.id;
-  const Icon = condition.kind === 'linear' ? PenLine : CirclePlus;
+  const Icon = condition.kind === 'linear' ? PenLine : condition.kind === 'area' ? Pentagon : CirclePlus;
   const label = `Medir «${condition.name}»`;
   return (
     <button

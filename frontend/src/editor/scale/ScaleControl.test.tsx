@@ -60,6 +60,7 @@ describe('scale chip and known scales', () => {
     const rows = () => within(screen.getByRole('list', { name: 'Partidas del proyecto' })).getAllByRole('listitem');
 
     const chip = within(await toolbar()).getByRole('button', { name: 'Fija la escala' });
+    expect(chip).toHaveTextContent('—'); // never an empty space under the ruler
     expect(await screen.findByText('Sin escala')).toBeInTheDocument();
     expect(await within((await screen.findAllByRole('listitem'))[0]).findByTitle('Largo: Falta fijar la escala')).toHaveTextContent('—');
 
@@ -72,7 +73,7 @@ describe('scale chip and known scales', () => {
     expect(save).toHaveBeenCalledWith(SHEET_WITHOUT_SCALE, { value: 0.12, custom_value: null, source: 'preset' });
     expect(await screen.findByText('Escala aplicada')).toHaveAttribute('role', 'status');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(within(await toolbar()).getByRole('button', { name: 'Escala: 1:100' })).toBeInTheDocument();
+    expect(within(await toolbar()).getByRole('button', { name: 'Escala: 1:100' })).toHaveTextContent('1:100');
     await waitFor(() => expect(screen.queryByText('Sin escala')).not.toBeInTheDocument());
     // The quantity comes from the response of PUT, formatted; never computed here.
     expect(await within(rows()[0]).findByTitle(/^Largo: \d[\d.]*,\d\d m$/)).toBeInTheDocument();

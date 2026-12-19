@@ -2,12 +2,13 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 // The API lives on the same origin under /api (single Cloud Run service).
-// In local development Vite forwards /api to the backend on :8000.
+// In local development Vite forwards /api to the backend on :8000, and /cad to the
+// DWG-to-PDF service (services/cad) on :8090.
 export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: { '/api': 'http://localhost:8000', '/cad': 'http://localhost:8090' },
   },
   test: {
     environment: 'jsdom',

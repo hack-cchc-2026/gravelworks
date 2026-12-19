@@ -51,7 +51,7 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0 var(--space-2) 0 0;
+  padding: 0;
 }
 
 .gw-editor__nav {
@@ -61,21 +61,23 @@
 .gw-editor__nav strong {
   display: block;
   overflow: hidden;
-  font-size: var(--text-lg);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-title);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Side panel hidden: the bar floats over the top-left corner of the canvas with the back
-   and show buttons only (the sheet name stays for screen readers). */
+/* Side panel hidden: the bar becomes the title pill floating over the top-left corner of the
+   canvas, at the height of the other floating pieces: the back button and the sheet name. */
 .gw-editor--side-hidden .gw-editor__bar {
   position: relative;
   z-index: var(--z-float);
   grid-area: canvas;
   align-self: start;
   justify-self: start;
+  max-width: var(--width-menu);
+  height: var(--editor-pill-height);
   margin: var(--editor-gap);
   padding: var(--space-1);
   border-radius: var(--radius-pill);
@@ -83,25 +85,58 @@
   box-shadow: var(--shadow-float);
 }
 
-.gw-editor--side-hidden .gw-editor__bar > strong {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+/* The name keeps clear of the round end of the pill, as the back button does of the other end. */
+.gw-editor--side-hidden .gw-editor__nav strong {
+  padding-right: var(--space-2);
 }
 
 .gw-editor--side-hidden .gw-editor__bar > .gw-badge {
   display: none;
 }
 
-/* Below 1100 px (breakpoint listed in tokens.css) the plan toolbar leaves the centre for the left edge (src/editor/editor.css):
-   the floating bar moves under the toolbar row so they never meet. */
-@media (max-width: 1100px) {
-  .gw-editor--side-hidden .gw-editor__bar {
-    margin-top: var(--editor-float-offset);
-  }
+/* Tab that hides and shows the side panel: a half circle on the left edge of the canvas, flat
+   side on the edge (so on the border with the panel when it shows), just below the title pill:
+   the pill's bottom plus the gap, which is --editor-float-offset from the top of the canvas. */
+.gw-editor__edge-tab {
+  position: absolute;
+  top: var(--editor-float-offset);
+  left: 0;
+  z-index: var(--z-float);
+  display: grid;
+  place-items: center;
+  width: var(--editor-edge-tab-width);
+  height: var(--editor-edge-tab-height);
+  padding: 0;
+  border: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-float);
+  color: var(--color-text-soft);
+  cursor: pointer;
+  transform-origin: left center;
+  transition:
+    background-color var(--dur) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.gw-editor__edge-tab:hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.gw-editor__edge-tab:active {
+  transform: scale(var(--press-scale-icon));
+}
+
+/* The canvas clips what overflows it: the focus ring goes inside the tab. */
+.gw-editor__edge-tab:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.gw-editor__edge-tab svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
 }
 
 .gw-editor__side {
@@ -157,7 +192,7 @@
   --editor-inset-right: calc(var(--editor-props-width) + var(--editor-gap));
 }
 
-/* Toasts in the editor: centred over the canvas, under the top toolbar, clear of the zoom control.
+/* Toasts in the editor: centred over the canvas, under the top toolbar.
    The canvas runs from the side panel (if shown) to the assistant (if open). */
 body:has(.gw-editor--side-hidden) {
   --editor-toast-left: var(--space-0);
@@ -171,6 +206,11 @@ body:has(.gw-editor) .gw-toast-region {
   top: calc(var(--editor-bar-height) + var(--editor-float-offset));
   bottom: auto;
   left: calc((100vw + var(--editor-toast-left) - var(--editor-toast-right)) / 2);
+}
+
+/* Over the canvas a toast is a floating piece: the height of the others, its action in the track. */
+body:has(.gw-editor) .gw-toast {
+  height: var(--editor-pill-height);
 }
 
 /* Floating pieces: inside .gw-editor__canvas */

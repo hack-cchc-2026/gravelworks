@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Shape } from '../../api/types';
 import type { FitRect } from '../fit';
-import { distanceToSegment, hitTest, sameScreenSpot } from './hitTest';
+import { distanceToSegment, hitTest, insideRings, sameScreenSpot } from './hitTest';
 import type { DrawableShape } from './geometry';
 
 // 1000 × 500 fitted pixels: 0.001 in x is 1 px, 0.002 in y is 1 px at zoom 1.
@@ -101,5 +101,62 @@ describe('sameScreenSpot', () => {
   it('compares in screen pixels', () => {
     expect(sameScreenSpot({ x: 0.5, y: 0.5 }, { x: 0.502, y: 0.5 }, fit, 1)).toBe(true);
     expect(sameScreenSpot({ x: 0.5, y: 0.5 }, { x: 0.502, y: 0.5 }, fit, 4)).toBe(false);
+  });
+});
+
+describe('insideRings', () => {
+  const square = [
+    { x: 0, y: 0 },
+    { x: 10, y: 0 },
+    { x: 10, y: 10 },
+    { x: 0, y: 10 },
+  ];
+  const hole = [
+    { x: 4, y: 4 },
+    { x: 6, y: 4 },
+    { x: 6, y: 6 },
+    { x: 4, y: 6 },
+  ];
+
+  it('is true inside the outline and false outside it', () => {
+    expect(insideRings({ x: 2, y: 2 }, [square])).toBe(true);
+    expect(insideRings({ x: 12, y: 5 }, [square])).toBe(false);
+    expect(insideRings({ x: -1, y: -1 }, [square])).toBe(false);
+  });
+
+  it('a click inside a backout misses (even-odd)', () => {
+    expect(insideRings({ x: 5, y: 5 }, [square, hole])).toBe(false);
+    expect(insideRings({ x: 2, y: 2 }, [square, hole])).toBe(true);
+  });
+
+  it('works the same whichever way the ring is wound', () => {
+    expect(insideRings({ x: 2, y: 2 }, [[...square].reverse()])).toBe(true);
+  });
+
+  it('no rings is never inside', () => {
+    expect(insideRings({ x: 1, y: 1 }, [])).toBe(false);
+  });
+});
+
+describe('hitTest, edges', () => {
+  it('gives null with no shapes, with a point that is not a number, or with a sheet with no size', () => {
+    expect(hitTest({ x: 0.5, y: 0.5 }, [], fit, 1)).toBeNull();
+    expect(hitTest({ x: Number.NaN, y: 0.5 }, [wall], fit, 1)).toBeNull();
+    expect(hitTest({ x: 0.5, y: Number.POSITIVE_INFINITY }, [wall], fit, 1)).toBeNull();
+    expect(hitTest({ x: 0.5, y: 0.5 }, [wall], { ...fit, width: 0 }, 1)).toBeNull();
+  });
+
+  it('a click in a backout of a polygon misses it, and the topmost shape wins when they overlap', () => {
+    expect(hitTest({ x: 0.35, y: 0.35 }, [slab], fit, 1)).toBeNull();
+    expect(hitTest({ x: 0.25, y: 0.25 }, [slab], fit, 1)).toBe('slab');
+    const overlapping = item({ id: 'top', type: 'line', points: [{ x: 0.1, y: 0.5 }, { x: 0.9, y: 0.5 }] });
+    expect(hitTest({ x: 0.5, y: 0.5 }, [wall, overlapping], fit, 1)).toBe('top');
+    expect(hitTest({ x: 0.5, y: 0.5 }, [overlapping, wall], fit, 1)).toBe('wall');
+  });
+
+  it('ignores a shape with no points and a polygon with fewer than three', () => {
+    const empty = item({ id: 'empty', type: 'line', points: [] });
+    const flat = item({ id: 'flat', type: 'polygon', points: [{ x: 0.1, y: 0.1 }, { x: 0.2, y: 0.2 }] });
+    expect(hitTest({ x: 0.1, y: 0.1 }, [empty, flat], fit, 1)).toBeNull();
   });
 });

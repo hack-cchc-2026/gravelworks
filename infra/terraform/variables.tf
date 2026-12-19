@@ -1,0 +1,85 @@
+variable "project_id" {
+  type        = string
+  description = "Existing billed Google Cloud project."
+}
+
+variable "region" {
+  type        = string
+  description = "Google Cloud region for the application and data."
+  default     = "us-central1"
+}
+
+variable "github_repository_id" {
+  type        = string
+  description = "Immutable numeric GitHub repository ID."
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "Use the numeric repository ID."
+  }
+}
+
+variable "github_owner_id" {
+  type        = string
+  description = "Immutable numeric GitHub owner ID."
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "Use the numeric GitHub owner ID."
+  }
+}
+
+variable "github_workflow_ref" {
+  type        = string
+  description = "Exact GitHub workflow_ref claim, including @refs/heads/dev."
+  validation {
+    condition     = can(regex("^.+/\\.github/workflows/deploy\\.yml@refs/heads/dev$", var.github_workflow_ref))
+    error_message = "Use the deployment workflow on refs/heads/dev."
+  }
+}
+
+variable "browser_origins" {
+  type        = set(string)
+  description = "Exact HTTPS frontend origins allowed to PUT to the private bucket. Set after the Cloud Run URL is known."
+  default     = []
+  validation {
+    condition     = alltrue([for origin in var.browser_origins : can(regex("^https://[A-Za-z0-9.-]+$", origin))])
+    error_message = "Each origin must be an exact HTTPS origin with no path or wildcard."
+  }
+}
+
+variable "enable_service" {
+  type        = bool
+  description = "Create Cloud Run only after the image, database secret and IAP setup are ready."
+  default     = false
+}
+
+variable "image" {
+  type        = string
+  description = "Immutable Artifact Registry image digest for the combined application."
+  default     = ""
+  validation {
+    condition     = var.image == "" || can(regex("^[a-z0-9.-]+-docker\\.pkg\\.dev/.+@sha256:[0-9a-f]{64}$", var.image))
+    error_message = "The image must be an Artifact Registry URL pinned to a sha256 digest."
+  }
+}
+
+variable "iap_members" {
+  type        = set(string)
+  description = "Explicit user: or group: principals authorized to access the application."
+  default     = []
+  validation {
+    condition     = alltrue([for member in var.iap_members : can(regex("^(user|group):[^ @]+@[^ @]+$", member))])
+    error_message = "Only explicit user:email or group:email principals are permitted."
+  }
+}
+
+variable "enable_federation" {
+  type        = bool
+  description = "Grant the restricted GitHub workflow permission to impersonate the deployer."
+  default     = false
+}
+
+variable "enable_assistant" {
+  type        = bool
+  description = "Mount the Anthropic API key secret after its version is created outside Terraform."
+  default     = false
+}

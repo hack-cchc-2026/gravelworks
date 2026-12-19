@@ -10,7 +10,7 @@ import type { Condition, Page } from '../../api/types';
 import { ConditionsPanel } from '../../conditions/ConditionsPanel';
 import { resetConditionsStore, useConditionsStore, useSetActiveCondition } from '../../conditions/store';
 import { useToolStore } from '../toolStore';
-import { AREAS_SOON, armToolFor, useToolDisarming } from './arming';
+import { AREA_HINT, armToolFor, useToolDisarming } from './arming';
 import { shapeCallsSettled } from './commands';
 import { HistoryButtons } from './HistoryButtons';
 import { MeasureButton } from './MeasureButton';
@@ -71,10 +71,11 @@ describe('arming the tool', () => {
     await user.click(rowButton(kind('count')));
     expect(useToolStore.getState().tool).toBe('count');
 
-    // An area partida leaves Seleccionar and says areas come later.
+    // An area partida arms Área and says how an area is drawn.
     await user.click(rowButton(kind('area')));
-    expect(useToolStore.getState().tool).toBe('select');
-    expect(useTakeoffStore.getState().notice?.text).toBe(AREAS_SOON);
+    expect(useToolStore.getState().tool).toBe('area');
+    expect(useTakeoffStore.getState().armedConditionId).toBe(kind('area').id);
+    expect(useTakeoffStore.getState().notice?.text).toBe(AREA_HINT);
   });
 
   it('does not arm anything when the active partida is set straight in the store', async () => {
@@ -117,14 +118,15 @@ function Disarming() {
 }
 
 describe('MeasureButton', () => {
-  it('shows only for a measurable active partida, pressed while its tool is armed, and toggles it', async () => {
+  it('shows for the active partida, pressed while its tool is armed, and toggles it', async () => {
     const user = userEvent.setup();
     const { page, wrapper, kind } = await setup();
     render(<MeasureButton page={page} />, { wrapper });
     expect(screen.queryByRole('button', { name: /^Medir/ })).not.toBeInTheDocument();
 
+    // An area partida can be measured too.
     act(() => useConditionsStore.getState().setActiveCondition(kind('area').id));
-    expect(screen.queryByRole('button', { name: /^Medir/ })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: `Medir «${kind('area').name}»` })).toHaveAttribute('aria-pressed', 'false');
 
     // Made active without the panel (say, by the assistant): shown, but not armed.
     const wall = kind('linear');
