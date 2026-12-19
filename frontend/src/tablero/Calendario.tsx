@@ -122,6 +122,7 @@ export function Calendario({ events, today, nombre, mostrarProyecto = true }: Pr
                             type="button"
                             className={`gw-ev gw-ev--${event.kind} gw-cal__chip${event.done ? ' is-done' : ''}`}
                             aria-label={`${KIND_META[event.kind].label}${event.done ? ' (hecha)' : ''}: ${event.title}`}
+                            title={event.title}
                             onClick={() => setDetalle(event)}
                           >
                             <Marca kind={event.kind} />

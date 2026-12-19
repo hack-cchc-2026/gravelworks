@@ -32,11 +32,9 @@
 }
 
 .gw-estudio-row__name {
-  overflow: hidden;
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .gw-estudio-row__meta {

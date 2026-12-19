@@ -118,11 +118,9 @@
 }
 
 .gw-upload-file__name {
-  overflow: hidden;
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere; /* a file name has no spaces: it breaks anywhere rather than being cut */
 }
 
 /* Progress panel */
@@ -186,10 +184,8 @@
 .gw-upload-row__name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .gw-upload-row__state {

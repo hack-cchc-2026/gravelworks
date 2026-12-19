@@ -411,6 +411,7 @@
   text-align: left;
 }
 
+/* Approved cut (styles/noEllipsis.test.ts): a chip in a calendar cell; the title is whole in aria-label and title. */
 .gw-cal__chip-text {
   min-width: 0;
   overflow: hidden;

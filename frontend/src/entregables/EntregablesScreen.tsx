@@ -10,7 +10,6 @@ import { useGestion } from '../gestion/store';
 import type { Persona } from '../gestion/types';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { ClampText } from '../ui/ClampText';
 import { OverflowMenu } from '../ui/OverflowMenu';
 import { EntregableForm, type EntregableValues } from './EntregableForm';
 import {
@@ -338,10 +337,10 @@ function EntregableRow({ item, equipo, today, projectId, tareaId, onCrearTarea, 
     <li className={`gw-list__row gw-ent__row is-${item.estado}${vencido ? ' is-late' : ''}`} data-entregable-id={item.id}>
       <div className="gw-ent__main">
         <span className="gw-list__title gw-ent__title">
-          <ClampText text={item.nombre} />
+          <span className="gw-wrap">{item.nombre}</span>
         </span>
-        {item.requisito !== '' && <ClampText text={item.requisito} className="gw-ent__req" />}
-        {item.fuente !== '' && <ClampText text={item.fuente} lines={2} className="gw-muted gw-ent__source" />}
+        {item.requisito !== '' && <span className="gw-wrap gw-ent__req">{item.requisito}</span>}
+        {item.fuente !== '' && <span className="gw-wrap gw-muted gw-ent__source">{item.fuente}</span>}
       </div>
 
       <select

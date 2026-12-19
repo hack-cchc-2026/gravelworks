@@ -18,6 +18,17 @@
   display: none;
 }
 
+/*
+ * Approved cut (styles/noEllipsis.test.ts): the top bar is one row of fixed height, so a name longer than
+ * --width-switcher ends in an ellipsis there; it is whole in title, in aria-label and in the page head.
+ */
+.gw-switcher__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .gw-switcher__button[aria-expanded='true'] {
   background: var(--color-surface-sunken);
 }

@@ -182,9 +182,7 @@
 .gw-backnav > :is(h1, h2, strong) {
   min-width: 0;
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word; /* a long title wraps, it is never cut */
 }
 
 /* Round primary action with an icon only, such as send */
@@ -535,10 +533,8 @@
 .gw-disclosure__first {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-weight: var(--weight-regular);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .gw-disclosure__chevron {
@@ -1225,11 +1221,9 @@ dialog.gw-dialog::backdrop {
 .gw-list__title {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .gw-list--dense {

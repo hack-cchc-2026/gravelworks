@@ -29,7 +29,7 @@ export function SubgerenteCard({ projectId }: { projectId: string }) {
                 <Link to={paths.subgerente(projectId)} className="gw-resumen__row gw-sub-mini__row">
                   <PrioridadTag prioridad={accion.prioridad} />
                   <span className="gw-sub-mini__text">
-                    <span className="gw-truncate">{accion.titulo}</span>
+                    <span className="gw-wrap">{accion.titulo}</span>
                     <AgenteChip agente={accion.agente} />
                   </span>
                   <ChevronRight aria-hidden="true" />

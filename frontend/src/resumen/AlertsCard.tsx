@@ -21,7 +21,7 @@ export function AlertsCard({ alerts, full = false }: { alerts: readonly Alert[];
             <li key={alert.kind}>
               <Link to={alert.to} className="gw-resumen__row gw-resumen__row--alert">
                 <span className={`gw-resumen__dot gw-resumen__dot--${alert.tone}`} aria-hidden="true" />
-                <span className="gw-truncate">{alert.text}</span>
+                <span className="gw-wrap">{alert.text}</span>
                 <ChevronRight aria-hidden="true" />
               </Link>
             </li>
