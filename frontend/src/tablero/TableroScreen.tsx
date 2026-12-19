@@ -164,7 +164,7 @@ export function TableroScreen() {
                 Proyecto
               </label>
               <select id={`${meId}-proyecto`} className="gw-select gw-input--sm" value={filtro.projectId} onChange={(event) => cambiar({ projectId: event.target.value })}>
-                <option value="">Todos los proyectos</option>
+                <option value="">Todos</option>
                 {snapshots.map((snapshot) => (
                   <option key={snapshot.project.id} value={snapshot.project.id}>
                     {snapshot.project.name}
@@ -177,7 +177,7 @@ export function TableroScreen() {
                 Persona
               </label>
               <select id={`${meId}-persona`} className="gw-select gw-input--sm" value={filtro.persona} onChange={(event) => cambiar({ persona: event.target.value })}>
-                <option value="">Todas las personas</option>
+                <option value="">Todas</option>
                 {personas.map((persona) => (
                   <option key={persona.key} value={persona.key}>
                     {persona.nombre}
