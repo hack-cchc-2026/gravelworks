@@ -63,10 +63,10 @@ function scaleSection(hasScale: boolean | null): HelpSection {
 const ARM = 'Elige la partida en el panel, o con el botón «Medir» de la barra, y después';
 
 const MEASURE_TEXT: Record<ConditionKind | 'none', string> = {
-  none: `${ARM} haz clic en el plano. Por ahora se miden líneas y conteos.`,
+  none: `${ARM} haz clic en el plano. Se miden líneas, áreas y conteos.`,
   linear: `${ARM} haz clic en cada punto del tramo. Doble clic o Esc termina.`,
   count: `${ARM} haz clic en cada elemento: cada clic suma uno. Esc termina.`,
-  area: 'Medir dibuja líneas y conteos; las áreas todavía no se dibujan a mano.',
+  area: `${ARM} haz clic en cada esquina y cierra en el primer punto o con doble clic. Para un hueco: clic derecho en el área y «Agregar hueco», o H. Esc descarta.`,
 };
 
 function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[] {
