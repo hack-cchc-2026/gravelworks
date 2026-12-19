@@ -1,5 +1,6 @@
 import type { ConditionKind } from '../api/types';
 import type { CurrentView } from '../app/currentView';
+import { AREA_IDS, AREA_LABEL } from '../estudios/areas';
 
 /** One short block of the help popover: a bold title and one or two sentences. */
 export type HelpSection = {
@@ -103,6 +104,15 @@ export const MATERIALES: HelpSection[] = [
   },
   { title: 'Total', text: 'Se suma el mismo material, especificación y unidad, desglosado por elemento. La pérdida se aplica a cada material.' },
   { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
+];
+
+/** Help of the list of studies. Exported for its test. */
+export const ESTUDIOS: HelpSection[] = [
+  { title: 'Estudios', text: 'Cada estudio del equipo con su tipo, su mandante, su estado, su cierre y su avance. Filtra por tipo y estado arriba a la derecha.' },
+  {
+    title: 'Avance por área',
+    text: `Las nueve barras de cada estudio son sus áreas, en este orden: ${AREA_IDS.map((area) => AREA_LABEL[area]).join(', ')}. Pasa el puntero sobre una barra para ver su área y su avance; una barra vacía es un área sin nada contado.`,
+  },
 ];
 
 /** Help of the value chain of a development (inmobiliaria). Exported for its test. */
@@ -227,6 +237,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return editorSections(state ?? { hasScale: null, activeKind: null });
     case 'subgerente':
       return SUBGERENTE;
+    case 'estudios':
+      return ESTUDIOS;
     case 'projects':
     case 'other':
       return PROJECTS;

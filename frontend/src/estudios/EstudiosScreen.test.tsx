@@ -83,6 +83,8 @@ describe('Estudios view', () => {
     const areas = within(row).getByRole('list', { name: 'Avance por área' });
     const items = within(areas).getAllByRole('listitem');
     expect(items).toHaveLength(9);
+    // Their order is explained in the help (?), not in a paragraph of the page.
+    expect(screen.queryByText(/Barras por área/)).toBeNull();
     expect(items.map((item) => item.getAttribute('title')?.split(':')[0])).toEqual([
       'Estudios y presupuesto',
       'Oficina técnica',

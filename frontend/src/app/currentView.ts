@@ -4,6 +4,7 @@ import { matchPath, useLocation } from 'react-router-dom';
 export type CurrentView =
   | { name: 'projects' }
   | { name: 'subgerente' }
+  | { name: 'estudios' }
   | { name: 'project'; projectId: string }
   | { name: 'gestion'; projectId: string }
   | { name: 'entregables'; projectId: string }
@@ -26,6 +27,8 @@ export function viewOf(pathname: string): CurrentView {
   if (matchPath('/agente', pathname)) return { name: 'subgerente' };
   // The team view is a page of the list of projects, not a project called «equipo».
   if (matchPath('/projects/equipo', pathname)) return { name: 'projects' };
+  // So is the list of studies, with a help of its own.
+  if (matchPath('/projects/estudios', pathname)) return { name: 'estudios' };
   const resumen = matchPath('/projects/:projectId/resumen', pathname);
   if (resumen?.params.projectId) return { name: 'resumen', projectId: resumen.params.projectId };
   const inmobiliaria = matchPath('/projects/:projectId/inmobiliaria', pathname);
