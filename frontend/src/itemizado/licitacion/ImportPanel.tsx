@@ -176,7 +176,9 @@ export function ImportPanel({ candidates, loading, example, onLoad, onCancel }: 
             {shown.map((cells, index) => (
               <tr key={index} className={draft.hasHeader && index === 0 ? 'is-header' : undefined}>
                 {cells.map((cell, column) => (
-                  <td key={column}>{cell}</td>
+                  <td key={column} title={cell}>
+                    {cell}
+                  </td>
                 ))}
               </tr>
             ))}

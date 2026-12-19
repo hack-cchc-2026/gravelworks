@@ -218,6 +218,7 @@
   min-width: 140px;
 }
 
+/* Approved cut (styles/noEllipsis.test.ts): cells of a dense preview table; each keeps its whole text in title. */
 .gw-licitacion__table--preview tbody td {
   max-width: 280px;
   overflow: hidden;

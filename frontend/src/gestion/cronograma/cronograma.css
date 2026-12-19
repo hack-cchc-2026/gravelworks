@@ -190,6 +190,7 @@
   text-transform: uppercase;
 }
 
+/* Approved cut (styles/noEllipsis.test.ts): a lane of the chart has a fixed height; the whole name is in title. */
 .gw-crono__lane-name {
   display: -webkit-box;
   overflow: hidden;
@@ -209,6 +210,7 @@
   font-size: var(--text-xs);
 }
 
+/* Approved cut, like the lane name: the whole detail is in title. */
 .gw-crono__lane-sub {
   overflow: hidden;
   color: var(--color-text-muted);

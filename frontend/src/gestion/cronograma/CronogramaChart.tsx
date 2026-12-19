@@ -95,7 +95,7 @@ export function CronogramaChart({ crono, onAbrir }: Props) {
                 <span className="gw-crono__lane-name" title={carril.etiqueta}>
                   {carril.etiqueta}
                 </span>
-                {carril.detalle !== '' && !angosto && <span className="gw-crono__lane-sub">{carril.detalle}</span>}
+                {carril.detalle !== '' && !angosto && <span className="gw-crono__lane-sub" title={carril.detalle}>{carril.detalle}</span>}
               </div>
             ))}
           </div>
