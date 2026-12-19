@@ -16,7 +16,7 @@ export function Shell() {
   const assistant = matches.some((match) => (match.handle as RouteHandle | undefined)?.assistant);
 
   return (
-    <div className={fullBleed ? 'gw-shell gw-shell--compact' : 'gw-shell'}>
+    <div className="gw-shell">
       <header className="gw-shell__bar">
         <Link to={paths.projects()} className="gw-shell__brand" aria-label="GravelWorks, ir a proyectos">
           <svg className="gw-logo" viewBox="0 0 32 32" aria-hidden="true">

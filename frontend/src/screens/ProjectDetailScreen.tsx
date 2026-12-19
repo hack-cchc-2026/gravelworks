@@ -8,7 +8,6 @@ import { queryKeys, useProject } from '../api/queries';
 import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { ExportMenu } from '../export/ExportMenu';
-import { plural } from '../lib/format';
 import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import { ProjectTabs } from './ProjectTabs';
@@ -71,12 +70,9 @@ export function ProjectDetailScreen() {
   return (
     <div className="gw-page">
       <div className="gw-page__head">
-        <div>
-          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
-            <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-          </BackNav>
-          {pages.isSuccess && <p className="gw-muted">{plural(pages.data.length, 'hoja', 'hojas')}</p>}
-        </div>
+        <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
+          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
+        </BackNav>
         <div className="gw-detail__actions">
           <ExportMenu projectId={projectId} />
           <button type="button" className={firstReady ? 'gw-btn' : 'gw-btn gw-btn--primary'} onClick={() => setChoosingFiles(true)}>
