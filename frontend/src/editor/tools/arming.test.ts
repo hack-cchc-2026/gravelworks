@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Condition } from '../../api/types';
 import { useToolStore } from '../toolStore';
-import { AREAS_SOON, armToolFor, isDrawingTool, toolForKind } from './arming';
+import { AREA_HINT, armToolFor, isDrawingTool, toolForKind } from './arming';
 import { resetTakeoffStore, useTakeoffStore } from './takeoffStore';
 
 const condition = (kind: Condition['kind'], id = 'c1'): Condition => ({
@@ -36,8 +36,8 @@ describe('toolForKind', () => {
     expect(toolForKind('count')).toBe('count');
   });
 
-  it('area arms nothing yet, and neither does a missing kind', () => {
-    expect(toolForKind('area')).toBeNull();
+  it('area arms the area tool, and a missing kind arms nothing', () => {
+    expect(toolForKind('area')).toBe('area');
     expect(toolForKind(null)).toBeNull();
     expect(toolForKind(undefined)).toBeNull();
   });
@@ -65,12 +65,12 @@ describe('armToolFor', () => {
     expect(useTakeoffStore.getState().armedConditionId).toBe('pilar');
   });
 
-  it('an area partida leaves Seleccionar, arms nothing and says areas come later', () => {
+  it('an area partida arms the area tool for itself and says how to draw it', () => {
     armToolFor(condition('linear', 'muro'));
     armToolFor(condition('area', 'losa'));
-    expect(useToolStore.getState().tool).toBe('select');
-    expect(useTakeoffStore.getState().armedConditionId).toBeNull();
-    expect(useTakeoffStore.getState().notice).toMatchObject({ text: AREAS_SOON, tone: 'info' });
+    expect(useToolStore.getState().tool).toBe('area');
+    expect(useTakeoffStore.getState().armedConditionId).toBe('losa');
+    expect(useTakeoffStore.getState().notice).toMatchObject({ text: AREA_HINT });
   });
 
   it('choosing another partida moves the armed one', () => {
