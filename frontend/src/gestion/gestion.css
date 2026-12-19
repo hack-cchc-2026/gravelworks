@@ -48,15 +48,6 @@
 
 /* Alerts */
 
-.gw-gest__alerts {
-  align-items: flex-start;
-}
-
-.gw-gest__alerts > svg {
-  flex: none;
-  width: var(--icon-size-lg);
-  height: var(--icon-size-lg);
-}
 
 .gw-gest__alert-list {
   display: grid;

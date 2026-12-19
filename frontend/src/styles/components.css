@@ -476,6 +476,66 @@
   color: var(--color-on-warning-soft);
 }
 
+/*
+ * A notice with more than one line folds into one: <details class="gw-alert gw-disclosure"> whose <summary> carries
+ * the count and the first item, cut to the line; open, the full list goes under it.
+ */
+.gw-alert.gw-disclosure {
+  display: block;
+  padding-block: var(--space-2);
+}
+
+.gw-disclosure__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.gw-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+
+.gw-disclosure__summary > svg {
+  flex: none;
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-disclosure__count {
+  flex: none;
+  font-weight: var(--weight-semibold);
+}
+
+.gw-disclosure__first {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-disclosure__chevron {
+  transition: transform var(--dur) var(--ease-out);
+}
+
+.gw-disclosure[open] .gw-disclosure__chevron {
+  transform: rotate(180deg);
+}
+
+/* Open, the first item is already in the list: the summary keeps only the count. */
+.gw-disclosure[open] .gw-disclosure__first {
+  visibility: hidden;
+}
+
+.gw-disclosure > :not(summary) {
+  margin-top: var(--space-2);
+  padding-left: calc(var(--icon-size) + var(--space-2));
+}
+
 /* ---------------------------------------------------------- Chips & badges */
 
 /* Quantity chip: <span class="gw-chip"><span class="gw-chip__value">186</span><span class="gw-chip__unit">m</span></span> */
