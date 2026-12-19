@@ -28,6 +28,20 @@ const gestion = (tareas: GestionTarea[], fechas: Partial<GestionData['fechas']> 
 
 const base = { projectId: 'p-1', gestion: null, cotizaciones: null, sinPrecio: null, revisionNueva: null };
 
+describe('buildAlerts, revisión', () => {
+  it('adds one alert with what the review found, serious when an inconsistency is serious, leading to the Revisión tab', () => {
+    const [warning] = buildAlerts({ ...base, revision: { inconsistencias: 1, altas: 0, supuestos: 2 } }, TODAY);
+    expect(warning).toMatchObject({ kind: 'revision', tone: 'warning', count: 3, text: 'Revisión: 1 inconsistencia y 2 supuestos abiertos', to: '/projects/p-1/revision' });
+    const [danger] = buildAlerts({ ...base, revision: { inconsistencias: 2, altas: 1, supuestos: 0 } }, TODAY);
+    expect(danger).toMatchObject({ tone: 'danger', text: 'Revisión: 2 inconsistencias' });
+  });
+
+  it('says nothing without a review or with nothing found', () => {
+    expect(buildAlerts({ ...base, revision: null }, TODAY)).toEqual([]);
+    expect(buildAlerts({ ...base, revision: { inconsistencias: 0, altas: 0, supuestos: 0 } }, TODAY)).toEqual([]);
+  });
+});
+
 describe('buildAlerts, entregables', () => {
   const item = <E extends 'pendiente' | 'listo'>(vencimiento: string | null, estado: E) => ({ vencimiento, estado, sobre: 'tecnico' as const, responsableId: null });
   const entregables = { items: [item('2026-12-10', 'pendiente'), item('2026-12-10', 'listo'), item(null, 'pendiente')] };

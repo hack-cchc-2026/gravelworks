@@ -7,7 +7,7 @@ import { ConfirmAction } from './ConfirmAction';
 import { formatItemQuantity, specText } from './format';
 import { formatMoney, type Currency } from '../itemizado/money';
 import { priceKey, type Prices } from '../itemizado/prices';
-import type { QuoteItem, QuoteRequest } from './model';
+import { rentalText, type QuoteItem, type QuoteRequest } from './model';
 
 type ComparisonPanelProps = {
   request: QuoteRequest;
@@ -80,6 +80,7 @@ export function ComparisonPanel({ request, currency, prices, onUsePrice, notice,
                   <th scope="row">
                     {item.description}
                     <span className={item.spec.trim() === '' ? 'gw-muted gw-cot__col-sub' : 'gw-cot__col-sub'}>{specText(item)}</span>
+                    {item.rental && <span className="gw-cot__col-sub">{rentalText(item.rental)}</span>}
                   </th>
                   <td className="gw-cot__num">
                     {formatItemQuantity(item.quantity)} <span className="gw-muted">{item.unit}</span>
@@ -118,6 +119,7 @@ function PriceCell({ cell, item, currency, current, onUse }: PriceCellProps) {
     <div className="gw-cot__cell">
       <span className="gw-cot__amount">
         {formatMoney(price, currency)}
+        {item.rental && <span className="gw-muted gw-cot__unit"> por {item.unit}</span>}
         {cell.lowest && <span className="gw-badge gw-badge--success gw-cot__lowest">Menor</span>}
       </span>
       {item.link && (

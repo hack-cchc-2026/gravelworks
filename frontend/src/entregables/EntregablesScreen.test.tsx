@@ -60,7 +60,7 @@ describe('EntregablesScreen: encaje', () => {
   it('is a tab of Licitar right after Gestión, with its action and its ⋮ in the project head', async () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(within(tabs).getByRole('link', { name: 'Entregables' })).toHaveAttribute('aria-current', 'page');
     expect(headerActions().getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
     expect(headerActions().getByRole('button', { name: 'Más acciones' })).toBeVisible();
@@ -210,8 +210,8 @@ describe('EntregablesScreen: cifras y filtros', () => {
     withTeam();
     withItems({ items });
     const { user } = await open();
-    const byPerson = screen.getByLabelText('Filtrar por responsable');
-    const byState = screen.getByLabelText('Filtrar por estado');
+    const byPerson = screen.getByLabelText('Responsable');
+    const byState = screen.getByLabelText('Estado');
 
     await act(() => user.selectOptions(byPerson, equipo[0].id));
     expect(screen.getByText('Boleta', { selector: '.gw-clamp' })).toBeVisible();

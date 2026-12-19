@@ -3,6 +3,12 @@ import { daysBetween, isDay, todayOf, type Day } from './dates';
 import { QUOTE_DAYS_BEFORE_CLOSE, checkDeadlines, planDeadlines } from './deadlines';
 import { KIND_OPTIONS, REQUEST_KIND_LABEL, type QuoteRequest, type RequestKind } from './model';
 
+const KIND_HINT: Record<RequestKind, string> = {
+  materiales: 'Materiales se piden a adquisiciones y proveedores.',
+  especialidad: 'Una especialidad completa se pide a contratistas.',
+  maquinaria: 'La maquinaria se pide en arriendo a proveedores o arrendadores: por hora, día o mes, con o sin operador.',
+};
+
 export type RequestFormValues = Pick<QuoteRequest, 'kind' | 'name' | 'closingDate' | 'confirmBy' | 'responseDeadline'>;
 
 type RequestFormProps = {
@@ -88,7 +94,7 @@ export function RequestForm({ request, onSubmit, onCancel }: RequestFormProps) {
             </option>
           ))}
         </select>
-        <p className="gw-hint">{kind === 'materiales' ? 'Materiales se piden a adquisiciones y proveedores.' : 'Una especialidad completa se pide a contratistas.'}</p>
+        <p className="gw-hint">{KIND_HINT[kind]}</p>
       </div>
 
       <div className="gw-cot__dates">

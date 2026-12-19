@@ -26,6 +26,21 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
 - Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs`, `gw-toolbar` y, en el teléfono, la tira de Resumen, etapas y pestañas del encabezado del proyecto las ocultan del todo).
 
+## Densidad: solo lo necesario
+
+Regla de la Dirección. Cada vista muestra solo lo que hace falta para trabajar; el área de trabajo manda.
+
+- **Las explicaciones van en la ayuda (?) de la barra superior**, no en la vista: artículos de ley, qué hace un campo, cómo se usa una pestaña. En la vista cabe a lo más una pista de una línea, y solo si sin ella no se puede actuar.
+- **Un campo suelto va en la línea de su título**: la etiqueta a la izquierda y el control a la derecha, sin pista debajo.
+- **Los filtros van en la fila de las pestañas**, a la derecha, compactos: etiqueta en línea y control de 32 px (`gw-filter`). Nunca en una fila propia con la etiqueta arriba.
+- **Espacios cortos y de una sola escala**: tarjetas con 16 px de relleno (`gw-card--pad`), 12 px entre bloques de la página (`gw-page`), chips chicos (`gw-badge`). La barra superior usa un solo espacio entre sus elementos y una sola altura de control.
+- **Totales y filas de grupo sin banda de color**: una línea arriba y el texto en semibold. `--color-surface-sunken` no pinta filas de tabla.
+- **Una cifra «X de Y» es una barra de avance** (`gw-meter`) con los dos montos, no dos líneas de texto.
+- **Una tabla más ancha que la pantalla hace scroll en su propia caja**; la página nunca hace scroll lateral.
+- **En una tabla, una cifra o un precio nunca se parte en dos líneas** (`gw-num`, `white-space: nowrap`), y el relleno lateral de la tabla es el mismo de la tarjeta, no el doble.
+- **El encabezado de una tabla queda fijo** (`position: sticky`) al hacer scroll, para saber siempre qué es cada columna. Para eso la tabla no va dentro de una caja con `overflow` propio salvo que esa caja tenga alto y haga el scroll vertical.
+- **Un texto que se repite fila tras fila es un chip** (`gw-badge`, una o dos palabras: «Crédito», «Contado»), no una frase en cada fila.
+
 ## Qué clase usar para cada cosa
 
 ### Botones
@@ -122,6 +137,12 @@ El número va siempre con su unidad en `gw-chip__unit` y en métrico primero (m,
 ```
 
 Una barra fina para una parte de un total (`--share`, de 0 a 100 %, es un dato como `--swatch`). Siempre con `role="progressbar"` y el número escrito al lado («3 de 8»); sin total no hay barra, nunca una al 0 %. El ancho de la mini barra de tres tramos de la lista de proyectos es `--width-mini-meter`.
+
+Proyectado contra presupuestado, en dos colores: `gw-meter gw-meter--delta` con `--share` (la parte común, en tinta) y `--delta` (la diferencia), y `is-over` cuando el proyectado se pasa (rojo); sin `is-over` la diferencia es lo que sobra del presupuesto (verde). La barra mide el mayor de los dos montos, y al lado van los dos montos escritos.
+
+```html
+<div class="gw-meter gw-meter--delta is-over" role="img" aria-label="Proyectado $2.635 millones de $2.633 millones presupuestados: 0,1 % sobre" style="--share: 99.9%; --delta: 0.1%"></div>
+```
 
 ### Pestañas y selector segmentado
 
@@ -227,3 +248,5 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 - No quites el anillo de foco (`:focus-visible`). En campos y botones ya está resuelto.
 - No cambies `gw-editor`, `gw-shell` ni `gw-page` desde una función: son del marco. Pide el cambio.
 - No agregues modo oscuro ni paquetes de estilos.
+- No subrayes nada (`text-decoration: underline`), ni enlaces ni al pasar el mouse: un enlace se reconoce por su peso, su color o su ícono.
+- No expliques en la vista lo que va en la ayuda, ni pongas filtros en una fila propia, ni pintes filas de tabla con un fondo (ver «Densidad»).

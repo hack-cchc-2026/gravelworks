@@ -57,7 +57,7 @@ describe('CotizacionesScreen', () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Cotizaciones' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
   });
@@ -527,7 +527,9 @@ describe('CotizacionesScreen', () => {
       seed(...withExample().requests);
       const { user } = await open();
       const list = screen.getByRole('list', { name: 'Solicitudes' });
-      expect(within(list).getAllByRole('button').map((button) => button.textContent)).toEqual([
+      const buttons = within(list).getAllByRole('button');
+      expect(buttons.length).toBe(withExample().requests.length);
+      expect(buttons.map((button) => button.textContent).slice(0, 2)).toEqual([
         'Terminaciones: cerámica de pisoMateriales5 de 5 con precio',
         'Especialidad: instalaciones sanitariasEspecialidad3 de 5 con precio',
       ]);

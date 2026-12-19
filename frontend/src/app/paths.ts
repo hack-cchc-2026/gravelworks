@@ -38,6 +38,8 @@ export const paths = {
   /** The history of aclaraciones of the project, with one of them in focus. */
   aclaracion: (projectId: string, aclaracionId: string) =>
     `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
+  /** The review: what does not add up and what is assumed, with a question for each assumption. */
+  revision: (projectId: string) => `/projects/${projectId}/revision`,
   /** The value chain of the developer, from the award to the after-sale; with a view (cadena, pagos, ventas, postventa). */
   inmobiliaria: (projectId: string, vista?: string) => (vista ? `/projects/${projectId}/inmobiliaria?vista=${vista}` : `/projects/${projectId}/inmobiliaria`),
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,

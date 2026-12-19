@@ -124,6 +124,7 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-0: 0px;
+  --gap-section: var(--space-3); /* between the blocks of a view, the same everywhere */
   --space-0-5: 2px;
   --space-1-5: 6px;
   --space-2-5: 10px;
@@ -156,7 +157,6 @@
   --ring-bottom: 0 1px 0 var(--color-divider);
   --focus-width: 2px;
   --focus-offset: 2px;
-  --underline-offset: 3px;
   --opacity-disabled: 0.45;
   --opacity-busy: 0.8;
   --press-scale: 0.98;
@@ -171,11 +171,13 @@
   --control-height-sm: 32px;
   --icon-size: 16px;
   --icon-size-sm: 14px;
+  --icon-size-xs: 12px; /* inside a badge */
   --icon-size-lg: 20px;
   --size-icon-btn: 36px;
   --size-icon-btn-compact: 34px;
   --size-chip: 24px;
-  --size-badge: 22px;
+  --size-badge: 20px;
+  --width-filter: 14rem; /* the longest value of a filter, cut beyond */
   --size-kbd: 20px;
   --size-swatch: 12px;
   --size-swatch-lg: 20px;

@@ -183,10 +183,10 @@ export function EntregablesScreen() {
             </p>
           )}
 
-          <div className="gw-gest__filters">
+          <div className="gw-gest__filters gw-filters" role="group" aria-label="Filtros de entregables">
             <div className="gw-field">
               <label className="gw-label" htmlFor="gw-ent-filtro-responsable">
-                Filtrar por responsable
+                Responsable
               </label>
               <select
                 id="gw-ent-filtro-responsable"
@@ -205,7 +205,7 @@ export function EntregablesScreen() {
             </div>
             <div className="gw-field">
               <label className="gw-label" htmlFor="gw-ent-filtro-estado">
-                Filtrar por estado
+                Estado
               </label>
               <select
                 id="gw-ent-filtro-estado"
