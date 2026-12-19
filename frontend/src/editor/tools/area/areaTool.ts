@@ -14,7 +14,17 @@ import {
   useTakeoffStore,
 } from '../takeoffStore';
 import { areaShape, withBackout, type OutlineDraft } from './draft';
-import { closesOutline, edgeMeetsRings, holeFitsArea, insideArea, isSimpleRing, MIN_POINTS, newEdgeCrosses, shapeRings } from './outline';
+import {
+  closesOutline,
+  holeEdgeProblem,
+  holePointProblem,
+  holeProblem,
+  isSimpleRing,
+  MIN_POINTS,
+  newEdgeCrosses,
+  shapeRings,
+  type HoleProblem,
+} from './outline';
 
 /*
  * The area tool and the hole tool (FE-08), as plain functions over the tools store and the
@@ -28,6 +38,7 @@ export const SELF_CROSSING = 'El contorno no puede cruzarse';
 export const AREA_TOO_FEW = 'Un área necesita al menos 3 puntos';
 export const HOLE_TOO_FEW = 'Un hueco necesita al menos 3 puntos';
 export const HOLE_OUTSIDE = 'El hueco tiene que quedar dentro del área';
+export const HOLE_OVERLAP = 'El hueco no puede cruzar otro hueco';
 export const HOLE_HINT = 'Dibuja el hueco dentro del área y ciérralo en el primer punto o con doble clic';
 export const NO_MENU_WHILE_DRAWING = 'Termina el dibujo antes de abrir el menú';
 
@@ -72,12 +83,15 @@ function addPoint(ctx: OutlineContext, draft: OutlineDraft, point: Point, parent
   const last = points.at(-1);
   // A second click on the same spot would be an edge of length zero.
   if (last && sameScreenSpot(last, point, ctx.fit, ctx.zoom)) return;
-  if (parentRings && (!insideArea(point, parentRings) || (last && edgeMeetsRings(last, point, parentRings)))) {
-    return notify(HOLE_OUTSIDE);
+  if (parentRings) {
+    const problem = holePointProblem(point, parentRings) ?? (last ? holeEdgeProblem(last, point, parentRings) : null);
+    if (problem) return notify(holeMessage(problem));
   }
   if (newEdgeCrosses(points, point)) return notify(SELF_CROSSING);
   setOutline({ ...draft, points: [...points, point] });
 }
+
+const holeMessage = (problem: HoleProblem) => (problem === 'overlap' ? HOLE_OVERLAP : HOLE_OUTSIDE);
 
 /**
  * Closes the open outline (a click on the first point, or a double click) and saves it. An
@@ -102,7 +116,8 @@ export function closeOutline(ctx: OutlineContext): void {
 
   const parent = ctx.shapes.find((shape) => shape.id === draft.parentId && shape.type === 'polygon');
   if (!parent) return setOutline(null);
-  if (!holeFitsArea(draft.points, shapeRings(parent))) return notify(HOLE_OUTSIDE);
+  const problem = holeProblem(draft.points, shapeRings(parent));
+  if (problem) return notify(holeMessage(problem));
   setOutline(null);
   void ctx.commands.commit({ before: [parent], after: [withBackout(parent, draft.points)] });
   leaveBackout(parent.id);

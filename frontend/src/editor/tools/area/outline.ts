@@ -107,13 +107,8 @@ export function shapeRings(shape: Shape): Point[][] {
   return [shape.points, ...(shape.meta.backouts ?? [])].filter((ring) => ring.length >= MIN_POINTS);
 }
 
-/** Inside the area and outside each of its holes (a point on an edge is not inside). */
-export function insideArea(point: Point, rings: Point[][]): boolean {
-  if (rings.length === 0) return false;
-  if (!insideRings(point, rings)) return false;
-  // On an edge counts as outside: a hole must not touch the outline.
-  return !rings.some((ring) => onRing(point, ring));
-}
+/** Why a hole does not fit its area: it leaves the outline, or it meets another hole. */
+export type HoleProblem = 'outside' | 'overlap';
 
 function onRing(point: Point, ring: Point[]): boolean {
   return ring.some((a, i) => {
@@ -122,19 +117,45 @@ function onRing(point: Point, ring: Point[]): boolean {
   });
 }
 
-/** Whether segment ab meets any edge of the area's rings. */
-export function edgeMeetsRings(a: Point, b: Point, rings: Point[][]): boolean {
-  return rings.some((ring) => ring.some((c, i) => segmentsMeet(a, b, c, ring[(i + 1) % ring.length])));
+function edgeMeetsRing(a: Point, b: Point, ring: Point[]): boolean {
+  return ring.some((c, i) => segmentsMeet(a, b, c, ring[(i + 1) % ring.length]));
+}
+
+/** A point of a hole: strictly inside the outline (not on it) and outside every other hole. */
+export function holePointProblem(point: Point, rings: Point[][]): HoleProblem | null {
+  const [outline, ...holes] = rings;
+  if (!outline || !insideRings(point, [outline]) || onRing(point, outline)) return 'outside';
+  if (holes.some((hole) => onRing(point, hole) || insideRings(point, [hole]))) return 'overlap';
+  return null;
+}
+
+/** An edge of a hole: it must not touch the outline nor another hole. */
+export function holeEdgeProblem(a: Point, b: Point, rings: Point[][]): HoleProblem | null {
+  const [outline, ...holes] = rings;
+  if (!outline || edgeMeetsRing(a, b, outline)) return 'outside';
+  if (holes.some((hole) => edgeMeetsRing(a, b, hole))) return 'overlap';
+  return null;
 }
 
 /**
- * A finished hole lies inside the area: every vertex inside, no edge touching its outline or
- * other holes, and no other hole inside it (it would be subtracted twice).
+ * A finished hole lies inside the area: every vertex and edge inside the outline and clear of
+ * the other holes, and no other hole inside it (it would be subtracted twice).
  */
-export function holeFitsArea(hole: Point[], rings: Point[][]): boolean {
-  if (!hole.every((point) => insideArea(point, rings))) return false;
-  if (hole.some((a, i) => edgeMeetsRings(a, hole[(i + 1) % hole.length], rings))) return false;
-  return !rings.slice(1).some((other) => other.some((point) => insideRings(point, [hole])));
+export function holeProblem(hole: Point[], rings: Point[][]): HoleProblem | null {
+  for (const point of hole) {
+    const problem = holePointProblem(point, rings);
+    if (problem) return problem;
+  }
+  for (let i = 0; i < hole.length; i += 1) {
+    const problem = holeEdgeProblem(hole[i], hole[(i + 1) % hole.length], rings);
+    if (problem) return problem;
+  }
+  return rings.slice(1).some((other) => other.some((point) => insideRings(point, [hole]))) ? 'overlap' : null;
+}
+
+/** Inside the area and outside each of its holes (a point on an edge is not inside). */
+export function insideArea(point: Point, rings: Point[][]): boolean {
+  return rings.length > 0 && holePointProblem(point, rings) === null;
 }
 
 /** Distance between two plan points on screen, in pixels. */

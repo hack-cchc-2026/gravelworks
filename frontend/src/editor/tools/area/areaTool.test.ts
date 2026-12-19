@@ -14,6 +14,7 @@ import {
   contextMenuOnPlan,
   HOLE_HINT,
   HOLE_OUTSIDE,
+  HOLE_OVERLAP,
   NO_MENU_WHILE_DRAWING,
   SELF_CROSSING,
   startBackout,
@@ -242,6 +243,28 @@ describe('hole tool', () => {
     click('backout', { x: 0.5, y: 0.7 }); // crosses the notch corner
     expect(notice()).toBe(HOLE_OUTSIDE);
     expect(outline()?.points).toHaveLength(1);
+  });
+
+  it('says so when the hole meets the other hole: a point in it, or drawn around it', async () => {
+    const { batch, click, outline, notice } = await holeSetup();
+    // The seeded hole of the Radier spans x 0.21 to 0.33, y 0.52 to 0.67.
+    click('backout', { x: 0.27, y: 0.6 });
+    expect(notice()).toBe(HOLE_OVERLAP);
+    expect(outline()).toBeNull();
+
+    const around = [
+      { x: 0.19, y: 0.5 },
+      { x: 0.35, y: 0.5 },
+      { x: 0.35, y: 0.7 },
+      { x: 0.19, y: 0.7 },
+    ];
+    for (const point of around) click('backout', point);
+    expect(outline()?.points).toHaveLength(4);
+    click('backout', around[0]);
+    expect(notice()).toBe(HOLE_OVERLAP);
+    expect(outline()?.points).toHaveLength(4);
+    await shapeCallsSettled();
+    expect(batch).not.toHaveBeenCalled();
   });
 
   it('undo takes the hole away and redo adds it again', async () => {

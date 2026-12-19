@@ -3,7 +3,8 @@ import type { Point } from '../../../api/types';
 import type { FitRect } from '../../fit';
 import {
   closesOutline,
-  holeFitsArea,
+  holePointProblem,
+  holeProblem,
   insideArea,
   isSimpleRing,
   newEdgeCrosses,
@@ -76,14 +77,21 @@ describe('a hole in an area', () => {
   });
 
   it('fits only when every edge stays inside, even across the notch of an L', () => {
-    expect(holeFitsArea([p(0.15, 0.15), p(0.25, 0.15), p(0.2, 0.25)], [ell])).toBe(true);
+    expect(holeProblem([p(0.15, 0.15), p(0.25, 0.15), p(0.2, 0.25)], [ell])).toBeNull();
     // Every vertex is inside the L, but the edge from (0.45, 0.2) to (0.2, 0.45) cuts the notch.
-    expect(holeFitsArea([p(0.45, 0.2), p(0.2, 0.45), p(0.15, 0.15)], [ell])).toBe(false);
+    expect(holeProblem([p(0.45, 0.2), p(0.2, 0.45), p(0.15, 0.15)], [ell])).toBe('outside');
   });
 
-  it('does not fit around another hole', () => {
+  it('tells a hole that meets another hole from one that leaves the area', () => {
     const holed = [square, [p(0.2, 0.2), p(0.3, 0.2), p(0.3, 0.3), p(0.2, 0.3)]];
-    expect(holeFitsArea([p(0.15, 0.15), p(0.45, 0.15), p(0.45, 0.45), p(0.15, 0.45)], holed)).toBe(false);
-    expect(holeFitsArea([p(0.35, 0.35), p(0.45, 0.35), p(0.45, 0.45)], holed)).toBe(true);
+    // Around the other hole, inside it, across it.
+    expect(holeProblem([p(0.15, 0.15), p(0.45, 0.15), p(0.45, 0.45), p(0.15, 0.45)], holed)).toBe('overlap');
+    expect(holeProblem([p(0.22, 0.22), p(0.28, 0.22), p(0.25, 0.28)], holed)).toBe('overlap');
+    expect(holeProblem([p(0.25, 0.25), p(0.4, 0.25), p(0.4, 0.4)], holed)).toBe('overlap');
+    expect(holeProblem([p(0.15, 0.25), p(0.4, 0.25), p(0.4, 0.4)], holed)).toBe('overlap');
+    expect(holeProblem([p(0.35, 0.35), p(0.45, 0.35), p(0.45, 0.45)], holed)).toBeNull();
+    expect(holeProblem([p(0.35, 0.35), p(0.6, 0.35), p(0.45, 0.45)], holed)).toBe('outside');
+    expect(holePointProblem(p(0.25, 0.25), holed)).toBe('overlap');
+    expect(holePointProblem(p(0.7, 0.25), holed)).toBe('outside');
   });
 });
