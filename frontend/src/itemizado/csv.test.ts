@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCsv, csvField, itemizadoFileName } from './csv';
-import { buildRows } from './rows';
+import { buildRows, type ItemRow } from './rows';
 import { CIELO, CONDITIONS, MURO_LM, MURO_SM, PAGES, TAKEOFFS, TOTALS } from './testData';
 
 const rows = buildRows({ conditions: CONDITIONS, totals: TOTALS, pages: PAGES, takeoffs: new Map(Object.entries(TAKEOFFS)) });
@@ -65,5 +65,123 @@ describe('itemizadoFileName', () => {
   it('uses the slug of the project', () => {
     expect(itemizadoFileName('Sede vecinal Pudahuel')).toBe('sede-vecinal-pudahuel-itemizado.csv');
     expect(itemizadoFileName(undefined)).toBe('proyecto-itemizado.csv');
+  });
+});
+
+const inline = (overrides: Partial<ItemRow>): ItemRow => ({
+  key: 'k',
+  conditionId: 'c',
+  name: 'Muro',
+  color: '#000000',
+  kind: 'linear',
+  qkey: 'lineLength.LM',
+  quantityName: 'Largo',
+  uom: 'LM',
+  value: 1,
+  sheets: [],
+  pending: null,
+  ...overrides,
+});
+const csvLines = (rowList: ItemRow[], priceList: Record<string, number>, currency: 'CLP' | 'UF' = 'CLP') =>
+  buildCsv({ rows: rowList, prices: priceList, currency }).split('\r\n');
+
+describe('buildCsv, edges', () => {
+  it('with no rows it has the header and a direct cost of zero, and no pending notice', () => {
+    expect(csvLines([], {})).toEqual([
+      '\uFEFFPartida;Medida;Tipo;Unidad;Cantidad;Hojas;Precio unitario ($);Subtotal ($);Estado',
+      'Costo directo;;;;;;;0;',
+      '',
+    ]);
+  });
+
+  it('a quantity that was not measured is an empty cell, never a 0', () => {
+    const lines = csvLines([inline({ value: null, pending: 'Sin medir' })], { k: 100 });
+    expect(lines[1]).toBe('Muro;Largo;Lineal;m;;;100;;Pendiente: Sin medir');
+  });
+
+  it('a measured zero is written as 0 with a zero subtotal', () => {
+    expect(csvLines([inline({ value: 0 })], { k: 100 })[1]).toBe('Muro;Largo;Lineal;m;0;;100;0;');
+  });
+
+  it('a zero price is a price: no "Sin precio" and a zero subtotal', () => {
+    expect(csvLines([inline({ value: 5 })], { k: 0 })[1]).toBe('Muro;Largo;Lineal;m;5;;0;0;');
+  });
+
+  it('writes a decimal comma and no thousands separator, so Excel reads a number', () => {
+    expect(csvLines([inline({ value: 1234.5 })], { k: 2 })[1]).toBe('Muro;Largo;Lineal;m;1234,50;;2;2469;');
+  });
+
+  it('writes the sheets of a row joined by a comma, quoted only when needed', () => {
+    const lines = csvLines([inline({ sheets: [{ id: '1', name: 'A-101' }, { id: '2', name: 'A-102' }] })], { k: 1 });
+    expect(lines[1]).toBe('Muro;Largo;Lineal;m;1;A-101, A-102;1;1;');
+  });
+
+  it('quotes names with the separator or quotes and keeps accents', () => {
+    const lines = csvLines([inline({ name: 'Muro; "perimetral" ñandú', quantityName: 'Área útil' })], { k: 1 });
+    expect(lines[1]).toBe('"Muro; ""perimetral"" ñandú";Área útil;Lineal;m;1;;1;1;');
+  });
+
+  it('defuses a partida name that starts like a formula', () => {
+    expect(csvLines([inline({ name: '=HYPERLINK("x")' })], { k: 1 })[1]).toMatch(/^"'=HYPERLINK\(""x""\)";/);
+  });
+
+  it('a unit it does not know is written as it comes', () => {
+    expect(csvLines([inline({ uom: 'XX' })], { k: 1 })[1]).toContain(';XX;');
+  });
+
+  it('writes the plural of the pending notice and counts only pending rows', () => {
+    const lines = csvLines([inline({ pending: 'a' }), inline({ pending: 'b' }), inline({})], { k: 1 });
+    expect(lines.at(-2)).toBe('El costo directo no incluye 2 filas pendientes.');
+  });
+
+  it('writes UF prices with the decimal comma', () => {
+    expect(csvLines([inline({ value: 3 })], { k: 0.5 }, 'UF')[1]).toBe('Muro;Largo;Lineal;m;3;;0,5;1,50;');
+  });
+
+  // Bug probe: the CSV writes the quantity with two decimals for any unit (127,60 ft), while the table
+  // shows it as the unit rounds it (128 ft) and the subtotal is that rounded value times the price (1280).
+  // The sheet reads 127,60 x 10 = 1276 against a subtotal of 1280.
+  it.fails('writes the quantity as the table shows it for units that are not metric', () => {
+    expect(csvLines([inline({ uom: 'LF', value: 127.6 })], { k: 10 })[1]).toBe('Muro;Largo;Lineal;ft;128;;10;1280;');
+  });
+
+  // Bug probe: every cell goes through csvField, which prefixes a leading "-" with a quote mark to stop
+  // formulas, so a negative quantity or subtotal is written as text ('-5) and Excel cannot sum it.
+  it.fails('writes a negative quantity and its subtotal as numbers', () => {
+    expect(csvLines([inline({ value: -5 })], { k: 10 })[1]).toBe('Muro;Largo;Lineal;m;-5;;10;-50;');
+  });
+
+  // Bug probe: a very small price is written with String(), which gives scientific notation.
+  it.fails('writes a very small price without scientific notation', () => {
+    expect(csvLines([inline({ value: 1 })], { k: 1e-7 })[1]).not.toMatch(/e-7/);
+  });
+});
+
+describe('csvField, edges', () => {
+  it('leaves an empty text and plain accents alone', () => {
+    expect(csvField('')).toBe('');
+    expect(csvField('Cañería de cobre')).toBe('Cañería de cobre');
+  });
+
+  it('quotes a carriage return and doubles every quote', () => {
+    expect(csvField('a\r\nb')).toBe('"a\r\nb"');
+    expect(csvField('""')).toBe('""""""');
+  });
+
+  it('defuses +, -, tab and carriage return at the start, but not in the middle', () => {
+    expect(csvField('+56 9')).toBe("'+56 9");
+    expect(csvField('-x')).toBe("'-x");
+    expect(csvField('\tx')).toBe("'\tx");
+    expect(csvField('a=b')).toBe('a=b');
+    expect(csvField('1-2')).toBe('1-2');
+  });
+
+  it('defuses first and quotes after, when both apply', () => {
+    expect(csvField('=A1;B1')).toBe('"\'=A1;B1"');
+  });
+
+  it('does not defuse a comma, a space or a dot in front', () => {
+    expect(csvField(' =x')).toBe(' =x');
+    expect(csvField('.5')).toBe('.5');
   });
 });
