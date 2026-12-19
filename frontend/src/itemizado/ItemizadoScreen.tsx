@@ -7,7 +7,7 @@ import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
-import { ProjectActions } from '../project/ProjectLayout';
+import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
@@ -50,6 +50,19 @@ export function ItemizadoScreen() {
         </button>
       </ProjectActions>
 
+      {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
+        <ProjectNote>
+          <span title={summary.pendingRows > 0 ? pendingNotice(summary.pendingRows) : undefined}>
+            {[
+              summary.pendingRows > 0 ? plural(summary.pendingRows, 'fila pendiente', 'filas pendientes') : null,
+              summary.unpricedRows > 0 ? plural(summary.unpricedRows, 'fila sin precio', 'filas sin precio') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </ProjectNote>
+      )}
+
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(itemizado.error)}</span>
@@ -88,17 +101,25 @@ export function ItemizadoScreen() {
             <table className="gw-itemizado__table">
               <thead>
                 <tr>
-                  <th scope="col">Partida</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Unidad</th>
-                  <th scope="col" className="gw-itemizado__num">
+                  <th scope="col" className="gw-itemizado__name">
+                    Partida
+                  </th>
+                  <th scope="col" className="gw-itemizado__fit">
+                    Tipo
+                  </th>
+                  <th scope="col" className="gw-itemizado__fit">
+                    Unidad
+                  </th>
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__fit">
                     Cantidad
                   </th>
-                  <th scope="col">Hojas</th>
-                  <th scope="col" className="gw-itemizado__num">
+                  <th scope="col" className="gw-itemizado__sheets-col">
+                    Hojas
+                  </th>
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__price-col">
                     Precio unitario ({unit})
                   </th>
-                  <th scope="col" className="gw-itemizado__num">
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__subtotal-col">
                     Subtotal ({unit})
                   </th>
                 </tr>
@@ -118,7 +139,7 @@ export function ItemizadoScreen() {
                 ))}
               </tbody>
               <tfoot>
-                <tr>
+                <tr className="gw-itemizado__total-row">
                   <th scope="row" colSpan={6}>
                     Costo directo
                   </th>
@@ -127,12 +148,6 @@ export function ItemizadoScreen() {
               </tfoot>
             </table>
           </div>
-          <p className="gw-itemizado__note gw-muted" aria-live="polite">
-            {summary.pendingRows > 0 && <span>{pendingNotice(summary.pendingRows)} </span>}
-            {summary.unpricedRows > 0 && (
-              <span>{plural(summary.unpricedRows, 'fila no tiene precio', 'filas no tienen precio')} y tampoco suma.</span>
-            )}
-          </p>
         </div>
       )}
     </>
