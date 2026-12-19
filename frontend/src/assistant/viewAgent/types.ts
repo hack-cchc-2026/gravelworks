@@ -1,3 +1,4 @@
+import { roleOf } from './roles';
 /**
  * The agent of a view. Each view of the project registers what it knows (its name, the questions it can answer and
  * the functions that answer them from the data the view already has). The panel reads that context: it never fetches
@@ -34,7 +35,7 @@ export type AgentQuestion = {
 export type ViewAgentContext = {
   /** Stable id of the view: `itemizado`, `cotizaciones`, `editor`... */
   id: string;
-  /** What the panel helps with: the title is «Agente» and the line under it «Te ayudo con Cotizaciones». */
+  /** What the panel helps with: the title is the specialist of the view, with «Agente» above it, and the line under it «Te ayudo con Cotizaciones». */
   name: string;
   /** Replaces <name> after «Te ayudo con» when it does not read well there («esta hoja»). */
   subject?: string;
@@ -49,7 +50,7 @@ export type ViewAgentContext = {
 export type ViewSummary = {
   id: string;
   name: string;
-  /** «Agente». */
+  /** The specialist in charge of the view: «Cubicador». */
   title: string;
   /** «Te ayudo con Cotizaciones». */
   heading: string;
@@ -57,5 +58,5 @@ export type ViewSummary = {
   labels: readonly string[];
 };
 
-export const titleOf = (): string => 'Agente';
+export const titleOf = (context: Pick<ViewAgentContext, 'id'>): string => roleOf(context.id);
 export const headingOf = (context: Pick<ViewAgentContext, 'name' | 'subject'>): string => `Te ayudo con ${context.subject ?? context.name}`;

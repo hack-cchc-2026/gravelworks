@@ -398,6 +398,13 @@
   min-width: 0;
 }
 
+.gw-assistant__eyebrow {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .gw-assistant__subtitle {
   color: var(--color-text-muted);
   font-size: var(--text-sm);

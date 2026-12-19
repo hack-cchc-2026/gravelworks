@@ -22,7 +22,7 @@ import { candidatesOf } from './match';
 import { useLicitacion } from './store';
 import './licitacion.css';
 import { useViewAgent } from '../../assistant/viewAgent/registry';
-import { useItemizadoView } from '../../assistant/views/itemizado';
+import { useLicitacionView } from '../../assistant/views/licitacion';
 
 /**
  * The itemizado that the mandante hands out, filled in with what the plan measured: each row is linked to a measured
@@ -31,7 +31,7 @@ import { useItemizadoView } from '../../assistant/views/itemizado';
  */
 export function LicitacionScreen() {
   const { projectId = '' } = useParams();
-  useViewAgent(useItemizadoView(projectId));
+  useViewAgent(useLicitacionView(projectId));
   const project = useProject(projectId);
   const itemizado = useItemizado(projectId);
   const { prices, currency, setPrice, setCurrency } = usePrices(projectId);

@@ -22,7 +22,7 @@ function summaryOf(context: ViewAgentContext): ViewSummary {
   return {
     id: context.id,
     name: context.name,
-    title: titleOf(),
+    title: titleOf(context),
     heading: headingOf(context),
     projectId: context.projectId,
     labels: context.questions.map((question) => question.label),

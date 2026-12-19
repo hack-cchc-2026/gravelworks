@@ -95,7 +95,8 @@ const ask = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
 describe('the panel of a view', () => {
   it('presents the agent of the view and offers its questions', async () => {
     renderPanel();
-    expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Especialista en presupuestos' })).toBeInTheDocument();
+    expect(screen.getByText('Agente')).toBeInTheDocument();
     expect(screen.getByText('Te ayudo con Cotizaciones')).toBeInTheDocument();
     const list = screen.getByRole('list', { name: 'Preguntas sobre Cotizaciones' });
     expect(within(list).getAllByRole('button')).toHaveLength(2);
@@ -143,7 +144,7 @@ describe('the panel of a view', () => {
       throw new Error('boom');
     });
     renderPanel();
-    await screen.findByRole('heading', { name: 'Agente' });
+    await screen.findByRole('heading', { name: 'Especialista en presupuestos' });
     expect(screen.queryByTestId('agent_proposals')).not.toBeInTheDocument();
   });
 });
@@ -242,7 +243,7 @@ describe('the panel of the editor (with a backend)', () => {
     const client = createMockClient({ seed: true });
     const send = vi.spyOn(client.assistant, 'sendMessage');
     renderPanel(withBackend(), client);
-    expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cubicador' })).toBeInTheDocument();
     expect(screen.getByText('Te ayudo con esta hoja')).toBeInTheDocument();
     // The conversation is loaded when its examples show.
     await screen.findByRole('list', { name: 'Preguntas sobre Editor' });
