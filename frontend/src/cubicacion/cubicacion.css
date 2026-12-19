@@ -1,0 +1,255 @@
+/* Cubicación tab. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-cub {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--gap-section);
+  width: 100%;
+  min-width: 0;
+}
+
+/* Without history (the empty state, the first request), the work takes the whole row. */
+.gw-cub--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gw-cub__history {
+  position: sticky;
+  top: var(--space-3);
+}
+
+.gw-cub__history .gw-list__row {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.gw-cub__history-meta {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+}
+
+.gw-cub__main,
+.gw-cub__form,
+.gw-cub__compare,
+.gw-cub__refine {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-cub__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-cub__head > h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.gw-cub__head > .gw-btn:last-child {
+  margin-left: auto;
+}
+
+.gw-cub__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.gw-cub__sources .gw-list__row {
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gw-cub__source {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-cub__role.gw-select {
+  width: auto;
+}
+
+.gw-cub__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The table and, when a partida is open, its panel beside it. */
+.gw-cub__work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-cub__work.has-panel {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+}
+
+.gw-cub__table-card {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.gw-cub__table {
+  width: 100%;
+  min-width: var(--width-table-min);
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.gw-cub__table th,
+.gw-cub__table td {
+  padding: var(--space-2);
+  vertical-align: top;
+}
+
+.gw-cub__table th:first-child,
+.gw-cub__table td:first-child {
+  padding-left: var(--space-4);
+}
+
+.gw-cub__table th:last-child,
+.gw-cub__table td:last-child {
+  padding-right: var(--space-4);
+}
+
+.gw-cub__table thead th {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-cub__table tbody tr + tr > * {
+  box-shadow: var(--ring-top);
+}
+
+.gw-cub__table tbody tr[aria-selected='true'] > * {
+  background: var(--color-selected);
+}
+
+.gw-cub__table tbody th {
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+.gw-cub__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gw-cub__panel {
+  position: sticky;
+  top: var(--space-3);
+  max-height: calc(100vh - var(--header-height) - var(--space-6));
+}
+
+.gw-cub__panel-body,
+.gw-cub__block {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-cub__panel-body {
+  gap: var(--space-4);
+}
+
+.gw-cub__block > h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-cub__block p {
+  margin: 0;
+}
+
+.gw-cub__figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-cub__formula {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.gw-cub__bullets {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.gw-cub__evidence-list,
+.gw-cub__changes {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-cub__evidence,
+.gw-cub__changes > li {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.gw-cub__evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-cub__evidence .gw-btn {
+  justify-self: start;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+}
+
+.gw-cub__quote {
+  margin: 0;
+  padding-left: var(--space-2);
+  color: var(--color-text-soft);
+  box-shadow: inset var(--stroke) 0 0 var(--color-border);
+}
+
+.gw-cub__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+@media (max-width: 960px) {
+  .gw-cub,
+  .gw-cub__work.has-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gw-cub__history,
+  .gw-cub__panel {
+    position: static;
+    max-height: none;
+  }
+}

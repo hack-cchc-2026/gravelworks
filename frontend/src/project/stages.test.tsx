@@ -44,7 +44,7 @@ function openRoutes(children: RouteObject[], path: string) {
 describe('stages data', () => {
   it('lists the three stages with the tabs of each, in order', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
-      ['Medir', ['Hojas', '3D']],
+      ['Medir', ['Hojas', '3D', 'Cubicación']],
       ['Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
       ['Licitar', ['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     ]);
@@ -110,8 +110,8 @@ describe('the stage of the developer', () => {
 
 describe('the stages in the head of the project', () => {
   it.each([
-    [paths.project(PROJECT_ID), 'Medir', ['Hojas', '3D']],
-    [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', '3D']],
+    [paths.project(PROJECT_ID), 'Medir', ['Hojas', '3D', 'Cubicación']],
+    [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', '3D', 'Cubicación']],
     [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
     [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
     [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],

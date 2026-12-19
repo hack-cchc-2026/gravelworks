@@ -1,0 +1,168 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Revision } from '../api/cubicacion';
+import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
+import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
+import { paths } from '../app/paths';
+import { renderApp } from '../test/utils';
+
+const PROJECT = MOCK_SEED.projectId;
+const LONG = { timeout: 8000 };
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+const status = () => screen.getByTestId('revision-status');
+const table = () => screen.findByRole('table', { name: 'Partidas' }, LONG);
+
+function open(path: string, mock: MockOptions = {}) {
+  return renderApp(path, { mock: { seed: true, ...mock } });
+}
+
+async function openItem(code: string) {
+  await act(() => userEvent.setup().click(screen.getByRole('button', { name: `Ver la partida ${code}` })));
+  return screen.getByRole('region', { name: new RegExp(`^Partida ${code.replace('.', '\\.')}$`) });
+}
+
+describe('Cubicación', () => {
+  it('opens the latest revision from the tab of Medir, with a linkable route', async () => {
+    const { router } = open(paths.project(PROJECT));
+    const tabs = await screen.findByRole('navigation', { name: 'Secciones del proyecto' }, LONG);
+    await act(() => userEvent.setup().click(within(tabs).getByRole('link', { name: 'Cubicación' })));
+    await table();
+    expect(router.state.location.pathname).toBe(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID));
+    expect(status()).toHaveTextContent('Completa');
+    expect(within(screen.getByRole('list', { name: 'Historial de cubicaciones' })).getByRole('link', { name: /Revisión 1/ })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('shows the empty state when there is no revision', async () => {
+    open(paths.cubicacion(PROJECT), { cubicacion: { seed: false } });
+    expect(await screen.findByRole('heading', { name: 'Todavía no hay cubicaciones' }, LONG)).toBeInTheDocument();
+  });
+
+  it('HU-20: the panel of 1.2 shows formula, assumptions, missing information and a citation without a sheet; ARQ-01 opens its sheet', async () => {
+    open(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID));
+    await table();
+    const panel = await openItem('1.2');
+    expect(within(panel).getByText('164 ml')).toBeInTheDocument();
+    expect(within(panel).getByText('Estimada')).toBeInTheDocument();
+    expect(within(panel).getByText('2*(40+1680/40)')).toBeInTheDocument();
+    expect(within(panel).getByText(/Si el frente midiera 35 m y el fondo 48 m/)).toBeInTheDocument();
+    expect(within(panel).getByText(/Faltan levantamiento de deslindes/)).toBeInTheDocument();
+    const evidence = within(panel).getByRole('list', { name: 'Evidencia' });
+    expect(within(evidence).getByText(/^ARQ-02 p\. 1, contorno/).tagName).toBe('BLOCKQUOTE');
+    expect(within(evidence).queryByRole('link')).not.toBeInTheDocument();
+
+    const other = await openItem('3.4');
+    const link = within(other).getByRole('link', { name: /^Abrir hoja: ARQ-01 p\. 1/ });
+    expect(link.getAttribute('href')).toMatch(new RegExp(`^/projects/${PROJECT}/pages/[^/?]+\\?partida=`));
+  });
+
+  it('shows a pending quantity as «pendiente», never 0', async () => {
+    const base = createMockClient({ seed: true });
+    const client = {
+      ...base,
+      cubicacion: {
+        ...base.cubicacion,
+        getRevision: async (projectId: string, revisionId: string): Promise<Revision> => {
+          const revision = await base.cubicacion.getRevision(projectId, revisionId);
+          if (revision.status === 'completed') revision.result.items[0] = { ...revision.result.items[0], quantity: null, status: 'pending' };
+          return revision;
+        },
+      },
+    };
+    renderApp(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID), { client });
+    const rows = within(await table()).getAllByRole('row');
+    expect(within(rows[1]).getByText('pendiente')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Pendiente')).toBeInTheDocument();
+    expect(within(rows[1]).queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('HU-19: asks for a revision with ready sources only; it shows as running and then completes', async () => {
+    const { router } = open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 4 } });
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    const sources = within(form).getByRole('list', { name: 'Fuentes' });
+    expect(within(sources).getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).disabled)).toHaveLength(2);
+    expect(within(sources).getByText('Procesando')).toBeInTheDocument();
+
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (0)' })));
+    expect(within(form).getByRole('alert')).toHaveTextContent('Elige al menos una fuente.');
+
+    await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
+    await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.cubicacionNueva(PROJECT)), LONG);
+    expect(await screen.findByText(/El agente está cubicando/, {}, LONG)).toBeInTheDocument();
+    expect(status()).toHaveTextContent('En curso');
+
+    await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);
+    await table();
+    const history = screen.getByRole('list', { name: 'Historial de cubicaciones' });
+    await waitFor(() => expect(within(history).getAllByText('Completa')).toHaveLength(2), LONG);
+  }, 15000);
+
+  it('shows a failed revision with the message of its code, never the text of the server', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 1, fail: () => ({ code: 'worker_failed', message: 'secret stack' }) } });
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
+
+    await waitFor(() => expect(status()).toHaveTextContent('Fallida'), LONG);
+    expect(screen.getByRole('alert')).toHaveTextContent('El agente no pudo terminar la cubicación.');
+    expect(screen.queryByText(/secret stack/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('table', { name: 'Partidas' })).not.toBeInTheDocument();
+    errorLog.mockRestore();
+  }, 15000);
+
+  it('HU-21: corrects 1.2 from 164 to 166 ml, asks for a child and compares it with the parent by item id', async () => {
+    const { router } = open(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID));
+    const user = userEvent.setup();
+    await table();
+    const panel = await openItem('1.2');
+    const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
+
+    // Quantity, unit and rationale are required.
+    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
+    expect(within(form).getByText('Escribe una cantidad, por ejemplo 166 o 166,5.')).toBeInTheDocument();
+    expect(within(form).getByText('Escribe el motivo.')).toBeInTheDocument();
+
+    await act(() => user.type(within(form).getByLabelText('Cantidad corregida'), '166'));
+    expect(within(form).getByLabelText('Unidad')).toHaveValue('ml');
+    await act(() => user.type(within(form).getByLabelText('Motivo'), 'Predio de 35 × 48 m; falta levantamiento'));
+    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
+    expect(await within(form).findByRole('status')).toHaveTextContent('Corrección guardada');
+
+    const refine = await screen.findByRole('region', { name: 'Correcciones de la revisión' });
+    expect(within(refine).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
+    await act(() => user.click(within(refine).getByRole('button', { name: 'Pedir revisión nueva' })));
+
+    await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID)), LONG);
+    await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);
+    const compare = await screen.findByRole('region', { name: 'Comparación con la revisión madre' }, LONG);
+    const outcomes = within(compare).getByRole('list', { name: 'Resultado de las correcciones' });
+    expect(within(outcomes).getByText('Aplicada')).toBeInTheDocument();
+    expect(within(outcomes).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
+    const changed = within(compare).getByRole('list', { name: 'Partidas cambiadas' });
+    expect(within(changed).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(changed).getByText(/^1\.2 · Cierro provisorio/)).toBeInTheDocument();
+    expect(within(changed).getByText('164 ml → 166 ml')).toBeInTheDocument();
+    expect(within(changed).getByText(/Sigue estimada/)).toBeInTheDocument();
+    expect(within(compare).queryByRole('list', { name: 'Partidas agregadas' })).not.toBeInTheDocument();
+    expect(within(compare).queryByRole('list', { name: 'Partidas quitadas' })).not.toBeInTheDocument();
+
+    const child = await openItem('1.2');
+    expect(within(child).getByText('166 ml')).toBeInTheDocument();
+    expect(within(child).getByText('Estimada')).toBeInTheDocument();
+    expect(within(child).getByText(/Escenario de revisión: predio rectangular supuesto de 35 × 48 m/)).toBeInTheDocument();
+
+    // The parent stays in the history, with its 164 ml.
+    await act(() => user.click(within(compare).getByRole('link', { name: 'Ver la revisión 1' })));
+    expect(router.state.location.pathname).toBe(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID));
+    await table();
+    expect(within(await openItem('1.2')).getByText('164 ml')).toBeInTheDocument();
+  }, 20000);
+});

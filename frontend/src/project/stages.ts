@@ -37,6 +37,7 @@ export const STAGES: readonly Stage[] = [
     tabs: [
       { segment: '', label: 'Hojas' },
       { segment: '3d', label: '3D' },
+      { segment: 'cubicacion', label: 'Cubicación' },
     ],
     alsoSegments: ['pages'],
   },

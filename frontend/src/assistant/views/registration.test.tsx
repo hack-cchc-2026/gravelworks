@@ -15,6 +15,7 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   resumen: { id: 'resumen', name: 'Resumen' },
   '': { id: 'hojas', name: 'Hojas' },
   '3d': { id: 'vista3d', name: '3D' },
+  cubicacion: { id: 'cubicacion', name: 'Cubicación' },
   itemizado: { id: 'itemizado', name: 'Itemizado' },
   presupuesto: { id: 'presupuesto', name: 'Presupuesto' },
   materiales: { id: 'materiales', name: 'Materiales' },
