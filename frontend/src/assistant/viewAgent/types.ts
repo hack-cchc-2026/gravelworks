@@ -1,4 +1,4 @@
-import { roleOf } from './roles';
+import { AGENT_NAME } from './roles';
 /**
  * The agent of a view. Each view of the project registers what it knows (its name, the questions it can answer and
  * the functions that answer them from the data the view already has). The panel reads that context: it never fetches
@@ -58,5 +58,6 @@ export type ViewSummary = {
   labels: readonly string[];
 };
 
-export const titleOf = (context: Pick<ViewAgentContext, 'id'>): string => roleOf(context.id);
+/** The panel is always «Agente»: the role of the view stays internal (it shapes what the agent does, not its name). */
+export const titleOf = (_context: Pick<ViewAgentContext, 'id'>): string => AGENT_NAME;
 export const headingOf = (context: Pick<ViewAgentContext, 'name' | 'subject'>): string => `Te ayudo con ${context.subject ?? context.name}`;

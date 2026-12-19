@@ -8,6 +8,7 @@ import { getGestionStore } from '../gestion/store';
 import { AREAS } from '../gestion/types';
 import { plural } from '../lib/format';
 import { OverflowMenu } from '../ui/OverflowMenu';
+import { PageHeader } from '../ui/PageHeader';
 import { AvisarATodosDialog, AvisoDialog } from './Avisos';
 import { alertasContrato, cargaEquipo, estadoContrato, filtrarPorTipo, type CargaEquipo, type FiltroTipo } from './carga';
 import { useProyectosGestion } from './datos';
@@ -100,23 +101,25 @@ export function EquipoScreen() {
 
   return (
     <div className="gw-page gw-dir">
-      <div className="gw-page__head">
-        <h1>Equipo de la empresa</h1>
-        <div className="gw-dir__head-actions">
-          <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'todos' })} disabled={cargando}>
-            <Send aria-hidden="true" />
-            Avisar a todos con pendientes
-          </button>
-          <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'importar' })} disabled={cargando}>
-            <Download aria-hidden="true" />
-            Importar de Cotizaciones
-          </button>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
-            <Plus aria-hidden="true" />
-            Nueva persona
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Equipo de la empresa"
+        actions={
+          <>
+            <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'todos' })} disabled={cargando}>
+              <Send aria-hidden="true" />
+              Avisar a todos con pendientes
+            </button>
+            <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'importar' })} disabled={cargando}>
+              <Download aria-hidden="true" />
+              Importar de Cotizaciones
+            </button>
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
+              <Plus aria-hidden="true" />
+              Nueva persona
+            </button>
+          </>
+        }
+      />
       <p className="gw-muted gw-dir__lead">Personal de planta y contratistas, con las tareas que tiene cada uno en todos los proyectos. El equipo de cada proyecto se arma con estas personas.</p>
 
       {error != null && (

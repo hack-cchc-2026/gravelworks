@@ -7,7 +7,7 @@ import { setPriceStore } from '../../itemizado/prices';
 import { DESARROLLAR_STAGE, OVERVIEW_TAB, STAGES, tabPath } from '../../project/stages';
 import { renderApp } from '../../test/utils';
 import { resetAssistantStore } from '../store';
-import { roleOf, VIEW_ROLES } from '../viewAgent/roles';
+import { AGENT_NAME, VIEW_ROLES } from '../viewAgent/roles';
 import { resetViewAgent, useViewAgentStore } from '../viewAgent/registry';
 
 /** The view each tab of the project registers. A tab that is not here fails the test: it would have no agent. */
@@ -29,6 +29,7 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   cotizaciones: { id: 'cotizaciones', name: 'Cotizaciones' },
   estructura: { id: 'estructura', name: 'Estructura' },
   revision: { id: 'revision', name: 'Revisión' },
+  norma: { id: 'norma', name: 'Norma' },
   inmobiliaria: { id: 'inmobiliaria', name: 'Cadena de valor' },
 };
 
@@ -56,7 +57,7 @@ describe('the agent of each view of the project', () => {
     await waitFor(() => expect(useViewAgentStore.getState().view?.id).toBe(expected.id), { timeout: 8000 });
     const view = useViewAgentStore.getState().view;
     expect(view?.name).toBe(expected.name);
-    expect(view?.title).toBe(roleOf(expected.id));
+    expect(view?.title).toBe(AGENT_NAME);
     expect(view?.labels.length).toBeGreaterThanOrEqual(3);
     expect(view?.labels.length).toBeLessThanOrEqual(5);
   });
@@ -69,7 +70,7 @@ describe('the agent of each view of the project', () => {
   it('registers the editor, and the button is in the top bar', async () => {
     renderApp(paths.page(PROJECT_ID, 'pg-101'), { client: fixtureClient() });
     await waitFor(() => expect(useViewAgentStore.getState().view?.id).toBe('editor'), { timeout: 8000 });
-    expect(useViewAgentStore.getState().view).toMatchObject({ title: 'Cubicador', heading: 'Te ayudo con esta hoja' });
+    expect(useViewAgentStore.getState().view).toMatchObject({ title: 'Agente', heading: 'Te ayudo con esta hoja' });
     expect(await screen.findByTestId('assistant_toggle')).toBeInTheDocument();
   });
 
@@ -79,7 +80,7 @@ describe('the agent of each view of the project', () => {
     await act(async () => {
       await user.click(await screen.findByTestId('assistant_toggle', {}, { timeout: 8000 }));
     });
-    expect(await screen.findByRole('heading', { name: 'Especialista en itemizados' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
     expect(screen.getByText('Te ayudo con Itemizado')).toBeInTheDocument();
   });
 

@@ -6,6 +6,7 @@ import { FlujoScreen } from '../flujo/FlujoScreen';
 import { EstructuraScreen } from '../estructura/EstructuraScreen';
 import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
+import { NormaScreen } from '../norma/NormaScreen';
 import { EquipoScreen } from '../equipo/EquipoScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { InmobiliariaScreen } from '../inmobiliaria/InmobiliariaScreen';
@@ -42,6 +43,7 @@ const projectChildren: RouteObject[] = [
   { path: 'resumen', element: <ResumenScreen /> },
   { path: 'gestion', element: <GestionScreen /> },
   { path: 'entregables', element: <EntregablesScreen /> },
+  { path: 'norma', element: <NormaScreen /> },
   { path: 'itemizado', element: <ItemizadoScreen /> },
   { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
   { path: 'presupuesto', element: <PresupuestoScreen /> },
