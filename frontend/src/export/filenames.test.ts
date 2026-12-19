@@ -24,6 +24,7 @@ describe('file names', () => {
     expect(quantitiesFileName('Liceo Maipú', 'xlsx')).toBe('liceo-maipu-cantidades.xlsx');
     expect(quantitiesFileName('Liceo Maipú', 'csv')).toBe('liceo-maipu-cantidades.csv');
     expect(sheetFileName('Liceo Maipú', 'A-101 Planta general')).toBe('liceo-maipu-a-101-planta-general.pdf');
+    expect(sheetFileName('Liceo Maipú', 'A-101 Planta general', 'dxf')).toBe('liceo-maipu-a-101-planta-general.dxf');
   });
 
   it('uses a neutral name while the project or the sheet is loading', () => {
