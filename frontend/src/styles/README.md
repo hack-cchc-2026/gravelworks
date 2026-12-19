@@ -6,11 +6,11 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 
 | Archivo | Qué contiene |
 | --- | --- |
-| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min` y `--width-col-*` (columnas del itemizado), `--ring-bottom` (línea fina bajo una fila). |
+| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min`, `--width-col-*` (columnas del itemizado) y `--width-price-input` (el precio de una fila), `--ring-bottom` (línea fina bajo una fila). |
 | `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
-| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» aparece solo en las vistas que lo ofrecen, a la izquierda del buscador; en las demás no queda hueco y el buscador va a la derecha, junto a la ayuda. |
+| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» aparece solo en las vistas que lo ofrecen, a la izquierda del buscador; en las demás no queda hueco y el buscador va a la derecha, junto a la ayuda. Junto a la marca va el selector de proyecto (`ProjectSwitcher.tsx` y `projectSwitcher.css`, `gw-switcher*`): el nombre del proyecto abierto («Proyectos» fuera de uno, hasta `--width-switcher` y después con puntos suspensivos) y, al abrirlo, un buscador, la lista (hasta `--height-switcher-list`) y «Ver todos los proyectos»; con datos de ejemplo, los proyectos de muestra llevan la insignia «Ejemplo» ahí y no en la barra. |
 | `../project/project.css` | El encabezado del proyecto (`ProjectLayout`): volver, nombre, pestañas, nota y acciones en una sola fila de alto fijo (`--size-project-bar`). Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. |
 | `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
@@ -21,7 +21,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 - Fondo cálido apenas teñido, tarjetas blancas **sin borde** y con sombra suave. La jerarquía sale del peso y del color del texto, no de líneas.
 - Radios grandes: 12 en campos y filas, 16 en tarjetas, 24 en paneles y lienzo, píldora en botones, chips y barras.
 - Acción principal: píldora de tinta (casi negra) con texto claro. Una sola por zona.
-- Ámbar: marca, herramienta o partida **seleccionada**, y el resaltado que merece atención. No es el color de los botones.
+- Ámbar: herramienta o partida **seleccionada**, y los avisos de advertencia (`gw-alert--warning`, `gw-badge--warning`). No es el color de los botones, de los iconos decorativos ni de un estado vacío.
 - Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
 - Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs` y `gw-toolbar` las ocultan del todo).
@@ -34,7 +34,6 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 <button class="gw-btn gw-btn--primary"><Plus /> Nuevo proyecto</button>  <!-- la acción principal -->
 <button class="gw-btn">Cancelar</button>                                  <!-- secundario -->
 <button class="gw-btn gw-btn--text">Ver detalle</button>                  <!-- texto (alias: gw-btn--ghost) -->
-<button class="gw-btn gw-btn--accent">Aplicar escala</button>             <!-- resaltado, muy de vez en cuando -->
 <button class="gw-btn gw-btn--danger">Eliminar</button>                   <!-- peligro suave -->
 <button class="gw-btn gw-btn--danger-solid">Sí, eliminar</button>         <!-- peligro confirmado, solo en diálogos -->
 <button class="gw-btn gw-btn--sm">Chico</button>                          <!-- 32 px; también gw-btn--block -->
@@ -43,9 +42,9 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 <button class="gw-btn" aria-busy="true"><span class="gw-spinner"></span> Guardando</button>
 ```
 
-Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave). Un `<a>` o `<Link>` también puede llevar `gw-btn`.
+Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave): solo para una herramienta o una opción encendida, no para un menú o un popover abierto. Un `<a>` o `<Link>` también puede llevar `gw-btn`.
 
-**Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila.
+**Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila. Vuelve a la pantalla desde la que llegaste (el itemizado que abrió una hoja), saltándose las pestañas del mismo proyecto; si entraste por un enlace, una recarga o una pestaña nueva, va a su destino fijo (`back.to`).
 
 ### Campos
 
@@ -105,7 +104,6 @@ El estado de error sale de `aria-invalid="true"`. Para cifras, agrega `gw-input-
 ```html
 <span class="gw-chip"><span class="gw-chip__value">186</span><span class="gw-chip__unit">m</span></span>   <!-- cantidad -->
 <span class="gw-chip gw-chip--ink">…</span>      <!-- la partida elegida -->
-<span class="gw-chip gw-chip--accent"><span class="gw-chip__value">1:100</span></span>  <!-- la escala -->
 <button class="gw-chip">…</button>               <!-- clicable -->
 
 <span class="gw-swatch" style="--swatch: #e11d48"></span>   <!-- color de la partida; único estilo en línea permitido, porque es un dato -->
@@ -141,7 +139,7 @@ Una barra fina para una parte de un total (`--share`, de 0 a 100 %, es un dato c
   <button class="gw-toolbar__btn" aria-pressed="true" aria-label="Seleccionar"><MousePointer2 /></button>
   <span class="gw-toolbar__sep"></span>
   <button class="gw-toolbar__btn"><Ruler /><span class="gw-toolbar__label">Medir</span></button>
-  <button class="gw-chip gw-chip--accent"><span class="gw-chip__value">1:100</span></button>
+  <button class="gw-chip"><span class="gw-chip__value">1:100</span></button>   <!-- la escala: chip neutro -->
 </div>
 
 <section class="gw-panel">
@@ -168,6 +166,8 @@ Una barra fina para una parte de un total (`--share`, de 0 a 100 %, es un dato c
 
 <div class="gw-toast-region"><div class="gw-toast"><Check /> Escala aplicada</div></div>   <!-- una línea; con acción: <button class="gw-toast__action"> -->
 ```
+
+**Acciones de un encabezado o de una fila:** la acción principal queda visible y las demás van en un menú «⋮» (`<OverflowMenu>` de `src/ui/`, con aria-label «Más acciones» o «Más acciones de …»); si hay una sola acción, se deja visible y sin «⋮». Las opciones que borran llevan `danger` y siguen pidiendo confirmación. El menú se ubica en la ventana (`position: fixed`, con `top`/`left` en línea calculados por el componente, porque son un dato).
 
 Un menú que lleva texto en vez de opciones (un popover, como la ayuda de la barra superior) suma `gw-menu--wide` (ancho `--width-popover`) y una cabecera: `<div class="gw-menu__head"><h2 class="gw-menu__title">…</h2><button class="gw-icon-btn gw-icon-btn--sm" aria-label="Cerrar"><X /></button></div>`. No lleva `role="menu"`.
 

@@ -55,7 +55,7 @@ export function HelpButton({ helpUrl = import.meta.env.VITE_HELP_URL }: { helpUr
       <button
         ref={button}
         type="button"
-        className={open ? 'gw-icon-btn is-active' : 'gw-icon-btn'}
+        className="gw-icon-btn gw-help__toggle"
         aria-label={TITLE}
         title={TITLE}
         aria-expanded={open}

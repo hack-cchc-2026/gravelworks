@@ -76,16 +76,57 @@
   white-space: nowrap;
 }
 
-.gw-itemizado__sheets-col {
-  width: var(--width-col-sheets);
-}
-
-.gw-itemizado__price-col {
-  width: var(--width-col-price);
-}
-
 .gw-itemizado__subtotal-col {
   width: var(--width-col-num);
+}
+
+/*
+ * The itemizado of the project (not the comparison, which shares the table above): one line per row, the header
+ * stays in view while the page scrolls. Partida has a set width (it wraps past it) and the sheets take what is left;
+ * Tipo, Unidad, Cantidad and the price have the width of what they hold.
+ */
+.gw-itemizado__table--compact th,
+.gw-itemizado__table--compact td {
+  padding-block: var(--space-2);
+  vertical-align: middle;
+}
+
+.gw-itemizado__table--compact thead th {
+  position: sticky;
+  top: 0;
+  padding-block: var(--space-3);
+  background: var(--color-surface);
+}
+
+/* The sticky header is no longer clipped by a scroll box: it keeps the round corners of the card itself. */
+.gw-itemizado__table--compact thead th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+
+.gw-itemizado__table--compact thead th:last-child {
+  border-top-right-radius: var(--radius-lg);
+}
+
+.gw-itemizado__table--compact .gw-itemizado__name {
+  width: var(--width-col-name-max);
+}
+
+.gw-itemizado__table--compact .gw-itemizado__price {
+  width: var(--width-price-input);
+  margin-left: auto;
+}
+
+/* A price that is not valid explains itself under the field, in as many lines as it needs. */
+.gw-itemizado__table--compact .gw-itemizado__price .gw-field-error {
+  text-align: left;
+  white-space: normal;
+}
+
+/* Above the narrow layout the table fits the page, so it does not scroll by itself and its header can stick. */
+@media (width > 1100px) {
+  .gw-itemizado__scroll--page {
+    overflow-x: visible;
+  }
 }
 
 .gw-itemizado__cell {
@@ -113,21 +154,21 @@
   white-space: normal;
 }
 
+/* The sheets of a row: one chip per sheet with its code and revision, on one line while they fit. */
 .gw-itemizado__sheets {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
-  max-width: var(--width-col-sheets); /* a long sheet name wraps instead of widening the column */
 }
 
-.gw-itemizado__sheets .gw-btn {
-  height: auto;
-  min-height: var(--control-height-sm);
-  padding-block: var(--space-1);
-  line-height: var(--leading-snug);
-  text-align: left;
+a.gw-itemizado__sheet {
   text-decoration: none;
-  white-space: normal;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+a.gw-itemizado__sheet:hover {
+  background: var(--color-field-hover);
+  color: var(--color-text);
 }
 
 .gw-itemizado__price {

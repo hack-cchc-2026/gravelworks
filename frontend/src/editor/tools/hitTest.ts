@@ -1,6 +1,6 @@
 import type { Point } from '../../api/types';
 import type { FitRect, ScreenPoint } from '../fit';
-import { COUNT_RADIUS_PX, LINE_WIDTH_PX, type DrawableShape } from './geometry';
+import { COUNT_HIT_RADIUS_PX, LINE_WIDTH_PX, type DrawableShape } from './geometry';
 
 /*
  * Which shape is under a click, in screen pixels: normalized x and y are not the same
@@ -74,7 +74,7 @@ function hits(item: DrawableShape, p: ScreenPoint, fit: FitRect, zoom: number, t
   const screen = (points: Point[]) => points.map((point) => toScreen(point, fit, zoom));
   switch (shape.type) {
     case 'countItem':
-      return shape.points.length > 0 && distance(p, toScreen(shape.points[0], fit, zoom)) <= COUNT_RADIUS_PX + tolerance / 2;
+      return shape.points.length > 0 && distance(p, toScreen(shape.points[0], fit, zoom)) <= COUNT_HIT_RADIUS_PX;
     case 'line':
       return shape.points.length > 0 && distanceToPolyline(p, screen(shape.points)) <= LINE_WIDTH_PX / 2 + tolerance;
     case 'lineBezier':

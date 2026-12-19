@@ -34,6 +34,9 @@ export type FramingOptions = {
 export const DEFAULT_AZIMUTH = 45;
 export const DEFAULT_ELEVATION = 35;
 export const DEFAULT_MARGIN = 1.1;
+/** The aerial three-quarter view ("Vista de pájaro"): higher than the isometric one, seen from a corner. */
+export const BIRD_AZIMUTH = 32;
+export const BIRD_ELEVATION = 60;
 /** A box thinner than this (flat sheets, a single count item) is treated as this thick, in meters. */
 const MIN_EXTENT_M = 1;
 
