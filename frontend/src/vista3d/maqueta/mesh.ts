@@ -5,7 +5,7 @@
  * Every shell is a prism: a ring (with holes) extruded between two levels. Its triangles are CCW seen from outside
  * (normals point out), and every edge is shared by exactly two triangles, one in each direction.
  */
-import { ShapeUtils } from 'three';
+import { ShapeUtils, Vector2 } from 'three';
 
 export type P2 = { x: number; y: number };
 
@@ -83,8 +83,8 @@ export function prismShell(outlineIn: P2[], holesIn: P2[][], z0: number, z1: num
     ];
   } else {
     cap = ShapeUtils.triangulateShape(
-      outline.map((p) => ({ x: p.x, y: p.y })),
-      holes.map((ring) => ring.map((p) => ({ x: p.x, y: p.y }))),
+      outline.map((p) => new Vector2(p.x, p.y)),
+      holes.map((ring) => ring.map((p) => new Vector2(p.x, p.y))),
     );
   }
   const faces = cap.map(([a, b, c]) => {

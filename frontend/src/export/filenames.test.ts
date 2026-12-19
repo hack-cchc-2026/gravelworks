@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { quantitiesFileName, sheetFileName, slug } from './filenames';
+import { maquetaFileName, quantitiesFileName, sheetFileName, slug } from './filenames';
 
 describe('slug', () => {
   it('drops accents and spaces', () => {
@@ -35,5 +35,12 @@ describe('file names', () => {
   it('uses a neutral name while the project or the sheet is loading', () => {
     expect(quantitiesFileName(undefined, 'csv')).toBe('proyecto-cantidades.csv');
     expect(sheetFileName(undefined, undefined)).toBe('proyecto-hoja.pdf');
+  });
+});
+
+describe('maquetaFileName', () => {
+  it('puts the project, the sheet and the scale in the name', () => {
+    expect(maquetaFileName('Quinta Monroy', 'A-101 Planta', 100, 'stl')).toBe('quinta-monroy-a-101-planta-maqueta-1-100.stl');
+    expect(maquetaFileName(undefined, undefined, 50, '3mf')).toBe('proyecto-hoja-maqueta-1-50.3mf');
   });
 });
