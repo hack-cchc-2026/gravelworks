@@ -6,6 +6,3 @@ github_owner_id      = "OWNER_NUMERIC_ID"
 github_repository    = "OWNER/REPOSITORY"
 deployment_branch    = "dev"
 enable_ci_bindings   = false
-# For the dev billing guard only:
-# manage_billing_budget = true
-# billing_account_id = "BILLING_ACCOUNT_ID"

@@ -34,7 +34,7 @@ jobs:
           terraform fmt -check -recursive infra
           mkdir -p "$RUNNER_TEMP/terraform-plugin-cache"
           export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/terraform-plugin-cache"
-          for root in infra/bootstrap infra/billing infra/terraform infra/production; do
+          for root in infra/bootstrap infra/terraform infra/production; do
             terraform -chdir="$root" init -backend=false -input=false -lockfile=readonly -no-color
             terraform -chdir="$root" validate -no-color
           done

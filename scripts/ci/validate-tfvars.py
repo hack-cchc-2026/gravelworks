@@ -58,10 +58,6 @@ def main():
         fail('Bootstrap trust does not match this workflow')
     if bootstrap.get('state_bucket_name') != bucket or bootstrap.get('enable_ci_bindings') is not True:
         fail('Bootstrap state bucket or CI identity is not explicitly configured')
-    if type(bootstrap.get('manage_billing_budget')) is not bool:
-        fail('Bootstrap billing management must be explicit')
-    if branch == 'main' and bootstrap['manage_billing_budget']:
-        fail('Production must not manage the shared billing budget')
     workflow = 'deploy.yml' if branch == 'dev' else 'deploy-prod.yml'
     if app.get('github_workflow_ref') != f'{repo}/.github/workflows/{workflow}@refs/heads/{branch}':
         fail('Application OIDC trust does not match this environment')
@@ -75,15 +71,6 @@ def main():
         fail('An image and explicit IAP members are required for Cloud Run')
 
     configs = {'bootstrap.tfvars.json': bootstrap, 'app.tfvars.json': app}
-    if os.environ.get('TF_BILLING_ENABLED') == 'true':
-        if branch != 'dev' or bootstrap['manage_billing_budget'] is not True:
-            fail('Shared billing can only be managed by development CI')
-        billing = parse('TF_BILLING_CONFIG')
-        if billing.get('dev_project_id') != project or billing.get('region') != region:
-            fail('Billing configuration does not match development')
-        if billing.get('billing_account_id') != bootstrap.get('billing_account_id'):
-            fail('Billing account does not match bootstrap')
-        configs['billing.tfvars.json'] = billing
 
     target = Path(os.environ['TF_PRIVATE_DIR'])
     target.mkdir(mode=0o700, parents=True, exist_ok=True)

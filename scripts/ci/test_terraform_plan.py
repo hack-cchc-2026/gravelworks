@@ -32,10 +32,9 @@ class TerraformPlanTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             guard.check(plan('google_project_iam_policy', {'policy_data': '{"bindings":[{"members":["allAuthenticatedUsers"]}]}'}))
 
-    def test_rejects_replacement_of_sql_or_budget(self):
-        for kind in ('google_sql_database_instance', 'google_billing_budget'):
-            with self.subTest(kind=kind), self.assertRaises(ValueError):
-                guard.check(plan(kind, {}, ['delete', 'create']))
+    def test_rejects_replacement_of_sql(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_sql_database_instance', {}, ['delete', 'create']))
 
     def test_rejects_service_account_keys(self):
         with self.assertRaises(ValueError):

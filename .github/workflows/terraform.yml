@@ -57,6 +57,4 @@ jobs:
           DEPLOY_BRANCH: dev
           TF_BOOTSTRAP_CONFIG: ${{ secrets.GCP_TF_BOOTSTRAP_CONFIG }}
           TF_APP_CONFIG: ${{ secrets.GCP_TF_APP_CONFIG }}
-          TF_BILLING_ENABLED: ${{ vars.GCP_TF_BILLING_ENABLED }}
-          TF_BILLING_CONFIG: ${{ secrets.GCP_TF_BILLING_CONFIG }}
         run: bash scripts/ci/apply-terraform.sh

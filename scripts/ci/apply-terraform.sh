@@ -7,7 +7,7 @@ umask 077
 private_dir=$(mktemp -d "${RUNNER_TEMP}/gravelworks-terraform.XXXXXX")
 export TF_PRIVATE_DIR="$private_dir"
 python3 scripts/ci/validate-tfvars.py
-unset TF_BOOTSTRAP_CONFIG TF_APP_CONFIG TF_BILLING_CONFIG
+unset TF_BOOTSTRAP_CONFIG TF_APP_CONFIG
 
 check_head() {
   local remote_sha
@@ -71,15 +71,4 @@ python3 scripts/ci/check-terraform-plan.py "${private_dir}/app-show.log"
 check_head
 run_private app-apply terraform -chdir="$app_dir" apply -input=false -no-color "${private_dir}/app.tfplan"
 
-if [[ "${TF_BILLING_ENABLED:-false}" == true ]]; then
-  run_private billing-init terraform -chdir=infra/billing init -input=false -no-color -lockfile=readonly -backend-config="bucket=${TF_STATE_BUCKET}"
-  for address in google_pubsub_topic.budget google_pubsub_subscription.budget_worker google_pubsub_topic_iam_member.billing_publisher google_billing_budget.combined; do
-    require_state infra/billing "$address"
-  done
-  run_private billing-plan terraform -chdir=infra/billing plan -input=false -no-color -var-file="${private_dir}/billing.tfvars.json" -out="${private_dir}/billing.tfplan"
-  run_private billing-show terraform -chdir=infra/billing show -json "${private_dir}/billing.tfplan"
-  python3 scripts/ci/check-terraform-plan.py "${private_dir}/billing-show.log"
-  check_head
-  run_private billing-apply terraform -chdir=infra/billing apply -input=false -no-color "${private_dir}/billing.tfplan"
-fi
 printf 'Terraform configuration applied successfully.\n'

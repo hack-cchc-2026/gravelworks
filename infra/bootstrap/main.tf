@@ -78,16 +78,3 @@ resource "google_project_iam_member" "terraform" {
   role     = each.value
   member   = "serviceAccount:${google_service_account.terraform.email}"
 }
-
-resource "google_billing_account_iam_member" "budgets" {
-  count              = var.enable_ci_bindings && var.manage_billing_budget ? 1 : 0
-  billing_account_id = var.billing_account_id
-  role               = "roles/billing.costsManager"
-  member             = "serviceAccount:${google_service_account.terraform.email}"
-  lifecycle {
-    precondition {
-      condition     = var.deployment_branch == "dev" && var.billing_account_id != ""
-      error_message = "Billing-budget management is restricted to the development bootstrap."
-    }
-  }
-}
