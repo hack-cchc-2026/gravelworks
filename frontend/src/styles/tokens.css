@@ -195,6 +195,7 @@
   --size-textarea-min: 88px;
   --size-value: 48px;
   --chevron-size: 5px;
+  --scrollbar-size: 8px; /* thickness of every scrollbar; its space stays reserved while the thumb is hidden */
   --width-dialog: 480px;
   --width-dialog-wide: 640px;
   --width-menu: 220px;

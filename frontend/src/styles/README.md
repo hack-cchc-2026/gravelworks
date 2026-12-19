@@ -10,7 +10,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 | `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
-| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» va a la izquierda del buscador y, donde no se ofrece, deja su lugar vacío (`AskButtonSpace`) para que el buscador y la ayuda no se muevan. |
+| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» aparece solo en las vistas que lo ofrecen, a la izquierda del buscador; en las demás no queda hueco y el buscador va a la derecha, junto a la ayuda. |
 | `../project/project.css` | El encabezado del proyecto (`ProjectLayout`): volver, nombre, pestañas, nota y acciones en una sola fila de alto fijo (`--size-project-bar`). Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. |
 | `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
@@ -24,6 +24,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 - Ámbar: marca, herramienta o partida **seleccionada**, y el resaltado que merece atención. No es el color de los botones.
 - Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
+- Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs` y `gw-toolbar` las ocultan del todo).
 
 ## Qué clase usar para cada cosa
 
