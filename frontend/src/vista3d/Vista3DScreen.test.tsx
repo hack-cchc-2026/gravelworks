@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../api/client';
@@ -8,6 +8,7 @@ import type { Condition, Page, Shape, TakeoffResponse } from '../api/types';
 import { paths } from '../app/paths';
 import { renderApp } from '../test/utils';
 import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, PROJECT_ID, RADIER_SHAPE, makeCondition, makePage, makeShape } from './fixtures';
+import type { PixelRect } from './compare';
 import type { Solid } from './geometry';
 
 // jsdom has no WebGL: the scene is replaced by a div that says what it was asked to draw.
@@ -19,6 +20,8 @@ vi.mock('./Vista3DScene', () => ({
     recenter: number;
     bird?: boolean;
     diorama?: boolean;
+    compare?: boolean;
+    onCompareRect?: (rect: PixelRect | null) => void;
     recording?: boolean;
     onRecorded?: (video: Blob) => void;
     onRecordError?: (message: string) => void;
@@ -27,12 +30,16 @@ vi.mock('./Vista3DScene', () => ({
       data-testid="escena"
       data-bird={String(props.bird)}
       data-diorama={String(props.diorama)}
+      data-compare={String(props.compare)}
       data-recording={String(props.recording)}
       data-floor={String(props.showFloor)}
       data-image={props.floorImage ?? ''}
       data-recenter={String(props.recenter)}
       data-solids={props.solids.map((solid) => solid.id).join(',')}
     >
+      <button type="button" onClick={() => props.onCompareRect?.({ left: 20, top: 10, width: 400, height: 250 })}>
+        simular la hoja en el lienzo
+      </button>
       <button type="button" onClick={() => props.onRecorded?.(new Blob(['video'], { type: 'video/webm' }))}>
         simular fin de la grabación
       </button>
@@ -337,4 +344,178 @@ describe('Vista3DScreen', () => {
     await open({ listPages: async () => [PAGE_PROCESSING] });
     expect(await screen.findByText('Todavía no hay hojas para ver en 3D')).toBeInTheDocument();
   });
+  describe('Comparar con el plano', () => {
+    const SWITCH = { name: 'Comparar con el plano' };
+
+    it('offers the switch off, and turns the scene to the top view when it is on', async () => {
+      const { user } = await open();
+      const toggle = await screen.findByRole('switch', SWITCH);
+      expect(toggle).toBeEnabled();
+      expect(toggle).not.toBeChecked();
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'false');
+      expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+
+      await user.click(toggle);
+      expect(toggle).toBeChecked();
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'true');
+      expect(screen.getByRole('slider', { name: 'Divisor entre el plano y el modelo 3D' })).toBeInTheDocument();
+      expect(screen.getByText('Plano')).toBeInTheDocument();
+      expect(screen.getByText('Modelo 3D')).toBeInTheDocument();
+
+      await user.click(toggle);
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'false');
+      expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    });
+
+    it('lays the image of the sheet on the rectangle the scene reports, and not before', async () => {
+      const { user } = await open();
+      await user.click(await screen.findByRole('switch', SWITCH));
+      const layer = document.querySelector('.gw-vista3d__plan') as HTMLElement;
+      // The scene has not said where the sheet is: nothing is drawn yet.
+      expect(layer.querySelector('img')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: 'simular la hoja en el lienzo' }));
+      const image = layer.querySelector('img') as HTMLImageElement;
+      expect(image).toHaveAttribute('src', createMockClient().pageImageUrl(PAGE_OK));
+      expect(image.style.left).toBe('20px');
+      expect(image.style.top).toBe('10px');
+      expect(image.style.width).toBe('400px');
+      expect(image.style.height).toBe('250px');
+    });
+
+    it('has a divider that starts at 50 % and clips the plan to its left', async () => {
+      const { user } = await open();
+      await user.click(await screen.findByRole('switch', SWITCH));
+      const slider = screen.getByRole('slider');
+      expect(slider).toHaveAttribute('aria-valuemin', '0');
+      expect(slider).toHaveAttribute('aria-valuemax', '100');
+      expect(slider).toHaveAttribute('aria-valuenow', '50');
+      expect(slider).toHaveAttribute('aria-valuetext', 'Plano 50 %, modelo 3D 50 %');
+      expect(slider).toHaveAttribute('tabindex', '0');
+      expect((document.querySelector('.gw-vista3d__plan') as HTMLElement).style.clipPath).toMatch(/^inset\(0(px)? 50% 0(px)? 0(px)?\)$/);
+    });
+
+    it('moves the divider with the arrows, shift, Home and End', async () => {
+      const { user } = await open();
+      await user.click(await screen.findByRole('switch', SWITCH));
+      const slider = screen.getByRole('slider');
+      slider.focus();
+      await user.keyboard('{ArrowRight}');
+      expect(slider).toHaveAttribute('aria-valuenow', '52');
+      expect((document.querySelector('.gw-vista3d__plan') as HTMLElement).style.clipPath).toMatch(/^inset\(0(px)? 48% 0(px)? 0(px)?\)$/);
+      await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+      expect(slider).toHaveAttribute('aria-valuenow', '46');
+      await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+      expect(slider).toHaveAttribute('aria-valuenow', '56');
+      await user.keyboard('{End}');
+      expect(slider).toHaveAttribute('aria-valuenow', '100');
+      await user.keyboard('{ArrowRight}');
+      expect(slider).toHaveAttribute('aria-valuenow', '100');
+      await user.keyboard('{Home}');
+      expect(slider).toHaveAttribute('aria-valuenow', '0');
+      expect(slider).toHaveAttribute('aria-valuetext', 'Plano 0 %, modelo 3D 100 %');
+    });
+
+    it('drags the divider with the pointer over the width of the canvas', async () => {
+      await open();
+      const toggle = await screen.findByRole('switch', SWITCH);
+      fireEvent.click(toggle);
+      const slider = screen.getByRole('slider');
+      // jsdom measures nothing: the canvas is 400 px wide, starting at 100.
+      const layer = document.querySelector('.gw-vista3d__compare') as HTMLElement;
+      layer.getBoundingClientRect = () => ({ left: 100, top: 0, width: 400, height: 300, right: 500, bottom: 300, x: 100, y: 0, toJSON: () => ({}) });
+      fireEvent.pointerDown(slider, { clientX: 300, pointerId: 1 });
+      expect(slider).toHaveAttribute('aria-valuenow', '50');
+      fireEvent.pointerMove(slider, { clientX: 200, pointerId: 1 });
+      expect(slider).toHaveAttribute('aria-valuenow', '25');
+      fireEvent.pointerMove(slider, { clientX: 900, pointerId: 1 });
+      expect(slider).toHaveAttribute('aria-valuenow', '100');
+      fireEvent.pointerUp(slider, { pointerId: 1 });
+      // Letting go ends the drag.
+      fireEvent.pointerMove(slider, { clientX: 150, pointerId: 1 });
+      expect(slider).toHaveAttribute('aria-valuenow', '100');
+    });
+
+    it('starts at 50 % again each time it is turned on', async () => {
+      const { user } = await open();
+      const toggle = await screen.findByRole('switch', SWITCH);
+      await user.click(toggle);
+      screen.getByRole('slider').focus();
+      await user.keyboard('{End}');
+      await user.click(toggle);
+      await user.click(toggle);
+      expect(screen.getByRole('slider')).toHaveAttribute('aria-valuenow', '50');
+    });
+
+    it('blocks the recording and the aerial view while comparing, and says why', async () => {
+      withMediaRecorder();
+      const { user } = await open();
+      const record = await screen.findByRole('button', { name: 'Grabar recorrido' });
+      const bird = screen.getByRole('button', { name: 'Vista de pájaro' });
+      expect(record).toBeEnabled();
+      expect(bird).toBeEnabled();
+
+      await user.click(screen.getByRole('switch', SWITCH));
+      expect(record).toBeDisabled();
+      expect(record).toHaveAttribute('title', expect.stringMatching(/mientras comparas con el plano/));
+      expect(bird).toBeDisabled();
+      expect(bird).toHaveAttribute('title', expect.stringMatching(/mientras comparas con el plano/));
+      expect(screen.getByText(/Para grabar o usar la vista de pájaro, apaga la comparación/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('switch', SWITCH));
+      expect(record).toBeEnabled();
+      expect(bird).toBeEnabled();
+    });
+
+    it('cannot be turned on while recording', async () => {
+      withMediaRecorder();
+      const { user } = await open();
+      await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+      const toggle = screen.getByRole('switch', SWITCH);
+      expect(toggle).toBeDisabled();
+      expect(toggle.closest('label')).toHaveAttribute('title', expect.stringMatching(/mientras se graba/));
+    });
+
+    it('keeps the aerial view the person had when it is turned off', async () => {
+      const { user } = await open();
+      await user.click(await screen.findByRole('button', { name: 'Vista de pájaro' }));
+      await user.click(screen.getByRole('switch', SWITCH));
+      expect(screen.getByRole('button', { name: 'Vista de pájaro' })).toHaveAttribute('aria-pressed', 'true');
+      await user.click(screen.getByRole('switch', SWITCH));
+      expect(screen.getByRole('button', { name: 'Vista de pájaro' })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'true');
+    });
+
+    it('goes back to the top view with "Centrar" and is turned off when the sheet changes', async () => {
+      const { user } = await open();
+      await user.click(await screen.findByRole('switch', SWITCH));
+      await user.click(screen.getByRole('button', { name: 'Centrar' }));
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'true');
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '1');
+      await user.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+      expect(await screen.findByRole('switch', SWITCH)).not.toBeChecked();
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'false');
+      expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    });
+
+    it('is disabled with its reason when the sheet has no image', async () => {
+      await open({ pageImageUrl: () => '' });
+      const toggle = await screen.findByRole('switch', SWITCH);
+      expect(toggle).toBeDisabled();
+      expect(toggle.closest('label')).toHaveAttribute('title', 'La hoja no tiene imagen para comparar.');
+      expect(screen.getByText(/No se puede comparar con el plano: La hoja no tiene imagen/)).toBeInTheDocument();
+    });
+
+    it('turns itself off and says so when the image cannot be loaded', async () => {
+      const { user } = await open();
+      await user.click(await screen.findByRole('switch', SWITCH));
+      await user.click(screen.getByRole('button', { name: 'simular la hoja en el lienzo' }));
+      fireEvent.error(document.querySelector('.gw-vista3d__plan img') as HTMLImageElement);
+      expect(await screen.findByText(/No se pudo cargar la imagen de la hoja/)).toBeInTheDocument();
+      expect(screen.getByRole('switch', SWITCH)).toBeDisabled();
+      expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-compare', 'false');
+    });
+  });
+
 });
