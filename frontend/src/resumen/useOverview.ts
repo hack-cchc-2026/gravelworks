@@ -9,6 +9,7 @@ import { buildOverview, type Overview } from './overview';
 import { saveSnapshot } from './snapshot';
 import { aclaracionesSource } from './sources/aclaraciones';
 import { cotizacionesSource } from './sources/cotizaciones';
+import { entregablesSource } from './sources/entregables';
 import { gestionSource } from './sources/gestion';
 import { presupuestoSource } from './sources/presupuesto';
 
@@ -60,6 +61,7 @@ export function useOverview(projectId: string): UseOverview {
           superseded,
           gestion: gestionSource.read(projectId),
           cotizaciones: cotizacionesSource.read(projectId),
+          entregables: entregablesSource.read(projectId),
           aclaraciones: aclaracionesSource.read(projectId),
           presupuesto: presupuestoSource.read(projectId),
           licitacion,

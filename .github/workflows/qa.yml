@@ -1,12 +1,10 @@
 name: qa
 
 on:
-  push:
-    branches: [dev, main]
-  pull_request:
+  workflow_call:
 
 concurrency:
-  group: qa-${{ github.ref }}
+  group: qa-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

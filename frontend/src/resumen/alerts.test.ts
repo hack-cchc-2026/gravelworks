@@ -27,6 +27,20 @@ const gestion = (tareas: GestionTarea[], fechas: Partial<GestionData['fechas']> 
 
 const base = { projectId: 'p-1', gestion: null, cotizaciones: null, sinPrecio: null, revisionNueva: null };
 
+describe('buildAlerts, entregables', () => {
+  const entregables = { items: [{ vencimiento: '2026-12-10', estado: 'pendiente' as const }, { vencimiento: '2026-12-10', estado: 'listo' as const }, { vencimiento: null, estado: 'pendiente' as const }] };
+
+  it('warns about the overdue ones and links to their tab', () => {
+    const [alert] = buildAlerts({ ...base, entregables }, TODAY);
+    expect(alert).toMatchObject({ kind: 'entregables-vencidos', tone: 'danger', count: 1, text: '1 entregable vencido', to: '/projects/p-1/entregables' });
+  });
+
+  it('says nothing without deliverables or when none is late', () => {
+    expect(buildAlerts({ ...base, entregables: null }, TODAY)).toEqual([]);
+    expect(buildAlerts({ ...base, entregables: { items: [{ vencimiento: '2026-12-30', estado: 'pendiente' }] } }, TODAY)).toEqual([]);
+  });
+});
+
 describe('buildAlerts', () => {
   it('has none with nothing to say', () => {
     expect(buildAlerts(base, TODAY)).toEqual([]);

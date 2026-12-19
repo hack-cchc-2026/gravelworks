@@ -10,6 +10,8 @@ enable_federation = false
 # Set after an image, database credentials and IAP OAuth setup exist.
 enable_service   = false
 enable_assistant = false
+enable_database = false
+enable_gcs_uploads = false
 # image           = "us-central1-docker.pkg.dev/YOUR_PROJECT_ID/gravelworks/app@sha256:..."
 # iap_members     = ["group:team@example.com"]
 # browser_origins = ["https://service-url.run.app"]

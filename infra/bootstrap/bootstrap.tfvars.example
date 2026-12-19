@@ -1,0 +1,8 @@
+project_id           = "YOUR_PROJECT_ID"
+region               = "us-central1"
+state_bucket_name    = "YOUR_PRIVATE_STATE_BUCKET"
+github_repository_id = "REPOSITORY_NUMERIC_ID"
+github_owner_id      = "OWNER_NUMERIC_ID"
+github_repository    = "OWNER/REPOSITORY"
+deployment_branch    = "dev"
+enable_ci_bindings   = false

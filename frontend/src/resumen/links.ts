@@ -12,5 +12,6 @@ export const resumenLinks = {
   vista3d: paths.vista3d,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   cotizaciones: paths.cotizaciones,
+  entregables: paths.entregables,
   aclaraciones: (projectId: string) => `${paths.pendientes(projectId)}?vista=aclaraciones`,
 };

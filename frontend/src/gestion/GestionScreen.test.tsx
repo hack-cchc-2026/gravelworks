@@ -58,7 +58,7 @@ describe('GestionScreen: encaje', () => {
   it('is a tab right after Hojas with no header of its own, a note and the actions in the project head', async () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Pendientes', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Versiones', 'Cotizaciones']);
     expect(within(tabs).getByRole('link', { name: 'Gestión' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(note()).toHaveTextContent('Sin tareas');

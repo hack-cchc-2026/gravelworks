@@ -1,0 +1,60 @@
+name: Apply production Terraform
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infra/**'
+      - 'scripts/ci/apply-terraform.sh'
+      - 'scripts/ci/validate-tfvars.py'
+      - 'scripts/ci/check-terraform-plan.py'
+      - '.github/workflows/terraform-prod.yml'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  frontend-ci:
+    if: github.ref == 'refs/heads/main' && vars.PROD_GCP_TF_AUTO_APPLY == 'true'
+    uses: ./.github/workflows/qa.yml
+    permissions:
+      contents: read
+  backend-infra-ci:
+    if: github.ref == 'refs/heads/main' && vars.PROD_GCP_TF_AUTO_APPLY == 'true'
+    uses: ./.github/workflows/backend-infra.yml
+    permissions:
+      contents: read
+  terraform:
+    needs: [frontend-ci, backend-infra-ci]
+    if: github.ref == 'refs/heads/main' && vars.PROD_GCP_TF_AUTO_APPLY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: gravelworks-change-main
+      queue: max
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.PROD_GCP_TF_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.PROD_GCP_TF_SERVICE_ACCOUNT }}
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: 1.5.7
+          terraform_wrapper: false
+      - name: Plan and apply private Terraform configuration
+        env:
+          PROJECT_ID: ${{ vars.PROD_GCP_PROJECT_ID }}
+          REGION: ${{ vars.PROD_GCP_REGION }}
+          TF_STATE_BUCKET: ${{ vars.PROD_GCP_TF_STATE_BUCKET }}
+          REPOSITORY_ID: ${{ github.repository_id }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+          DEPLOY_BRANCH: main
+          TF_BOOTSTRAP_CONFIG: ${{ secrets.PROD_GCP_TF_BOOTSTRAP_CONFIG }}
+          TF_APP_CONFIG: ${{ secrets.PROD_GCP_TF_APP_CONFIG }}
+        run: bash scripts/ci/apply-terraform.sh
