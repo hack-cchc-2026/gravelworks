@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { isDay } from '../gestion/dates';
+import { defaultSeed } from './ejemplo';
 import { isEstado } from './model';
 import { EMPTY_ENTREGABLES, SOBRES_ENTREGABLE, type Entregable, type EntregablesState, type SobreEntregable } from './types';
 
@@ -58,11 +59,15 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
+/** What the store shows for a project that has nothing saved. `null` means an empty project. */
+export type Seed = (projectId: string) => EntregablesState | null;
+
 /**
- * State in `localStorage` under `gw:entregables:<projectId>`. If the browser refuses to save, the change lives until
- * the page closes.
+ * State in `localStorage` under `gw:entregables:<projectId>`. A project with nothing saved shows the `seed`, if there is
+ * one, and keeps it as saved the first time the person changes something. If the browser refuses to save, the change
+ * lives until the page closes.
  */
-export function createLocalStorageEntregablesStore(storage: Storage | null = safeLocalStorage()): EntregablesStore {
+export function createLocalStorageEntregablesStore(storage: Storage | null = safeLocalStorage(), seed: Seed | null = null): EntregablesStore {
   const listeners = new Map<string, Set<() => void>>();
   // Kept in memory too, so `get` returns the same object until something changes (needed by `useSyncExternalStore`).
   const cache = new Map<string, { raw: string | null; state: EntregablesState }>();
@@ -82,7 +87,8 @@ export function createLocalStorageEntregablesStore(storage: Storage | null = saf
     if (kept && memoryOnly.has(projectId)) return kept.state;
     const raw = readRaw(projectId);
     if (kept && kept.raw === raw) return kept.state;
-    const state = readState(raw) ?? EMPTY_ENTREGABLES;
+    // Nothing saved yet (not even an empty list): the seed. Saved but unreadable: an empty list.
+    const state = readState(raw) ?? (raw === null && seed ? seed(projectId) : null) ?? EMPTY_ENTREGABLES;
     cache.set(projectId, { raw, state });
     return state;
   }
@@ -123,7 +129,7 @@ export function createLocalStorageEntregablesStore(storage: Storage | null = saf
 let activeStore: EntregablesStore | null = null;
 
 export function getEntregablesStore(): EntregablesStore {
-  activeStore ??= createLocalStorageEntregablesStore();
+  activeStore ??= createLocalStorageEntregablesStore(safeLocalStorage(), defaultSeed);
   return activeStore;
 }
 

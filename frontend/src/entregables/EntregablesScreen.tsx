@@ -1,13 +1,15 @@
-import { FileSearch, ListPlus, Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
+import { FileSearch, ListPlus, ListTodo, Pencil, Plus, Trash2, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { paths } from '../app/paths';
 import { formatDay, todayDay, type Day } from '../gestion/dates';
 import { ConfirmDelete, Modal } from '../gestion/Modal';
+import { addTarea } from '../gestion/model';
 import { useGestion } from '../gestion/store';
 import type { Persona } from '../gestion/types';
 import { plural } from '../lib/format';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ClampText } from '../ui/ClampText';
 import { OverflowMenu } from '../ui/OverflowMenu';
 import { EntregableForm, type EntregableValues } from './EntregableForm';
 import {
@@ -23,6 +25,8 @@ import {
   removeEntregable,
   resumenCorto,
   responsableVigente,
+  tareaDeEntregable,
+  tareaDesdeEntregable,
   textoPlazo,
   updateEntregable,
   vencimientoPorDefecto,
@@ -33,6 +37,9 @@ import { useEntregables } from './store';
 import { ESTADOS_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL, type Entregable, type EstadoEntregable } from './types';
 import './entregables.css';
 
+/** What the notice says once the task exists; it must stay short. */
+const AVISO_TAREA = 'Tarea creada en Gestión';
+
 type Dialog = { kind: 'form'; item: Entregable | null } | { kind: 'borrar'; item: Entregable } | { kind: 'reemplazar' };
 
 /**
@@ -42,10 +49,12 @@ type Dialog = { kind: 'form'; item: Entregable | null } | { kind: 'borrar'; item
 export function EntregablesScreen() {
   const { projectId = '' } = useParams();
   const { state, update } = useEntregables(projectId);
-  const { state: gestion } = useGestion(projectId);
+  const { state: gestion, update: updateGestion } = useGestion(projectId);
   const [filtro, setFiltro] = useState<Filtro>(SIN_FILTRO);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The task of Gestión that was just made from an item: a short notice with a link to it.
+  const [tareaCreada, setTareaCreada] = useState<string | null>(null);
 
   // Read at every render: the screen is only alive while someone looks at it.
   const today: Day = todayDay();
@@ -63,9 +72,22 @@ export function EntregablesScreen() {
     const cargados = leerBasesSimulado(cierre);
     update((current) => reemplazarItems(current, cargados));
     setFiltro(SIN_FILTRO);
+    setTareaCreada(null);
     const sinCierre = cierre === null ? ' Anota el cierre en Gestión para que tengan vencimiento.' : '';
     setNotice(`${plural(cargados.length, 'entregable cargado', 'entregables cargados')}. ${AVISO_SIMULADO}.${sinCierre}`);
     closeDialog();
+  }
+
+  function crearTarea(item: Entregable) {
+    const existente = tareaDeEntregable(item, gestion.tareas);
+    if (existente === null) {
+      const tarea = tareaDesdeEntregable(item, equipo, today);
+      updateGestion((current) => addTarea(current, tarea));
+      setTareaCreada(tarea.id);
+    } else {
+      setTareaCreada(existente);
+    }
+    setNotice(null);
   }
 
   function pedirCarga() {
@@ -94,6 +116,12 @@ export function EntregablesScreen() {
       {notice && (
         <p role="status" className="gw-ent__notice">
           {notice}
+        </p>
+      )}
+
+      {tareaCreada && (
+        <p role="status" className="gw-ent__notice">
+          {AVISO_TAREA} <Link to={paths.gestionTarea(projectId, tareaCreada)}>Ver tarea</Link>
         </p>
       )}
 
@@ -220,6 +248,9 @@ export function EntregablesScreen() {
                     item={item}
                     equipo={equipo}
                     today={today}
+                    tareaId={tareaDeEntregable(item, gestion.tareas)}
+                    projectId={projectId}
+                    onCrearTarea={() => crearTarea(item)}
                     onEstado={(estado) => update((current) => updateEntregable(current, item.id, { estado }))}
                     onResponsable={(responsableId) => update((current) => updateEntregable(current, item.id, { responsableId }))}
                     onEditar={() => setDialog({ kind: 'form', item })}
@@ -278,6 +309,10 @@ type RowProps = {
   item: Entregable;
   equipo: readonly Persona[];
   today: Day;
+  projectId: string;
+  /** The task of Gestión made from this item, if there is one. */
+  tareaId: string | null;
+  onCrearTarea: () => void;
   onEstado: (estado: EstadoEntregable) => void;
   onResponsable: (responsableId: string | null) => void;
   onEditar: () => void;
@@ -285,15 +320,17 @@ type RowProps = {
 };
 
 /** One deliverable: what is asked and where, who prepares it, when it expires and where it stands. */
-function EntregableRow({ item, equipo, today, onEstado, onResponsable, onEditar, onBorrar }: RowProps) {
+function EntregableRow({ item, equipo, today, projectId, tareaId, onCrearTarea, onEstado, onResponsable, onEditar, onBorrar }: RowProps) {
   const plazo = textoPlazo(item, today);
   const vencido = estaVencido(item, today);
   return (
     <li className={`gw-list__row gw-ent__row is-${item.estado}${vencido ? ' is-late' : ''}`} data-entregable-id={item.id}>
       <div className="gw-ent__main">
-        <span className="gw-list__title gw-ent__title">{item.nombre}</span>
-        {item.requisito !== '' && <span className="gw-ent__req">{item.requisito}</span>}
-        {item.fuente !== '' && <span className="gw-muted gw-ent__source">{item.fuente}</span>}
+        <span className="gw-list__title gw-ent__title">
+          <ClampText text={item.nombre} />
+        </span>
+        {item.requisito !== '' && <ClampText text={item.requisito} className="gw-ent__req" />}
+        {item.fuente !== '' && <ClampText text={item.fuente} lines={2} className="gw-muted gw-ent__source" />}
       </div>
 
       <select
@@ -331,6 +368,9 @@ function EntregableRow({ item, equipo, today, onEstado, onResponsable, onEditar,
       <OverflowMenu
         label={`Más acciones de ${item.nombre}`}
         items={[
+          tareaId === null
+            ? { label: 'Crear tarea en Gestión', icon: <ListTodo aria-hidden="true" />, onSelect: onCrearTarea }
+            : { label: 'Ver tarea en Gestión', icon: <ListTodo aria-hidden="true" />, to: paths.gestionTarea(projectId, tareaId) },
           { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEditar },
           { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: onBorrar },
         ]}
