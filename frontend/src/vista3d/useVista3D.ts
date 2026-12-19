@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import type { Condition, Measurement, Page } from '../api/types';
+import { closeLift } from './closure';
 import { liftSheet, type Lift } from './geometry';
 
 // Same keys as the editor, so what a person measures there is what this screen asks for next. These queries always
@@ -58,7 +59,7 @@ export function useVista3D(projectId: string): Vista3D {
   });
 
   const lift = useMemo(
-    () => (takeoff.data && conditions.data ? liftSheet(takeoff.data.page, takeoff.data.shapes, conditions.data) : null),
+    () => (takeoff.data && conditions.data ? closeLift(liftSheet(takeoff.data.page, takeoff.data.shapes, conditions.data), conditions.data) : null),
     [takeoff.data, conditions.data],
   );
 
