@@ -12,13 +12,10 @@
   display: none;
 }
 
-/* «Preguntar» in the app header: at the right end (after the mock badge, when there is one) */
-.gw-ask {
-  margin-left: auto;
-}
-
-.gw-shell__mock + .gw-ask {
-  margin-left: var(--space-0);
+/* «Preguntar» in the app header, at the left of the search. Where it is not offered its place stays, invisible. */
+.gw-ask--space {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .gw-assistant__head {

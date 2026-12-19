@@ -1,0 +1,45 @@
+/* Head of the project (ProjectLayout). Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+/* One row when it fits: [back] [title] [tabs] ... [note] [actions]. Its height never depends on the tab. */
+.gw-project__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  min-height: var(--size-project-bar);
+}
+
+.gw-project__title {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.gw-project__note {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.gw-project__note:empty,
+.gw-project__actions:empty {
+  display: none;
+}
+
+/* Without a note the actions take the right end by themselves. */
+.gw-project__note:empty + .gw-project__actions {
+  margin-left: auto;
+}
+
+.gw-project__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.gw-project__actions a.gw-btn {
+  text-decoration: none;
+}

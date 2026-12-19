@@ -12,8 +12,14 @@ import type { Solid } from './geometry';
 
 // jsdom has no WebGL: the scene is replaced by a div that says what it was asked to draw.
 vi.mock('./Vista3DScene', () => ({
-  Vista3DScene: (props: { solids: Solid[]; showFloor: boolean }) => (
-    <div data-testid="escena" data-floor={String(props.showFloor)} data-solids={props.solids.map((solid) => solid.id).join(',')} />
+  Vista3DScene: (props: { solids: Solid[]; showFloor: boolean; floorImage?: string | null; recenter: number }) => (
+    <div
+      data-testid="escena"
+      data-floor={String(props.showFloor)}
+      data-image={props.floorImage ?? ''}
+      data-recenter={String(props.recenter)}
+      data-solids={props.solids.map((solid) => solid.id).join(',')}
+    />
   ),
 }));
 
@@ -80,7 +86,6 @@ function client(overrides: Partial<ApiClient> = {}): ApiClient {
 
 async function open(overrides: Partial<ApiClient> = {}) {
   const view = renderApp(paths.vista3d(PROJECT_ID), { client: client(overrides) });
-  await screen.findByRole('heading', { name: 'Edificio Pudahuel' });
   return { ...view, user: userEvent.setup() };
 }
 
@@ -107,6 +112,8 @@ describe('Vista3DScreen', () => {
     expect(await solidsInScene()).toEqual(['s-muro:0', 's-muro:1', 's-radier', 's-pilar']);
     expect(screen.getByTestId('escena')).toHaveAttribute('data-floor', 'true');
     expect(screen.getByText(/Muestra lo que mediste en el plano/)).toBeInTheDocument();
+    // The floor wears the image of the sheet.
+    expect(screen.getByTestId('escena').dataset.image).toBe(createMockClient().pageImageUrl(PAGE_OK));
     expect(screen.getByRole('img', { name: 'Vista 3D de la hoja A-101' })).toBeInTheDocument();
   });
 
@@ -121,15 +128,28 @@ describe('Vista3DScreen', () => {
 
   it('takes the floor out when asked', async () => {
     const { user } = await open();
-    await user.click(await screen.findByRole('checkbox', { name: 'Mostrar el plano de piso' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Plano de piso' }));
     expect(screen.getByTestId('escena')).toHaveAttribute('data-floor', 'false');
   });
 
-  it('offers the ready sheets only, and the 3D tab is the current one', async () => {
+  it('asks the scene to frame the model again with "Centrar"', async () => {
+    const { user } = await open();
+    expect(await screen.findByTestId('escena')).toHaveAttribute('data-recenter', '0');
+    await user.click(screen.getByRole('button', { name: 'Centrar' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '1');
+  });
+
+  it('keeps the controls over the canvas under the one shared project head', async () => {
+    await open();
+    expect(await screen.findByRole('checkbox', { name: 'Plano de piso' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: '3D' })).toHaveLength(1);
+  });
+
+  it('offers the ready sheets only', async () => {
     await open();
     const select = await screen.findByRole('combobox', { name: 'Hoja' });
     expect(within(select).getAllByRole('option').map((option) => option.textContent)).toEqual(['A-101', 'A-102', 'A-103', 'A-104']);
-    expect(screen.getByRole('link', { name: '3D' })).toHaveAttribute('aria-current', 'page');
   });
 
   it('warns that a sheet without scale cannot be lifted and links to it', async () => {
