@@ -168,7 +168,7 @@ def _http_error_message(exc):
     return label
 
 
-def call_responses(request, key):
+def call_responses(request, key, telemetry=None):
     req = Request(API_URL, data=json.dumps(request).encode("utf-8"), method="POST",
                   headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
     try:
@@ -178,8 +178,15 @@ def call_responses(request, key):
         raise ValueError(_http_error_message(exc)) from None
     except (URLError, TimeoutError):
         raise ValueError("OpenAI API connection failed") from None
+    if telemetry is not None:
+        usage = value.get("usage")
+        if isinstance(usage, dict):
+            telemetry["usage"] = {k: usage[k] for k in ("input_tokens", "output_tokens", "total_tokens")
+                                  if type(usage.get(k)) is int}
     if value.get("status") != "completed":
-        raise ValueError("model response did not complete")
+        reason = (value.get("incomplete_details") or {}).get("reason")
+        label = f" ({reason})" if reason in ("max_output_tokens", "content_filter") else ""
+        raise ValueError(f"model response did not complete{label}")
     parts = [part for item in value.get("output", []) if item.get("type") == "message"
              for part in item.get("content", [])]
     if any(p.get("type") == "refusal" for p in parts):
