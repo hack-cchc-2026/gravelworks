@@ -151,6 +151,7 @@
   --ring-focus-inset: inset 0 0 0 2px var(--color-focus);
   --ring-key: var(--ring-line), 0 1px 0 var(--color-border-strong);
   --ring-top: 0 -1px 0 var(--color-divider);
+  --ring-bottom: 0 1px 0 var(--color-divider);
   --focus-width: 2px;
   --focus-offset: 2px;
   --underline-offset: 3px;
@@ -163,7 +164,7 @@
 
   /* Sizes */
   --header-height: 56px; /* the same bar in every view */
-  --header-gutter: var(--space-4);
+  --header-gutter: var(--space-5); /* side margin of the top bar and of every page */
   --control-height: 36px;
   --control-height-sm: 32px;
   --icon-size: 16px;
@@ -179,6 +180,13 @@
   --size-dot: 6px;
   --size-tile: 48px;
   --size-logo: 28px;
+  --size-project-bar: 41px; /* the row of the project head: tabs height, so nothing jumps between tabs */
+  --size-title-skeleton: 28px; /* a title that is still loading */
+  --width-table-min: 920px; /* the itemizado scrolls sideways below this */
+  --width-col-name: 220px;
+  --width-col-sheets: 200px;
+  --width-col-price: 168px;
+  --width-col-num: 112px;
   --size-sep: 20px;
   --size-toast: 44px;
   --size-row: 56px;
@@ -192,7 +200,6 @@
   --width-popover: 340px; /* a menu that holds text: the help of the top bar */
   --width-search: 280px; /* search field of the top bar; its results take the same width */
   --height-search-menu: 420px;
-  --width-page: 1080px;
   --width-page-narrow: 560px;
   --offset-page-narrow: 8vh;
 

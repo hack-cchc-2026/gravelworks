@@ -1200,6 +1200,12 @@ dialog.gw-dialog::backdrop {
   border-radius: var(--radius-pill);
 }
 
+/* The title of a screen that is still loading: as tall as the h1, so the head does not move when the name arrives. */
+.gw-skeleton--title {
+  display: inline-block;
+  height: var(--size-title-skeleton);
+}
+
 .gw-skeleton--circle {
   border-radius: 50%;
 }

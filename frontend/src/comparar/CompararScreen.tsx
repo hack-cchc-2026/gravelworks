@@ -12,6 +12,7 @@ import '../itemizado/itemizado.css';
 import { CURRENCY_LABEL } from '../itemizado/money';
 import { usePrices } from '../itemizado/prices';
 import { plural } from '../lib/format';
+import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import './comparar.css';
 import { ComparePlan } from './ComparePlan';
@@ -98,31 +99,31 @@ export function CompararScreen() {
 
   return (
     <div className="gw-compare">
+      <ProjectActions>
+        <button
+          type="button"
+          className="gw-btn"
+          aria-pressed={replaced}
+          disabled={before === undefined || samePage}
+          onClick={() => before && superseded.setSuperseded(before.id, !replaced)}
+        >
+          {replaced ? 'Sumar ambas versiones' : 'Usar solo la versión nueva'}
+        </button>
+        <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
+          <Download aria-hidden="true" />
+          Descargar CSV
+        </button>
+      </ProjectActions>
+      {replaced && before && (
+        <ProjectNote>
+          <span title={before.name}>El itemizado no suma la hoja Antes</span>
+        </ProjectNote>
+      )}
+
       <div className="gw-compare__bar">
         <SheetSelect label="Antes" pages={ready} value={before?.id ?? ''} onChange={(id) => setChoice((c) => ({ ...c, before: id }))} />
         <SheetSelect label="Después" pages={ready} value={after?.id ?? ''} onChange={(id) => setChoice((c) => ({ ...c, after: id }))} />
-        <div className="gw-compare__actions">
-          <button
-            type="button"
-            className="gw-btn"
-            aria-pressed={replaced}
-            disabled={before === undefined || samePage}
-            onClick={() => before && superseded.setSuperseded(before.id, !replaced)}
-          >
-            {replaced ? 'Sumar ambas versiones' : 'Usar solo la versión nueva'}
-          </button>
-          <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
-            <Download aria-hidden="true" />
-            Descargar CSV
-          </button>
-        </div>
       </div>
-
-      {replaced && before && (
-        <p className="gw-hint" role="status">
-          El itemizado no suma {before.name}: solo cuenta la versión nueva.
-        </p>
-      )}
 
       {failure && (
         <div className="gw-alert" role="alert">

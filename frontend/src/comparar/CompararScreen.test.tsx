@@ -112,7 +112,7 @@ describe('CompararScreen', () => {
     await user.click(button);
 
     expect(JSON.parse(localStorage.getItem(`gw:versiones:${BUILDING}`) ?? '{}')).toEqual({ superseded: [FLOOR_A] });
-    expect(await screen.findByText(/El itemizado no suma A-101 Planta piso tipo \(rev\. A\)/)).toBeInTheDocument();
+    expect(await screen.findByText('El itemizado no suma la hoja Antes')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sumar ambas versiones' }));
     expect(JSON.parse(localStorage.getItem(`gw:versiones:${BUILDING}`) ?? '{}')).toEqual({ superseded: [] });
   });
