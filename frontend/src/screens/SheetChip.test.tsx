@@ -58,7 +58,7 @@ describe('SheetChip', () => {
     const chip = screen.getByRole('button', { name: /^A-101/ });
     await user.click(chip);
     await user.tab();
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar' })).toHaveFocus();
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cambiar escala' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(chip).toHaveFocus();
@@ -87,7 +87,7 @@ describe('SheetChip', () => {
     expect(details).not.toHaveTextContent('Revisión');
     expect(details).toHaveTextContent('EscalaSin escala');
     expect(details).toHaveTextContent('EstadoProcesando');
-    await user.click(within(details).getByRole('button', { name: 'Fijar' }));
+    await user.click(within(details).getByRole('button', { name: 'Fijar escala' }));
     expect(useScaleStore.getState().open).toBe(true);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

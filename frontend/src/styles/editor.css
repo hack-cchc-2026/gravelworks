@@ -116,19 +116,19 @@
   overflow-wrap: anywhere;
 }
 
+/* Label and value rows: two columns, the labels on the left in the secondary colour, every
+   value aligned to the right edge in the same column; the same spacing between all rows. */
 .gw-sheet-chip__rows {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1-5) var(--space-3);
   margin: 0;
   font-size: var(--text-sm);
+  line-height: var(--leading-snug);
 }
 
 .gw-sheet-chip__rows > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--control-height-sm);
+  display: contents;
 }
 
 .gw-sheet-chip__rows dt {
@@ -136,11 +136,13 @@
 }
 
 .gw-sheet-chip__rows dd {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
   margin: 0;
   font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gw-sheet-chip__action {
+  width: 100%;
 }
 
 /* Tab that hides and shows the side panel: a half circle on the left edge of the canvas, flat

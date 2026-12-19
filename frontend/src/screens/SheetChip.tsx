@@ -98,18 +98,16 @@ export function SheetChip({ page }: { page: Page | undefined }) {
             )}
             <div>
               <dt>Escala</dt>
-              <dd>
-                {fullScale ?? 'Sin escala'}
-                <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={changeScale}>
-                  {fullScale ? 'Cambiar' : 'Fijar'}
-                </button>
-              </dd>
+              <dd>{fullScale ?? 'Sin escala'}</dd>
             </div>
             <div>
               <dt>Estado</dt>
               <dd>{STATUS_LABEL[page.status]}</dd>
             </div>
           </dl>
+          <button type="button" className="gw-btn gw-btn--sm gw-sheet-chip__action" onClick={changeScale}>
+            {fullScale ? 'Cambiar escala' : 'Fijar escala'}
+          </button>
         </div>
       )}
     </div>
