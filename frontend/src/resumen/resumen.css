@@ -196,6 +196,32 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * On a phone a dated row keeps the date on the left and puts its badges under the text, so the text takes the whole
+ * width and wraps onto two lines at most instead of a narrow column beside the badges.
+ */
+@media (width < 480px) {
+  .gw-resumen__row:has(> .gw-resumen__when) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: var(--space-2);
+    row-gap: var(--space-1);
+    align-items: start;
+  }
+
+  .gw-resumen__row:has(> .gw-badge) > .gw-resumen__when {
+    grid-row: span 2;
+  }
+
+  .gw-resumen__row > .gw-resumen__what {
+    grid-column: 2 / -1;
+  }
+
+  .gw-resumen__row > .gw-resumen__what ~ .gw-badge:last-child {
+    justify-self: start;
+  }
+}
+
 .gw-resumen__sheets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--width-thumb), 1fr));
