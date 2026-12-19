@@ -172,8 +172,10 @@
   color: var(--color-text-inverse);
 }
 
-.gw-cond-chip--loading {
-  color: var(--color-text-muted);
+.gw-skeleton.gw-cond-chip-skeleton {
+  width: var(--space-7);
+  height: calc(var(--text-xs) + var(--space-1) * 2);
+  border-radius: var(--radius-pill);
 }
 
 .gw-cond-row__actions {
