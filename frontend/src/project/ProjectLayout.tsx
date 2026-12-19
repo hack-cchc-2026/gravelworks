@@ -86,17 +86,16 @@ export function ProjectLayout() {
   const [note, setNote] = useState<HTMLElement | null>(null);
   const nav = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
-  const compact = useCompactBar();
   const { pathname } = useLocation();
   const inMenu = useActionsInMenu(bar, actions, pathname, project.data?.name);
 
-  // On a phone the tabs have a line of their own that scrolls sideways: each time the route changes it moves as little
-  // as it can to show the current tab. It moves that line only, never the page, and without sliding, so nobody sees it
+  // When the tabs do not fit (a phone, or the agent docked beside the page) their line scrolls sideways instead of
+  // wrapping: each time the route changes it moves as little as it can to show the current tab. It moves that line only, never the page, and without sliding, so nobody sees it
   // move when they asked for less motion. It settles after the first paint (the font, the scrollbar of the page, a
   // count beside a label), so the tab is placed again when the line or one of its tabs resizes.
   useEffect(() => {
     const strip = nav.current?.querySelector<HTMLElement>('.gw-project-tabs');
-    if (!compact || !strip) return;
+    if (!strip) return;
     let live = true;
     const place = () => {
       const current = strip.querySelector<HTMLElement>('[aria-current="page"]');
@@ -114,7 +113,7 @@ export function ProjectLayout() {
       live = false;
       resized?.disconnect();
     };
-  }, [compact, pathname]);
+  }, [pathname]);
 
   return (
     <div className="gw-page gw-project">

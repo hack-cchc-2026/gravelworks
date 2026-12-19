@@ -4,7 +4,7 @@
   display: grid;
   width: 100%;
   justify-self: stretch;
-  gap: var(--space-5);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
@@ -17,7 +17,7 @@
 
 .gw-rev__section {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -53,7 +53,7 @@
 
 .gw-rev__list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -61,9 +61,9 @@
 
 .gw-rev__item {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: 0;
-  padding: var(--space-5);
+  padding: var(--space-3) var(--space-4);
 }
 
 .gw-rev__item.is-resolved {
@@ -93,6 +93,18 @@
 .gw-rev__sev svg {
   width: var(--icon-size-sm, 14px);
   height: var(--icon-size-sm, 14px);
+}
+
+.gw-rev__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.gw-rev__line > .gw-rev__detail {
+  flex: 1 1 20rem;
 }
 
 .gw-rev__detail {
@@ -173,4 +185,15 @@
 
 .gw-rev__notice.is-error {
   color: var(--color-on-danger-soft);
+}
+
+/* Phone: the cards have no box (components.css), so their text lines up with the page and the link with the text. */
+@media (width < 720px) {
+  .gw-rev__item {
+    padding-inline: 0;
+  }
+
+  .gw-rev__line > .gw-btn {
+    padding-inline: 0;
+  }
 }
