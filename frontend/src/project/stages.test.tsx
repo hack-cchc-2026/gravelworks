@@ -163,7 +163,7 @@ describe('the stages in the head of the project', () => {
     await screen.findByText('Gestión aquí');
   });
 
-  it('shows Resumen before the stages and outside of them only when its route exists', async () => {
+  it('shows Resumen as the first option of the stages control only when its route exists', async () => {
     openRoutes(
       [
         { index: true, element: <Screen name="Hojas" /> },
@@ -175,8 +175,9 @@ describe('the stages in the head of the project', () => {
     await screen.findByText('Resumen aquí');
     const overview = screen.getByRole('link', { name: 'Resumen' });
     expect(overview).toHaveAttribute('aria-current', 'page');
-    // Before the stages in the head, and not one of them.
-    expect(overview.compareDocumentPosition(stagesGroup()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One control with the stages, Resumen first: a link to its view, not a stage to press.
+    expect(stagesGroup()).toContainElement(overview);
+    expect(stagesGroup().firstElementChild).toBe(overview);
     expect(within(stagesGroup()).queryByRole('button', { name: 'Resumen' })).not.toBeInTheDocument();
     // On the summary no stage is marked and there are no tabs.
     expect(pressed()).toEqual([]);
@@ -202,37 +203,31 @@ describe('the assistant of the editor', () => {
   });
 });
 
-describe('the head of the project is one row', () => {
-  it('keeps the actions in the same row as the title, the stages and the tabs, with no second row', async () => {
+describe('the head of the project', () => {
+  it('has the name and the actions in its first row and the navigation in the second', async () => {
     renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('table', {}, { timeout: 5000 });
     const slot = screen.getByTestId('project-actions');
     expect(await within(slot).findByRole('button', { name: 'Descargar' })).toBeInTheDocument();
 
-    // Every piece is an item of the one bar: no wrapper rows. Resumen, the stages and the tabs share a box that is
-    // `display: contents` on a wide screen (it is the strip that scrolls on a phone), so they are items of the bar too.
     const bar = slot.parentElement!;
     expect(bar).toHaveClass('gw-project__bar');
-    const children = [...bar.children];
     const nav = screen.getByTestId('project-nav');
-    expect(children).toContain(screen.getByRole('heading', { level: 1 }).parentElement);
-    expect(children).toContain(nav);
-    expect([...nav.children]).toContain(stagesGroup());
-    expect([...nav.children]).toContain(tabs());
-    // The actions come last, after the tabs: the right end of the row.
-    expect(children.indexOf(slot)).toBe(children.length - 1);
-    expect(children.indexOf(slot)).toBeGreaterThan(children.indexOf(nav));
-    expect(bar.querySelector('.gw-project__row')).toBeNull();
+    expect([...bar.children]).toContain(screen.getByRole('heading', { level: 1 }).parentElement);
+    expect([...bar.children]).toContain(nav);
+    // One control (Resumen and the stages) and, beside it, the tabs of the stage.
+    expect([...nav.children]).toEqual([stagesGroup(), tabs()]);
   });
 
-  it('pushes the actions to the right end of the row and lets the note give way', () => {
+  it('places the name, the note and the actions in the first row and the navigation in the second', () => {
     // The declarations of the rule that starts with the selector, after any comment above it.
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
-    expect(rule('.gw-project__actions')).toMatch(/margin-left:\s*auto/);
-    expect(rule('.gw-project__bar')).toMatch(/flex-wrap:\s*wrap/);
-    // The note takes what is left over and never pushes the actions down.
-    expect(rule('.gw-project__note')).toMatch(/flex:\s*1 1 0/);
-    // The box of Resumen, the stages and the tabs is not there on a wide screen.
-    expect(rule('.gw-project__nav')).toMatch(/display:\s*contents/);
+    expect(rule('.gw-project__bar')).toMatch(/'title note actions'\s*'nav nav nav'/);
+    // The whole name: it wraps to a second line before it is cut.
+    expect(rule('.gw-project__title > h1')).toMatch(/line-clamp:\s*2/);
+    expect(rule('.gw-project__title > h1')).toMatch(/white-space:\s*normal/);
+    expect(rule('.gw-project__note')).toMatch(/grid-area:\s*note/);
+    expect(rule('.gw-project__actions')).toMatch(/grid-area:\s*actions/);
+    expect(rule('.gw-project__nav')).toMatch(/grid-area:\s*nav/);
   });
 });
