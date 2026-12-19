@@ -24,6 +24,7 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 - Ámbar: marca, herramienta o partida **seleccionada**, y el resaltado que merece atención. No es el color de los botones.
 - Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
+- Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs` y `gw-toolbar` las ocultan del todo).
 
 ## Qué clase usar para cada cosa
 
