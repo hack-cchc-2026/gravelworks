@@ -9,7 +9,8 @@ prefix='GRAVELWORKS_OPENAI_API_KEY='
 valid_local_key() {
   [[ "$1" == sk-* && "$1" != *[^a-zA-Z0-9_-]* ]]
 }
-if [[ "${1:-}" == --configure ]]; then
+work=backend/fixtures/rio_negro_astra_work.json
+if [[ "${1:-}" == --configure ]] && (( $# == 1 )); then
   if ! git check-ignore -q -- "$config" || [[ -e "$config" || -L "$config" ]]; then
     print -ru2 -- "No se sobrescribió ni creó $config: existe o Git no lo ignora."
     exit 1
@@ -23,8 +24,10 @@ if [[ "${1:-}" == --configure ]]; then
   ( unsetopt CLOBBER; print -r -- "$prefix$key" > "$config" )
   print -r -- "Configuración guardada en $config (ignorada por Git)."
   exit 0
+elif [[ "${1:-}" == --work ]] && (( $# == 2 )); then
+  work="$2"
 elif (( $# != 0 )); then
-  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure]"
+  print -ru2 -- "Uso: zsh backend/run_rio_negro_live.zsh [--configure | --work encargo.json]"
   exit 2
 fi
 owner=data/Rio-Negro_y_Chaiten/GravelWorks-MercadoPublico/656-33-O125_Rio-Negro/mandante
@@ -53,7 +56,7 @@ mkdir -p data/_eval
 out=$(mktemp data/_eval/rio-negro-astra-live.XXXXXX)
 trap 'rm -f -- "$out"' EXIT
 if GRAVELWORKS_OPENAI_API_KEY="$key" python3 -B backend/astra_baseline.py \
-    backend/fixtures/rio_negro_astra_work.json --owner-root "$owner" --live > "$out"; then
+    "$work" --owner-root "$owner" --live > "$out"; then
   trap - EXIT
   print -r -- "Itemizado guardado en $out"
 else

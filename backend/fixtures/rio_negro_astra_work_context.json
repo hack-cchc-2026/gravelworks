@@ -1,0 +1,42 @@
+{
+  "scope": "656-33-O125:ARQ-VIV-01:p1:planta:vivienda-izquierda",
+  "public_plan_pdfs": [
+    "02_planos/5. Arquitectura Vivienda/5. Arquitectura Vivienda/ARQ-VIV-01.pdf",
+    "02_planos/5. Arquitectura Vivienda/5. Arquitectura Vivienda/ARQ-VIV-02.pdf",
+    "02_planos/5. Arquitectura Vivienda/5. Arquitectura Vivienda/ARQ-VIV-03.pdf",
+    "02_planos/5. Arquitectura Vivienda/5. Arquitectura Vivienda/ARQ-VIV-04.pdf",
+    "02_planos/5. Arquitectura Vivienda/5. Arquitectura Vivienda/ARQ-VIV-05.pdf"
+  ],
+  "items": [
+    {
+      "id": "3.8.1.1",
+      "unit": "un",
+      "description": "Puerta P01",
+      "rule": "Solo vivienda izquierda de la planta. No extrapolar; justificar alcance y marcar pendiente si la regla o evidencia no es suficiente."
+    },
+    {
+      "id": "3.9.1",
+      "unit": "un",
+      "description": "Ventana V01",
+      "rule": "Solo vivienda izquierda de la planta. No extrapolar; justificar alcance y marcar pendiente si la regla o evidencia no es suficiente."
+    },
+    {
+      "id": "3.9.2",
+      "unit": "un",
+      "description": "Ventana V02",
+      "rule": "Solo vivienda izquierda de la planta. No extrapolar; justificar alcance y marcar pendiente si la regla o evidencia no es suficiente."
+    },
+    {
+      "id": "2.2.10",
+      "unit": "m²",
+      "description": "Radier (incluye cama de ripio y enfierradura; ítem 2.2.10 del itemizado del mandante)",
+      "rule": "Solo vivienda izquierda. El itemizado del mandante pide m²; el ripio y la enfierradura integran la partida y no se suman como áreas. Determina la huella horizontal con cotas y revisa la planta ARQ-VIV-01 junto con los escantillones ARQ-VIV-04 y ARQ-VIV-05. Distingue interior, acceso, logia y corredor; no asumas que superficie útil y huella de hormigón coinciden ni que todos los sectores pertenecen a la misma partida. Si no puedes justificar el total, señala qué límites sí puedes verificar y qué documento o criterio falta. No extrapoles."
+    },
+    {
+      "id": "2.4.3",
+      "unit": "m²",
+      "description": "Tabiques interiores",
+      "rule": "Solo vivienda izquierda. El itemizado del mandante separa tabique divisorio entre unidades (2.4.1), tabiques perimetrales (2.4.2) y tabiques interiores (2.4.3); excluye explícitamente las dos primeras partidas. Revisa planta y cortes ARQ-VIV-01 y el detalle de clóset ARQ-VIV-03 para distinguir tabique fijo de mobiliario. Solo mide con tramos y alturas constructivas respaldados; no equipares altura libre con altura del tabique ni supongas una o dos caras o descuento de vanos. Si faltan criterios, identifica qué tramos sí se pueden rastrear y qué definición falta para el total."
+    }
+  ]
+}
