@@ -458,7 +458,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
               Cancelar
             </button>
             <button type="submit" className="gw-btn gw-btn--primary" disabled={!canSubmit}>
-              {isNew ? (saving ? 'Creando' : 'Crear partida') : saving ? 'Guardando' : 'Guardar cambios'}
+              {isNew ? (saving ? 'Creando' : 'Crear partida') : saving ? 'Guardando' : 'Guardar'}
             </button>
           </div>
         )}
