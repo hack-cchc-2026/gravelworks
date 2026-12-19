@@ -63,6 +63,8 @@ describe('PlanViewer', () => {
     // The zoom is the lower pill of the plan rail, after the tools.
     const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
     expect(toolbar).toHaveAttribute('aria-orientation', 'vertical');
+    // The rule of the rail: every button in it is one of its 32 × 32 tools.
+    for (const button of within(toolbar).getAllByRole('button')) expect(button).toHaveClass('gw-viewer__tool');
     const zoom = within(toolbar).getByRole('group', { name: 'Zoom del plano' });
     expect(zoom).toHaveTextContent('100%');
     expect(within(zoom).getByRole('button', { name: 'Ajustar' })).toBeInTheDocument();
