@@ -11,7 +11,7 @@ describe('mock api: stable ids', () => {
     const first = await ids();
     expect(first).toHaveLength(19);
     expect(await ids()).toEqual(first);
-    expect(new Set(first.map(([, id]) => id)).size).toBe(10);
+    expect(new Set(first.map(([, id]) => id)).size).toBe(19);
   });
 
   it('keeps random ids for the conditions a person creates', async () => {

@@ -78,8 +78,10 @@ describe('3D filter by specialty', () => {
   it('draws the runs of the installations and the filter hides or keeps them', async () => {
     renderApp(`${paths.vista3d(project, floorB)}`, { client: createMockClient({ seed: true }) });
     const user = userEvent.setup();
-    const filter = await screen.findByRole('group', { name: 'Especialidad' });
     const scene = await screen.findByTestId('escena');
+    // The filter lives in «Opciones», so the bar keeps its one row.
+    await user.click(await screen.findByRole('button', { name: /Opciones/ }));
+    const filter = await screen.findByRole('group', { name: 'Especialidad' });
     await waitFor(() => expect(Number(screen.getByTestId('escena').getAttribute('data-runs'))).toBeGreaterThan(0));
     const solids = Number(scene.getAttribute('data-solids'));
     expect(solids).toBeGreaterThan(0);

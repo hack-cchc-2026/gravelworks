@@ -30,7 +30,17 @@ Este directorio prepara Terraform para Cloud Run con IAP, Cloud SQL PostgreSQL, 
    ```
 
    Revisar recursos, permisos y costos; después aplicar el plan aprobado. La salida y el plan deben permanecer privados. La aplicación inicial crea Cloud SQL y por tanto inicia costos; no crearla sin confirmar que el proyecto tiene facturación habilitada y que los costos están aprobados.
-3. Crear el usuario de base de datos y su contraseña fuera de Terraform. Crear una versión del secreto `gravelworks-database-url` de forma segura, usando Secret Manager y un método que no exponga el valor en comandos, logs o historial. La URL de SQLAlchemy debe utilizar el socket `/cloudsql/PROJECT:REGION:INSTANCE` (y escapar correctamente las credenciales). El backend ejecuta migraciones al iniciar, de modo que la cuenta de base de datos necesita los permisos de esquema adecuados. Opcionalmente crear una versión de `gravelworks-anthropic-api-key` y activar `enable_assistant`.
+3. Crear el usuario de base de datos y su contraseña fuera de Terraform. Crear una versión del secreto `gravelworks-database-url` de forma segura, usando Secret Manager y un método que no exponga el valor en comandos, logs o historial. La URL de SQLAlchemy debe utilizar el socket `/cloudsql/PROJECT:REGION:INSTANCE` (y escapar correctamente las credenciales). El backend ejecuta migraciones al iniciar, de modo que la cuenta de base de datos necesita los permisos de esquema adecuados. Para el asistente Claude, crear de igual forma una versión de `gravelworks-anthropic-api-key` y activar `enable_assistant`.
+
+   Para cubicaciones con OpenAI, Terraform crea el secreto `gravelworks-openai-api-key` y concede `secretAccessor` solo a la cuenta runtime de Cloud Run. Primero aplicar Terraform con el servicio aún deshabilitado para crear el secreto; luego cargar la key de forma interactiva, sin ponerla en argumentos ni archivos del repo:
+
+   ```sh
+   read -r -s -p 'OpenAI API key: ' OPENAI_API_KEY; echo
+   printf '%s' "$OPENAI_API_KEY" | gcloud secrets versions add gravelworks-openai-api-key --data-file=- --project=PROJECT_ID
+   unset OPENAI_API_KEY
+   ```
+
+   Una vez que exista una versión, poner `enable_openai = true` en el `dev.tfvars`/`prod.tfvars` local y aplicar Terraform para exponerla al contenedor como `OPENAI_API_KEY` (referencia a `latest`, no el valor en Terraform). No habilitarlo antes de cargar una versión, pues Cloud Run necesita resolver el secreto al iniciar. La opción no implementa por sí sola la llamada a OpenAI: el backend debe leer esa variable y ejecutar la integración de cubicación. Sigue la [guía detallada para habilitar la API key de OpenAI](../docs/openai-api-key.md), especialmente si Terraform se aplica desde GitHub Actions.
 4. Construir y publicar la imagen de este monorepo. El placeholder escucha en `PORT` y sirve el frontend, pero aún no implementa PostgreSQL/GCS ni el motor; no usarlo con datos reales. Identificar la imagen por digest SHA-256.
 5. Completar la configuración de OAuth para IAP del proyecto sin organización. Agregar miembros explícitos `user:` o `group:` al archivo local; poner `enable_service = true` y `image` con el digest. Ejecutar `plan`, revisar y aplicar. IAP debe quedar activo; no conceder `allUsers` ni `allAuthenticatedUsers`.
 6. Añadir la URL HTTPS exacta de Cloud Run a `browser_origins`, revisar y aplicar nuevamente para habilitar CORS de subida PUT. Comprobar que las solicitudes de otros orígenes fallan. Para un dominio adicional se requiere agregar su origen exacto.

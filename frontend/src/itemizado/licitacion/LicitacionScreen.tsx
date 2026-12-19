@@ -4,9 +4,9 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../../api';
 import { useProject } from '../../api/queries';
 import { paths } from '../../app/paths';
-import { useCompactBar } from '../../app/useMediaQuery';
 import { plural } from '../../lib/format';
 import { ProjectActions, ProjectNote } from '../../project/ProjectLayout';
+import { useActionsCollapsed } from '../../project/slots';
 import { OverflowMenu, type OverflowMenuItem } from '../../ui/OverflowMenu';
 import { downloadCsv } from '../csv';
 import { CurrencyToggle } from '../CurrencyToggle';
@@ -35,7 +35,7 @@ export function LicitacionScreen() {
   const { state, replace, setLink, setManualPrice } = useLicitacion(projectId);
   const [replacing, setReplacing] = useState(false);
   const [onlyUnlinked, setOnlyUnlinked] = useState(false);
-  const compact = useCompactBar();
+  const compact = useActionsCollapsed();
 
   const { rows } = itemizado;
   const candidates = useMemo(() => candidatesOf(rows), [rows]);

@@ -1,0 +1,155 @@
+/* Boletas de garantía, inside the Gestión tab. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-boletas__list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-boletas__item {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) 0 0;
+  box-shadow: var(--ring-top);
+}
+
+.gw-boletas__item:first-child {
+  padding-top: 0;
+  box-shadow: none;
+}
+
+.gw-boletas__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.gw-boletas__title {
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* Badge, compact state selector and menu stay on one line, at the right of the title. The selector is narrower than
+   the full-width default of .gw-select: the rule needs the two classes to win it whatever the order of the sheets. */
+.gw-boletas__controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.gw-boletas .gw-select.gw-boletas__estado {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Dates and amounts in the figures of the text, not in tabular ones: with this font the tabular figures open gaps. */
+.gw-boletas__facts dd {
+  font-variant-numeric: normal;
+}
+
+.gw-boletas__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.gw-boletas__facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.gw-boletas__facts dt {
+  font-size: var(--text-sm);
+}
+
+.gw-boletas__alertas {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-boletas__alertas li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.gw-boletas__alertas svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.gw-boletas__alertas .is-danger {
+  color: var(--color-danger);
+}
+
+.gw-boletas__block {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-boletas__block-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.gw-boletas__block-head h4 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.gw-boletas__block p {
+  margin: 0;
+}
+
+.gw-boletas__rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-boletas__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
+  box-shadow: var(--ring-bottom);
+}
+
+.gw-boletas__row:last-child {
+  box-shadow: none;
+}
+
+.gw-boletas__row-main {
+  display: grid;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.gw-boletas__row-title {
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.gw-boletas__icon {
+  flex: none;
+  color: var(--color-text-muted);
+}

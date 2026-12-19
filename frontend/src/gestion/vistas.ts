@@ -1,4 +1,4 @@
-import { addDays, diffDays, formatDay, type Day } from './dates';
+import { diffDays, type Day } from './dates';
 import { POR_VENCER_DIAS } from './alertas';
 import { SOBRES, type GestionState, type Persona, type Sobre, type Tarea } from './types';
 
@@ -71,81 +71,4 @@ export function cargaPorPersona(state: GestionState, today: Day): CargaPersona[]
   const known = new Set(state.equipo.map((persona) => persona.id));
   const huerfanas = state.tareas.filter((tarea) => tarea.responsableId === null || !known.has(tarea.responsableId));
   return huerfanas.length > 0 ? [...personas, build(null, huerfanas)] : personas;
-}
-
-export type LineaClave = {
-  id: 'hoy' | 'visita' | 'consultas' | 'respuestas' | 'emision' | 'cierre';
-  label: string;
-  day: Day;
-  /** Grid column: 1 is the label column, the first day is 2. */
-  col: number;
-};
-
-export type Marca = {
-  tarea: Tarea & { fecha: Day };
-  row: number;
-  col: number;
-  /** The bar between today and the due date, for a task that is still open. */
-  desde: number;
-  hasta: number;
-  atrasada: boolean;
-};
-
-export type Tick = { col: number; span: number; label: string };
-
-export type Cronograma = {
-  inicio: Day;
-  fin: Day;
-  dias: number;
-  /** Header row plus one row per task with a date. */
-  filas: number;
-  lineas: LineaClave[];
-  marcas: Marca[];
-  ticks: Tick[];
-  /** Tasks that cannot be placed on the line of time. */
-  sinFecha: Tarea[];
-};
-
-const LINE_ORDER: LineaClave['id'][] = ['hoy', 'visita', 'consultas', 'respuestas', 'emision', 'cierre'];
-
-/** The timeline until the cierre: every date of the process and of the tasks, placed on a grid of days. */
-export function armarCronograma(state: GestionState, today: Day): Cronograma {
-  const { fechas } = state;
-  const claves: { id: LineaClave['id']; label: string; day: Day | null }[] = [
-    { id: 'hoy', label: 'Hoy', day: today },
-    { id: 'visita', label: 'Visita a terreno', day: fechas.visita },
-    { id: 'consultas', label: 'Cierre de consultas', day: fechas.consultas },
-    { id: 'respuestas', label: 'Respuestas', day: fechas.respuestas },
-    { id: 'emision', label: 'Emisión de la boleta', day: fechas.boleta.emision },
-    { id: 'cierre', label: 'Cierre de la licitación', day: fechas.cierre },
-  ];
-  const conFecha = state.tareas.filter((tarea): tarea is Tarea & { fecha: Day } => tarea.fecha !== null).sort(porFecha);
-  const sinFecha = state.tareas.filter((tarea) => tarea.fecha === null);
-
-  const todas = [...claves.flatMap((clave) => (clave.day ? [clave.day] : [])), ...conFecha.map((tarea) => tarea.fecha)].sort();
-  const inicio = todas[0] ?? today;
-  const fin = todas[todas.length - 1] ?? today;
-  const dias = diffDays(inicio, fin) + 1;
-  const colOf = (day: Day) => diffDays(inicio, day) + 2;
-
-  const lineas = LINE_ORDER.flatMap((id): LineaClave[] => {
-    const clave = claves.find((item) => item.id === id);
-    return clave?.day ? [{ id, label: clave.label, day: clave.day, col: colOf(clave.day) }] : [];
-  });
-
-  const marcas = conFecha.map((tarea, index): Marca => {
-    const col = colOf(tarea.fecha);
-    const hoy = colOf(today);
-    return { tarea, row: index + 2, col, desde: Math.min(col, hoy), hasta: Math.max(col, hoy), atrasada: abierta(tarea) && tarea.fecha < today };
-  });
-
-  // A label every day for a short span, then every week or two, so the header never turns into a wall of text.
-  const step = dias <= 16 ? 1 : dias <= 60 ? 7 : 14;
-  const ticks: Tick[] = [];
-  for (let offset = 0; offset < dias; offset += step) {
-    const day = addDays(inicio, offset);
-    ticks.push({ col: offset + 2, span: Math.min(step, dias - offset), label: formatDay(day).slice(0, 5) });
-  }
-
-  return { inicio, fin, dias, filas: conFecha.length + 1, lineas, marcas, ticks, sinFecha };
 }
