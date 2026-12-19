@@ -50,6 +50,7 @@ function readInvitee(value: unknown): Invitee | null {
   if (isRecord(value.prices)) {
     for (const [itemId, price] of Object.entries(value.prices)) if (typeof price === 'number' && isValidPrice(price)) prices[itemId] = price;
   }
+  const notes = text(value.notes);
   return {
     id: value.id,
     name: text(value.name),
@@ -57,6 +58,8 @@ function readInvitee(value: unknown): Invitee | null {
     status,
     receivedAt: isDay(value.receivedAt) ? value.receivedAt : null,
     prices,
+    // Saved before the notes existed: no field, the same as empty.
+    ...(notes !== '' ? { notes } : {}),
   };
 }
 

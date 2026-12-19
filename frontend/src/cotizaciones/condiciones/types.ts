@@ -76,6 +76,8 @@ type Base = {
   etiqueta: string;
   /** What the person should know about how it was read (counted from today, holidays not considered). */
   avisos: string[];
+  /** The person changed the value that was read. */
+  corregida?: boolean;
 };
 
 export type Condicion = Base &
