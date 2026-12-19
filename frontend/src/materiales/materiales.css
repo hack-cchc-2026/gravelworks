@@ -1,17 +1,9 @@
-/* Materials screen (body of the project tab). Only tokens of styles/tokens.css and classes of styles/components.css. */
+/* Materials tab (its head and actions are the project layout's). Only tokens of styles/tokens.css and classes of styles/components.css. */
 
 .gw-mat {
   display: grid;
   gap: var(--space-5);
   min-width: 0;
-}
-
-.gw-mat__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
 }
 
 /* A card is an item of a grid: without this it would grow to the width of its table instead of scrolling it. */
@@ -215,10 +207,4 @@
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
-}
-
-@media (width <= 1100px) {
-  .gw-mat__actions {
-    justify-content: flex-start;
-  }
 }

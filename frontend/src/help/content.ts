@@ -112,6 +112,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PROJECT;
     case 'itemizado':
       return ITEMIZADO;
+    case 'materiales':
+      return MATERIALES;
     case 'pendientes':
       return PENDIENTES;
     case '3d':

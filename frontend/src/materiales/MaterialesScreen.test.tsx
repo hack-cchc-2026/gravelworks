@@ -1,13 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiProvider } from '../api/ApiProvider';
 import type { ApiClient } from '../api/client';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { fixtureClient, PROJECT_ID } from '../itemizado/testData';
-import { MaterialesScreen } from './MaterialesScreen';
+import { paths } from '../app/paths';
+import { renderApp } from '../test/utils';
 import { setMaterialesStore } from './store';
 
 beforeEach(() => {
@@ -16,19 +14,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-/** The screen is the body of a project tab: it is mounted here under its own path, without the app routes. */
+/** The materials tab inside the project layout, as the app routes it. */
 function open(client: ApiClient = fixtureClient(), projectId = PROJECT_ID) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const router = createMemoryRouter([{ path: '/projects/:projectId/materiales', element: <MaterialesScreen /> }], {
-    initialEntries: [`/projects/${projectId}/materiales`],
-  });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <ApiProvider client={client}>
-        <RouterProvider router={router} />
-      </ApiProvider>
-    </QueryClientProvider>,
-  );
+  renderApp(paths.materiales(projectId), { client });
   return userEvent.setup();
 }
 
@@ -171,6 +159,16 @@ describe('MaterialesScreen', () => {
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
     await addMaterial(user, 'Radier', { name: 'Hormigón', rate: '0,1', unit: 'm³' });
     expect(JSON.parse(localStorage.getItem(`gw:materiales:${PROJECT_ID}`) ?? '{}').items).toHaveLength(1);
+  });
+
+  it('puts «Descargar CSV» and the count of materials in the project head', async () => {
+    const user = open();
+    await screen.findByRole('heading', { name: 'Radier', level: 3 });
+    const actions = within(screen.getByTestId('project-actions'));
+    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
+    await addMaterial(user, 'Radier', { name: 'Hormigón', rate: '0,1', unit: 'm³' });
+    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeEnabled();
+    expect(within(screen.getByTestId('project-note')).getByText('1 material en la obra.')).toBeInTheDocument();
   });
 
   it('downloads the CSV named after the project', async () => {

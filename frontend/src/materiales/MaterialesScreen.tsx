@@ -9,6 +9,7 @@ import { downloadCsv } from '../itemizado/csv';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
+import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { buildCsv, materialesFileName } from './csv';
 import './materiales.css';
 import { NumberInput } from './NumberInput';
@@ -40,12 +41,13 @@ export function MaterialesScreen() {
 
   return (
     <div className="gw-mat">
-      <div className="gw-mat__actions">
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || totals.length === 0}>
+      <ProjectActions>
+        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || totals.length === 0} title="Descargar los materiales en CSV">
           <Download aria-hidden="true" />
           Descargar CSV
         </button>
-      </div>
+      </ProjectActions>
+      {loaded && totals.length > 0 && <ProjectNote>{plural(totals.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">

@@ -31,12 +31,23 @@ describe('ProjectTabs', () => {
   it('lists Pendientes after Itemizado and opens it', async () => {
     const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
     await screen.findByRole('table', {}, { timeout: 5000 });
-    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Pendientes', '3D']);
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Materiales', 'Pendientes', '3D']);
 
     await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
     await screen.findByRole('list', { name: 'Pendientes' });
     expect(router.state.location.pathname).toBe(paths.pendientes(PROJECT_ID));
     expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('opens Materiales from the tabs and marks it', async () => {
+    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table', {}, { timeout: 5000 });
+
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Materiales' })));
+    await screen.findByRole('heading', { name: 'Por partida' }, { timeout: 5000 });
+    expect(router.state.location.pathname).toBe(paths.materiales(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Materiales' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
   });
 
