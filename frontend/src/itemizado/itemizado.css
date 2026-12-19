@@ -112,6 +112,38 @@
   border-top-right-radius: var(--radius-lg);
 }
 
+/*
+ * On a phone the table sits on the page, without its card: its text lines up with the page (no side padding), the
+ * sticky header has no colour of its own (the page's, square) and a line between rows, strong enough on the page.
+ */
+@media (width < 720px) {
+  .gw-itemizado__table th:first-child,
+  .gw-itemizado__table td:first-child {
+    padding-left: 0;
+  }
+
+  .gw-itemizado__table th:last-child,
+  .gw-itemizado__table td:last-child {
+    padding-right: 0;
+  }
+
+  .gw-itemizado__table--compact thead th {
+    background: var(--color-bg);
+  }
+
+  .gw-itemizado__table--compact thead th:is(:first-child, :last-child) {
+    border-radius: 0;
+  }
+
+  .gw-itemizado__table thead th {
+    box-shadow: 0 1px 0 var(--color-border);
+  }
+
+  .gw-itemizado__table tbody tr + tr > * {
+    box-shadow: 0 -1px 0 var(--color-border);
+  }
+}
+
 .gw-itemizado__table--compact .gw-itemizado__name {
   width: var(--width-col-name-max);
 }
