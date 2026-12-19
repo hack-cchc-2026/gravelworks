@@ -11,6 +11,7 @@ function projectSections(projectId: string) {
     { label: 'Hojas', to: paths.project(projectId), end: true },
     { label: 'Itemizado', to: paths.itemizado(projectId), end: true },
     { label: 'Pendientes', to: paths.pendientes(projectId), end: true },
+    { label: 'Versiones', to: paths.versiones(projectId), end: true },
     { label: '3D', to: paths.vista3d(projectId), end: true },
   ];
 }

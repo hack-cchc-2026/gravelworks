@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '../app/paths';
 import { renderApp } from '../test/utils';
 import { setPriceStore } from './prices';
-import { PROJECT_ID, fixtureClient } from './testData';
+import { setSupersededStore } from '../comparar/superseded';
+import { PAGES, PROJECT_ID, TAKEOFFS, TOTALS, fixtureClient } from './testData';
 
 beforeEach(() => {
   localStorage.clear();
   setPriceStore(null);
+  setSupersededStore(null);
 });
 afterEach(() => vi.restoreAllMocks());
 
@@ -194,5 +196,46 @@ describe('ItemizadoScreen', () => {
     await screen.findByRole('heading', { name: 'Sede vecinal Pudahuel' });
     await act(() => first.router.navigate(paths.itemizado(PROJECT_ID)));
     expect(await screen.findByText('55,00')).toBeInTheDocument();
+  });
+  describe('with a sheet replaced by a newer revision', () => {
+    // A-101 rev. B repeats the walls with 120 m; the backend, as always, adds both sheets (100 + 120).
+    const revB = { ...PAGES[0], id: 'pg-103', page_number: 3, name: 'A-101 rev. B' };
+    const revBTakeoff = {
+      page: revB,
+      shapes: [{ ...TAKEOFFS['pg-101'].shapes[0], id: 's9', page_id: 'pg-103' }],
+      measurements: [
+        { condition_id: 'c-muro', qkey: 'lineLength.LM', value: 120, reason: null, warnings: [] },
+        { condition_id: 'c-muro', qkey: 'surfaceAreaSingleSide.SM', value: 300, reason: null, warnings: [] },
+      ],
+    };
+    const twoRevisions = () =>
+      fixtureClient({
+        listPages: async () => structuredClone([...PAGES, revB]),
+        getTakeoff: async (pageId) => structuredClone(pageId === 'pg-103' ? revBTakeoff : TAKEOFFS[pageId]),
+        listQuantities: async () =>
+          structuredClone(TOTALS).map((total) =>
+            total.condition_id === 'c-muro' ? { ...total, total: (total.total ?? 0) + (total.qkey === 'lineLength.LM' ? 120 : 300), measured_pages: 2 } : total,
+          ),
+      });
+
+    it('adds both revisions while none is replaced', async () => {
+      renderApp(paths.itemizado(PROJECT_ID), { client: twoRevisions() });
+      await screen.findByRole('table');
+      expect(within(rowOf(/Muro perimetral · Largo/)).getByText('220,00')).toBeInTheDocument();
+    });
+
+    it('leaves the replaced sheet out of the quantity, the sheets of the row and the cost', async () => {
+      localStorage.setItem(`gw:versiones:${PROJECT_ID}`, JSON.stringify({ superseded: ['pg-101'] }));
+      renderApp(paths.itemizado(PROJECT_ID), { client: twoRevisions() });
+      await screen.findByRole('table');
+      await waitFor(() => expect(within(rowOf(/Muro perimetral · Largo/)).getByText('120,00')).toBeInTheDocument());
+
+      const muro = rowOf(/Muro perimetral · Largo/);
+      expect(within(muro).getByRole('link', { name: /A-101 rev\. B/ })).toBeInTheDocument();
+      expect(within(muro).queryByRole('link', { name: /Abrir A-101 con/ })).not.toBeInTheDocument();
+      expect(within(rowOf(/Muro perimetral · Superficie/)).getByText('300,00')).toBeInTheDocument();
+      // The raft was measured only on the replaced sheet: it is no longer part of the itemizado quantities.
+      expect(within(rowOf(/Radier/)).getByText('0,00')).toBeInTheDocument();
+    });
   });
 });

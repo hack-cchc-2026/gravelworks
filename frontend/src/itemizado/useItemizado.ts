@@ -2,6 +2,8 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import type { Condition, TakeoffResponse } from '../api/types';
+import { totalsOfSheets } from '../comparar/pageTotals';
+import { useSupersededPages } from '../comparar/superseded';
 import { buildRows, type ItemRow } from './rows';
 
 // Same keys as the editor, so what a person measures there is what this screen asks for next. These queries always
@@ -36,7 +38,9 @@ export function useItemizado(projectId: string): Itemizado {
     queryFn: () => api.listPages(projectId),
     ...ALWAYS,
   });
-  const readyPages = (pages.data ?? []).filter((page) => page.status === 'ready');
+  const superseded = useSupersededPages(projectId);
+  // A sheet that a newer revision replaced stays in the project but adds nothing to the itemizado.
+  const readyPages = (pages.data ?? []).filter((page) => page.status === 'ready' && !superseded.isSuperseded(page.id));
   const takeoffs = useQueries({
     queries: readyPages.map((page) => ({
       queryKey: queryKeys.takeoff(page.id),
@@ -55,8 +59,18 @@ export function useItemizado(projectId: string): Itemizado {
     if (data) takeoffByPage.set(page.id, data);
   });
 
-  const ready = conditions.isSuccess && totals.isSuccess && pages.isSuccess;
-  const rows = ready ? buildRows({ conditions: conditions.data, totals: totals.data, pages: readyPages, takeoffs: takeoffByPage }) : [];
+  // The backend totals add every sheet. With a sheet left out they would still count it, so they are added again from the rest.
+  const leavesSheetsOut = (pages.data ?? []).some((page) => page.status === 'ready' && superseded.isSuperseded(page.id));
+  const takeoffsReady = takeoffs.every((query) => query.isSuccess);
+  const ready = conditions.isSuccess && totals.isSuccess && pages.isSuccess && (!leavesSheetsOut || takeoffsReady);
+  const rows = ready
+    ? buildRows({
+        conditions: conditions.data,
+        totals: leavesSheetsOut ? totalsOfSheets(conditions.data, readyPages, takeoffByPage) : totals.data,
+        pages: readyPages,
+        takeoffs: takeoffByPage,
+      })
+    : [];
 
   return {
     rows,
