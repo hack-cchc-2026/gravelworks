@@ -136,7 +136,7 @@ function LayersPanel({ id, page }: { id: string; page: Page }) {
                   <div className="gw-capas__actions">
                     {isBase &&
                       (align.pageId === sheet.page.id ? (
-                        <span className="gw-hint">Alineando…</span>
+                        <span className="gw-hint">Alineando</span>
                       ) : (
                         <button type="button" className="gw-btn gw-btn--sm" onClick={() => align.start(sheet.page.id)}>
                           {placement ? 'Alinear de nuevo' : 'Alinear con 2 puntos'}
