@@ -130,6 +130,7 @@ export type Cronograma = {
 
 export type Entrada = {
   fechas: Fechas;
+  /** The boletas de garantía: the key dates take the issue date of the one of the offer. */
   boletas: readonly Boleta[];
   equipo: readonly Persona[];
   tareas: readonly Tarea[];
@@ -389,11 +390,11 @@ export function armarCronograma(entrada: Entrada, today: Day, filtro = ''): Cron
   }));
 
   const definiciones: { id: string; grupo: string; etiqueta: string; detalle: string; siempre?: boolean }[] = [
-    { id: 'hitos', grupo: 'Gestión', etiqueta: 'Fechas clave', detalle: '' },
-    ...equipo.map((persona) => ({ id: `persona:${persona.id}`, grupo: 'Gestión', etiqueta: persona.nombre || 'Sin nombre', detalle: persona.area })),
-    { id: 'sin-responsable', grupo: 'Gestión', etiqueta: 'Sin responsable', detalle: 'Tareas sin dueño' },
-    ...SOBRES_ENTREGABLE.map((sobre) => ({ id: `entregables:${sobre}`, grupo: 'Entregables', etiqueta: SOBRE_LABEL[sobre], detalle: '' })),
-    { id: 'cotizaciones', grupo: 'Cotizaciones', etiqueta: 'Plazos de respuesta', detalle: 'Solicitudes a proveedores' },
+    { id: 'hitos', grupo: 'Gestión', etiqueta: 'Fechas clave', detalle: 'De la licitación' },
+    ...equipo.map((persona) => ({ id: `persona:${persona.id}`, grupo: 'Gestión', etiqueta: persona.nombre || 'Sin nombre', detalle: persona.area === '' ? 'Tareas' : `Tareas · ${persona.area}` })),
+    { id: 'sin-responsable', grupo: 'Gestión', etiqueta: 'Sin responsable', detalle: 'Tareas sin persona asignada' },
+    ...SOBRES_ENTREGABLE.map((sobre) => ({ id: `entregables:${sobre}`, grupo: 'Entregables', etiqueta: SOBRE_LABEL[sobre], detalle: 'Vencimiento de cada entregable' })),
+    { id: 'cotizaciones', grupo: 'Cotizaciones', etiqueta: 'Respuestas de proveedores', detalle: 'Plazo de cada solicitud de cotización' },
   ];
 
   const carriles: Carril[] = [];

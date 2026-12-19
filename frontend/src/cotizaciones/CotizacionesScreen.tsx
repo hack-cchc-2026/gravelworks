@@ -49,8 +49,8 @@ export function CotizacionesScreen() {
   const { prices, currency, setPrice } = usePrices(projectId);
   // The cronograma of Gestión links here with ?solicitud=<id>.
   const [params] = useSearchParams();
-  const ajustes = useAjustes(projectId);
   const [selectedId, setSelectedId] = useState<string | null>(() => params.get('solicitud'));
+  const ajustes = useAjustes(projectId);
   const [section, setSection] = useState<Section>('tablero');
   const [mode, setMode] = useState<Mode>({ name: 'view' });
   const [notice, setNotice] = useState<string | null>(null);
