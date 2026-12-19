@@ -5,6 +5,7 @@ import { MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { addDays, todayDay } from '../resumen/days';
 import { createLocalStorageCotizacionesStore, setCotizacionesStore } from '../cotizaciones/store';
+import { createLocalStorageEntregablesStore, setEntregablesStore } from '../entregables/store';
 import { setGestionBridge, type GestionWriter } from '../resumen/sources/gestion';
 import { renderApp } from '../test/utils';
 import { setCarteraStore } from './store';
@@ -19,11 +20,14 @@ beforeEach(() => {
   setGestionBridge({ read: () => null, writer: null });
   // Without the example quotes of the sample projects: every alert in these tests is one the test saved.
   setCotizacionesStore(createLocalStorageCotizacionesStore());
+  // Same for the example deliverables (two of them are overdue).
+  setEntregablesStore(createLocalStorageEntregablesStore());
 });
 
 afterEach(() => {
   setGestionBridge(null);
   setCotizacionesStore(null);
+  setEntregablesStore(null);
 });
 
 const save = (key: string, projectId: string, value: unknown) => localStorage.setItem(`${key}:${projectId}`, JSON.stringify(value));

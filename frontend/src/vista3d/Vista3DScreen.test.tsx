@@ -10,6 +10,7 @@ import { renderApp } from '../test/utils';
 import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, PROJECT_ID, RADIER_SHAPE, makeCondition, makePage, makeShape } from './fixtures';
 import type { PixelRect } from './compare';
 import type { Solid } from './geometry';
+import type { Stage } from './stages';
 
 // jsdom has no WebGL: the scene is replaced by a div that says what it was asked to draw.
 vi.mock('./Vista3DScene', () => ({
@@ -18,6 +19,11 @@ vi.mock('./Vista3DScene', () => ({
     showFloor: boolean;
     floorImage?: string | null;
     recenter: number;
+    riseKey?: string;
+    stage?: Stage;
+    stages?: Record<string, Stage>;
+    onStage?: (stage: Stage) => void;
+    still?: boolean;
     bird?: boolean;
     diorama?: boolean;
     compare?: boolean;
@@ -35,10 +41,17 @@ vi.mock('./Vista3DScene', () => ({
       data-floor={String(props.showFloor)}
       data-image={props.floorImage ?? ''}
       data-recenter={String(props.recenter)}
+      data-rise-key={props.riseKey ?? ''}
+      data-stage={props.stage}
+      data-still={String(props.still)}
+      data-stages={JSON.stringify(props.stages)}
       data-solids={props.solids.map((solid) => solid.id).join(',')}
     >
       <button type="button" onClick={() => props.onCompareRect?.({ left: 20, top: 10, width: 400, height: 250 })}>
         simular la hoja en el lienzo
+      </button>
+      <button type="button" onClick={() => props.onStage?.('walls')}>
+        simular avance a muros
       </button>
       <button type="button" onClick={() => props.onRecorded?.(new Blob(['video'], { type: 'video/webm' }))}>
         simular fin de la grabación
@@ -185,6 +198,131 @@ describe('Vista3DScreen', () => {
     expect(await screen.findByTestId('escena')).toHaveAttribute('data-recenter', '0');
     await user.click(screen.getByRole('button', { name: 'Centrar' }));
     expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '1');
+  });
+
+  it('raises the model from the plan when the view opens and again with "Levantar desde el plano"', async () => {
+    const { user } = await open();
+    const scene = await screen.findByTestId('escena');
+    expect(scene).toHaveAttribute('data-rise-key', 'pg-ok:0');
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:1');
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:2');
+    // It is a replay, not a re-frame: "Centrar" is untouched.
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '0');
+  });
+
+  it('plays the rise on the aerial view\'s way back to the usual framing: the button leaves the aerial view', async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Vista de pájaro' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'true');
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-bird', 'false');
+  });
+
+  it('asks for a new rise when the sheet changes', async () => {
+    const { user } = await open();
+    await solidsInScene();
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+    await screen.findByRole('complementary', { name: 'Partidas de la hoja' });
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-pendiente:0');
+  });
+
+  it('does not offer to raise the model while the orbit is recorded', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    expect(screen.getByRole('button', { name: 'Levantar desde el plano' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: 'Levantar desde el plano' })).toBeEnabled();
+  });
+
+  it('offers the four construction stages, with the whole model standing at the start', async () => {
+    await open();
+    const bar = await screen.findByRole('radiogroup', { name: 'Etapas de obra' });
+    const options = within(bar).getAllByRole('radio');
+    expect(options.map((option) => option.textContent?.replace(/^\d/, ''))).toEqual(['Estructura', 'Muros', 'Techo', 'Terminado']);
+    expect(within(bar).getByRole('radio', { name: /Terminado/ })).toBeChecked();
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+    // Where each partida goes, from its name and kind.
+    expect(JSON.parse(screen.getByTestId('escena').dataset.stages ?? '{}')).toMatchObject({ 'c-muro': 'walls', 'c-radier': 'structure', 'c-pilar': 'structure' });
+  });
+
+  it('shows a stage with a click on it, and its predecessors', async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('radio', { name: /Muros/ }));
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'walls');
+    expect(screen.getByRole('radio', { name: /Muros/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Terminado/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: /Estructura/ })).toHaveAttribute('data-reached', 'true');
+    expect(screen.getByRole('radio', { name: /Techo/ })).toHaveAttribute('data-reached', 'false');
+    // The partidas and the totals do not change with the stage: only how the solids are drawn.
+    expect(await solidsInScene()).toEqual(['s-muro:0', 's-muro:1', 's-radier', 's-pilar']);
+  });
+
+  it('moves between stages with the arrows, Home and End', async () => {
+    const { user } = await open();
+    const finish = await screen.findByRole('radio', { name: /Terminado/ });
+    finish.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: /Techo/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /Techo/ })).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('radio', { name: /Estructura/ })).toBeChecked();
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('radio', { name: /Estructura/ })).toBeChecked();
+    await user.keyboard('{End}');
+    expect(screen.getByRole('radio', { name: /Terminado/ })).toBeChecked();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: /Terminado/ })).toBeChecked();
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+  });
+
+  it('keeps only the chosen stage in the tab order', async () => {
+    await open();
+    await screen.findByRole('radiogroup', { name: 'Etapas de obra' });
+    expect(screen.getByRole('radio', { name: /Terminado/ })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('radio', { name: /Estructura/ })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('follows the stage the rise is on, and "Levantar desde el plano" goes back to the last one', async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'simular avance a muros' }));
+    expect(screen.getByRole('radio', { name: /Muros/ })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: /Estructura/ }));
+    await user.click(screen.getByRole('button', { name: 'Levantar desde el plano' }));
+    expect(screen.getByRole('radio', { name: /Terminado/ })).toBeChecked();
+    expect(screen.getByTestId('escena')).toHaveAttribute('data-rise-key', 'pg-ok:1');
+  });
+
+  it('opens each sheet on the last stage', async () => {
+    const { user } = await open();
+    await user.click(await screen.findByRole('radio', { name: /Estructura/ }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+    await screen.findByRole('complementary', { name: 'Partidas de la hoja' });
+    expect(screen.getByRole('radio', { name: /Terminado/ })).toBeChecked();
+  });
+
+  it('says in the list which stage each partida goes to', async () => {
+    await open();
+    const list = await screen.findByRole('complementary', { name: 'Partidas de la hoja' });
+    const rowOf = (name: string) => within(list).getByRole('checkbox', { name: `Mostrar ${name}` }).closest('li') as HTMLElement;
+    expect(within(rowOf('Muro perimetral')).getByText(/Etapa: Muros\./)).toBeInTheDocument();
+    expect(within(rowOf('Radier')).getByText(/Etapa: Estructura\./)).toBeInTheDocument();
+    expect(within(rowOf('Pilar')).getByText(/Etapa: Estructura\./)).toBeInTheDocument();
+  });
+
+  it('disables the stages with the reason while the orbit is recorded', async () => {
+    withMediaRecorder();
+    const { user } = await open();
+    await user.click(await screen.findByRole('button', { name: 'Grabar recorrido' }));
+    const bar = screen.getByRole('radiogroup', { name: 'Etapas de obra' });
+    expect(bar).toHaveAttribute('aria-disabled', 'true');
+    for (const option of within(bar).getAllByRole('radio')) expect(option).toBeDisabled();
+    expect(screen.getByText('No se puede cambiar de etapa mientras se graba el recorrido.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('radiogroup', { name: 'Etapas de obra' })).toHaveAttribute('aria-disabled', 'false');
+    expect(screen.getByRole('radio', { name: /Muros/ })).toBeEnabled();
   });
 
   it('offers the aerial view, the maqueta and the recording in the bar of the view', async () => {
@@ -460,11 +598,30 @@ describe('Vista3DScreen', () => {
       expect(record).toHaveAttribute('title', expect.stringMatching(/mientras comparas con el plano/));
       expect(bird).toBeDisabled();
       expect(bird).toHaveAttribute('title', expect.stringMatching(/mientras comparas con el plano/));
-      expect(screen.getByText(/Para grabar o usar la vista de pájaro, apaga la comparación/)).toBeInTheDocument();
+      expect(screen.getByText(/Para grabar, levantar o usar la vista de pájaro, apaga la comparación/)).toBeInTheDocument();
 
       await user.click(screen.getByRole('switch', SWITCH));
       expect(record).toBeEnabled();
       expect(bird).toBeEnabled();
+    });
+
+    it('holds the rise and the stages while comparing, on the whole model', async () => {
+      const { user } = await open();
+      const raise = await screen.findByRole('button', { name: 'Levantar desde el plano' });
+      await user.click(screen.getByRole('radio', { name: /Muros/ }));
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'walls');
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'false');
+
+      await user.click(screen.getByRole('switch', SWITCH));
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'true');
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-stage', 'finish');
+      expect(raise).toBeDisabled();
+      for (const option of screen.getAllByRole('radio')) expect(option).toBeDisabled();
+      expect(screen.getByText('No se puede cambiar de etapa mientras se compara con el plano.')).toBeInTheDocument();
+
+      await user.click(screen.getByRole('switch', SWITCH));
+      expect(screen.getByTestId('escena')).toHaveAttribute('data-still', 'false');
+      expect(raise).toBeEnabled();
     });
 
     it('cannot be turned on while recording', async () => {

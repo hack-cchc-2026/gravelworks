@@ -241,6 +241,35 @@ describe('the whole model', () => {
   });
 });
 
+describe('closed model (closeLift)', () => {
+  const xs = (shell: { vertices: number[] | Float32Array }) => Array.from(shell.vertices).filter((_, i) => i % 3 === 0);
+
+  it('prints a wall as it is drawn, with its corner closed, not as it was measured', () => {
+    const measured = wall(0, 0, 9, 0);
+    const closed: WallSolid = { ...measured, display: { a: { x: -0.075, y: 0 }, b: { x: 9.075, y: 0 }, length: 9.15 } };
+    const [shell] = (buildMaqueta([closed]) as NonNullable<ReturnType<typeof buildMaqueta>>).shells;
+    const [plain] = (buildMaqueta([measured]) as NonNullable<ReturnType<typeof buildMaqueta>>).shells;
+    const span = (values: number[]) => Math.max(...values) - Math.min(...values);
+    expect(span(xs(shell)) - span(xs(plain))).toBeGreaterThan(0.5);
+  });
+
+  it('leaves the glass of a window and the leaf of a door out, and prints the sill and the lintel', () => {
+    const sill: WallSolid = { ...wall(2, 0, 4, 0, 0.9), id: 'v', role: 'sill' };
+    const glass: WallSolid = { ...wall(2, 0, 4, 0, 1.2, 0.02), id: 'v:glass', base: 0.9, role: 'glass' };
+    const lintel: WallSolid = { ...wall(2, 0, 4, 0, 0.3), id: 'v:lintel', base: 2.1, role: 'lintel' };
+    const leaf: WallSolid = { ...wall(5, 0, 6, 0, 2, 0.04), id: 'p', role: 'door' };
+    expect([glass, leaf].some(isPrintable)).toBe(false);
+    expect([sill, lintel].every(isPrintable)).toBe(true);
+    const m = buildMaqueta([wall(0, 0, 9, 0), sill, glass, lintel, leaf]) as NonNullable<ReturnType<typeof buildMaqueta>>;
+    expect(m.pieces).toBe(3);
+  });
+
+  it('skips a wall that a window cut away entirely', () => {
+    const gone: WallSolid = { ...wall(0, 0, 2, 0), display: { a: { x: 0, y: 0 }, b: { x: 0, y: 0 }, length: 0 } };
+    expect(isPrintable(gone)).toBe(false);
+  });
+});
+
 describe('STL', () => {
   const maqueta = buildMaqueta([wall(0, 0, 9, 0), slab(9, 6, [hole])]) as NonNullable<ReturnType<typeof buildMaqueta>>;
 

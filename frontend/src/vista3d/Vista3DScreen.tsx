@@ -1,4 +1,4 @@
-import { Bird, Box, Focus, PenLine, Video, X } from 'lucide-react';
+import { ArrowUpFromLine, Bird, Box, Focus, PenLine, Video, X } from 'lucide-react';
 import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -9,10 +9,13 @@ import { paths } from '../app/paths';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
+import { isMeasuredPiece } from './closure';
 import { COMPARE_BIRD_REASON, COMPARE_RECORD_REASON, compareBlocker, type PixelRect } from './compare';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
 import { PlanCompare } from './PlanCompare';
+import { classifyStages, LAST_STAGE, STAGE_LABEL, STAGES, type Stage } from './stages';
+import { StageBar } from './StageBar';
 import { useVista3D } from './useVista3D';
 import { MaquetaActions } from './maqueta/MaquetaActions';
 import { buildingWarnings, maquetaLiftOf, shortWarning } from './building/buildingMaqueta';
@@ -22,6 +25,9 @@ import { useLevels } from './building/store';
 import { buildingMeasurements, useBuilding } from './building/useBuilding';
 import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
+
+/** The stage state is kept per sheet; the building is one more key. */
+const BUILDING_STAGE_KEY = 'edificio';
 
 const REASON_TEXT: Record<PendingReason, string> = {
   missing_scale: 'La hoja no tiene escala.',
@@ -46,11 +52,16 @@ const PIECE_WORD = {
   box: ['pieza', 'piezas'],
 } as const;
 
-/** What a partida lifted on this sheet: how many pieces and which flags they carry. */
+/**
+ * What a partida lifted on this sheet: how many pieces and which flags they carry. Only measured pieces are counted:
+ * the glass and lintels the closed model adds to a window or a door are not pieces of the partida.
+ */
 function describeSolids(solids: Solid[]): string {
-  const [singular, pluralForm] = PIECE_WORD[solids[0].kind];
+  const pieces = solids.filter(isMeasuredPiece);
+  // A door is a count item, even when it is drawn as a leaf.
+  const [singular, pluralForm] = PIECE_WORD[pieces[0].role === 'door' ? 'box' : pieces[0].kind];
   const flags = new Set(solids.flatMap((solid) => solid.flags));
-  return [plural(solids.length, singular, pluralForm) + '.', ...[...flags].map((flag) => FLAG_TEXT[flag])].join(' ');
+  return [plural(pieces.length, singular, pluralForm) + '.', ...[...flags].map((flag) => FLAG_TEXT[flag])].join(' ');
 }
 
 /** The first quantity of the partida, as the backend measured it on this sheet. */
@@ -74,6 +85,8 @@ export function Vista3DScreen() {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [showFloor, setShowFloor] = useState(true);
   const [recenter, setRecenter] = useState(0);
+  const [rise, setRise] = useState(0);
+  const [stageState, setStageState] = useState<{ pageId: string; stage: Stage }>({ pageId: '', stage: LAST_STAGE });
   const [bird, setBird] = useState(false);
   const [diorama, setDiorama] = useState(false);
   const [compare, setCompare] = useState(false);
@@ -95,6 +108,11 @@ export function Vista3DScreen() {
   const maquetaLift = useMemo(() => building.lift && maquetaLiftOf(building.lift), [building.lift]);
   const warnings = isBuilding && building.lift ? buildingWarnings(building.lift) : [];
   const measurements = isBuilding ? buildingMeasurements(view.conditions, levelsApi.levels, building.takeoffs) : view.measurements;
+  // Every sheet, and the building, opens on the last stage, with the whole model standing.
+  const stageKey = isBuilding ? BUILDING_STAGE_KEY : (page?.id ?? '');
+  const stage = stageKey && stageState.pageId === stageKey ? stageState.stage : LAST_STAGE;
+  const stageOfCondition = useMemo(() => classifyStages(view.conditions), [view.conditions]);
+  const chooseStage = useCallback((next: Stage) => setStageState({ pageId: stageKey, stage: next }), [stageKey]);
   const canRecord = canRecordCanvas();
   const projectName = project.data?.name;
   // The scene is gone when the sheet has nothing to lift: so is any recording of it.
@@ -143,6 +161,7 @@ export function Vista3DScreen() {
     solidsByCondition.set(solid.conditionId, [...(solidsByCondition.get(solid.conditionId) ?? []), solid]);
   }
   const rows = view.conditions.filter((condition) => solidsByCondition.has(condition.id));
+  const stageCounts = Object.fromEntries(STAGES.map((candidate) => [candidate, rows.filter((condition) => stageOfCondition[condition.id] === candidate).length])) as Record<Stage, number>;
   const visibleSolids = (lift?.solids ?? []).filter((solid) => !hidden.has(solid.conditionId));
 
   function toggle(conditionId: string) {
@@ -239,6 +258,11 @@ export function Vista3DScreen() {
                     showFloor={showFloor && !isBuilding}
                     floorImage={isBuilding ? null : api.pageImageUrl(page)}
                     recenter={recenter}
+                    riseKey={`${page.id}:${rise}`}
+                    stage={stage}
+                    stages={stageOfCondition}
+                    onStage={chooseStage}
+                    still={comparing}
                     bird={bird}
                     diorama={diorama}
                     compare={comparing}
@@ -305,6 +329,24 @@ export function Vista3DScreen() {
                       <Focus aria-hidden="true" />
                       Centrar
                     </button>
+                    <button
+                      type="button"
+                      className="gw-btn gw-btn--sm"
+                      disabled={isRecording || comparing}
+                      onClick={() => {
+                        setBird(false);
+                        chooseStage(LAST_STAGE);
+                        setRise((count) => count + 1);
+                      }}
+                      title={
+                        comparing
+                          ? 'No se puede levantar mientras comparas con el plano. Apaga la comparación.'
+                          : 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas'
+                      }
+                    >
+                      <ArrowUpFromLine aria-hidden="true" />
+                      Levantar desde el plano
+                    </button>
                   </div>
                   <div className="gw-vista3d__float-row">
                     <button
@@ -338,7 +380,11 @@ export function Vista3DScreen() {
                         role="switch"
                         checked={comparing}
                         disabled={compareReason !== null || isRecording}
-                        onChange={(event) => setCompare(event.target.checked)}
+                        onChange={(event) => {
+                          // The plan is compared with the whole model: the stage goes back to the last one.
+                          if (event.target.checked) chooseStage(LAST_STAGE);
+                          setCompare(event.target.checked);
+                        }}
                       />
                       Comparar con el plano
                     </label>
@@ -377,9 +423,21 @@ export function Vista3DScreen() {
                     )}
                   </div>
                 </div>
+                <StageBar
+                  stage={stage}
+                  onSelect={chooseStage}
+                  counts={stageCounts}
+                  disabledReason={
+                    isRecording
+                      ? 'No se puede cambiar de etapa mientras se graba el recorrido.'
+                      : comparing
+                        ? 'No se puede cambiar de etapa mientras se compara con el plano.'
+                        : null
+                  }
+                />
                 {comparing && (
                   <p className="gw-hint gw-vista3d__help" role="status">
-                    Arrastra el divisor: plano a la izquierda, modelo a la derecha. Para grabar o usar la vista de pájaro, apaga la comparación.
+                    Arrastra el divisor: plano a la izquierda, modelo a la derecha. Para grabar, levantar o usar la vista de pájaro, apaga la comparación.
                   </p>
                 )}
                 {compareReason !== null && !isBuilding && (
@@ -427,7 +485,10 @@ export function Vista3DScreen() {
                             </span>
                           )}
                         </label>
-                        <p className="gw-hint gw-vista3d__detail">{describeSolids(solids)}</p>
+                        <p className="gw-hint gw-vista3d__detail">
+                          {describeSolids(solids)}
+                          <span className="gw-vista3d__stage-tag"> Etapa: {STAGE_LABEL[stageOfCondition[condition.id] ?? LAST_STAGE]}.</span>
+                        </p>
                       </li>
                     );
                   })}

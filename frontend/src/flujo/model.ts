@@ -26,6 +26,8 @@ export type FlujoParams = {
   curve: Curve;
   /** Amount typed by hand when the budget has no total yet. `null` when none. */
   manualAmount: number | null;
+  /** Use `manualAmount` even though the budget has a total. Without a total the typed amount is always the one used. */
+  useManual: boolean;
 };
 
 export const MAX_MONTHS = 120;
@@ -40,6 +42,7 @@ export const DEFAULT_PARAMS: FlujoParams = {
   returnAfter: null,
   curve: 'scurve',
   manualAmount: null,
+  useManual: false,
 };
 
 /** The month in which the retention comes back. */
