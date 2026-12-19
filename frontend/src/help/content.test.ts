@@ -18,7 +18,7 @@ describe('helpFor', () => {
   it('changes with the screen', () => {
     expect(titles(helpFor('projects'))).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar']);
     expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
-    expect(titles(helpFor('pendientes'))).toEqual(['Pendientes', 'Consultas', 'Copiar y descargar']);
+    expect(titles(helpFor('pendientes'))).toEqual(['Pendientes', 'Consultas', 'Copiar y descargar', 'Aclaraciones']);
     expect(titles(helpFor('3d'))).toEqual(['Vista 3D', 'Sin alto o espesor', 'Mover la vista']);
     expect(titles(helpFor('editor', { hasScale: true, activeKind: null }))).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
   });
