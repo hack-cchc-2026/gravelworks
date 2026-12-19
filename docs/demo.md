@@ -1,4 +1,5 @@
 # Demo
+[Volver al README](../README.md) · [Cómo se estudia una licitación](licitacion.md)
 
 1. Abre **Sede vecinal Pudahuel** y elige una lámina.
 2. Usa una cota conocida para fijar o comprobar la escala.
