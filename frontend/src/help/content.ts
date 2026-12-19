@@ -61,6 +61,10 @@ const PENDIENTES: HelpSection[] = [
   { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
   { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
   { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; «Descargar CSV», en «Más acciones» (⋮), las baja en un CSV.' },
+  {
+    title: 'Aclaraciones',
+    text: 'Cambia a Aclaraciones para registrar la respuesta oficial del mandante y las partidas que cambia. Ves la cantidad antes y después y el efecto en el costo directo; Aplicar cambio actualiza la partida solo cuando lo confirmas. Una consulta propia respondida queda Respondida. Se guardan en este navegador.',
+  },
 ];
 
 const VISTA_3D: HelpSection[] = [

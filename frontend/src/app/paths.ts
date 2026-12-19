@@ -8,6 +8,9 @@ export const paths = {
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   pendientes: (projectId: string) => `/projects/${projectId}/pendientes`,
+  /** The history of aclaraciones of the project, with one of them in focus. */
+  aclaracion: (projectId: string, aclaracionId: string) =>
+    `/projects/${projectId}/pendientes?vista=aclaraciones&aclaracion=${encodeURIComponent(aclaracionId)}`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   vista3d: (projectId: string) => `/projects/${projectId}/3d`,
   /** The editor of a sheet with a condition already active: the evidence of an itemizado row. */
