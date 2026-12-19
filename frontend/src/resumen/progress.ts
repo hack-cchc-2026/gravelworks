@@ -7,6 +7,7 @@ import type { TenderState } from '../itemizado/licitacion/compute';
 import type { AclaracionesData } from './sources/aclaraciones';
 import { itemsPriced, type CotizacionesData } from './sources/cotizaciones';
 import { isEntregada, type GestionData } from './sources/gestion';
+import { summarizeOffer } from '../presupuesto/summary';
 import type { PresupuestoData } from './sources/presupuesto';
 import { makeBar, percentOf, type Bar, type StageId } from './types';
 
@@ -50,6 +51,8 @@ export type PresupuestarProgress = {
   total: { amount: number; currency: Currency; partial: boolean } | null;
   /** Partidas with an APU written, when the Presupuesto module has any. */
   apuRows: number | null;
+  /** The offer with gastos generales, utilidades, imprevistos and IVA, when the Presupuesto module has been used. */
+  offer: { total: number; currency: Currency; partial: boolean } | null;
 };
 
 export function presupuestarProgress(
@@ -66,6 +69,10 @@ export function presupuestarProgress(
     priced,
     total: contributing > 0 ? { amount: summary.directCost, currency, partial: summary.pendingRows + summary.unpricedRows > 0 } : null,
     apuRows: presupuesto && presupuesto.apuRows > 0 ? presupuesto.apuRows : null,
+    offer:
+      presupuesto && contributing > 0
+        ? { total: summarizeOffer(summary.directCost, presupuesto.settings, currency).total, currency, partial: summary.pendingRows + summary.unpricedRows > 0 }
+        : null,
   };
 }
 

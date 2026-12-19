@@ -186,7 +186,7 @@ function TaskRow({ task, today, writer, onChanged }: { task: TeamTask; today: Da
         </span>
         <span className="gw-task__what">
           <span className="gw-truncate">{tarea.titulo || 'Tarea sin título'}</span>
-          <Link to={paths.project(task.projectId)} className="gw-muted gw-truncate">
+          <Link to={paths.resumen(task.projectId)} className="gw-muted gw-truncate">
             {task.projectName}
           </Link>
         </span>

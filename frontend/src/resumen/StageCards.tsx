@@ -37,7 +37,7 @@ export function MedirCard({ projectId, medir }: { projectId: string; medir: Medi
 }
 
 export function PresupuestarCard({ projectId, presupuestar }: { projectId: string; presupuestar: PresupuestarProgress }) {
-  const { total, apuRows } = presupuestar;
+  const { total, apuRows, offer } = presupuestar;
   return (
     <section className="gw-card gw-card--pad gw-resumen__card" aria-label="Avance de Presupuestar">
       <CardHead title="Presupuestar" to={resumenLinks.itemizado(projectId)} action="Ver itemizado" />
@@ -47,6 +47,13 @@ export function PresupuestarCard({ projectId, presupuestar }: { projectId: strin
           <span className="gw-muted">Costo directo</span>
           <span className="gw-num gw-resumen__amount">{formatMoney(total.amount, total.currency)}</span>
           {total.partial && <span className="gw-badge gw-badge--warning">parcial</span>}
+        </p>
+      )}
+      {offer && (
+        <p className="gw-resumen__line">
+          <span className="gw-muted">Oferta con IVA</span>
+          <span className="gw-num gw-resumen__amount">{formatMoney(offer.total, offer.currency)}</span>
+          {offer.partial && <span className="gw-badge gw-badge--warning">parcial</span>}
         </p>
       )}
       {apuRows !== null && <p className="gw-resumen__line gw-muted">{plural(apuRows, 'partida con APU', 'partidas con APU')}</p>}

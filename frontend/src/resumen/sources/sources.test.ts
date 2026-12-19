@@ -11,10 +11,10 @@ afterEach(() => {
 
 const save = (key: string, value: unknown) => localStorage.setItem(key, JSON.stringify(value));
 
-describe('sources of modules that are not in dev', () => {
+describe('sources of the modules', () => {
   it('give null when the module saved nothing: its blocks do not show', () => {
     setGestionBridge({ read: () => null, writer: null });
-    for (const source of [gestionSource, cotizacionesSource, aclaracionesSource, presupuestoSource]) {
+    for (const source of [gestionSource, cotizacionesSource, presupuestoSource]) {
       expect(source.read('p-1')).toBeNull();
     }
   });
@@ -23,11 +23,11 @@ describe('sources of modules that are not in dev', () => {
     setGestionBridge({ read: () => null, writer: null });
     localStorage.setItem('gw:gestion:p-1', '{no es json');
     save('gw:cotizaciones:p-1', { requests: 'x' });
-    save('gw:aclaraciones:p-1', [1]);
-    save('gw:apu:p-1', { apus: [] });
-    for (const source of [gestionSource, cotizacionesSource, aclaracionesSource, presupuestoSource]) {
+    for (const source of [gestionSource, cotizacionesSource]) {
       expect(source.read('p-1')).toBeNull();
     }
+    save('gw:aclaraciones:p-1', [1]);
+    expect(aclaracionesSource.read('p-1')).toEqual({ total: 0, open: 0 });
   });
 
   it('read Gestión as it is saved: dates, the end of the boleta, the team and the tasks', () => {
@@ -69,20 +69,20 @@ describe('sources of modules that are not in dev', () => {
     expect(data && inviteesSinRespuesta(data, '2026-12-19')).toBe(1);
   });
 
-  it('count the aclaraciones that are still open or not applied yet', () => {
-    save('gw:aclaraciones:p-1', {
-      items: [
-        { id: 'a', stillOpen: true, links: [] },
-        { id: 'b', stillOpen: false, links: [{ applied: { at: 'x' } }] },
-        { id: 'c', stillOpen: false, links: [{ applied: null }] },
-      ],
-    });
+  it('count the aclaraciones that are still open or not applied yet, through their own store', () => {
+    const link = (applied: unknown) => ({ conditionId: 'c', conditionName: 'Muro', cambio: { kind: 'revisar' }, applied });
+    const item = (id: string, stillOpen: boolean, links: unknown[]) => ({ id, reference: id, date: '2026-12-10', text: 't', origin: 'propia', queryId: null, queryLabel: null, stillOpen, links, createdAt: '' });
+    save('gw:aclaraciones:p-1', { items: [item('a', true, []), item('b', false, [link({ at: 'x', from: null, rows: [] })]), item('c', false, [link(null)])] });
     expect(aclaracionesSource.read('p-1')).toEqual({ total: 3, open: 2 });
+    expect(aclaracionesSource.read('p-2')).toEqual({ total: 0, open: 0 });
   });
 
-  it('count the partidas that have an APU', () => {
-    save('gw:apu:p-1', { apus: { a: { lines: [{ id: 'l' }] }, b: { lines: [] } } });
-    expect(presupuestoSource.read('p-1')).toEqual({ apuRows: 1 });
+  it('count the partidas that have an APU and read the percentages of the offer, through the parsers of Presupuesto', () => {
+    const apu = { id: 'l', type: 'material', description: 'Cemento', unit: 'kg', yield: 1, price: 10 };
+    save('gw:apu:p-1', { apus: { a: { lines: [apu] }, b: { lines: [] } } });
+    save('gw:presupuesto:p-1', { gg: 12, utilidades: 8, imprevistos: 1 });
+    expect(presupuestoSource.read('p-1')).toEqual({ apuRows: 1, settings: { gg: 12, utilidades: 8, imprevistos: 1, areaKey: null } });
+    expect(presupuestoSource.read('p-2')).toBeNull();
   });
 });
 

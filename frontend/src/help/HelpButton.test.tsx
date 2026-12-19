@@ -67,6 +67,12 @@ describe('help of the top bar', () => {
     expect(sectionTitles()).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
   });
 
+  it('follows the screen: the summary of the project explains itself', async () => {
+    renderApp(paths.resumen(MOCK_SEED.projectId));
+    await openHelp();
+    expect(sectionTitles()).toEqual(['Resumen', 'Alertas', 'Buscar']);
+  });
+
   it('in the editor follows the scale of the sheet', async () => {
     renderApp(paths.page(MOCK_SEED.projectId, SHEET_WITHOUT_SCALE));
     await screen.findByRole('list', { name: 'Partidas del proyecto' });

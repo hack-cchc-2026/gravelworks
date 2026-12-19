@@ -8,6 +8,8 @@ import './screens.css';
  */
 function projectSections(projectId: string) {
   return [
+    // The summary comes first, before the sheets.
+    { label: 'Resumen', to: paths.resumen(projectId), end: true },
     { label: 'Hojas', to: paths.project(projectId), end: true },
     // Not exact: the licitación, a page inside the itemizado, keeps this tab active.
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },

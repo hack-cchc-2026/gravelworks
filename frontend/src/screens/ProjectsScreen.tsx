@@ -199,7 +199,7 @@ function ProjectRow({
   ]);
   return (
     <li className="gw-project-row">
-      <Link to={paths.project(project.id)} className="gw-list__row gw-list__row--link gw-project-row__link" aria-labelledby={`${id}-name`} aria-describedby={`${id}-meta`}>
+      <Link to={paths.resumen(project.id)} className="gw-list__row gw-list__row--link gw-project-row__link" aria-labelledby={`${id}-name`} aria-describedby={`${id}-meta`}>
         <span className="gw-project-row__main">
           <span id={`${id}-name`} className="gw-list__title">
             {project.name}

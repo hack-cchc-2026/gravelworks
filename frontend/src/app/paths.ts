@@ -1,7 +1,12 @@
 /** Paths in one place, so links never spell a route by hand. */
 export const paths = {
   projects: () => '/projects',
+  /** The sheets of the project: its index route. */
   project: (projectId: string) => `/projects/${projectId}`,
+  /** The summary of the project: progress, dates, alerts, plans and 3D. */
+  resumen: (projectId: string) => `/projects/${projectId}/resumen`,
+  /** The team of every project (tasks by person). */
+  equipo: () => '/projects/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,

@@ -66,10 +66,20 @@ describe('presupuestarProgress', () => {
     expect(progress?.total?.partial).toBe(true);
   });
 
+  const settings = { gg: 10, utilidades: 10, imprevistos: 0, areaKey: null };
+
   it('shows the APUs only when there are some', () => {
-    expect(presupuestarProgress(rows, {}, 'CLP', { apuRows: 2 })?.apuRows).toBe(2);
-    expect(presupuestarProgress(rows, {}, 'CLP', { apuRows: 0 })?.apuRows).toBeNull();
+    expect(presupuestarProgress(rows, {}, 'CLP', { apuRows: 2, settings })?.apuRows).toBe(2);
+    expect(presupuestarProgress(rows, {}, 'CLP', { apuRows: 0, settings })?.apuRows).toBeNull();
     expect(presupuestarProgress(rows, {}, 'CLP', null)?.apuRows).toBeNull();
+  });
+
+  it('adds the offer with IVA only when the Presupuesto module was used and some row has quantity and price', () => {
+    // 100 m x 1.000 = 100.000; +10 % gastos generales = 110.000; +10 % utilidades on that = 121.000; IVA 19 % = 143.990.
+    const offer = presupuestarProgress(rows, { [MURO_LM]: 1000 }, 'CLP', { apuRows: 0, settings })?.offer;
+    expect(offer).toEqual({ total: 143_990, currency: 'CLP', partial: true });
+    expect(presupuestarProgress(rows, { [MURO_LM]: 1000 }, 'CLP', null)?.offer).toBeNull();
+    expect(presupuestarProgress(rows, {}, 'CLP', { apuRows: 0, settings })?.offer).toBeNull();
   });
 
   it('is null without partidas', () => {

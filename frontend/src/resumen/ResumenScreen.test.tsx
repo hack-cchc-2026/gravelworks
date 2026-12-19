@@ -23,7 +23,7 @@ const save = (key: string, value: unknown) => localStorage.setItem(`${key}:${PRO
 const savePrices = (prices: Record<string, number>) => save('gw:prices', { prices, currency: 'CLP' });
 const card = (name: string) => screen.findByRole('region', { name }, { timeout: 5000 });
 
-const open = () => renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
+const open = () => renderApp(paths.resumen(PROJECT_ID), { client: fixtureClient() });
 
 const TODAY = todayDay();
 const gestion = (extra: object = {}) => ({
@@ -38,7 +38,7 @@ const gestion = (extra: object = {}) => ({
 });
 
 describe('ResumenScreen', () => {
-  it('is the first view of the project, with its tab marked', async () => {
+  it('has its own tab, the first one, marked in the route resumen', async () => {
     open();
     await card('Avance de Medir');
     expect(within(screen.getByRole('navigation', { name: 'Secciones del proyecto' })).getByRole('link', { name: 'Resumen' })).toHaveAttribute('aria-current', 'page');
@@ -88,7 +88,7 @@ describe('ResumenScreen', () => {
         { ...PAGES[1], name: 'A-101 Planta (rev. B)' },
       ],
     });
-    renderApp(paths.project(PROJECT_ID), { client });
+    renderApp(paths.resumen(PROJECT_ID), { client });
     const planos = await card('Planos');
     const links = within(planos).getAllByRole('link', { name: /^Abrir / });
     expect(links.map((link) => link.getAttribute('href'))).toEqual([paths.page(PROJECT_ID, 'pg-101'), paths.page(PROJECT_ID, 'pg-102')]);
@@ -125,7 +125,8 @@ describe('ResumenScreen', () => {
         },
       ],
     });
-    save('gw:aclaraciones', { items: [{ id: 'a1', stillOpen: true, links: [] }, { id: 'a2', stillOpen: false, links: [{ applied: { at: 'x' } }] }] });
+    const aclaracion = (id: string, stillOpen: boolean, applied: object | null) => ({ id, reference: id, date: '2026-12-10', text: 't', origin: 'propia', queryId: null, queryLabel: null, stillOpen, links: [{ conditionId: 'c', conditionName: 'Muro', cambio: { kind: 'revisar' }, applied }], createdAt: '' });
+    save('gw:aclaraciones', { items: [aclaracion('a1', true, { at: 'x', from: null, rows: [] }), aclaracion('a2', false, { at: 'x', from: null, rows: [] })] });
     open();
 
     const licitar = await card('Avance de Licitar');
@@ -160,7 +161,7 @@ describe('ResumenScreen', () => {
   });
 
   it('without sheets says so and leaves out the plans and the 3D card', async () => {
-    renderApp(paths.project(PROJECT_ID), { client: fixtureClient({ listPages: async () => [], listConditions: async () => [], listQuantities: async () => [] }) });
+    renderApp(paths.resumen(PROJECT_ID), { client: fixtureClient({ listPages: async () => [], listConditions: async () => [], listQuantities: async () => [] }) });
     expect(await screen.findByRole('heading', { name: 'Todavía no hay avance que mostrar' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Modelo 3D' })).not.toBeInTheDocument();
@@ -173,12 +174,12 @@ describe('ResumenScreen', () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem(`gw:resumen:${PROJECT_ID}`) ?? 'null')).toMatchObject({ sheets: 2, medir: { done: 2, total: 2 }, presupuestar: { done: 1, total: 4 }, sinPrecio: 3 }));
   });
 
-  it('moves the sheets to their own tab, after the summary', async () => {
+  it('puts the summary first and keeps the sheets as the next tab', async () => {
     const { router } = open();
     await card('Avance de Medir');
     const nav = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     await act(async () => userEvent.setup().click(within(nav).getByRole('link', { name: 'Hojas' })));
     await screen.findByRole('list', { name: 'Hojas' });
-    expect(router.state.location.pathname).toBe(paths.hojas(PROJECT_ID));
+    expect(router.state.location.pathname).toBe(paths.project(PROJECT_ID));
   });
 });

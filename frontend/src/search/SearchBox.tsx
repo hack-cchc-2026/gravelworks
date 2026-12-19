@@ -112,7 +112,7 @@ export function SearchBox() {
   function choose(item: SearchItem) {
     switch (item.type) {
       case 'project':
-        navigate(paths.project(item.id));
+        navigate(paths.resumen(item.id));
         break;
       case 'page':
         // Only a ready sheet opens in the editor; the others are seen in the project.

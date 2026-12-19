@@ -57,7 +57,7 @@ export function ResumenScreen() {
           <h2>Todavía no hay avance que mostrar</h2>
           <p className="gw-muted">Sube los planos del proyecto: aquí aparece lo que mides, lo que presupuestas y lo que falta para licitar.</p>
         </div>
-        <Link to={paths.hojas(projectId)} className="gw-btn gw-btn--primary">
+        <Link to={paths.project(projectId)} className="gw-btn gw-btn--primary">
           Ir a las hojas
         </Link>
       </div>

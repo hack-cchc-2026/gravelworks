@@ -92,7 +92,7 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
   }
 
   function choose(project: Project) {
-    navigate(paths.project(project.id));
+    navigate(paths.resumen(project.id));
     close(true);
   }
 

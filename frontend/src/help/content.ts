@@ -25,6 +25,12 @@ const PROJECTS: HelpSection[] = [
   SEARCH,
 ];
 
+const RESUMEN: HelpSection[] = [
+  { title: 'Resumen', text: 'El avance del proyecto en una pantalla: lo medido, lo presupuestado y lo que falta para licitar.' },
+  { title: 'Alertas', text: 'Cada alerta lleva a la pestaña donde se resuelve. Lo que no aparece es porque ese módulo aún no tiene datos.' },
+  SEARCH,
+];
+
 const PROJECT: HelpSection[] = [
   {
     title: 'Hojas',
@@ -120,6 +126,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
   switch (view) {
     case 'project':
       return PROJECT;
+    case 'resumen':
+      return RESUMEN;
     case 'itemizado':
       return ITEMIZADO;
     case 'materiales':
