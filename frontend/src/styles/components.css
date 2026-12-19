@@ -583,6 +583,7 @@ button.gw-chip:hover {
 /* Tabs: switch between views. Selected = ink. */
 .gw-tabs {
   display: inline-flex;
+  justify-self: start; /* as wide as its tabs, also as an item of a grid page */
   gap: var(--space-0-5);
   max-width: 100%;
   padding: var(--space-1);
@@ -631,7 +632,7 @@ button.gw-chip:hover {
   background: var(--color-surface-sunken);
 }
 
-.gw-segmented > button {
+.gw-segmented > :is(button, a) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1-5);
@@ -643,13 +644,14 @@ button.gw-chip:hover {
   color: var(--color-text-soft);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
+  text-decoration: none;
   white-space: nowrap;
   transition:
     background-color var(--dur) var(--ease-out),
     color var(--dur) var(--ease-out);
 }
 
-.gw-segmented > button:hover:not(:disabled) {
+.gw-segmented > :is(button, a):hover:not(:disabled) {
   color: var(--color-text);
 }
 
@@ -658,7 +660,7 @@ button.gw-chip:hover {
   cursor: not-allowed;
 }
 
-.gw-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true']) {
+.gw-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [aria-current='page']) {
   background: var(--color-surface);
   box-shadow: var(--shadow-sm);
   color: var(--color-text);
@@ -1234,4 +1236,40 @@ dialog.gw-dialog::backdrop {
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   transition: width var(--dur) var(--ease-out);
+}
+
+/* --------------------------------------------------------------- Phone: no box inside a box */
+
+/*
+ * Below 720px (COMPACT_BAR_QUERY) the information gets the width that boxes take on a wide screen: lists, tables and
+ * empty states sit on the page itself (their rows keep their lines), a card inside a card loses its box, and the
+ * padding of a card goes down one step. A card that groups a few facts (a figure, a form) keeps its box.
+ */
+@media (width < 720px) {
+  .gw-card--pad {
+    padding: var(--space-4);
+  }
+
+  .gw-card.gw-list,
+  .gw-card.gw-empty,
+  .gw-card:has(> table, > * > table),
+  .gw-card .gw-card {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* The text of a row lines up with the page; its hover or selected background runs into the side margin. */
+  .gw-card.gw-list {
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: 0;
+  }
+
+  .gw-card.gw-list .gw-list__row {
+    border-radius: 0;
+  }
+
+  .gw-card .gw-card.gw-card--pad {
+    padding: 0;
+  }
 }

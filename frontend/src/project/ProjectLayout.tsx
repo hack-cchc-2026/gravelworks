@@ -8,6 +8,7 @@ import { paths } from '../app/paths';
 import { useCompactBar } from '../app/useMediaQuery';
 import { ProjectStages, ProjectTabs } from '../screens/ProjectTabs';
 import { OverflowMenu, type OverflowMenuProps } from '../ui/OverflowMenu';
+import { spanIn, stripScrollLeft } from './stripScroll';
 import './project.css';
 
 /** The two slots of the head. They are DOM nodes owned by the layout; the tabs fill them through portals. */
@@ -19,8 +20,8 @@ const SlotsContext = createContext<Slots>({ actions: null, note: null });
  * Parent route of the project: one head (back button, name, stages, tabs, note and actions) that stays mounted while the
  * tab changes, and the tab itself below it. The editor of a sheet is full screen and lives outside of it.
  *
- * Below 720 px (COMPACT_BAR_QUERY) the same head goes in two rows, by CSS only: the name and one ⋮ with the actions of
- * the tab, and under them Resumen, the stages and the tabs on one line that scrolls sideways.
+ * Below 720 px (COMPACT_BAR_QUERY) the same head goes in rows, by CSS only: the name and one ⋮ with the actions of the
+ * tab; under them Resumen and the stages, always in sight; and under those the tabs, on a line that scrolls sideways.
  */
 export function ProjectLayout() {
   const { projectId = '' } = useParams();
@@ -31,13 +32,30 @@ export function ProjectLayout() {
   const compact = useCompactBar();
   const { pathname } = useLocation();
 
-  // On a phone the strip scrolls: the current tab (or Resumen) is brought into it each time the route changes.
+  // On a phone the tabs have a line of their own that scrolls sideways: each time the route changes it moves as little
+  // as it can to show the current tab. It moves that line only, never the page, and without sliding, so nobody sees it
+  // move when they asked for less motion. It settles after the first paint (the font, the scrollbar of the page, a
+  // count beside a label), so the tab is placed again when the line or one of its tabs resizes.
   useEffect(() => {
-    if (!compact) return;
-    const current =
-      nav.current?.querySelector<HTMLElement>('.gw-project-tabs [aria-current="page"]') ??
-      nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    current?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+    const strip = nav.current?.querySelector<HTMLElement>('.gw-project-tabs');
+    if (!compact || !strip) return;
+    let live = true;
+    const place = () => {
+      const current = strip.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!live || !current) return;
+      const margin = parseFloat(getComputedStyle(strip).paddingInlineStart) || 0;
+      const target = stripScrollLeft(spanIn(strip, current), strip.scrollLeft, strip.clientWidth, margin);
+      const left = Math.max(0, Math.min(target, strip.scrollWidth - strip.clientWidth));
+      if (left !== strip.scrollLeft) strip.scrollLeft = left;
+    };
+    place();
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place);
+    for (const element of [strip, ...strip.children]) resized?.observe(element);
+    void document.fonts?.ready.then(place);
+    return () => {
+      live = false;
+      resized?.disconnect();
+    };
   }, [compact, pathname]);
 
   return (
