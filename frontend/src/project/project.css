@@ -16,13 +16,14 @@
 .gw-project__bar {
   display: grid;
   grid-template-areas:
-    'title note actions'
-    'nav nav nav';
+    'title . note actions'
+    'nav nav nav nav';
   /*
-   * The actions take their whole width and the name what is left: ProjectLayout puts them in the ⋮ when that leaves the
-   * name less than about 28 characters, so the buttons never squeeze it.
+   * The actions take their whole width (ProjectLayout puts them in the ⋮ when they would squeeze the name). The name
+   * and the note share the rest: each grows up to its own width, the empty track between them takes what is left, and
+   * when the row is short both wrap between words, never narrower than their longest one, so nothing is ever cut.
    */
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
+  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) minmax(min-content, max-content) max-content;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
@@ -33,27 +34,24 @@
 }
 
 /*
- * The whole name, on two lines at most: only a name longer than that ends in an ellipsis. The selector is as specific as
- * the one of .gw-backnav (single line), which it must beat whatever the order of the style sheets.
+ * The whole name, never cut: a long one wraps. The selector is as specific as the one of .gw-backnav (single line),
+ * which it must beat whatever the order of the style sheets.
  */
 .gw-project__bar .gw-project__title > h1 {
-  display: -webkit-box;
-  overflow: hidden;
+  overflow: visible;
+  text-overflow: clip;
   white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  overflow-wrap: break-word;
 }
 
-/* The note takes what the first row has left over, on one line, beside the actions. */
+/* The note sits beside the actions. When it does not fit on one line it wraps into balanced lines. */
 .gw-project__note {
   grid-area: note;
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-sm);
+  line-height: var(--leading-tight);
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: balance;
 }
 
 .gw-project__actions:empty {
