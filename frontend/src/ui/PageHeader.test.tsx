@@ -69,6 +69,34 @@ describe('PageHeader', () => {
     expect(actions!).toHaveClass('gw-page-header__actions');
   });
 
+  it('puts the aside slot between the summary and the actions, only when it is given', () => {
+    let aside: HTMLDivElement | null = null;
+    const { container, unmount } = renderHeader(
+      <PageHeader
+        title="Edificio"
+        summary="3 hojas"
+        actions={<button type="button">Exportar</button>}
+        asideSlot={(element) => {
+          aside = element;
+        }}
+        parts={{ aside: { testId: 'aside' } }}
+      />,
+    );
+    const head = container.querySelector('.gw-page-header')!;
+    expect([...head.children].map((child) => child.className)).toEqual([
+      'gw-page-header__title',
+      'gw-page-header__summary gw-muted',
+      'gw-page-header__aside',
+      'gw-page-header__actions',
+    ]);
+    expect(aside).toBe(screen.getByTestId('aside'));
+    expect(aside!).toBeEmptyDOMElement();
+    unmount();
+
+    const without = renderHeader(<PageHeader title="Edificio" summary="3 hojas" />);
+    expect(without.container.querySelector('.gw-page-header__aside')).toBeNull();
+  });
+
   it('never cuts the title or the summary', () => {
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
     expect(rule('.gw-page-header h1')).toMatch(/white-space:\s*normal/);

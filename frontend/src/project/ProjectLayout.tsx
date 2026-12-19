@@ -21,6 +21,7 @@ const HEAD_PARTS = {
   title: { className: 'gw-project__title' },
   nav: { className: 'gw-project__nav', testId: 'project-nav' },
   summary: { className: 'gw-project__note', testId: 'project-note' },
+  aside: { testId: 'project-filters-up' },
   actions: { className: 'gw-project__actions', testId: 'project-actions' },
 };
 
@@ -81,6 +82,50 @@ function useActionsInMenu(bar: React.RefObject<HTMLDivElement | null>, actions: 
 }
 
 /**
+ * Whether the filters of the tab go up to the first row, beside the note: when the stages, the tabs and the filters do
+ * not fit on the row of the tabs. On a phone the row of the tabs wraps anyway, so they stay in it. The width of the
+ * filters is kept, so the answer does not swing while they move from one slot to the other.
+ */
+function useFiltersUp(nav: React.RefObject<HTMLDivElement | null>, down: HTMLElement | null, up: HTMLElement | null, pathname: string, compact: boolean): boolean {
+  const [state, setState] = useState({ path: '', up: false });
+  const wide = useRef({ path: '', width: 0 });
+  const isUp = !compact && state.path === pathname && state.up;
+
+  useLayoutEffect(() => {
+    const row = nav.current;
+    if (!row || !down || compact) return;
+    const evaluate = () => {
+      // No layout (a test, a hidden page): nothing to compare.
+      if (row.clientWidth <= 0) return;
+      const holder = isUp ? up : down;
+      const measured = holder?.getBoundingClientRect().width ?? 0;
+      if (measured > 0) wide.current = { path: pathname, width: measured };
+      const width = wide.current.path === pathname ? wide.current.width : 0;
+      const stages = row.querySelector<HTMLElement>('.gw-project-stages');
+      const strip = row.querySelector<HTMLElement>('.gw-project-tabs');
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const need = (stages?.getBoundingClientRect().width ?? 0) + gap + (strip?.scrollWidth ?? 0) + gap + width;
+      const goUp = width > 0 && need > row.clientWidth;
+      setState((before) => (before.path === pathname && before.up === goUp ? before : { path: pathname, up: goUp }));
+    };
+    evaluate();
+    const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(evaluate);
+    const changed = typeof MutationObserver === 'undefined' ? null : new MutationObserver(evaluate);
+    for (const element of [row, down, up]) {
+      if (!element) continue;
+      resized?.observe(element);
+      if (element !== row) changed?.observe(element, { childList: true, subtree: true });
+    }
+    return () => {
+      resized?.disconnect();
+      changed?.disconnect();
+    };
+  }, [nav, down, up, pathname, isUp, compact]);
+
+  return isUp;
+}
+
+/**
  * Parent route of the project: one head (back button, name, stages, tabs, note and actions) that stays mounted while the
  * tab changes, and the tab itself below it. The editor of a sheet is full screen and lives outside of it.
  *
@@ -92,11 +137,14 @@ export function ProjectLayout() {
   const project = useProject(projectId);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [note, setNote] = useState<HTMLElement | null>(null);
-  const [filters, setFilters] = useState<HTMLElement | null>(null);
+  const [filtersDown, setFiltersDown] = useState<HTMLElement | null>(null);
+  const [filtersUp, setFiltersUp] = useState<HTMLElement | null>(null);
   const nav = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const inMenu = useActionsInMenu(bar, actions, pathname, project.data?.name);
+  const filtersGoUp = useFiltersUp(nav, filtersDown, filtersUp, pathname, useCompactBar());
+  const filters = filtersGoUp ? filtersUp : filtersDown;
 
   // When the tabs do not fit (a phone, or the agent docked beside the page) their line scrolls sideways instead of
   // wrapping: each time the route changes it moves as little as it can to show the current tab. It moves that line only, never the page, and without sliding, so nobody sees it
@@ -137,11 +185,12 @@ export function ProjectLayout() {
           <>
             <ProjectStages projectId={projectId} />
             <ProjectTabs projectId={projectId} />
-            <div ref={setFilters} className="gw-project__filters" data-testid="project-filters" />
+            <div ref={setFiltersDown} className="gw-project__filters" data-testid="project-filters" />
           </>
         }
         summarySlot={setNote}
         actionsSlot={setActions}
+        asideSlot={filtersGoUp ? setFiltersUp : undefined}
         parts={HEAD_PARTS}
       />
 
