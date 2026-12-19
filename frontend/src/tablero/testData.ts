@@ -16,7 +16,7 @@ export function gestionDePrueba(extra: Partial<GestionState> = {}): GestionState
   return {
     ...EMPTY_STATE,
     fechas: { ...EMPTY_STATE.fechas, cierre: '2026-12-28', consultas: '2026-12-10', visita: '2026-12-17' },
-    boletas: [{ ...emptyBoleta(), id: 'boleta:1', emision: '2026-12-20', duracion: 30 }],
+    boletas: [{ ...emptyBoleta(), id: 'boleta:1', estado: 'emitida', emision: '2026-12-20', duracion: 30 }],
     equipo: [ANA, LUIS],
     tareas: [
       tarea('t-vencida', { titulo: 'Balance', responsableId: 'p-ana', fecha: '2026-12-14', estado: 'en-curso' }),
