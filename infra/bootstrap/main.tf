@@ -78,4 +78,3 @@ resource "google_project_iam_member" "terraform" {
   role     = each.value
   member   = "serviceAccount:${google_service_account.terraform.email}"
 }
-
