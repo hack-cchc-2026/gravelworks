@@ -286,7 +286,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
   /** Residential building: two revisions of the typical floor, measured on the drawn layout, and the foundations. */
   function seedBuilding() {
-    const project: Project = { id: MOCK_SEED.buildingProjectId, name: 'Edificio Los Aromos', created_at: '2026-12-18T16:00:00Z' };
+    const project: Project = { id: MOCK_SEED.buildingProjectId, name: 'Edificio Las Araucarias', created_at: '2026-12-18T16:00:00Z' };
     projects.push(project);
     const sheets: [string, BuildingSheet][] = [
       ['A-101 Planta piso tipo (rev. A)', 'floorA'],
