@@ -87,8 +87,8 @@ function ResumenAvance({ projectId }: { projectId: string }) {
 
   return (
     <div className="gw-resumen">
-      <SubgerenteCard projectId={projectId} />
       <AvanceEstudioCard avance={overview.avance} />
+      <SubgerenteCard projectId={projectId} />
       {medir && <MedirCard projectId={projectId} medir={medir} />}
       {presupuestar && <PresupuestarCard projectId={projectId} presupuestar={presupuestar} />}
       {licitar && <LicitarCard projectId={projectId} licitar={licitar} />}
