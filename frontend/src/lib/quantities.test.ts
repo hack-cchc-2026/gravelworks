@@ -112,10 +112,31 @@ describe('roundQuantity', () => {
     }
   });
 
-  // Bug probe: the screen rounds with Intl (1.005 shows as "1,01") but the subtotal rounds with toFixed
-  // (1.005 becomes 1), so the person sees one quantity and is charged for another.
-  it.fails('rounds a value like 1.005 the same way it is shown', () => {
-    const shown = Number(formatQuantityValue(1.005, 'LM').replace(',', '.'));
-    expect(roundQuantity(1.005, 'LM')).toBe(shown);
+  it('rounds half away from zero, like the screen: 1.005 is 1.01 and -1.005 is -1.01', () => {
+    expect(roundQuantity(1.005, 'LM')).toBe(1.01);
+    expect(roundQuantity(2.675, 'SM')).toBe(2.68);
+    expect(roundQuantity(-1.005, 'LM')).toBe(-1.01);
+    expect(roundQuantity(-2.5, 'EA')).toBe(-3);
+    expect(roundQuantity(0.5, 'EA')).toBe(1);
+  });
+
+  it('never gives a negative zero', () => {
+    expect(Object.is(roundQuantity(-0.001, 'LM'), 0)).toBe(true);
+    expect(Object.is(roundQuantity(-0.4, 'EA'), 0)).toBe(true);
+  });
+
+  it('always agrees with what formatQuantityValue shows, on ties and everywhere else', () => {
+    const values = [1.005, 2.675, 0.125, 0.135, 1.015, 8.345, 1.255, 0.5, 1.5, 2.5, 12.45, 12.35, 127.6, 0, 1e-7, 99999.995, 1234567.895];
+    for (const uom of ['LM', 'SM', 'M3', 'SY', 'LF', 'EA', 'XX']) {
+      for (const value of [...values, ...values.map((v) => -v)]) {
+        const shown = formatQuantityValue(value, uom).replace(/\./g, '').replace(',', '.');
+        expect(Number(shown), `${value} ${uom}`).toBe(roundQuantity(value, uom));
+      }
+    }
+  });
+
+  it('a unit named like an Object member is whole, like any unknown unit', () => {
+    expect(roundQuantity(7.6, 'constructor')).toBe(8);
+    expect(formatQuantityValue(7.6, 'toString')).toBe('8');
   });
 });
