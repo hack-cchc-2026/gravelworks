@@ -13,7 +13,7 @@ const NOTE_MS = 2500;
 /**
  * Scale of the sheet in the plan toolbar: a warning chip «Fija la escala» when
  * the sheet has none, the scale label when it has one. It opens the popover
- * below itself.
+ * beside the plan rail, to its left (editor/editor.css).
  *
  * The chip itself uses neither the plan view nor the query client: the toolbar
  * is also rendered while the image loads, outside the view context.
@@ -66,7 +66,7 @@ export function ScaleControl({ page }: { page: Page }) {
         <span className="gw-toolbar__label">{label ?? 'Fija la escala'}</span>
       </button>
       {open && <ScalePopover id={popoverId} page={page} onReturnFocus={() => chipRef.current?.focus()} />}
-      {/* The toolbar is transformed, so a fixed toast inside it would move with it: it goes to the body. */}
+      {/* The canvas clips what overflows it and the rail is a stacking context: the toast goes to the body. */}
       {note &&
         createPortal(
           <div className="gw-toast-region">

@@ -44,16 +44,17 @@
 }
 
 /*
- * The toolbar of the plan: one vertical rail on the right edge of the canvas, vertically
- * centred, clear of a panel docked on the right (properties). Top to bottom: the tools, undo
- * and redo, the scale, then (a second pill joined to the first) the zoom and full screen. It
- * is as wide as every floating piece is high, --editor-pill-height: 32 px buttons in an even
- * padding. The rail itself is a transparent column the height of the canvas, so the scale
- * popover can open to its left from the top and stay on screen.
+ * The toolbar of the plan: one vertical rail on the right edge of the canvas, clear of a panel
+ * docked on the right (properties), centred in the height below Exportar (top right, in the
+ * same column) down to the bottom margin. Top to bottom: the tools, undo and redo, the scale,
+ * then (a second pill joined to the first) the zoom and full screen. It is as wide as every
+ * floating piece is high, --editor-pill-height: 32 px buttons in an even padding. The rail
+ * itself is a transparent column of that height, so the scale popover can open to its left
+ * from the top and stay on screen.
  */
 .gw-viewer__rail {
   position: absolute;
-  top: var(--editor-gap);
+  top: var(--editor-float-offset);
   right: calc(var(--editor-gap) + var(--editor-inset-right));
   bottom: var(--editor-gap);
   z-index: var(--z-float);
@@ -204,20 +205,42 @@
   white-space: nowrap;
 }
 
-/* The scale popover opens to the left of the rail, from its top, and scrolls if it is taller
-   than the canvas. Its anchor steps aside so the rail is what it is placed against. */
+/*
+ * The scale popover opens to the left of the rail, from its top, and scrolls if it is taller
+ * than the rail. Its anchor steps aside so the rail is what it is placed against. The canvas
+ * clips what overflows it, so the popover is never wider than the canvas less its margins, and
+ * when the room left of the rail (less a panel docked on the right, --editor-inset-right) is
+ * short, it slides right, over the rail and that panel, until its left edge is at the margin.
+ * While it is open the rail goes above the docked panel.
+ */
+.gw-viewer__rail:has(.gw-scale__popover) {
+  z-index: var(--z-menu);
+}
+
 .gw-viewer__rail .gw-menu-anchor {
   position: static;
 }
 
 .gw-viewer__rail .gw-scale__popover {
   top: 0;
-  right: calc(100% + var(--space-2));
+  right: min(
+    calc(100% + var(--space-2)),
+    calc(
+      100cqw - 2 * var(--editor-gap) - var(--editor-inset-right) -
+        min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)))
+    )
+  );
   left: auto;
-  /* The canvas clips what overflows it: never wider than the canvas left of the rail. */
-  max-width: calc(100cqw - 2 * var(--editor-gap) - var(--editor-pill-height) - var(--space-2));
+  width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
+  max-width: none;
   max-height: 100%;
   overflow-y: auto;
+}
+
+/* The calibration strip is as wide as its content, within the same room. */
+.gw-viewer__rail .gw-scale__popover--strip {
+  width: max-content;
+  max-width: min(var(--width-dialog), calc(100cqw - 2 * var(--editor-gap)));
 }
 
 /*
@@ -243,15 +266,25 @@
   }
 }
 
+/* The zoom on its own pill at the bottom. When the window is shorter still, each pill shrinks
+   and scrolls (thin scrollbar) rather than leave a button out of reach. The scale popover is
+   placed against the rail, not the pill, so the pill's scrolling does not clip it. */
 @media (max-height: 520px) {
   .gw-viewer__rail {
     justify-content: space-between;
-    top: var(--editor-float-offset);
+    gap: var(--space-2);
   }
 
   .gw-viewer__pill:has(+ .gw-viewer__pill),
   .gw-viewer__pill + .gw-viewer__pill {
     padding: var(--space-1);
     border-radius: var(--radius-pill);
+  }
+
+  .gw-viewer__pill {
+    flex: 0 1 auto;
+    min-height: var(--editor-pill-height);
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
 }

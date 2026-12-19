@@ -26,7 +26,7 @@
   color: var(--color-text);
 }
 
-/* Popover: a gw-menu that opens below the chip, aligned to its right edge. */
+/* Popover: a gw-menu; in the plan rail it opens to the left of the rail (editor/editor.css). */
 .gw-scale__popover {
   display: grid;
   gap: var(--space-3);
