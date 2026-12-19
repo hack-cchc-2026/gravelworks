@@ -11,11 +11,16 @@ COMMIT = 'a' * 40
 
 
 def resource(address, actions=None, value=1):
+    kind = address.split('.')[-2]
+    after = {'example': value}
+    if kind == 'google_sql_database_instance':
+        after['settings'] = [{'edition': 'ENTERPRISE', 'tier': 'db-f1-micro',
+                              'availability_type': 'ZONAL'}]
     return {
         'address': address,
         'mode': 'managed',
-        'type': address.split('.')[-2],
-        'change': {'actions': actions or ['create'], 'after': {'example': value}},
+        'type': kind,
+        'change': {'actions': actions or ['create'], 'after': after},
     }
 
 
@@ -27,6 +32,15 @@ class StagedPlanTest(unittest.TestCase):
         self.assertEqual(3, len(changes))
         self.assertEqual(fingerprint, stage.review(
             {'resource_changes': list(reversed(resources))}, 'database', COMMIT)[0])
+
+    def test_db_rejects_default_plus_or_costlier_capacity(self):
+        address = 'module.app.google_sql_database_instance.postgres[0]'
+        for key, value in [('edition', None), ('edition', 'ENTERPRISE_PLUS'),
+                           ('tier', 'db-g1-small'), ('availability_type', 'REGIONAL')]:
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                invalid = resource(address)
+                invalid['change']['after']['settings'][0][key] = value
+                stage.review({'resource_changes': [invalid]}, 'database', COMMIT)
 
     def test_rejects_out_of_scope_create_even_if_not_public(self):
         with self.assertRaises(ValueError):
