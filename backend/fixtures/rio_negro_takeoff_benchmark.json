@@ -1,0 +1,27 @@
+{
+  "scope": "656-33-O125:ARQ-VIV-01:p1:planta:vivienda-izquierda",
+  "items": [
+    {
+      "id": "3.8.1.1",
+      "unit": "un"
+    },
+    {
+      "id": "3.9.1",
+      "unit": "un"
+    },
+    {
+      "id": "3.9.2",
+      "unit": "un"
+    },
+    {
+      "id": "2.2.10",
+      "unit": "m²"
+    },
+    {
+      "id": "2.4.3",
+      "unit": "m²"
+    }
+  ],
+  "references": [],
+  "note": "Selección explícita de cinco partidas para la vivienda izquierda. El presupuesto publicado agrupa el proyecto completo; se excluye de comparaciones de este fixture."
+}

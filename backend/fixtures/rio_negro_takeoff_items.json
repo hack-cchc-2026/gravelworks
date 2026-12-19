@@ -1,0 +1,63 @@
+{
+  "scope": "656-33-O125:ARQ-VIV-01:p1:planta:vivienda-izquierda",
+  "items": [
+    {
+      "id": "3.8.1.1",
+      "unit": "un",
+      "metric": "count",
+      "elements": [
+        {
+          "id": "izq-P01",
+          "points_norm": [
+            [
+              0.2833333333333333,
+              0.4207142857142857
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3.9.1",
+      "unit": "un",
+      "metric": "count",
+      "elements": [
+        {
+          "id": "izq-V01",
+          "points_norm": [
+            [
+              0.12685185185185185,
+              0.3407142857142857
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "3.9.2",
+      "unit": "un",
+      "metric": "count",
+      "elements": [
+        {
+          "id": "izq-V02",
+          "points_norm": [
+            [
+              0.4074074074074074,
+              0.34285714285714286
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2.2.10",
+      "unit": "m²",
+      "pending_reason": "missing_approved_slab_footprint"
+    },
+    {
+      "id": "2.4.3",
+      "unit": "m²",
+      "pending_reason": "missing_partition_height_and_deduction_rule"
+    }
+  ]
+}

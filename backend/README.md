@@ -37,3 +37,10 @@ El puente traduce longitud, área neta/bruta, volumen bruto y conteo al
 contrato real de takeoff_quant. Requiere que el identificador del render
 de la calibración coincida con las marcas, y que el espesor se entregue
 explícitamente. Estas pruebas no extraen geometría del PDF.
+
+## Recorrido reproducible y métricas
+
+    PYTHONPATH=../gravelworks-takeoff/backend python3 -B backend/run_takeoff.py backend/fixtures/rio_negro_normalized.json backend/fixtures/rio_negro_takeoff_items.json --tolerance 0.02 > /tmp/gw-takeoff.json
+    python3 -B backend/evaluate_takeoff.py /tmp/gw-takeoff.json backend/fixtures/rio_negro_takeoff_benchmark.json
+
+Vivienda izquierda, cinco partidas seleccionadas: 3 medidas (un acceso y dos tipos de ventana), dos pendientes (radier y tabique). No es cobertura del expediente completo. No se compara contra la oferta que cubre las 20 viviendas. En evaluaciones del mismo alcance, el error relativo por partida es |motor - referencia| / referencia; con referencia cero se reporta solo diferencia absoluta. Ofertas y mediciones independientes se identifican por separado.
