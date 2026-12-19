@@ -1,0 +1,17 @@
+/* A text that wraps up to two (or three) lines and ends in an ellipsis; its full text is in the title. */
+.gw-clamp {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.gw-clamp--3 {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}

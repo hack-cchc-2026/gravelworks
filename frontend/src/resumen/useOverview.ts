@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePages } from '../api/queries';
 import { useSupersededPages } from '../comparar/superseded';
-import { flujoContract } from '../flujo/contract';
+import { flujoContractOf } from '../flujo/contract';
 import { useFlujoParams } from '../flujo/store';
 import { useBudgetTotal } from '../flujo/useContract';
 import { useLicitacion } from '../itemizado/licitacion/store';
@@ -34,7 +34,7 @@ export function useOverview(projectId: string): UseOverview {
   // The contract of the cash flow, built as the Flujo de caja tab builds it.
   const budget = useBudgetTotal(projectId);
   const { params: flujoParams } = useFlujoParams(projectId);
-  const contract = flujoContract(budget.offer, flujoParams.manualAmount);
+  const contract = flujoContractOf(budget.offer, flujoParams);
 
   // The modules saved in the browser change in other tabs and in other screens: read them again when the window comes back.
   const [version, setVersion] = useState(0);
