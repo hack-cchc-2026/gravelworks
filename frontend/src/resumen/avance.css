@@ -1,0 +1,75 @@
+/* «Avance del estudio» card of the summary. Only tokens of styles/tokens.css and classes of styles/components.css. */
+
+.gw-avance__head {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.gw-avance__head h2 {
+  margin-right: auto;
+}
+
+.gw-avance__total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.gw-avance__rows {
+  gap: 0;
+}
+
+.gw-avance__row {
+  align-items: center;
+}
+
+.gw-avance__row--static:hover {
+  background: none;
+}
+
+.gw-avance__what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.gw-avance__label {
+  font-weight: var(--weight-medium);
+}
+
+.gw-avance__detail {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.gw-avance__share {
+  display: grid;
+  flex: none;
+  gap: var(--space-1);
+  min-width: 96px;
+  justify-items: end;
+}
+
+.gw-avance__share .gw-meter {
+  width: 100%;
+}
+
+.gw-avance__percent {
+  font-weight: var(--weight-semibold);
+}
+
+@media (max-width: 560px) {
+  .gw-avance__row {
+    flex-wrap: wrap;
+  }
+
+  .gw-avance__what {
+    flex-basis: 100%;
+  }
+
+  .gw-avance__share {
+    flex: 1;
+    justify-items: start;
+  }
+}
