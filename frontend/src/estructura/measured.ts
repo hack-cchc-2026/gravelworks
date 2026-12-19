@@ -30,7 +30,9 @@ export function measuredTotals(rows: readonly ItemRow[], elements: Readonly<Reco
       wall = (wall ?? 0) + row.value;
     }
   }
-  return { slabArea: slab, wallLength: wall };
+  // Two decimals, like the itemizado shows them.
+  const round = (value: number | null) => (value === null ? null : Math.round(value * 100) / 100);
+  return { slabArea: round(slab), wallLength: round(wall) };
 }
 
 /** The default floor height when the building has none (the cota by default of the app). */
