@@ -28,3 +28,12 @@ Una cota ausente se representa como null, sin inventar escala.
 
 El fixture se anotó a mano y permite probar el flujo completo desde JSON;
 no implica que un modelo u OCR haya detectado automáticamente las cotas.
+
+## Prueba contra el motor de referencia
+
+    PYTHONPATH=../gravelworks-takeoff/backend python3 -B -m unittest discover -s backend -v
+
+El puente traduce longitud, área neta/bruta, volumen bruto y conteo al
+contrato real de takeoff_quant. Requiere que el identificador del render
+de la calibración coincida con las marcas, y que el espesor se entregue
+explícitamente. Estas pruebas no extraen geometría del PDF.
