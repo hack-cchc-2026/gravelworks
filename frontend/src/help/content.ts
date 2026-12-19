@@ -2,7 +2,12 @@ import type { ConditionKind } from '../api/types';
 import type { CurrentView } from '../app/currentView';
 
 /** One short block of the help popover: a bold title and one or two sentences. */
-export type HelpSection = { title: string; text: string };
+export type HelpSection = {
+  title: string;
+  text: string;
+  /** Optional snippet shown under the text, in a block to copy (configuration of the MCP). */
+  code?: string;
+};
 
 /** What the editor shows right now. `hasScale` is `null` while the sheet is loading. */
 export type EditorHelpState = {
@@ -16,6 +21,28 @@ const SEARCH: HelpSection = {
   text: 'Pulsa / para buscar proyectos y, dentro de uno, sus hojas y partidas.',
 };
 
+/** The entry to paste in the agent's MCP configuration (Claude Desktop or Claude Code). */
+export const MCP_CONFIG = JSON.stringify(
+  {
+    mcpServers: {
+      gravelworks: {
+        command: 'node',
+        args: ['RUTA/integrations/mcp/bin/gravelworks-mcp.mjs'],
+        env: { GW_API_URL: 'http://127.0.0.1:8000/api' },
+      },
+    },
+  },
+  null,
+  2,
+);
+
+/** Help of the projects list. Exported for its test. */
+export const MCP_HELP: HelpSection = {
+  title: 'Trabaja desde Revit o AutoCAD con tu agente',
+  text: 'Agrega esta entrada a la configuración de tu agente (Claude Desktop o Claude Code), junto al servidor MCP de Autodesk, y cambia RUTA por la carpeta de GravelWorks. Tu agente podrá leer las partidas y las cantidades, y crear partidas solo si se lo pides. La guía completa está en integrations/mcp/README.md.',
+  code: MCP_CONFIG,
+};
+
 const PROJECTS: HelpSection[] = [
   {
     title: 'Proyectos',
@@ -23,6 +50,7 @@ const PROJECTS: HelpSection[] = [
   },
   { title: 'Nuevo proyecto', text: 'Ponle un nombre y después sube sus planos en PDF, JPG, PNG o DWG.' },
   SEARCH,
+  MCP_HELP,
 ];
 
 const RESUMEN: HelpSection[] = [

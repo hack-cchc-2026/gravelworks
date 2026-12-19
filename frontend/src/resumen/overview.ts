@@ -4,12 +4,17 @@ import type { Prices } from '../itemizado/prices';
 import type { ItemRow } from '../itemizado/rows';
 import type { TenderState } from '../itemizado/licitacion/compute';
 import { alertTotal, buildAlerts, type Alert } from './alerts';
+import { calcularAvance, cuentasDeMateriales, cuentasDePrecios, type AvanceDelEstudio } from './avance';
+import type { QuoteItem } from '../cotizaciones/model';
+import type { MaterialListLine } from '../materiales/materialLines';
 import type { Day } from './days';
 import { licitarProgress, medirProgress, presupuestarProgress, type LicitarProgress, type MedirProgress, type PresupuestarProgress } from './progress';
 import { sheetsWithNewRevision } from './revisions';
 import type { Snapshot } from './snapshot';
 import type { AclaracionesData } from './sources/aclaraciones';
+import type { ConsultasData } from './sources/consultas';
 import type { CotizacionesData } from './sources/cotizaciones';
+import type { FrenteData } from './sources/pluggable';
 import type { Cifras } from '../entregables/model';
 import { flujoFigures, type FlujoFigures, type FlujoInput } from './flujoFigures';
 import type { EntregablesData } from './sources/entregables';
@@ -42,6 +47,20 @@ export type OverviewInput = {
   aclaraciones: AclaracionesData | null;
   presupuesto: PresupuestoData | null;
   licitacion: TenderState | null;
+  /** What «Avance del estudio» reads besides the above. Optional: without it, those fronts say «Sin iniciar». */
+  estudio?: {
+    apuKeys: ReadonlySet<string>;
+    /** Keys of the rows whose price has support other than an APU: a quote, or similar projects. */
+    respaldos: readonly ReadonlySet<string>[];
+    consultas: ConsultasData | null;
+    /** The materials list as the Materiales tab builds it, and the items already asked in Cotizaciones. */
+    materialLines: readonly MaterialListLine[];
+    pedidos: readonly QuoteItem[];
+    gastos: FrenteData | null;
+    notas: FrenteData | null;
+  };
+  /** Open alerts from the notes of the quotes. Optional: without it the summary has no line about them. */
+  condiciones?: { count: number; danger: boolean } | null;
 };
 
 export type Overview = {
@@ -59,6 +78,8 @@ export type Overview = {
   entregables: Cifras | null;
   /** `null` while there is no contract (the card says what is missing). */
   flujo: FlujoFigures | null;
+  /** How far each front and each area of the study is. */
+  avance: AvanceDelEstudio;
   snapshot: Snapshot;
 };
 
@@ -75,8 +96,26 @@ export function buildOverview(input: OverviewInput): Overview {
   });
   const sinPrecio = input.rows.length > 0 ? input.rows.filter((row) => input.prices[row.key] === undefined).length : null;
   const revisionNueva = input.pages.length > 0 ? sheetsWithNewRevision(input.pages.filter((page) => page.status === 'ready'), input.superseded).length : null;
-  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, sinPrecio, revisionNueva }, input.today);
+  const alerts = buildAlerts({ projectId: input.projectId, gestion: input.gestion, cotizaciones: input.cotizaciones, entregables: input.entregables, sinPrecio, revisionNueva, condiciones: input.condiciones }, input.today);
   const readySheets = input.pages.filter((page) => page.status === 'ready');
+  const { precios, respaldadas } = cuentasDePrecios(input.rows, input.prices, input.estudio?.apuKeys ?? new Set(), input.estudio?.respaldos ?? []);
+  const { materiales, cotizadas } = cuentasDeMateriales(input.estudio?.materialLines ?? [], input.estudio?.pedidos ?? []);
+  const avance = calcularAvance({
+    projectId: input.projectId,
+    today: input.today,
+    cubicaciones: medir?.sheets ?? null,
+    precios,
+    respaldadas,
+    materiales,
+    cotizadas,
+    cotizaciones: input.cotizaciones,
+    gestion: input.gestion,
+    entregables: input.entregables ?? null,
+    consultas: input.estudio?.consultas ?? null,
+    aclaraciones: input.aclaraciones,
+    gastos: input.estudio?.gastos ?? null,
+    notas: input.estudio?.notas ?? null,
+  });
   return {
     medir,
     presupuestar,
@@ -88,6 +127,7 @@ export function buildOverview(input: OverviewInput): Overview {
     has3d: readySheets.length > 0,
     entregables: input.entregablesCifras ?? null,
     flujo: input.flujo ? flujoFigures(input.flujo) : null,
-    snapshot: { sheets: medir?.sheets.total ?? null, medir: medir?.sheets ?? null, presupuestar: presupuestar?.priced ?? null, sinPrecio, revisionNueva },
+    avance,
+    snapshot: { sheets: medir?.sheets.total ?? null, medir: medir?.sheets ?? null, presupuestar: presupuestar?.priced ?? null, precios, respaldadas, materiales: materiales.bar, faltanMateriales: materiales.faltan, cotizadas, sinPrecio, revisionNueva },
   };
 }

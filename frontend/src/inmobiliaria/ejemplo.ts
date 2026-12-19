@@ -6,10 +6,10 @@ import { inmobiliariaKey } from './store';
 import type { Cadena, Hito, Unidad } from './types';
 
 /**
- * Id of the third sample project of the simulated app (`MOCK_SEED.condominiumProjectId`). Written here, not imported, so
+ * Id of the fifth sample project of the simulated app (`MOCK_SEED.condominiumProjectId`). Written here, not imported, so
  * the simulation stays out of a production bundle; a test checks both are the same.
  */
-export const EJEMPLO_CONDOMINIO_ID = '5eed0000-0000-4000-8000-000000000003';
+export const EJEMPLO_CONDOMINIO_ID = '5eed0000-0000-4000-8000-000000000005';
 
 export const EJEMPLO_NOMBRE = 'Ejemplo: Condominio Los Robles';
 

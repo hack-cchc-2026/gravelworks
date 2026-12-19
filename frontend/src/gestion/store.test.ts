@@ -81,7 +81,9 @@ describe('readState', () => {
         ],
       }),
     );
-    expect(state?.fechas).toMatchObject({ cierre: '2026-12-30', consultas: null, boleta: { monto: null, vigenciaExigida: 60, emision: null, duracion: null } });
+    expect(state?.fechas).toEqual({ cierre: '2026-12-30', consultas: null, respuestas: null, visita: null });
+    // The boleta of the old key dates keeps what is valid, as the first boleta of the list.
+    expect(state?.boletas).toMatchObject([{ monto: null, vigenciaExigida: 60, emision: null, duracion: null }]);
     expect(state?.equipo.map((p) => p.id)).toEqual(['p']);
     expect(state?.tareas).toHaveLength(2);
     expect(state?.tareas[0]).toMatchObject({ sobre: 'Interno', estado: 'pendiente', fecha: null, clave: null, propuesta: false });

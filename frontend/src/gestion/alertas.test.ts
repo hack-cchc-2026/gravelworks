@@ -1,36 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { boletaPedida, calcularAlertas, resumenCorto, vigenciaBoleta } from './alertas';
+import { boleta } from '../boleta/testData';
+import { boletaPedida, calcularAlertas, resumenCorto } from './alertas';
 import { addDays } from './dates';
 import { HOY, conTareas, persona, tarea } from './testData';
-import { EMPTY_BOLETA, EMPTY_STATE, type Fechas, type GestionState } from './types';
+import { EMPTY_STATE, type Fechas, type GestionState } from './types';
 
 const fechas = (extra: Partial<Fechas> = {}): Fechas => ({ ...EMPTY_STATE.fechas, ...extra });
 const kinds = (state: GestionState) => calcularAlertas(state, HOY).map((alerta) => alerta.kind);
-
-describe('vigenciaBoleta', () => {
-  // Cierre 02-01-2027; the bases ask 60 days after it; the boleta lasts 90 days from its emisión.
-  const base = fechas({ cierre: '2027-01-02', boleta: { ...EMPTY_BOLETA, vigenciaExigida: 60, duracion: 90, emision: '2026-12-20' } });
-
-  it('is the emisión plus the duration, counted from the cierre', () => {
-    // 2026-12-20 + 90 days = 2027-03-20, which is 77 days after the cierre.
-    expect(vigenciaBoleta(base)).toEqual({ vence: '2027-03-20', despuesDelCierre: 77, exigida: 60, cumple: true });
-  });
-
-  it('fits exactly on the required day and fails one day before', () => {
-    const alLimite = fechas({ ...base, boleta: { ...base.boleta, emision: addDays('2027-01-02', 60 - 90) } });
-    expect(vigenciaBoleta(alLimite)).toMatchObject({ despuesDelCierre: 60, cumple: true });
-    const unDiaMenos = fechas({ ...base, boleta: { ...base.boleta, emision: addDays('2027-01-02', 59 - 90) } });
-    expect(vigenciaBoleta(unDiaMenos)).toMatchObject({ despuesDelCierre: 59, cumple: false });
-  });
-
-  it('is unknown while a piece is missing', () => {
-    expect(vigenciaBoleta(fechas())).toBeNull();
-    expect(vigenciaBoleta({ ...base, cierre: null })).toBeNull();
-    expect(vigenciaBoleta({ ...base, boleta: { ...base.boleta, emision: null } })).toBeNull();
-    expect(vigenciaBoleta({ ...base, boleta: { ...base.boleta, duracion: null } })).toBeNull();
-    expect(vigenciaBoleta({ ...base, boleta: { ...base.boleta, vigenciaExigida: null } })).toBeNull();
-  });
-});
 
 describe('calcularAlertas', () => {
   it('has nothing to say about an empty project', () => {
@@ -88,23 +64,24 @@ describe('calcularAlertas', () => {
   describe('the boleta', () => {
     const cierreEn = (days: number) => fechas({ cierre: addDays(HOY, days) });
 
-    it('alerts when its issue date leaves less validity than the bases ask', () => {
-      const state = conTareas([], { fechas: fechas({ cierre: '2027-01-02', boleta: { ...EMPTY_BOLETA, vigenciaExigida: 60, duracion: 30, emision: '2026-12-20' } }) });
-      const [alerta] = calcularAlertas(state, HOY);
-      expect(alerta).toMatchObject({ kind: 'boleta-vigencia', tone: 'danger' });
+    const conBoleta = (extra: Partial<Parameters<typeof boleta>[1]>, cierre = '2027-01-02') =>
+      conTareas([], { fechas: fechas({ cierre }), boletas: [boleta('b', { estado: 'emitida', vigenciaExigida: 60, ...extra })] });
+
+    it('alerts when its issue date leaves less validity than the bases ask (the case of the old key dates)', () => {
+      // Emitted 20-12-2026 for 30 days: it expires 19-01-2027, and the bases ask until 03-03-2027.
+      const [alerta] = calcularAlertas(conBoleta({ duracion: 30, emision: '2026-12-20' }), HOY);
+      expect(alerta).toMatchObject({ kind: 'boleta-vigencia', tone: 'danger', tareaId: null });
       expect(alerta.text).toContain('vence el 19-01-2027');
-      expect(alerta.text).toContain('17 días después del cierre');
-      expect(alerta.text).toContain('piden 60 días');
+      expect(alerta.text).toContain('43 días antes de la vigencia mínima');
     });
 
-    it('says «antes del cierre» when it expires before the cierre', () => {
-      const state = conTareas([], { fechas: fechas({ cierre: '2027-03-01', boleta: { ...EMPTY_BOLETA, vigenciaExigida: 30, duracion: 10, emision: '2026-12-20' } }) });
-      expect(calcularAlertas(state, HOY)[0].text).toContain('antes del cierre');
+    it('counts a boleta that expires before the cierre as short too', () => {
+      const [alerta] = calcularAlertas(conBoleta({ vigenciaExigida: 30, duracion: 10, emision: '2026-12-20' }, '2027-03-01'), HOY);
+      expect(alerta.kind).toBe('boleta-vigencia');
     });
 
     it('does not alert when it fits', () => {
-      const state = conTareas([], { fechas: fechas({ cierre: '2027-01-02', boleta: { ...EMPTY_BOLETA, vigenciaExigida: 60, duracion: 120, emision: '2026-12-20' } }) });
-      expect(calcularAlertas(state, HOY)).toEqual([]);
+      expect(calcularAlertas(conBoleta({ duracion: 120, emision: '2026-12-20' }), HOY)).toEqual([]);
     });
 
     it('alerts when it is not asked 10 days before the cierre, and not before', () => {
@@ -125,7 +102,7 @@ describe('calcularAlertas', () => {
       const fechasCierre = cierreEn(4);
       expect(kinds(conTareas([tarea('p', { clave: 'boleta-pedir', estado: 'solicitada', fecha: addDays(HOY, 30) })], { fechas: fechasCierre }))).toEqual([]);
       expect(kinds(conTareas([tarea('t', { clave: 'boleta-tener', estado: 'entregada', entregado: 'boleta.pdf', fecha: addDays(HOY, 30) })], { fechas: fechasCierre }))).toEqual([]);
-      expect(kinds(conTareas([], { fechas: { ...fechasCierre, boleta: { ...EMPTY_BOLETA, emision: addDays(HOY, -1) } } }))).toEqual([]);
+      expect(kinds(conTareas([], { fechas: fechasCierre, boletas: [boleta('b', { estado: 'emitida', emision: addDays(HOY, -1) })] }))).toEqual([]);
     });
 
     it('does not ask once the cierre has passed', () => {
@@ -133,7 +110,7 @@ describe('calcularAlertas', () => {
     });
 
     it('counts a boleta whose emisión is still in the future as not asked', () => {
-      expect(boletaPedida(conTareas([], { fechas: { ...cierreEn(4), boleta: { ...EMPTY_BOLETA, emision: addDays(HOY, 2) } } }), HOY)).toBe(false);
+      expect(boletaPedida(conTareas([], { fechas: cierreEn(4), boletas: [boleta('b', { estado: 'emitida', emision: addDays(HOY, 2) })] }), HOY)).toBe(false);
     });
   });
 });
