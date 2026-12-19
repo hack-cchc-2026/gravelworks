@@ -33,6 +33,7 @@ import { PlantillaDialog } from './PlantillaDialog';
 import { crearDesdePlantilla } from './plantilla';
 import { textoSolicitud } from './solicitud';
 import { useGestion } from './store';
+import { useTareaDestacada } from './useTareaDestacada';
 import type { TareaActions } from './TareaRow';
 import { AREAS, type Clave, type Estado, type Persona, type Tarea } from './types';
 import { SIN_FILTRO, type Filtro } from './vistas';
@@ -75,6 +76,7 @@ export function GestionScreen() {
   const areas = areasEnUso(state, AREAS);
   const propuestas = state.tareas.filter((tarea) => tarea.propuesta).length;
   const closeDialog = () => setDialog(null);
+  useTareaDestacada(state.tareas.map((tarea) => tarea.id), vista === 'lista');
 
   async function copiar(tarea: Tarea) {
     const text = textoSolicitud(state, tarea, project.data?.name ?? '', today);
