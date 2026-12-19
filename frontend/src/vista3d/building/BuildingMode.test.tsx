@@ -71,6 +71,12 @@ describe('Edificio in the 3D view', () => {
     expect(await screen.findByRole('complementary', { name: 'Partidas de la hoja' })).toBeInTheDocument();
   });
 
+  it('opens the building from a link with ?vista=edificio', async () => {
+    renderApp(`${paths.vista3d(PROJECT_ID)}?vista=edificio`, { client: client() });
+    expect(await screen.findByRole('button', { name: 'Edificio' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('complementary', { name: 'Niveles y partidas del edificio' })).toBeInTheDocument();
+  });
+
   it('without levels says how to make them, and «Sugerir niveles» makes one per floor plan', async () => {
     const user = await openBuilding();
     const side = await screen.findByRole('complementary', { name: 'Niveles y partidas del edificio' });

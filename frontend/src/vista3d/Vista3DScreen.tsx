@@ -1,6 +1,6 @@
 import { Bird, Box, Focus, Video, X } from 'lucide-react';
 import { useCallback, useMemo, useState, type CSSProperties } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useApi } from '../api/context';
 import { useProject } from '../api/queries';
@@ -77,7 +77,9 @@ export function Vista3DScreen() {
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
-  const [mode, setMode] = useState<ViewMode>('hoja');
+  // «?vista=edificio» opens the building, so a link can show it.
+  const [search, setSearch] = useSearchParams();
+  const mode: ViewMode = search.get('vista') === 'edificio' ? 'edificio' : 'hoja';
   const levelsApi = useLevels(projectId);
   const isBuilding = mode === 'edificio';
   const building = useBuilding(levelsApi.levels, view.conditions, isBuilding);
@@ -117,7 +119,7 @@ export function Vista3DScreen() {
   };
   const changeMode = (next: ViewMode) => {
     setRecording(false);
-    setMode(next);
+    setSearch(next === 'edificio' ? { vista: 'edificio' } : {}, { replace: true });
   };
 
   const conditionById = new Map(view.conditions.map((condition) => [condition.id, condition]));
