@@ -11,6 +11,7 @@ import { usePrices } from '../itemizado/prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from '../itemizado/rows';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
+import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue, roundQuantity } from '../lib/quantities';
 import { apuTotal, copyApu, type Apu, PRICE_SOURCE_LABEL, priceFromApu, priceSource } from './apu';
 import { ApuEditor, type CopyTarget } from './ApuEditor';
@@ -116,8 +117,8 @@ export function PresupuestoScreen() {
   const unit = CURRENCY_LABEL[currency];
 
   return (
-    <div className="gw-presupuesto">
-      <div className="gw-presupuesto__bar">
+    <>
+      <ProjectActions>
         <div className="gw-segmented" role="group" aria-label="Moneda">
           {CURRENCIES.map((option) => (
             <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
@@ -125,22 +126,33 @@ export function PresupuestoScreen() {
             </button>
           ))}
         </div>
-        <div className="gw-presupuesto__actions">
-          {IS_MOCK && (
-            <button type="button" className="gw-btn gw-btn--text" onClick={loadExamples} disabled={!hasExamples}>
-              Cargar APU de ejemplo
-            </button>
-          )}
-          <button type="button" className="gw-btn" onClick={downloadApus} disabled={!anyApu}>
-            <Download aria-hidden="true" />
-            Descargar APU
+        {IS_MOCK && (
+          <button type="button" className="gw-btn gw-btn--text" onClick={loadExamples} disabled={!hasExamples}>
+            Cargar APU de ejemplo
           </button>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={downloadPresupuesto} disabled={rows.length === 0}>
-            <Download aria-hidden="true" />
-            Descargar presupuesto
-          </button>
-        </div>
-      </div>
+        )}
+        <button type="button" className="gw-btn" onClick={downloadApus} disabled={!anyApu}>
+          <Download aria-hidden="true" />
+          Descargar APU
+        </button>
+        <button type="button" className="gw-btn gw-btn--primary" onClick={downloadPresupuesto} disabled={rows.length === 0}>
+          <Download aria-hidden="true" />
+          Descargar presupuesto
+        </button>
+      </ProjectActions>
+
+      {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
+        <ProjectNote>
+          <span title={summary.pendingRows > 0 ? pendingNotice(summary.pendingRows) : undefined}>
+            {[
+              summary.pendingRows > 0 ? plural(summary.pendingRows, 'fila pendiente', 'filas pendientes') : null,
+              summary.unpricedRows > 0 ? plural(summary.unpricedRows, 'fila sin precio', 'filas sin precio') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </ProjectNote>
+      )}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -306,16 +318,10 @@ export function PresupuestoScreen() {
                 </tfoot>
               </table>
             </div>
-            <p className="gw-presupuesto__note gw-muted" aria-live="polite">
-              {summary.pendingRows > 0 && <span>{pendingNotice(summary.pendingRows)} </span>}
-              {summary.unpricedRows > 0 && (
-                <span>{plural(summary.unpricedRows, 'fila no tiene precio', 'filas no tienen precio')} y tampoco suma.</span>
-              )}
-            </p>
           </div>
         </>
       )}
-    </div>
+    </>
   );
 }
 

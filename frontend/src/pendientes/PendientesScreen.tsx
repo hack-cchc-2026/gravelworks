@@ -3,10 +3,9 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
-import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
-import { ProjectTabs } from '../screens/ProjectTabs';
+import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { buildCsv, consultasFileName, downloadCsv } from './csv';
 import type { Target } from './detect';
 import { buildList, copyText, sendable, type Consulta } from './list';
@@ -54,51 +53,32 @@ export function PendientesScreen() {
     setNotice({ tone: 'ok', text: 'Consultas descargadas.' });
   }
 
-  if (project.isError) {
-    return (
-      <div className="gw-page">
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(project.error)}</span>
-          <Link to={paths.projects()} className="gw-btn">
-            Volver a proyectos
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="gw-page">
-      <div className="gw-page__head">
-        <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
-          <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-        </BackNav>
-        <div className="gw-pend__actions">
-          <button type="button" className="gw-btn" onClick={download} disabled={!loaded || toSend.length === 0}>
-            <Download aria-hidden="true" />
-            Descargar CSV
-          </button>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
-            <Copy aria-hidden="true" />
-            Copiar
-          </button>
-        </div>
-      </div>
+    <>
+      <ProjectActions>
+        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || toSend.length === 0} title="Descargar las consultas en CSV">
+          <Download aria-hidden="true" />
+          Descargar
+        </button>
+        <button type="button" className="gw-btn gw-btn--primary" onClick={() => void copy()} disabled={!loaded || toSend.length === 0} title="Copiar las consultas">
+          <Copy aria-hidden="true" />
+          Copiar
+        </button>
+      </ProjectActions>
 
-      <div className="gw-page__subbar">
-        <ProjectTabs projectId={projectId} />
-        {loaded && (
-          <p className="gw-pend__summary gw-muted" aria-live="polite">
-            {active.length === 0 ? 'No hay pendientes.' : `${plural(active.length, 'pendiente', 'pendientes')} para llevar a la ronda de consultas.`}
+      {loaded && (
+        <ProjectNote>
+          <span className="gw-pend__summary">
+            {active.length === 0 ? 'No hay pendientes.' : plural(active.length, 'pendiente', 'pendientes')}
             {notice && (
               <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
                 {' '}
                 {notice.text}
               </span>
             )}
-          </p>
-        )}
-      </div>
+          </span>
+        </ProjectNote>
+      )}
 
       {data.error !== null && (
         <div className="gw-alert" role="alert">
@@ -110,8 +90,12 @@ export function PendientesScreen() {
       )}
 
       {data.isLoading && (
-        <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando los pendientes">
-          <span className="gw-skeleton gw-skeleton--text" style={{ width: '60%' }} />
+        <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando los pendientes">
+          {[0, 1].map((i) => (
+            <div key={i} className="gw-list__row">
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: `${60 - i * 12}%` }} />
+            </div>
+          ))}
         </div>
       )}
 
@@ -130,7 +114,7 @@ export function PendientesScreen() {
               </div>
               {!data.hasSheets && (
                 <Link to={paths.project(projectId)} className="gw-btn">
-                  Ir a las hojas
+                  Ver hojas
                 </Link>
               )}
             </div>
@@ -155,7 +139,9 @@ export function PendientesScreen() {
                 aria-controls="gw-pend-resolved-list"
                 onClick={() => setShowResolved((value) => !value)}
               >
-                {showResolved ? 'Ocultar resueltos' : 'Ver resueltos'} ({resolved.length})
+                Resueltos
+                {' '}
+                <span className="gw-badge">{resolved.length}</span>
               </button>
               {showResolved && (
                 <ol id="gw-pend-resolved-list" className="gw-pend__list" aria-label="Pendientes resueltos">
@@ -168,32 +154,40 @@ export function PendientesScreen() {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 
 function targetLink(projectId: string, target: Target, conditionTitle: string | null) {
-  if (target.pageId === null) return { to: paths.project(projectId), text: 'Ir a las hojas', label: undefined };
+  if (target.pageId === null) return { to: paths.project(projectId), text: 'Ver hojas', label: undefined };
   const to = target.conditionId ? paths.pageEvidence(projectId, target.pageId, target.conditionId) : paths.page(projectId, target.pageId);
-  const text = `Abrir ${target.pageName ?? 'la hoja'}`;
-  return { to, text, label: conditionTitle ? `${text} con la partida ${conditionTitle}` : undefined };
+  // The text is short; the name of the sheet (and the partida) is in the accessible name and the tooltip.
+  const name = `Abrir ${target.pageName ?? 'la hoja'}`;
+  return { to, text: 'Abrir hoja', label: conditionTitle ? `${name} con la partida ${conditionTitle}` : name };
 }
 
 type CardProps = { item: Consulta; projectId: string; saved: UsePendientesState };
 
 function ConsultaCard({ item, projectId, saved }: CardProps) {
   const fieldId = useId();
-  const [confirming, setConfirming] = useState(false);
+  // Both destructive actions of a card ask first, in place: deleting an own query and dropping a saved edit.
+  const [confirming, setConfirming] = useState<'delete' | 'restore' | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const deleteRef = useRef<HTMLButtonElement>(null);
+  const restoreRef = useRef<HTMLButtonElement>(null);
+  const lastConfirm = useRef<'delete' | 'restore'>('delete');
   const wasConfirming = useRef(false);
   const questionId = useId();
 
   // Focus follows the confirmation: into it when it opens, back to the action when it is cancelled.
   useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-    else if (wasConfirming.current) deleteRef.current?.focus();
-    wasConfirming.current = confirming;
+    if (confirming) {
+      lastConfirm.current = confirming;
+      cancelRef.current?.focus();
+    } else if (wasConfirming.current) {
+      (lastConfirm.current === 'delete' ? deleteRef : restoreRef).current?.focus();
+    }
+    wasConfirming.current = confirming !== null;
   }, [confirming]);
 
   const own = item.kind === 'propia';
@@ -229,42 +223,57 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
       {confirming ? (
         <div
           role="alertdialog"
-          aria-label="Borrar consulta"
+          aria-label={confirming === 'delete' ? 'Borrar consulta' : 'Restaurar pregunta'}
           aria-describedby={questionId}
           className="gw-pend__confirm"
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setConfirming(false);
+            if (event.key === 'Escape') setConfirming(null);
           }}
         >
-          <p id={questionId}>¿Borrar esta consulta? No se puede deshacer.</p>
+          <p id={questionId}>
+            {confirming === 'delete' ? '¿Borrar esta consulta? No se puede deshacer.' : '¿Volver a la pregunta original? Se pierde lo que editaste.'}
+          </p>
           <div className="gw-pend__confirm-actions">
-            <button ref={cancelRef} type="button" className="gw-btn" onClick={() => setConfirming(false)}>
+            <button ref={cancelRef} type="button" className="gw-btn" onClick={() => setConfirming(null)}>
               Cancelar
             </button>
-            <button type="button" className="gw-btn gw-btn--danger-solid" onClick={() => saved.removeCustom(item.id)}>
-              Borrar consulta
-            </button>
+            {confirming === 'delete' ? (
+              <button type="button" className="gw-btn gw-btn--danger-solid" onClick={() => saved.removeCustom(item.id)}>
+                Borrar consulta
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="gw-btn gw-btn--danger-solid"
+                onClick={() => {
+                  saved.setQuestion(item.id, null);
+                  setConfirming(null);
+                }}
+              >
+                Restaurar pregunta
+              </button>
+            )}
           </div>
         </div>
       ) : (
         <div className="gw-pend__row-actions">
           {shownLinks.map((link) => (
-            <Link key={link.to} to={link.to} className="gw-btn gw-btn--text" aria-label={link.label}>
+            <Link key={link.to} to={link.to} className="gw-btn gw-btn--text" aria-label={link.label} title={link.label}>
               {link.text}
             </Link>
           ))}
           {own && (
-            <button ref={deleteRef} type="button" className="gw-btn gw-btn--text gw-pend__delete" onClick={() => setConfirming(true)}>
+            <button ref={deleteRef} type="button" className="gw-btn gw-btn--text gw-pend__delete" onClick={() => setConfirming('delete')}>
               Borrar
             </button>
           )}
           {item.edited && !item.resolved && (
-            <button type="button" className="gw-btn gw-btn--text" onClick={() => saved.setQuestion(item.id, null)}>
+            <button ref={restoreRef} type="button" className="gw-btn gw-btn--text" onClick={() => setConfirming('restore')}>
               Restaurar pregunta
             </button>
           )}
           <button type="button" className="gw-btn" onClick={() => saved.setResolved(item.id, !item.resolved)}>
-            {item.resolved ? 'Reabrir' : 'Marcar como resuelto'}
+            {item.resolved ? 'Reabrir' : 'Resolver'}
           </button>
         </div>
       )}

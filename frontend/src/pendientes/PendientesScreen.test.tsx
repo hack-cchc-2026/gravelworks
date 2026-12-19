@@ -47,7 +47,7 @@ describe('PendientesScreen', () => {
   it('shows each pending with its reason and its proposed question', async () => {
     await open();
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
-    expect(screen.getByText('5 pendientes para llevar a la ronda de consultas.')).toBeInTheDocument();
+    expect(screen.getByText('5 pendientes')).toBeInTheDocument();
 
     const sheet = itemOf('Hoja A-102');
     expect(within(sheet).getByText('Hoja sin escala')).toBeInTheDocument();
@@ -64,7 +64,11 @@ describe('PendientesScreen', () => {
 
   it('links each pending to where it is fixed', async () => {
     await open();
-    expect(within(itemOf('Hoja A-102')).getByRole('link', { name: 'Abrir A-102' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-102'));
+    const open102 = within(itemOf('Hoja A-102')).getByRole('link', { name: 'Abrir A-102' });
+    expect(open102).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-102'));
+    // The text is short; the sheet is named in the accessible name and the tooltip.
+    expect(open102).toHaveTextContent('Abrir hoja');
+    expect(open102).toHaveAttribute('title', 'Abrir A-102');
     expect(within(itemOf('Muro perimetral')).getByRole('link', { name: 'Abrir A-101 con la partida Muro perimetral' })).toHaveAttribute(
       'href',
       paths.pageEvidence(PROJECT_ID, 'pg-101', 'c-muro'),
@@ -73,7 +77,7 @@ describe('PendientesScreen', () => {
       'href',
       paths.pageEvidence(PROJECT_ID, 'pg-101', 'c-pilar'),
     );
-    expect(within(itemOf('Hoja A-103')).getByRole('link', { name: 'Ir a las hojas' })).toHaveAttribute('href', paths.project(PROJECT_ID));
+    expect(within(itemOf('Hoja A-103')).getByRole('link', { name: 'Ver hojas' })).toHaveAttribute('href', paths.project(PROJECT_ID));
   });
 
   it('edits a question, saves it in the browser and brings back the proposed one', async () => {
@@ -84,7 +88,15 @@ describe('PendientesScreen', () => {
     expect(questionOf(sheet).value).toBe('Necesitamos la escala de A-102.');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({ 'escala:pg-102': 'Necesitamos la escala de A-102.' });
 
+    // Dropping a saved edit asks first, in place; cancelling keeps it.
     await user.click(within(sheet).getByRole('button', { name: 'Restaurar pregunta' }));
+    expect(within(sheet).getByRole('alertdialog', { name: 'Restaurar pregunta' })).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
+    expect(questionOf(sheet).value).toBe('Necesitamos la escala de A-102.');
+    expect(within(sheet).getByRole('button', { name: 'Restaurar pregunta' })).toHaveFocus();
+
+    await user.click(within(sheet).getByRole('button', { name: 'Restaurar pregunta' }));
+    await user.click(within(within(sheet).getByRole('alertdialog')).getByRole('button', { name: 'Restaurar pregunta' }));
     expect(questionOf(sheet).value).toContain('no indica escala');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({});
   });
@@ -99,18 +111,18 @@ describe('PendientesScreen', () => {
     expect(questionOf(itemOf('Hoja A-103')).value).toMatch(/Gracias\.$/);
   });
 
-  it('marks a pending as resolved: it leaves the list and shows under Ver resueltos', async () => {
+  it('marks a pending as resolved: it leaves the list and shows under Resueltos', async () => {
     const { user } = await open();
-    await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Marcar como resuelto' }));
+    await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Resolver' }));
 
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getByText('4 pendientes para llevar a la ronda de consultas.')).toBeInTheDocument();
+    expect(screen.getByText('4 pendientes')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').resolved).toEqual(['error:pg-103']);
 
-    await user.click(screen.getByRole('button', { name: 'Ver resueltos (1)' }));
+    await user.click(screen.getByRole('button', { name: 'Resueltos 1' }));
     const resolved = within(screen.getByRole('list', { name: 'Pendientes resueltos' }));
     expect(resolved.getByText('Resuelto')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ocultar resueltos (1)' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Resueltos 1' })).toHaveAttribute('aria-expanded', 'true');
 
     await user.click(resolved.getByRole('button', { name: 'Reabrir' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
@@ -191,7 +203,7 @@ describe('PendientesScreen', () => {
   it('copies the numbered questions, with what was edited', async () => {
     const { user } = await open();
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-    await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Marcar como resuelto' }));
+    await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Resolver' }));
     await user.clear(questionOf(itemOf('Hoja A-102')));
     await user.type(questionOf(itemOf('Hoja A-102')), 'Confirmen la escala de A-102.');
 
@@ -213,7 +225,7 @@ describe('PendientesScreen', () => {
 
   it('downloads the CSV with BOM and ;, named after the project, without the resolved ones', async () => {
     const { user } = await open();
-    await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Marcar como resuelto' }));
+    await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Resolver' }));
 
     let blob: Blob | undefined;
     URL.createObjectURL = vi.fn((made: Blob) => {
@@ -226,7 +238,7 @@ describe('PendientesScreen', () => {
       fileName = this.download;
     });
 
-    await user.click(screen.getByRole('button', { name: 'Descargar CSV' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar' }));
     expect(fileName).toBe('sede-vecinal-pudahuel-consultas.csv');
     expect(blob?.type).toContain('text/csv');
     const bytes = new Uint8Array(await readBlob(blob as Blob));
@@ -249,7 +261,7 @@ describe('PendientesScreen', () => {
     expect(await screen.findByRole('heading', { name: 'Todavía no hay nada que revisar' })).toBeInTheDocument();
     expect(screen.getByText('No hay pendientes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descargar CSV' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Descargar' })).toBeDisabled();
   });
 
   it('says there are no pendings when every sheet has a scale and everything is measured', async () => {

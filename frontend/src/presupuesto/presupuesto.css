@@ -1,27 +1,6 @@
 /* Presupuesto screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-.gw-presupuesto {
-  display: grid;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-/* Compact bar of actions: currency on the left, downloads on the right. */
-.gw-presupuesto__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-}
-
-.gw-presupuesto__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
+/* The project layout puts the title, the tabs and the actions around this screen. */
 
 /* Cost, neto, total and the price per m²: four equal cards. */
 .gw-presupuesto__cards {
@@ -217,15 +196,6 @@
 .gw-presupuesto__percent .gw-input {
   width: 72px;
   text-align: right;
-}
-
-.gw-presupuesto__note {
-  padding: var(--space-3) var(--space-5) var(--space-4);
-  font-size: var(--text-sm);
-}
-
-.gw-presupuesto__note:empty {
-  display: none;
 }
 
 /* Inputs of the APU. */

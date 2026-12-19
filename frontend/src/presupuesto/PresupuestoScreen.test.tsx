@@ -49,9 +49,8 @@ const stat = (label: string) => {
 };
 
 describe('PresupuestoScreen', () => {
-  it('shows the rows with their quantity and no body of its own head, and a zero offer without prices', async () => {
+  it('shows the rows with their quantity, and a zero offer without prices', async () => {
     await open();
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(within(rowOf('Radier')).getByText('40,50')).toBeInTheDocument();
     expect(within(rowOf('Radier')).getByText('Sin precio')).toBeInTheDocument();
     expect(stat('Total').getByText('$0')).toBeInTheDocument();

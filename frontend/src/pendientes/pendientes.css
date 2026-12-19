@@ -1,14 +1,5 @@
 /* Pendientes screen. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-.gw-pend__actions {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
 .gw-pend__summary {
   margin: 0;
   font-size: var(--text-sm);

@@ -3,11 +3,11 @@ import type { CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
-import { BackNav } from '../app/BackNav';
 import { paths } from '../app/paths';
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
+import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { buildCsv, downloadCsv, itemizadoFileName } from './csv';
 import './itemizado.css';
@@ -16,7 +16,6 @@ import { PriceInput } from './PriceInput';
 import { usePrices } from './prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from './rows';
 import { useItemizado } from './useItemizado';
-import { ProjectTabs } from '../screens/ProjectTabs';
 
 /**
  * Itemizado of the project: one row per quantity of each condition, its unit price, its subtotal and, at the foot,
@@ -35,43 +34,34 @@ export function ItemizadoScreen() {
     downloadCsv(buildCsv({ rows, prices, currency }), itemizadoFileName(project.data?.name));
   }
 
-  if (project.isError) {
-    return (
-      <div className="gw-page">
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(project.error)}</span>
-          <Link to={paths.projects()} className="gw-btn">
-            Volver a proyectos
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="gw-page">
-      <div className="gw-page__head">
-        <div>
-          <BackNav back={{ to: paths.projects(), label: 'Volver a proyectos' }}>
-            <h1>{project.data?.name ?? <span className="gw-skeleton" style={{ display: 'inline-block', width: 260, height: 26 }} />}</h1>
-          </BackNav>
+    <>
+      <ProjectActions>
+        <div className="gw-segmented" role="group" aria-label="Moneda">
+          {CURRENCIES.map((option) => (
+            <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
+              {CURRENCY_LABEL[option]}
+            </button>
+          ))}
         </div>
-        <div className="gw-itemizado__actions">
-          <div className="gw-segmented" role="group" aria-label="Moneda">
-            {CURRENCIES.map((option) => (
-              <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
-                {CURRENCY_LABEL[option]}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0}>
-            <Download aria-hidden="true" />
-            Descargar CSV
-          </button>
-        </div>
-      </div>
+        <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0} title="Descargar el itemizado en CSV">
+          <Download aria-hidden="true" />
+          Descargar
+        </button>
+      </ProjectActions>
 
-      <ProjectTabs projectId={projectId} />
+      {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
+        <ProjectNote>
+          <span title={summary.pendingRows > 0 ? pendingNotice(summary.pendingRows) : undefined}>
+            {[
+              summary.pendingRows > 0 ? plural(summary.pendingRows, 'fila pendiente', 'filas pendientes') : null,
+              summary.unpricedRows > 0 ? plural(summary.unpricedRows, 'fila sin precio', 'filas sin precio') : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </ProjectNote>
+      )}
 
       {itemizado.error !== null && (
         <div className="gw-alert" role="alert">
@@ -83,8 +73,12 @@ export function ItemizadoScreen() {
       )}
 
       {itemizado.isLoading && (
-        <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando el itemizado">
-          <span className="gw-skeleton gw-skeleton--text" style={{ width: '60%' }} />
+        <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el itemizado">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="gw-list__row">
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: `${60 - i * 12}%` }} />
+            </div>
+          ))}
         </div>
       )}
 
@@ -96,7 +90,7 @@ export function ItemizadoScreen() {
             <p className="gw-muted">Crea partidas y mide en el plano: aquí aparecen con su cantidad para ponerles precio.</p>
           </div>
           <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
+            Ver hojas
           </Link>
         </div>
       )}
@@ -107,17 +101,25 @@ export function ItemizadoScreen() {
             <table className="gw-itemizado__table">
               <thead>
                 <tr>
-                  <th scope="col">Partida</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col">Unidad</th>
-                  <th scope="col" className="gw-itemizado__num">
+                  <th scope="col" className="gw-itemizado__name">
+                    Partida
+                  </th>
+                  <th scope="col" className="gw-itemizado__fit">
+                    Tipo
+                  </th>
+                  <th scope="col" className="gw-itemizado__fit">
+                    Unidad
+                  </th>
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__fit">
                     Cantidad
                   </th>
-                  <th scope="col">Hojas</th>
-                  <th scope="col" className="gw-itemizado__num">
+                  <th scope="col" className="gw-itemizado__sheets-col">
+                    Hojas
+                  </th>
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__price-col">
                     Precio unitario ({unit})
                   </th>
-                  <th scope="col" className="gw-itemizado__num">
+                  <th scope="col" className="gw-itemizado__num gw-itemizado__subtotal-col">
                     Subtotal ({unit})
                   </th>
                 </tr>
@@ -137,7 +139,7 @@ export function ItemizadoScreen() {
                 ))}
               </tbody>
               <tfoot>
-                <tr>
+                <tr className="gw-itemizado__total-row">
                   <th scope="row" colSpan={6}>
                     Costo directo
                   </th>
@@ -146,15 +148,9 @@ export function ItemizadoScreen() {
               </tfoot>
             </table>
           </div>
-          <p className="gw-itemizado__note gw-muted" aria-live="polite">
-            {summary.pendingRows > 0 && <span>{pendingNotice(summary.pendingRows)} </span>}
-            {summary.unpricedRows > 0 && (
-              <span>{plural(summary.unpricedRows, 'fila no tiene precio', 'filas no tienen precio')} y tampoco suma.</span>
-            )}
-          </p>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
