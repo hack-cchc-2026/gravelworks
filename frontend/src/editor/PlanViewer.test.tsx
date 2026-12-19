@@ -71,7 +71,8 @@ describe('PlanViewer', () => {
     const names = within(toolbar)
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label'));
-    expect(names.slice(0, 2)).toEqual(['Seleccionar', 'Mover']);
+    expect(names[0]).toBe('Seleccionar');
+    expect(names).not.toContain('Mover');
     expect(names.indexOf('Deshacer')).toBeLessThan(names.indexOf('Acercar'));
     expect(names.indexOf('Acercar')).toBeLessThan(names.indexOf('Ajustar'));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();

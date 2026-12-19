@@ -41,7 +41,7 @@ type Props = {
   imageHeight: number;
   /** Accessible name of the canvas. */
   label: string;
-  /** Ctrl/Cmd + wheel zooms the plan anywhere over this element (the viewer with its floating controls). */
+  /** The wheel zooms the plan over it; Ctrl/Cmd + wheel anywhere over this element (the viewer with its floating controls). */
   wheelArea: RefObject<HTMLElement | null>;
   /** DOM rendered over the canvas, inside the view and zoom contexts: the toolbar (its zoom pill is ToolbarZoom) and what it opens. */
   overlay?: ReactNode;
@@ -62,6 +62,8 @@ type Props = {
 type ViewMode = 'content' | 'sheet' | 'free';
 
 const EMPTY: Size = { width: 0, height: 0 };
+/** A drag from an empty spot pans once the pointer has moved this far; less is a click. */
+const PAN_THRESHOLD_PX = 4;
 const sameSize = (a: Size, b: Size) => a.width === b.width && a.height === b.height;
 
 /**
@@ -276,19 +278,23 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     return () => observer.disconnect();
   }, []);
 
-  // Ctrl/Cmd + wheel zooms around the pointer. The listener cannot be passive: it has to
-  // stop the browser from zooming the whole page. The wheel alone scrolls natively.
+  // The wheel over the plan only zooms, around the pointer: it never scrolls the plan (moving
+  // it is dragging), whatever the direction, Shift or a trackpad's sideways delta. Ctrl/Cmd +
+  // wheel (a trackpad pinch) zooms the same way, over the floating controls too, so the browser
+  // never zooms the page. Elsewhere over the controls the wheel is theirs (a list that scrolls).
+  // The listener cannot be passive: it has to cancel the browser's own scroll and zoom.
   useEffect(() => {
     const area = wheelArea.current;
     if (!area) return undefined;
     const onWheel = (event: WheelEvent) => {
-      // Any wheel, zoom or scroll, makes the view the person's own.
-      live.current.mode = 'free';
-      if (!event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
       const el = scrollRef.current;
       if (!el) return;
+      const overPlan = event.target instanceof Node && el.contains(event.target);
+      if (!overPlan && !event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      live.current.mode = 'free';
       const factor = wheelZoomFactor(wheelDeltaPx(event, el.clientHeight));
+      if (factor === 1) return;
       zoomTo(live.current.zoom * factor, toContainer(el, event.clientX, event.clientY));
     };
     area.addEventListener('wheel', onWheel, { passive: false });
@@ -330,7 +336,10 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
   );
 
   // Pointer. Movement is handled once per frame, whatever the rate of the events.
-  const drag = useRef<{ client: ScreenPoint; scroll: ScreenPoint } | null>(null);
+  // A drag pans: from an empty spot with Seleccionar (it starts once the pointer has moved a few
+  // pixels, so a click is still a click), with the space bar held, or with the middle button.
+  // `moving` is false while a drag from an empty spot has not passed that threshold yet.
+  const drag = useRef<{ client: ScreenPoint; scroll: ScreenPoint; moving: boolean } | null>(null);
   const clickWasDrag = useRef(false);
   const lastMove = useRef<PointerEvent | null>(null);
   const frame = useRef(0);
@@ -341,7 +350,18 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
     const el = scrollRef.current;
     lastMove.current = null;
     if (!event || !el) return;
-    if (drag.current) {
+    // A pending drag whose button is no longer down (its release was missed) is no drag.
+    if (drag.current && !drag.current.moving && event.buttons === 0) drag.current = null;
+    if (drag.current && !drag.current.moving) {
+      const moved = Math.hypot(event.clientX - drag.current.client.x, event.clientY - drag.current.client.y);
+      if (moved >= PAN_THRESHOLD_PX) {
+        drag.current.moving = true;
+        clickWasDrag.current = true;
+        live.current.mode = 'free';
+        setDragging(true);
+      }
+    }
+    if (drag.current?.moving) {
       // Panning writes the scroll offset, so the browser keeps it inside the limits.
       tracker.write(el, {
         x: drag.current.scroll.x - (event.clientX - drag.current.client.x),
@@ -359,12 +379,31 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const el = scrollRef.current;
     clickWasDrag.current = false;
-    if (!panMode || event.button !== 0 || !el) return;
-    clickWasDrag.current = true;
-    live.current.mode = 'free';
-    drag.current = { client: { x: event.clientX, y: event.clientY }, scroll: { ...tracker.read(el) } };
-    event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging(true);
+    if (!el) return;
+    const middle = event.button === 1;
+    // The middle button would start the browser's autoscroll.
+    if (middle) event.preventDefault();
+    const held = middle || (panMode && event.button === 0);
+    const fromEmptySpot =
+      !held &&
+      event.button === 0 &&
+      !event.shiftKey &&
+      tool === 'select' &&
+      ![...listeners].some((handlers) => handlers.holds?.(clientToPlan(event.clientX, event.clientY)));
+    if (!held && !fromEmptySpot) return;
+    drag.current = { client: { x: event.clientX, y: event.clientY }, scroll: { ...tracker.read(el) }, moving: held };
+    // Capture keeps the drag when the pointer leaves the stage. The browser may refuse it (a
+    // pointer it no longer counts as active): the drag still works while over the stage.
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch (error) {
+      console.warn('pointer capture refused', error);
+    }
+    if (held) {
+      clickWasDrag.current = true;
+      live.current.mode = 'free';
+      setDragging(true);
+    }
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -378,11 +417,13 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
       cancelAnimationFrame(frame.current);
       flushMove(); // the movement that was still waiting for its frame
     }
+    const wasMoving = drag.current.moving;
     drag.current = null;
-    setDragging(false);
+    if (wasMoving) setDragging(false);
   };
 
   const onClick = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (drag.current && !drag.current.moving) drag.current = null;
     // The click that ends a pan is not a click on the plan.
     if (clickWasDrag.current || panMode || event.button !== 0) return;
     const point = clientToPlan(event.clientX, event.clientY);
