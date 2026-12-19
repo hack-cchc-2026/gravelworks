@@ -236,6 +236,19 @@ export function Vista3DScreen() {
             disabled: isRecording,
             onSelect: () => setDiorama((on) => !on),
           },
+          {
+            label: 'Levantar desde el plano',
+            icon: <ArrowUpFromLine aria-hidden="true" />,
+            title: comparing
+              ? 'No se puede levantar mientras comparas con el plano. Apaga la comparación.'
+              : 'Vuelve a levantar el modelo desde el plano: primero las losas, luego los muros y al final las piezas',
+            disabled: isRecording || comparing,
+            onSelect: () => {
+              setBird(false);
+              chooseStage(LAST_STAGE);
+              setRise((count) => count + 1);
+            },
+          },
           ...(isRecording
             ? []
             : [{ label: 'Grabar recorrido', icon: <Video aria-hidden="true" />, title: recordTitle, disabled: !canRecord || comparing, onSelect: startRecording }]),
