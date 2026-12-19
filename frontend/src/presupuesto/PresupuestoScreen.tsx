@@ -26,7 +26,7 @@ import { apuFromReference, buildExampleApus, referencesFor } from './examples';
 import { PERCENT_ERROR } from './amounts';
 import { NumberInput } from './NumberInput';
 import { formatPercent, incidence, IVA_PERCENT, missingRows, missingText, parsePercent, percentToText, pricePerArea, summarizeOffer, totalLabel, type Percentages } from './summary';
-import { flattenGroups, groupRows, groupSubtotal, subtotalLabel, type BudgetGroup } from './groups';
+import { flattenGroups, groupRows, groupSubtotal, startNumbers, subtotalLabel, type BudgetGroup } from './groups';
 import { useLatestAreas } from './useLatestAreas';
 import { useApus, usePresupuestoSettings } from './stores';
 import './presupuesto.css';
@@ -154,7 +154,7 @@ export function PresupuestoScreen() {
   const compact = useCompactBar();
   // With a single element the subtotal would only repeat the direct cost: the groups show up when there are two or more.
   const grouped = groups.length > 1;
-  let number = 0;
+  const starts = startNumbers(groups);
 
   return (
     <>
@@ -299,70 +299,69 @@ export function PresupuestoScreen() {
                     </th>
                   </tr>
                 </thead>
-                {groups.map((group) => {
+                {groups.map((group, groupIndex) => {
                   const isFolded = grouped && folded.isFolded(group.id);
                   return (
-                <tbody key={group.id}>
-                  {grouped && <GroupHeader group={group} prices={prices} currency={currency} folded={isFolded} onToggle={() => folded.toggle(group.id)} />}
-                  {!isFolded && group.rows.map((row) => {
-                    number += 1;
-                    const index = number - 1;
-                    const apu = apus[row.key];
-                    const source = priceSource(apu, prices[row.key], currency);
-                    const open = openKey === row.key;
-                    const targets: CopyTarget[] = rows
-                      .filter((other) => other.key !== row.key && other.uom === row.uom)
-                      .map((other) => ({ key: other.key, title: rowTitle(other, rows), hasApu: Boolean(apus[other.key]) }));
-                    return (
-                      <Fragment key={row.key}>
-                        <BudgetRow
-                          index={index + 1}
-                          row={row}
-                          title={rowTitle(row, rows)}
-                          price={prices[row.key]}
-                          source={source}
-                          origin={apu?.origin}
-                          subtotal={subtotalOf(row, prices)}
-                          directCost={summary.directCost}
-                          currency={currency}
-                          hasApu={Boolean(apu)}
-                          onApply={() => (prices[row.key] === undefined ? applyApu(row) : setApplyingKey(row.key))}
-                          open={open}
-                          onToggle={() => setOpenKey(open ? null : row.key)}
-                        />
-                        {applyingKey === row.key && (
-                          <ApplyQuestion
-                            title={rowTitle(row, rows)}
-                            current={prices[row.key]}
-                            wanted={apuTotal(apu, currency)}
-                            currency={currency}
-                            onCancel={() => setApplyingKey(null)}
-                            onConfirm={() => applyApu(row)}
-                          />
-                        )}
-                        {open && (
-                          <tr className="gw-presupuesto__apu-row" id={`apu-${row.key}`}>
-                            <td colSpan={8}>
-                              <ApuEditor
-                                key={row.key}
+                    <tbody key={group.id}>
+                      {grouped && <GroupHeader group={group} prices={prices} currency={currency} folded={isFolded} onToggle={() => folded.toggle(group.id)} />}
+                      {!isFolded && group.rows.map((row, rowIndex) => {
+                        const index = starts[groupIndex] + rowIndex;
+                        const apu = apus[row.key];
+                        const source = priceSource(apu, prices[row.key], currency);
+                        const open = openKey === row.key;
+                        const targets: CopyTarget[] = rows
+                          .filter((other) => other.key !== row.key && other.uom === row.uom)
+                          .map((other) => ({ key: other.key, title: rowTitle(other, rows), hasApu: Boolean(apus[other.key]) }));
+                        return (
+                          <Fragment key={row.key}>
+                            <BudgetRow
+                              index={index + 1}
+                              row={row}
+                              title={rowTitle(row, rows)}
+                              price={prices[row.key]}
+                              source={source}
+                              origin={apu?.origin}
+                              subtotal={subtotalOf(row, prices)}
+                              directCost={summary.directCost}
+                              currency={currency}
+                              hasApu={Boolean(apu)}
+                              onApply={() => (prices[row.key] === undefined ? applyApu(row) : setApplyingKey(row.key))}
+                              open={open}
+                              onToggle={() => setOpenKey(open ? null : row.key)}
+                            />
+                            {applyingKey === row.key && (
+                              <ApplyQuestion
                                 title={rowTitle(row, rows)}
-                                unit={UOM_LABEL[row.uom] ?? row.uom}
-                                apu={apus[row.key]}
+                                current={prices[row.key]}
+                                wanted={apuTotal(apu, currency)}
                                 currency={currency}
-                                copyTargets={targets}
-                                references={referencesFor(row.uom)}
-                                makeId={makeId}
-                                onChange={(next) => commit(row, next)}
-                                onCopy={(targetKey) => copyTo(row, targetKey)}
-                                onUseReference={(referenceId) => startFromReference(row, referenceId)}
+                                onCancel={() => setApplyingKey(null)}
+                                onConfirm={() => applyApu(row)}
                               />
-                            </td>
-                          </tr>
-                        )}
-                      </Fragment>
-                    );
-                  })}
-                </tbody>
+                            )}
+                            {open && (
+                              <tr className="gw-presupuesto__apu-row" id={`apu-${row.key}`}>
+                                <td colSpan={8}>
+                                  <ApuEditor
+                                    key={row.key}
+                                    title={rowTitle(row, rows)}
+                                    unit={UOM_LABEL[row.uom] ?? row.uom}
+                                    apu={apus[row.key]}
+                                    currency={currency}
+                                    copyTargets={targets}
+                                    references={referencesFor(row.uom)}
+                                    makeId={makeId}
+                                    onChange={(next) => commit(row, next)}
+                                    onCopy={(targetKey) => copyTo(row, targetKey)}
+                                    onUseReference={(referenceId) => startFromReference(row, referenceId)}
+                                  />
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
                   );
                 })}
                 <tfoot>

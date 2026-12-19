@@ -50,3 +50,14 @@ export function subtotalLabel(missing: number): string {
 
 /** Rows of the groups in display order. */
 export const flattenGroups = (groups: readonly BudgetGroup[]): ItemRow[] => groups.flatMap((group) => group.rows);
+
+/** The number of the row before the first of each group: the rows are numbered 1, 2, 3 across all the groups. */
+export function startNumbers(groups: readonly Pick<BudgetGroup, 'rows'>[]): number[] {
+  const starts: number[] = [];
+  let count = 0;
+  for (const group of groups) {
+    starts.push(count);
+    count += group.rows.length;
+  }
+  return starts;
+}

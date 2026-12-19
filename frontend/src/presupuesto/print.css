@@ -277,15 +277,31 @@
   font-size: 9pt;
 }
 
-/* On a phone the sheet is cropped to the screen and scrolls sideways: it is a preview, the paper is Letter. */
-@media (max-width: 760px) {
+/* On a phone the sheet takes the width of the screen: it is a preview, the paper is still Letter. */
+@media screen and (max-width: 760px) {
+  /* As wide as its table needs, so the sheet scrolls sideways as a whole instead of cutting its columns. */
   .gw-print__sheet {
-    width: 215.9mm;
+    width: max-content;
+    min-width: 100%;
     max-width: none;
+    padding: var(--space-4);
   }
 
   .gw-print__pages {
     padding-inline: var(--space-2);
+  }
+
+  .gw-print__cover {
+    min-height: 0;
+    padding-block: var(--space-6);
+  }
+
+  .gw-print__cover h1 {
+    font-size: 20pt;
+  }
+
+  .gw-print__summary {
+    width: 100%;
   }
 }
 

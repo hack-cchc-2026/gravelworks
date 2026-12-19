@@ -1,5 +1,5 @@
 import { Printer, X } from 'lucide-react';
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { slug } from '../export/filenames';
@@ -10,7 +10,7 @@ import { formatDate } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
 import { rowTitle } from './csv';
 import { useCompanyName } from './company';
-import { groupSubtotal, subtotalLabel, type BudgetGroup } from './groups';
+import { groupSubtotal, startNumbers, subtotalLabel, type BudgetGroup } from './groups';
 import { IVA_PERCENT, missingText, totalLabel, type OfferSummary, type Percentages } from './summary';
 import './print.css';
 
@@ -38,6 +38,8 @@ export type BudgetPrintViewProps = {
  */
 export function BudgetPrintView({ projectName, groups, prices, currency, percentages, offer, missing, onClose }: BudgetPrintViewProps) {
   const [company, setCompany] = useCompanyName();
+  // The day the document is made: it does not change while the view is open.
+  const [today] = useState(() => formatDate(new Date().toISOString()));
   const titleId = useId();
   const companyId = useId();
   const toolbar = useRef<HTMLDivElement>(null);
@@ -78,10 +80,9 @@ export function BudgetPrintView({ projectName, groups, prices, currency, percent
   const grouped = groups.length > 1;
   const allRows = groups.flatMap((group) => group.rows);
   const partial = missing > 0;
-  const today = formatDate(new Date().toISOString());
+  const starts = startNumbers(groups);
   const money = (value: number) => formatMoney(value, currency);
   const unitLabel = currency === 'CLP' ? '$' : 'UF';
-  let index = 0;
 
   return createPortal(
     <div className="gw-print" data-print-root role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKeyDown}>
@@ -162,7 +163,7 @@ export function BudgetPrintView({ projectName, groups, prices, currency, percent
                   </th>
                 </tr>
               </thead>
-              {groups.map((group) => {
+              {groups.map((group, groupIndex) => {
                 const subtotal = groupSubtotal(group, prices, currency);
                 return (
                   <tbody key={group.id}>
@@ -175,10 +176,9 @@ export function BudgetPrintView({ projectName, groups, prices, currency, percent
                         <td className="gw-print__num">{money(subtotal.amount)}</td>
                       </tr>
                     )}
-                    {group.rows.map((row) => {
-                      index += 1;
-                      return <PrintRow key={row.key} index={index} row={row} title={rowTitle(row, allRows)} prices={prices} currency={currency} />;
-                    })}
+                    {group.rows.map((row, rowIndex) => (
+                      <PrintRow key={row.key} index={starts[groupIndex] + rowIndex + 1} row={row} title={rowTitle(row, allRows)} prices={prices} currency={currency} />
+                    ))}
                   </tbody>
                 );
               })}
