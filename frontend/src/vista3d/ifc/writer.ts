@@ -389,7 +389,9 @@ export function buildIfc(lift: Lift, meta: IfcMeta): string {
     else if (kind === 'column') element = step.add(`IFCCOLUMN(${head},.COLUMN.)`);
     else if (kind === 'door') {
       const box = solid as BoxSolid;
-      element = step.add(`IFCDOOR(${head},${real(box.height)},${real(box.width)},.DOOR.,.NOTDEFINED.,$)`);
+      // A marker has no real size: the overall dimensions stay empty rather than carry the 0,4 m of the marker.
+      const overall = box.flags.includes('marker') ? '$,$' : `${real(box.height)},${real(box.width)}`;
+      element = step.add(`IFCDOOR(${head},${overall},.DOOR.,.NOTDEFINED.,$)`);
     } else element = step.add(`IFCBUILDINGELEMENTPROXY(${head},.NOTDEFINED.)`);
     elements.push(element);
 

@@ -39,10 +39,10 @@ export function IfcMenuItem({ projectId, pageId, projectName, onDone }: IfcMenuI
     setBusy(true);
     setFailed(false);
     try {
-      // Ask again: what was measured a moment ago must be in the file.
+      // The cache, as the editor draws it: a change still being saved is already in it (the same as the DXF option).
       const [fresh, partidas] = await Promise.all([
-        queryClient.fetchQuery({ queryKey: queryKeys.takeoff(pageId), queryFn: () => api.getTakeoff(pageId), staleTime: 0 }),
-        queryClient.fetchQuery({ queryKey: queryKeys.conditions(projectId), queryFn: () => api.listConditions(projectId), staleTime: 0 }),
+        queryClient.ensureQueryData({ queryKey: queryKeys.takeoff(pageId), queryFn: () => api.getTakeoff(pageId) }),
+        queryClient.ensureQueryData({ queryKey: queryKeys.conditions(projectId), queryFn: () => api.listConditions(projectId) }),
       ]);
       const text = ifcOfSheet(fresh.page, fresh.shapes, partidas, projectName ?? 'Proyecto', new Date());
       downloadText(text, sheetFileName(projectName, fresh.page.name, 'ifc'), IFC_MIME);

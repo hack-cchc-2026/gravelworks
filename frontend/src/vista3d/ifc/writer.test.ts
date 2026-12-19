@@ -126,6 +126,15 @@ describe('buildIfc: quantities', () => {
     expect(text).toContain('Marcador de 0,4 m');
   });
 
+  it('does not give a marker door overall dimensions', () => {
+    const conditions = [{ id: 'c-puerta', name: 'Puerta', color: '#111111' }];
+    const marker = box({ conditionId: 'c-puerta', width: 0.4, depth: 0.4, height: 0.4, flags: ['marker'] });
+    const real = box({ id: 'b2', conditionId: 'c-puerta', width: 0.9, depth: 0.1, height: 2.1 });
+    const text = buildIfc(lift(marker, real), { ...META, conditions });
+    expect(text).toMatch(/=IFCDOOR\([^\n]*,'b1',\$,\$,\.DOOR\./);
+    expect(text).toMatch(/=IFCDOOR\([^\n]*,'b2',2\.1,0\.9,\.DOOR\./);
+  });
+
   it('leaves out flat solids: they have no volume', () => {
     const flat = wall({ id: 'f:0', height: 0, flags: ['flat'] });
     expect(exportableCount(lift(flat, wall()))).toBe(1);
