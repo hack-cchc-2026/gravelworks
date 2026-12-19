@@ -28,7 +28,7 @@ const PROJECTS: HelpSection[] = [
 const PROJECT: HelpSection[] = [
   {
     title: 'Hojas',
-    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; el lápiz le cambia el nombre.',
+    text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; para cambiarle el nombre, usa «Más acciones» (⋮) de su fila.',
   },
   {
     title: 'Subir planos',
@@ -38,7 +38,7 @@ const PROJECT: HelpSection[] = [
     title: 'Escala',
     text: 'Una hoja «Sin escala» no da medidas. La escala se fija en el editor, con el chip de la barra.',
   },
-  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
+  { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV, desde «Más acciones» (⋮).' },
 ];
 
 const ITEMIZADO: HelpSection[] = [
@@ -47,10 +47,20 @@ const ITEMIZADO: HelpSection[] = [
   { title: 'Hojas', text: 'Cada fila enlaza a las hojas donde se midió, con su partida ya activa.' },
 ];
 
+/** Help of the materials tab. Exported for its test. */
+export const MATERIALES: HelpSection[] = [
+  {
+    title: 'Materiales',
+    text: 'Cada partida declara sus materiales: cuánto lleva por unidad de una de sus cantidades, con su grado, o marca, modelo y color.',
+  },
+  { title: 'Total', text: 'Se suma el mismo material, especificación y unidad, desglosado por elemento. La pérdida se aplica a cada material.' },
+  { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
+];
+
 const PENDIENTES: HelpSection[] = [
   { title: 'Pendientes', text: 'Lo que no se pudo medir o falta definir, escrito como pregunta para el mandante.' },
   { title: 'Consultas', text: 'Edita cada pregunta, agrega las tuyas y márcalas como resueltas. Lo resuelto no sale al copiar ni al descargar.' },
-  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; Descargar las baja en un CSV.' },
+  { title: 'Copiar y descargar', text: 'Copiar deja las consultas en el portapapeles; «Descargar CSV», en «Más acciones» (⋮), las baja en un CSV.' },
 ];
 
 const VISTA_3D: HelpSection[] = [
@@ -111,6 +121,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PROJECT;
     case 'itemizado':
       return ITEMIZADO;
+    case 'materiales':
+      return MATERIALES;
     case 'pendientes':
       return PENDIENTES;
     case '3d':

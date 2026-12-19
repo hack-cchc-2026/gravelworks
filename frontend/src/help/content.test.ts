@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
-import { helpFor } from './content';
+import { helpFor, MATERIALES } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -8,7 +8,7 @@ const textOf = (sections: { title: string; text: string }[], title: string) =>
 
 describe('helpFor', () => {
   it('has two to four short sections on every screen', () => {
-    for (const view of ['projects', 'project', 'itemizado', 'pendientes', '3d', 'editor', 'other'] as const) {
+    for (const view of ['projects', 'project', 'itemizado', 'materiales', 'pendientes', '3d', 'editor', 'other'] as const) {
       const sections = helpFor(view, { hasScale: true, activeKind: null });
       expect(sections.length).toBeGreaterThanOrEqual(2);
       expect(sections.length).toBeLessThanOrEqual(4);
@@ -64,11 +64,23 @@ describe('helpFor', () => {
   });
 });
 
+describe('MATERIALES', () => {
+  it('has three short sections with no ellipsis', () => {
+    expect(titles(MATERIALES)).toEqual(['Materiales', 'Total', 'Sin escala']);
+    for (const section of MATERIALES) expect(section.text).not.toMatch(/…|\.\.\./);
+  });
+
+  it('is the help of the materials tab', () => {
+    expect(helpFor('materiales')).toBe(MATERIALES);
+  });
+});
+
 describe('viewOf', () => {
   it('reads the screen and its ids from the path', () => {
     expect(viewOf('/projects')).toEqual({ name: 'projects' });
     expect(viewOf('/projects/p1')).toEqual({ name: 'project', projectId: 'p1' });
     expect(viewOf('/projects/p1/itemizado')).toEqual({ name: 'itemizado', projectId: 'p1' });
+    expect(viewOf('/projects/p1/materiales')).toEqual({ name: 'materiales', projectId: 'p1' });
     expect(viewOf('/projects/p1/pendientes')).toEqual({ name: 'pendientes', projectId: 'p1' });
     expect(viewOf('/projects/p1/3d')).toEqual({ name: '3d', projectId: 'p1' });
     expect(viewOf('/projects/p1/pages/s1')).toEqual({ name: 'editor', projectId: 'p1', pageId: 's1' });
