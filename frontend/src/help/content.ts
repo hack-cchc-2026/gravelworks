@@ -38,6 +38,13 @@ const PROJECT: HelpSection[] = [
   { title: 'Exportar', text: 'Descarga las cantidades del proyecto en Excel o CSV.' },
 ];
 
+const GESTION: HelpSection[] = [
+  { title: 'Gestión', text: 'El estudio de la propuesta como un proyecto: cada tarea tiene responsable, sobre y fecha límite, contadas hacia atrás desde el cierre.' },
+  { title: 'Estados', text: 'Acusó recibo no es entregada: la tarea sigue abierta hasta que llega el documento. Al entregarla se anota el documento o el enlace.' },
+  { title: 'Tareas típicas', text: 'Propone las tareas de siempre con fechas calculadas desde el cierre. Quedan como propuesta hasta que las aceptes.' },
+  { title: 'Copiar solicitud', text: 'Arma el correo para pedirle el documento a quien corresponde y lo copia. No envía nada y la tarea pasa a Solicitada.' },
+];
+
 const ITEMIZADO: HelpSection[] = [
   { title: 'Itemizado', text: 'Cantidad por precio unitario de cada partida. La suma es el costo directo.' },
   { title: 'Precios', text: 'Escribe el precio unitario de cada fila. Una fila sin precio no suma al costo directo.' },
@@ -100,6 +107,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
   switch (view) {
     case 'project':
       return PROJECT;
+    case 'gestion':
+      return GESTION;
     case 'itemizado':
       return ITEMIZADO;
     case 'pendientes':

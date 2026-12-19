@@ -8,7 +8,7 @@ const textOf = (sections: { title: string; text: string }[], title: string) =>
 
 describe('helpFor', () => {
   it('has two to four short sections on every screen', () => {
-    for (const view of ['projects', 'project', 'itemizado', 'pendientes', '3d', 'editor', 'other'] as const) {
+    for (const view of ['projects', 'project', 'gestion', 'itemizado', 'pendientes', '3d', 'editor', 'other'] as const) {
       const sections = helpFor(view, { hasScale: true, activeKind: null });
       expect(sections.length).toBeGreaterThanOrEqual(2);
       expect(sections.length).toBeLessThanOrEqual(4);
@@ -18,6 +18,7 @@ describe('helpFor', () => {
   it('changes with the screen', () => {
     expect(titles(helpFor('projects'))).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar']);
     expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
+    expect(titles(helpFor('gestion'))).toEqual(['Gestión', 'Estados', 'Tareas típicas', 'Copiar solicitud']);
     expect(titles(helpFor('pendientes'))).toEqual(['Pendientes', 'Consultas', 'Copiar y descargar']);
     expect(titles(helpFor('3d'))).toEqual(['Vista 3D', 'Sin alto o espesor', 'Mover la vista']);
     expect(titles(helpFor('editor', { hasScale: true, activeKind: null }))).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
@@ -52,6 +53,7 @@ describe('viewOf', () => {
     expect(viewOf('/projects')).toEqual({ name: 'projects' });
     expect(viewOf('/projects/p1')).toEqual({ name: 'project', projectId: 'p1' });
     expect(viewOf('/projects/p1/itemizado')).toEqual({ name: 'itemizado', projectId: 'p1' });
+    expect(viewOf('/projects/p1/gestion')).toEqual({ name: 'gestion', projectId: 'p1' });
     expect(viewOf('/projects/p1/pendientes')).toEqual({ name: 'pendientes', projectId: 'p1' });
     expect(viewOf('/projects/p1/3d')).toEqual({ name: '3d', projectId: 'p1' });
     expect(viewOf('/projects/p1/pages/s1')).toEqual({ name: 'editor', projectId: 'p1', pageId: 's1' });
