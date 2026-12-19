@@ -6,6 +6,7 @@ locals {
     "iam.googleapis.com", "iamcredentials.googleapis.com", "iap.googleapis.com",
     "run.googleapis.com", "secretmanager.googleapis.com", "serviceusage.googleapis.com",
     "sqladmin.googleapis.com", "sts.googleapis.com", "storage.googleapis.com",
+    "cloudtasks.googleapis.com", "eventarc.googleapis.com", "pubsub.googleapis.com",
   ])
 }
 
@@ -25,6 +26,189 @@ resource "google_service_account" "deployer" {
   account_id   = "gravelworks-deploy"
   display_name = "GravelWorks GitHub application deployer"
   depends_on   = [google_project_service.api]
+}
+
+resource "google_service_account" "takeoff_runtime" {
+  account_id   = "takeoff-run"
+  display_name = "Takeoff worker runtime"
+  depends_on   = [google_project_service.api]
+}
+
+resource "google_service_account" "takeoff_deployer" {
+  account_id   = "gw-takeoff-deploy"
+  display_name = "Takeoff GitHub Actions deployer"
+  depends_on   = [google_project_service.api]
+}
+
+resource "google_service_account" "takeoff_task_signer" {
+  account_id   = "takeoff-task"
+  display_name = "Cloud Tasks OIDC signer for Takeoff worker"
+  depends_on   = [google_project_service.api]
+}
+
+resource "google_service_account" "eventarc" {
+  count        = var.enable_takeoff_eventarc ? 1 : 0
+  account_id   = "takeoff-events"
+  display_name = "Eventarc delivery identity for Takeoff results"
+  depends_on   = [google_project_service.api]
+}
+
+resource "google_artifact_registry_repository" "takeoff" {
+  location      = var.region
+  repository_id = "gravelworks-takeoff"
+  format        = "DOCKER"
+  depends_on    = [google_project_service.api]
+}
+
+resource "google_artifact_registry_repository_iam_member" "takeoff_deployer_writer" {
+  project    = var.project_id
+  location   = var.region
+  repository = google_artifact_registry_repository.takeoff.repository_id
+  role       = "roles/artifactregistry.writer"
+  member     = "serviceAccount:${google_service_account.takeoff_deployer.email}"
+}
+
+resource "google_service_account_iam_member" "takeoff_deployer_runtime_user" {
+  service_account_id = google_service_account.takeoff_runtime.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.takeoff_deployer.email}"
+}
+
+resource "google_project_iam_member" "takeoff_deployer_run_developer" {
+  project = var.project_id
+  role    = "roles/run.developer"
+  member  = "serviceAccount:${google_service_account.takeoff_deployer.email}"
+  condition {
+    title       = "takeoff-service-only"
+    description = "Limit the deployer to the Terraform-managed Takeoff Cloud Run service."
+    expression  = "resource.name == 'projects/${var.project_id}/locations/${var.region}/services/gravelworks-takeoff'"
+  }
+}
+
+resource "google_storage_bucket" "takeoff_inputs" {
+  name                        = "${var.project_id}-takeoff-inputs"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+  versioning { enabled = true }
+  depends_on = [google_project_service.api]
+}
+
+resource "google_storage_bucket_iam_member" "gravelworks_input_writer" {
+  bucket = google_storage_bucket.takeoff_inputs.name
+  role   = "roles/storage.objectCreator"
+  member = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+resource "google_storage_bucket" "takeoff_results" {
+  name                        = "${var.project_id}-takeoff-results"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+  versioning { enabled = true }
+  retention_policy {
+    retention_period = 2592000
+    is_locked        = false
+  }
+  depends_on = [google_project_service.api]
+}
+
+resource "google_storage_bucket_iam_member" "takeoff_input_reader" {
+  bucket = google_storage_bucket.takeoff_inputs.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.takeoff_runtime.email}"
+}
+
+resource "google_storage_bucket_iam_member" "takeoff_result_writer" {
+  bucket = google_storage_bucket.takeoff_results.name
+  role   = "roles/storage.objectCreator"
+  member = "serviceAccount:${google_service_account.takeoff_runtime.email}"
+}
+
+resource "google_storage_bucket_iam_member" "takeoff_result_reader" {
+  bucket = google_storage_bucket.takeoff_results.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.takeoff_runtime.email}"
+}
+
+resource "google_storage_bucket_iam_member" "gravelworks_result_reader" {
+  bucket = google_storage_bucket.takeoff_results.name
+  role   = "roles/storage.objectViewer"
+  member = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+resource "google_cloud_tasks_queue" "takeoff" {
+  name     = "takeoff-generation"
+  location = var.region
+  rate_limits {
+    max_concurrent_dispatches = 5
+    max_dispatches_per_second = 1
+  }
+  retry_config {
+    max_attempts       = 10
+    max_retry_duration = "86400s"
+    min_backoff        = "10s"
+    max_backoff        = "3600s"
+    max_doublings      = 5
+  }
+  depends_on = [google_project_service.api]
+}
+
+resource "google_cloud_tasks_queue_iam_member" "gravelworks_enqueuer" {
+  name     = google_cloud_tasks_queue.takeoff.name
+  location = google_cloud_tasks_queue.takeoff.location
+  role     = "roles/cloudtasks.enqueuer"
+  member   = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+resource "google_service_account_iam_member" "gravelworks_task_signer" {
+  service_account_id = google_service_account.takeoff_task_signer.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.runtime.email}"
+}
+
+resource "google_project_service_identity" "cloud_tasks" {
+  provider   = google-beta
+  project    = var.project_id
+  service    = "cloudtasks.googleapis.com"
+  depends_on = [google_project_service.api]
+}
+
+resource "google_service_account_iam_member" "cloud_tasks_token_creator" {
+  service_account_id = google_service_account.takeoff_task_signer.name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:${google_project_service_identity.cloud_tasks.email}"
+}
+
+resource "google_iam_workload_identity_pool_provider" "takeoff_github" {
+  workload_identity_pool_id          = google_iam_workload_identity_pool.github.workload_identity_pool_id
+  workload_identity_pool_provider_id = "takeoff"
+  display_name                       = "Takeoff GitHub Actions deploy workflows"
+  attribute_mapping = {
+    "google.subject"          = "assertion.sub"
+    "attribute.repository_id" = "assertion.repository_id"
+    "attribute.owner_id"      = "assertion.repository_owner_id"
+    "attribute.ref"           = "assertion.ref"
+    "attribute.workflow_ref"  = "assertion.workflow_ref"
+    "attribute.environment"   = "assertion.environment"
+  }
+  attribute_condition = join(" && ", [
+    "assertion.repository_id == '${var.takeoff_repository_id}'",
+    "assertion.repository_owner_id == '${var.takeoff_owner_id}'",
+    "assertion.workflow_ref == (assertion.ref == 'refs/heads/dev' ? '${var.takeoff_development_workflow_ref}' : '${var.takeoff_production_workflow_ref}')",
+    "assertion.event_name == 'push'",
+    "(assertion.ref == 'refs/heads/dev' && assertion.environment == 'gravelworks-dev') || (assertion.ref == 'refs/heads/main' && assertion.environment == 'gravelworks-prod')",
+  ])
+  oidc { issuer_uri = "https://token.actions.githubusercontent.com" }
+}
+
+resource "google_service_account_iam_member" "takeoff_github_deployer" {
+  count              = var.enable_takeoff_federation ? 1 : 0
+  service_account_id = google_service_account.takeoff_deployer.name
+  role               = "roles/iam.workloadIdentityUser"
+  member             = "principalSet://iam.googleapis.com/${google_iam_workload_identity_pool.github.name}/attribute.repository_id/${var.takeoff_repository_id}"
 }
 
 resource "google_artifact_registry_repository" "app" {
@@ -259,6 +443,48 @@ resource "google_cloud_run_v2_service" "app" {
         value = "1"
       }
       dynamic "env" {
+        for_each = var.enable_takeoff_worker ? [1] : []
+        content {
+          name  = "TAKEOFF_QUEUE"
+          value = google_cloud_tasks_queue.takeoff.name
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_takeoff_worker ? [1] : []
+        content {
+          name  = "TAKEOFF_QUEUE_LOCATION"
+          value = var.region
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_takeoff_worker ? [1] : []
+        content {
+          name  = "TAKEOFF_WORKER_URL"
+          value = google_cloud_run_v2_service.takeoff_worker[0].uri
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_takeoff_worker ? [1] : []
+        content {
+          name  = "TAKEOFF_TASK_SERVICE_ACCOUNT"
+          value = google_service_account.takeoff_task_signer.email
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_takeoff_worker ? [1] : []
+        content {
+          name  = "TAKEOFF_INPUT_BUCKET"
+          value = google_storage_bucket.takeoff_inputs.name
+        }
+      }
+      dynamic "env" {
+        for_each = var.enable_takeoff_worker ? [1] : []
+        content {
+          name  = "TAKEOFF_RESULT_BUCKET"
+          value = google_storage_bucket.takeoff_results.name
+        }
+      }
+      dynamic "env" {
         for_each = var.enable_assistant ? [1] : []
         content {
           name = "ANTHROPIC_API_KEY"
@@ -334,4 +560,112 @@ resource "google_iap_web_cloud_run_service_iam_member" "authorized" {
   cloud_run_service_name = google_cloud_run_v2_service.app[0].name
   role                   = "roles/iap.httpsResourceAccessor"
   member                 = each.value
+}
+
+resource "google_cloud_run_v2_service" "takeoff_worker" {
+  count               = var.enable_takeoff_worker ? 1 : 0
+  name                = "gravelworks-takeoff"
+  location            = var.region
+  deletion_protection = true
+  ingress             = "INGRESS_TRAFFIC_ALL"
+
+  template {
+    service_account                  = google_service_account.takeoff_runtime.email
+    max_instance_request_concurrency = 1
+    timeout                          = "900s"
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 3
+    }
+    containers {
+      image = var.takeoff_image
+      ports { container_port = 8080 }
+      resources { limits = { cpu = "2", memory = "2Gi" } }
+      env {
+        name  = "TAKEOFF_INPUT_BUCKET"
+        value = google_storage_bucket.takeoff_inputs.name
+      }
+      env {
+        name  = "TAKEOFF_RESULT_BUCKET"
+        value = google_storage_bucket.takeoff_results.name
+      }
+    }
+  }
+  lifecycle {
+    ignore_changes = [template[0].containers[0].image]
+    precondition {
+      condition     = startswith(var.takeoff_image, "${var.region}-docker.pkg.dev/${var.project_id}/gravelworks-takeoff/")
+      error_message = "Provide an immutable image in this project's Takeoff Artifact Registry repository."
+    }
+  }
+  depends_on = [
+    google_storage_bucket_iam_member.takeoff_input_reader,
+    google_storage_bucket_iam_member.takeoff_result_writer,
+  ]
+}
+
+resource "google_cloud_run_v2_service_iam_member" "takeoff_task_invoker" {
+  count    = var.enable_takeoff_worker ? 1 : 0
+  name     = google_cloud_run_v2_service.takeoff_worker[0].name
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.takeoff_task_signer.email}"
+}
+
+resource "google_project_service_identity" "storage" {
+  provider   = google-beta
+  project    = var.project_id
+  service    = "storage.googleapis.com"
+  depends_on = [google_project_service.api]
+}
+
+resource "google_project_iam_member" "eventarc_receiver" {
+  count   = var.enable_takeoff_eventarc ? 1 : 0
+  project = var.project_id
+  role    = "roles/eventarc.eventReceiver"
+  member  = "serviceAccount:${google_service_account.eventarc[0].email}"
+}
+
+resource "google_cloud_run_v2_service_iam_member" "eventarc_invoker" {
+  count    = var.enable_takeoff_eventarc ? 1 : 0
+  name     = var.result_receiver_service
+  location = var.region
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.eventarc[0].email}"
+}
+
+resource "google_project_iam_member" "storage_pubsub_publisher" {
+  count   = var.enable_takeoff_eventarc ? 1 : 0
+  project = var.project_id
+  role    = "roles/pubsub.publisher"
+  member  = "serviceAccount:${google_project_service_identity.storage.email}"
+}
+
+resource "google_eventarc_trigger" "takeoff_result" {
+  count    = var.enable_takeoff_eventarc ? 1 : 0
+  name     = "takeoff-result-finalized"
+  location = var.region
+
+  matching_criteria {
+    attribute = "type"
+    value     = "google.cloud.storage.object.v1.finalized"
+  }
+  matching_criteria {
+    attribute = "bucket"
+    value     = google_storage_bucket.takeoff_results.name
+  }
+
+  destination {
+    cloud_run_service {
+      service = var.result_receiver_service
+      region  = var.region
+      path    = var.result_receiver_path
+    }
+  }
+  service_account = google_service_account.eventarc[0].email
+  depends_on = [
+    google_project_service_identity.storage,
+    google_project_iam_member.eventarc_receiver,
+    google_cloud_run_v2_service_iam_member.eventarc_invoker,
+  ]
 }

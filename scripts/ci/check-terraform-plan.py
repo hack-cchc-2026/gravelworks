@@ -5,7 +5,7 @@ import sys
 
 PROTECTED_TYPES = {
     'google_storage_bucket', 'google_sql_database_instance', 'google_cloud_run_v2_service',
-    'google_service_account',
+    'google_cloud_tasks_queue', 'google_service_account',
     'google_iam_workload_identity_pool', 'google_iam_workload_identity_pool_provider',
 }
 PUBLIC_MEMBERS = {'allUsers', 'allAuthenticatedUsers'}
@@ -38,8 +38,12 @@ def check(plan):
             raise ValueError(f'Deleting or replacing a protected resource requires a separate manual review: {address}')
         if kind == 'google_service_account_key' and any(action in actions for action in ('create', 'update')):
             raise ValueError(f'Long-lived service-account keys are not allowed: {address}')
-        if kind == 'google_cloud_run_v2_service' and after and after.get('iap_enabled') is not True:
-            raise ValueError(f'Cloud Run must have IAP enabled: {address}')
+        if kind == 'google_cloud_run_v2_service' and after:
+            service_name = after.get('name') or address.rsplit('.', 1)[-1]
+            if service_name == 'gravelworks' and after.get('iap_enabled') is not True:
+                raise ValueError(f'The user-facing GravelWorks service must have IAP enabled: {address}')
+            if after.get('invoker_iam_disabled') is True:
+                raise ValueError(f'Cloud Run IAM invocation must remain enabled: {address}')
         if kind == 'google_storage_bucket' and after and after.get('public_access_prevention') != 'enforced':
             raise ValueError(f'Storage public access prevention must be enforced: {address}')
         if '_iam_' in kind and after and has_public_member(after):

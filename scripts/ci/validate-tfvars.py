@@ -63,13 +63,31 @@ def main():
         fail('Application OIDC trust does not match this environment')
     if app.get('enable_federation') is not True:
         fail('Application federation must be explicit')
+    boolean_settings = (
+        'enable_service', 'enable_assistant', 'enable_openai', 'enable_database', 'enable_gcs_uploads',
+        'enable_takeoff_worker', 'enable_takeoff_eventarc', 'enable_takeoff_federation',
+    )
     app.setdefault('enable_openai', False)
-    if any(type(app.get(key)) is not bool for key in ('enable_service', 'enable_assistant', 'enable_openai', 'enable_database', 'enable_gcs_uploads')):
-        fail('Application service, assistant, OpenAI, database, and upload settings must be booleans')
+    app.setdefault('enable_takeoff_worker', False)
+    app.setdefault('enable_takeoff_eventarc', False)
+    app.setdefault('enable_takeoff_federation', False)
+    if any(type(app.get(key)) is not bool for key in boolean_settings):
+        fail('Application and Takeoff feature settings must be booleans')
     if not isinstance(app.get('browser_origins'), list):
         fail('Browser origins must be explicit')
     if app['enable_service'] and (not isinstance(app.get('iap_members'), list) or not app['iap_members'] or not app.get('image')):
-        fail('An image and explicit IAP members are required for Cloud Run')
+        fail('An image and explicit IAP members are required for GravelWorks Cloud Run')
+    if app['enable_takeoff_worker']:
+        image = app.get('takeoff_image', '')
+        expected_prefix = f"{region}-docker.pkg.dev/{project}/gravelworks-takeoff/"
+        if not isinstance(image, str) or not image.startswith(expected_prefix) or not re.search(r'@sha256:[0-9a-f]{64}$', image):
+            fail('An immutable Takeoff image in the environment Artifact Registry is required')
+    if app['enable_takeoff_eventarc'] and (not isinstance(app.get('result_receiver_service'), str) or not app.get('result_receiver_service')):
+        fail('An explicit GravelWorks result receiver service is required for Eventarc')
+    app.setdefault('takeoff_repository_id', '1499579713')
+    app.setdefault('takeoff_owner_id', '17615786')
+    app.setdefault('takeoff_development_workflow_ref', 'maramir6/gravelworks-takeoff/.github/workflows/deploy.yml@refs/heads/dev')
+    app.setdefault('takeoff_production_workflow_ref', 'maramir6/gravelworks-takeoff/.github/workflows/deploy-prod.yml@refs/heads/main')
 
     configs = {'bootstrap.tfvars.json': bootstrap, 'app.tfvars.json': app}
 

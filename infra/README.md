@@ -99,6 +99,28 @@ Revisar el plan posterior a los imports antes de aplicar; no hay claves de servi
 
 El despliegue de imágenes se inicia con un push a la rama autorizada. No existe un despliegue manual de un digest arbitrario, ya que no demostraría que la imagen corresponde al commit que pasó CI.
 
+## Takeoff worker (dev y prod)
+
+El mismo módulo provisiona por entorno la infraestructura de cubicación: cola `takeoff-generation`, buckets privados/versionados `*-takeoff-inputs` y `*-takeoff-results`, Artifact Registry `gravelworks-takeoff`, identidades runtime/deployer/task-signer/Eventarc y el proveedor OIDC de Takeoff. La identidad de Takeoff solo puede publicar en su repositorio, actualizar el servicio Cloud Run `gravelworks-takeoff` y actuar como su cuenta runtime. Cloud Tasks se crea con `roles/cloudtasks.enqueuer` para GravelWorks; la cuenta task-signer solo tiene `roles/run.invoker` en el worker. Los snapshots y resultados tienen límites de lectura/escritura separados.
+
+Takeoff usa `.github/workflows/deploy.yml` en `dev` y `.github/workflows/deploy-prod.yml` en `main`. Cada workflow espera a QA, autentica con OIDC contra el proyecto correspondiente, publica la imagen asociada al SHA, obtiene su digest y actualiza el servicio existente. No crea Cloud Run ni modifica IAM. El trust de prod valida además el environment GitHub `gravelworks-prod`; configurar ese environment con aprobación requerida antes de habilitar el deploy. El environment `gravelworks-dev` también debe declararse en GitHub, sin aprobación obligatoria.
+
+El repo de Takeoff no usa los workflows Terraform de este repo. Para habilitar su CD, usar las salidas `takeoff_workload_identity_provider` y `takeoff_deployer_service_account` de cada proyecto y configurar **variables** de GitHub Actions en `maramir6/gravelworks-takeoff`:
+
+| Dev (`gravelworks-dev` environment) | Prod (`gravelworks-prod` environment) |
+| --- | --- |
+| `GCP_PROJECT_ID=gravelworks-dev` | `GCP_PROJECT_ID=gravelworks-prod` |
+| `GCP_REGION` (misma región Terraform) | `GCP_REGION` |
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `GCP_WORKLOAD_IDENTITY_PROVIDER` |
+| `GCP_DEPLOYER_SERVICE_ACCOUNT` | `GCP_DEPLOYER_SERVICE_ACCOUNT` |
+| `GCP_ARTIFACT_REPOSITORY=us-central1-docker.pkg.dev/gravelworks-dev/gravelworks-takeoff` | `GCP_ARTIFACT_REPOSITORY=us-central1-docker.pkg.dev/gravelworks-prod/gravelworks-takeoff` |
+| `GCP_TAKEOFF_SERVICE=gravelworks-takeoff` | `GCP_TAKEOFF_SERVICE=gravelworks-takeoff` |
+| `TAKEOFF_DEPLOY_ENABLED=false` until manually enabled | `TAKEOFF_DEPLOY_ENABLED=false` until manually enabled |
+
+Primero aplicar Terraform con `enable_takeoff_federation = true`, worker y Eventarc deshabilitados. Después, usar el workflow dev para publicar la imagen; configurar `takeoff_image` al digest publicado y aplicar con `enable_takeoff_worker = true`. El deployer solo actualiza un servicio existente, por lo que no se debe habilitar CD antes de crear el worker. Repetir el proceso de promoción con el digest revisado en prod. Mantener `enable_takeoff_eventarc = false` hasta que GravelWorks implemente y pruebe el endpoint autenticado de importación; después configurar explícitamente receiver service/path, habilitar el trigger y verificar Eventarc mediante entrega autenticada real.
+
+Los flags Takeoff se mantienen explícitos y desactivados en las configuraciones de CI por defecto. El worker no usa IAP; Cloud Run IAM exige identidad autenticada y solo Cloud Tasks recibe `roles/run.invoker`. El servicio de GravelWorks orientado al usuario mantiene IAP.
+
 ## Producción
 
 `infra/production` utiliza el mismo módulo que desarrollo, pero con estado independiente (`gravelworks/prod`), un proyecto y bucket de estado dedicados y una cuenta de despliegue distinta por proyecto. Su proveedor OIDC acepta solo `main` y `.github/workflows/deploy-prod.yml`; no acepta tokens de `dev`. Las variables de GitHub de producción usan el prefijo `PROD_GCP_`.

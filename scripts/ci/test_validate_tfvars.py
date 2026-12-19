@@ -59,6 +59,19 @@ class TerraformInputTest(unittest.TestCase):
         self.app['github_workflow_ref'] = 'owner/repo/.github/workflows/deploy-prod.yml@refs/heads/main'
         self.assertNotEqual(self.run_validation().returncode, 0)
 
+    def test_takeoff_settings_default_to_disabled(self):
+        result = self.run_validation()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        config = json.loads((self.root / 'private' / 'app.tfvars.json').read_text())
+        self.assertIs(config['enable_takeoff_worker'], False)
+        self.assertIs(config['enable_takeoff_eventarc'], False)
+        self.assertIs(config['enable_takeoff_federation'], False)
+
+    def test_rejects_takeoff_worker_without_immutable_project_image(self):
+        self.app['enable_takeoff_worker'] = True
+        self.app['takeoff_image'] = 'us-central1-docker.pkg.dev/other-project/gravelworks-takeoff/worker:latest'
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
 
 if __name__ == '__main__':
     unittest.main()

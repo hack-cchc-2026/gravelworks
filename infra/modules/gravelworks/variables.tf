@@ -109,3 +109,67 @@ variable "enable_gcs_uploads" {
   description = "Grant bucket access and signing only when uploads are implemented."
   default     = false
 }
+
+variable "takeoff_repository_id" {
+  type        = string
+  description = "Verified immutable GitHub repository ID for maramir6/gravelworks-takeoff."
+  default     = "1499579713"
+}
+
+variable "takeoff_owner_id" {
+  type        = string
+  description = "Verified immutable GitHub owner ID for maramir6."
+  default     = "17615786"
+}
+
+variable "takeoff_development_workflow_ref" {
+  type        = string
+  description = "Exact OIDC workflow ref trusted for Takeoff development deployment."
+  default     = "maramir6/gravelworks-takeoff/.github/workflows/deploy.yml@refs/heads/dev"
+}
+
+variable "takeoff_production_workflow_ref" {
+  type        = string
+  description = "Exact OIDC workflow ref trusted for Takeoff production deployment."
+  default     = "maramir6/gravelworks-takeoff/.github/workflows/deploy-prod.yml@refs/heads/main"
+}
+
+variable "enable_takeoff_worker" {
+  type        = bool
+  description = "Create the authenticated Takeoff Cloud Run service after its image is available."
+  default     = false
+}
+
+variable "takeoff_image" {
+  type        = string
+  description = "Immutable Takeoff image digest in this project's gravelworks-takeoff repository."
+  default     = ""
+  validation {
+    condition     = var.takeoff_image == "" || can(regex("^[a-z0-9.-]+-docker\\.pkg\\.dev/.+@sha256:[0-9a-f]{64}$", var.takeoff_image))
+    error_message = "The Takeoff image must be pinned to an Artifact Registry sha256 digest."
+  }
+}
+
+variable "enable_takeoff_eventarc" {
+  type        = bool
+  description = "Create the result-object Eventarc trigger after the GravelWorks receiver route is deployed."
+  default     = false
+}
+
+variable "enable_takeoff_federation" {
+  type        = bool
+  description = "Grant the exact Takeoff dev/prod GitHub workflows permission to impersonate their deployer."
+  default     = false
+}
+
+variable "result_receiver_service" {
+  type        = string
+  description = "GravelWorks Cloud Run service receiving finalized result events."
+  default     = "gravelworks"
+}
+
+variable "result_receiver_path" {
+  type        = string
+  description = "Application-owned authenticated result-event route."
+  default     = "/api/internal/takeoff/results"
+}

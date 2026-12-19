@@ -101,3 +101,59 @@ variable "enable_gcs_uploads" {
   description = "Grant bucket access and signing only when uploads are implemented."
   default     = false
 }
+
+variable "enable_takeoff_worker" {
+  type        = bool
+  description = "Create the authenticated Takeoff worker Cloud Run service."
+  default     = false
+}
+
+variable "takeoff_image" {
+  type        = string
+  description = "Immutable Takeoff worker image digest in Artifact Registry."
+  default     = ""
+}
+
+variable "enable_takeoff_eventarc" {
+  type        = bool
+  description = "Create Eventarc only after the GravelWorks result receiver is ready."
+  default     = false
+}
+
+variable "enable_takeoff_federation" {
+  type        = bool
+  description = "Grant Takeoff GitHub dev/prod workflows permission to deploy."
+  default     = false
+}
+
+variable "result_receiver_service" {
+  type        = string
+  description = "GravelWorks Cloud Run service receiving Eventarc result events."
+  default     = "gravelworks"
+}
+
+variable "result_receiver_path" {
+  type        = string
+  description = "Authenticated GravelWorks Eventarc receiver path."
+  default     = "/api/internal/takeoff/results"
+}
+
+variable "takeoff_repository_id" {
+  type    = string
+  default = "1499579713"
+}
+
+variable "takeoff_owner_id" {
+  type    = string
+  default = "17615786"
+}
+
+variable "takeoff_development_workflow_ref" {
+  type    = string
+  default = "maramir6/gravelworks-takeoff/.github/workflows/deploy.yml@refs/heads/dev"
+}
+
+variable "takeoff_production_workflow_ref" {
+  type    = string
+  default = "maramir6/gravelworks-takeoff/.github/workflows/deploy-prod.yml@refs/heads/main"
+}

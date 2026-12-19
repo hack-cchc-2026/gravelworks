@@ -14,13 +14,18 @@ def plan(kind, after, actions=None):
 
 
 class TerraformPlanTest(unittest.TestCase):
-    def test_allows_iap_service_and_private_bucket(self):
-        guard.check(plan('google_cloud_run_v2_service', {'iap_enabled': True}))
+    def test_allows_iap_app_and_iam_authenticated_worker(self):
+        guard.check(plan('google_cloud_run_v2_service', {'name': 'gravelworks', 'iap_enabled': True}))
+        guard.check(plan('google_cloud_run_v2_service', {'name': 'gravelworks-takeoff', 'iap_enabled': False, 'invoker_iam_disabled': False}))
         guard.check(plan('google_storage_bucket', {'public_access_prevention': 'enforced'}))
 
-    def test_rejects_missing_iap(self):
+    def test_rejects_missing_iap_on_user_facing_app(self):
         with self.assertRaises(ValueError):
-            guard.check(plan('google_cloud_run_v2_service', {'iap_enabled': False}))
+            guard.check(plan('google_cloud_run_v2_service', {'name': 'gravelworks', 'iap_enabled': False}))
+
+    def test_rejects_public_cloud_run_iam_bypass(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_service', {'name': 'gravelworks-takeoff', 'invoker_iam_disabled': True}))
 
     def test_rejects_public_bucket(self):
         with self.assertRaises(ValueError):

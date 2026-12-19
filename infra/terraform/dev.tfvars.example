@@ -13,6 +13,14 @@ enable_assistant = false
 enable_openai    = false
 enable_database  = false
 enable_gcs_uploads = false
+# Takeoff worker foundation. Keep the service/Eventarc disabled until the image
+# exists and the GravelWorks receiver endpoint has been implemented and reviewed.
+enable_takeoff_federation = false
+enable_takeoff_worker     = false
+enable_takeoff_eventarc   = false
+# takeoff_image = "us-central1-docker.pkg.dev/YOUR_PROJECT_ID/gravelworks-takeoff/worker@sha256:..."
+# result_receiver_service = "gravelworks"
+# result_receiver_path = "/api/internal/takeoff/results"
 # image           = "us-central1-docker.pkg.dev/YOUR_PROJECT_ID/gravelworks/app@sha256:..."
 # iap_members     = ["group:team@example.com"]
 # browser_origins = ["https://service-url.run.app"]
