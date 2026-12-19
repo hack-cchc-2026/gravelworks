@@ -18,3 +18,7 @@ export function quantitiesFileName(projectName: string | undefined, extension: '
 export function sheetFileName(projectName: string | undefined, sheetName: string | undefined): string {
   return `${slug(projectName ?? '', 'proyecto')}-${slug(sheetName ?? '', 'hoja')}.pdf`;
 }
+
+export function ifcFileName(projectName: string | undefined, sheetName: string | undefined): string {
+  return `${slug(projectName ?? '', 'proyecto')}-${slug(sheetName ?? '', 'hoja')}.ifc`;
+}

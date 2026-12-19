@@ -135,7 +135,7 @@ describe('ExportMenu in the editor', () => {
     const { page, project } = await openEditor();
     await user.click(exportButton());
 
-    expect(screen.getAllByRole('menuitem')).toHaveLength(3);
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
     const pdf = screen.getByRole('menuitem', { name: 'Esta hoja con sus mediciones (PDF)' });
     expect(pdf).toHaveAttribute('href', `/api/pages/${page.id}/export.pdf`);
     expect(pdf).toHaveAttribute('download', 'sede-vecinal-pudahuel-a-101-planta-general.pdf');

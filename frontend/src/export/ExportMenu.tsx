@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useApi } from '../api/context';
 import { queryKeys, useProject } from '../api/queries';
 import { quantitiesFileName, sheetFileName } from './filenames';
+import { IfcMenuItem } from './IfcMenuItem';
 import './export.css';
 
 export type ExportMenuProps = {
@@ -156,6 +157,7 @@ export function ExportMenu({ projectId, pageId }: ExportMenuProps) {
               Esta hoja con sus mediciones (PDF)
             </a>
           )}
+          {pageId && <IfcMenuItem projectId={projectId} pageId={pageId} projectName={projectName} onDone={closeAfterClick} />}
         </div>
       )}
     </div>

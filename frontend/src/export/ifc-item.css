@@ -1,0 +1,26 @@
+/* The IFC option is a button that looks like the links of the export menu. */
+.gw-export__item--button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* It stays focusable so the title (the reason) can be read; it only does nothing. */
+.gw-export__item--button[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+.gw-export__item--button[aria-disabled='true']:hover {
+  background: transparent;
+}
+
+.gw-export__note {
+  margin: 0;
+  padding: var(--space-1-5) var(--space-2-5);
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
