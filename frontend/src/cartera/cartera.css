@@ -33,16 +33,6 @@
   line-height: var(--leading-tight);
 }
 
-.gw-cartera__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.gw-cartera__filters .gw-field {
-  min-width: 160px;
-}
 
 /* A row of the list: the link takes the width and the menu sits at its end, outside the link. The compound selector wins over .gw-list__row whatever the order of the bundle. */
 .gw-project-row {
@@ -152,12 +142,6 @@
   gap: var(--space-4);
 }
 
-.gw-equipo__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
 
 .gw-equipo__people {
   display: grid;

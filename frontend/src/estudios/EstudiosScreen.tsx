@@ -2,6 +2,7 @@ import { ChevronRight, ClipboardList } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { PageFilters } from '../app/PageActions';
 import { paths } from '../app/paths';
 import { ESTADO_LABEL, ESTADOS, isEstado } from '../cartera/store';
 import { AvanceAreas, LeyendaAreas } from './AvanceAreas';
@@ -30,7 +31,9 @@ export function EstudiosScreen() {
             <Cifra label="Permisos en trámite" value={numeros.permisosEnTramite} />
             <Cifra label="Adjudicadas en el año" value={numeros.adjudicadasEnElAnio} />
           </ul>
-          <Filtros filtros={filtros} onChange={setFiltros} onClear={() => setFiltros(SIN_FILTROS)} showClear={filtering} />
+          <PageFilters>
+            <Filtros filtros={filtros} onChange={setFiltros} onClear={() => setFiltros(SIN_FILTROS)} showClear={filtering} />
+          </PageFilters>
           <LeyendaAreas />
         </>
       )}
@@ -155,7 +158,7 @@ function Filtros({
 }) {
   const id = useId();
   return (
-    <div className="gw-cartera__filters" role="group" aria-label="Filtros de estudios">
+    <div className="gw-filters" role="group" aria-label="Filtros de estudios">
       <div className="gw-field">
         <label className="gw-label" htmlFor={`${id}-tipo`}>
           Tipo
@@ -204,7 +207,7 @@ function Filtros({
         </select>
       </div>
       {showClear && (
-        <button type="button" className="gw-btn gw-btn--text" onClick={onClear}>
+        <button type="button" className="gw-btn gw-btn--sm gw-btn--text" onClick={onClear}>
           Quitar filtros
         </button>
       )}

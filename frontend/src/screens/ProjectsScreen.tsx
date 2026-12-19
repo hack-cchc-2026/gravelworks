@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { useCreateProject } from '../api/queries';
 import { paths } from '../app/paths';
-import { PageActions } from '../app/PageActions';
+import { PageActions, PageFilters } from '../app/PageActions';
 import { MiniProgress } from '../cartera/MiniProgress';
 import { filterRows, NO_FILTERS, portfolioFigures, responsables, type Filters, type PortfolioRow } from '../cartera/portfolio';
 import { PortfolioFigures } from '../cartera/PortfolioFigures';
@@ -65,7 +65,9 @@ export function ProjectsScreen() {
             onAlertas={() => toggle({ conAlertas: true }, !filters.conAlertas)}
           />
           {projects.data.length > 1 && (
-            <FilterBar filters={filters} people={people} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} showClear={filtering} />
+            <PageFilters>
+              <FilterBar filters={filters} people={people} onChange={setFilters} onClear={() => setFilters(NO_FILTERS)} showClear={filtering} />
+            </PageFilters>
           )}
         </>
       )}
@@ -248,7 +250,7 @@ function FilterBar({
 }) {
   const id = useId();
   return (
-    <div className="gw-cartera__filters" role="group" aria-label="Filtros de proyectos">
+    <div className="gw-filters" role="group" aria-label="Filtros de proyectos">
       <div className="gw-field">
         <label className="gw-label" htmlFor={`${id}-estado`}>
           Estado
@@ -288,7 +290,7 @@ function FilterBar({
         </div>
       )}
       {showClear && (
-        <button type="button" className="gw-btn gw-btn--text" onClick={onClear}>
+        <button type="button" className="gw-btn gw-btn--sm gw-btn--text" onClick={onClear}>
           Quitar filtros
         </button>
       )}
