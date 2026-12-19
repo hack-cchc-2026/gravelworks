@@ -44,3 +44,11 @@ explícitamente. Estas pruebas no extraen geometría del PDF.
     python3 -B backend/evaluate_takeoff.py /tmp/gw-takeoff.json backend/fixtures/rio_negro_takeoff_benchmark.json
 
 Vivienda izquierda, cinco partidas seleccionadas: 3 medidas (un acceso y dos tipos de ventana), dos pendientes (radier y tabique). No es cobertura del expediente completo. No se compara contra la oferta que cubre las 20 viviendas. En evaluaciones del mismo alcance, el error relativo por partida es |motor - referencia| / referencia; con referencia cero se reporta solo diferencia absoluta. Ofertas y mediciones independientes se identifican por separado.
+
+## OCR local opcional (macOS)
+
+    swift backend/pdf_ocr.swift archivo.pdf 1 3000
+    GW_TEST_PDF_OCR=1 python3 -B -m unittest discover -s backend -p test_pdf_ocr_smoke.py -v
+
+Extrae texto y cajas normalizadas. Una caja de OCR no define los extremos
+de la cota ni sus unidades: no activa la calibración por sí sola.
