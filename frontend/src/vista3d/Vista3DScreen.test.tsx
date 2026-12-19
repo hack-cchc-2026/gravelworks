@@ -338,3 +338,30 @@ describe('Vista3DScreen', () => {
     expect(await screen.findByText('Todavía no hay hojas para ver en 3D')).toBeInTheDocument();
   });
 });
+
+describe('bridge with the editor', () => {
+  async function openOn(pageId: string) {
+    const view = renderApp(paths.vista3d(PROJECT_ID, pageId), { client: client() });
+    return { ...view, user: userEvent.setup() };
+  }
+
+  it('opens on the sheet the editor asked for', async () => {
+    await openOn('pg-pendiente');
+    expect(await screen.findByRole('combobox', { name: 'Hoja' })).toHaveValue('pg-pendiente');
+    expect(await solidsInScene()).toEqual(['s-sin-alto:0', 's-sin-alto:1', 's-sin-espesor:0']);
+  });
+
+  it('falls back to the first sheet when the one asked for is not ready', async () => {
+    await openOn('pg-procesando');
+    expect(await screen.findByRole('combobox', { name: 'Hoja' })).toHaveValue('pg-ok');
+  });
+
+  it('leads back to the editor of the sheet shown, and keeps the sheet in the address', async () => {
+    const { user, router } = await openOn('pg-ok');
+    const editor = await screen.findByRole('link', { name: 'Abrir en el editor' });
+    expect(editor).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-ok'));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Hoja' }), 'pg-pendiente');
+    expect(await screen.findByRole('link', { name: 'Abrir en el editor' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-pendiente'));
+    expect(router.state.location.search).toBe('?hoja=pg-pendiente');
+  });
+});

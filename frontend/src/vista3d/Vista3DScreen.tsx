@@ -1,4 +1,4 @@
-import { Bird, Box, Focus, Video, X } from 'lucide-react';
+import { Bird, Box, Focus, PenLine, Video, X } from 'lucide-react';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -196,6 +196,10 @@ export function Vista3DScreen() {
                 <div className="gw-vista3d__float">
                   <div className="gw-vista3d__float-row">
                     <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
+                    <Link to={paths.page(projectId, page.id)} className="gw-btn gw-btn--sm" title={`Medir ${page.name} en el editor`}>
+                      <PenLine aria-hidden="true" />
+                      <span className="gw-vista3d__wide-label">Abrir en el editor</span>
+                    </Link>
                     <span className="gw-vista3d__sep" aria-hidden="true" />
                     <label className="gw-vista3d__check">
                       <input

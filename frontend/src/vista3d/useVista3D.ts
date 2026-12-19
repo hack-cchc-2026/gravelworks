@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import type { Condition, Measurement, Page } from '../api/types';
@@ -9,7 +10,10 @@ import { liftSheet, type Lift } from './geometry';
 // ask again when the screen opens (the 15 s of freshness would hide a measure taken a moment ago).
 const ALWAYS = { refetchOnMount: 'always' as const };
 
-const bySortIndex = (conditions: Condition[]) => [...conditions].sort((a, b) => a.sort_index - b.sort_index);
+/** Search parameter with the sheet shown, as `paths.vista3d(projectId, pageId)` writes it. */
+const SHEET_PARAM = 'hoja';
+
+const bySortIndex =(conditions: Condition[]) => [...conditions].sort((a, b) => a.sort_index - b.sort_index);
 const byNumber = (pages: Page[]) => pages.filter((page) => page.status === 'ready').sort((a, b) => a.page_number - b.page_number);
 
 export type Vista3D = {
@@ -33,7 +37,18 @@ export type Vista3D = {
 /** Data of the 3D view: the sheets of the project, its partidas and the takeoff of the chosen sheet, lifted into solids. */
 export function useVista3D(projectId: string): Vista3D {
   const api = useApi();
-  const [chosen, setChosen] = useState<string | null>(null);
+  // The sheet lives in the URL (?hoja=), so the editor can open the view on its sheet and a reload keeps it.
+  const [params, setParams] = useSearchParams();
+  const chosen = params.get(SHEET_PARAM);
+  const setChosen = (pageId: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set(SHEET_PARAM, pageId);
+        return next;
+      },
+      { replace: true },
+    );
 
   const pages = useQuery({
     queryKey: queryKeys.pages(projectId),
