@@ -51,6 +51,14 @@ def main():
         if not re.fullmatch(r'[a-z0-9_]+', kind):
             raise ValueError('Unexpected Terraform resource type')
         print(f"  {item['change']['actions'][0]}: {kind}", file=sys.stderr)
+        if kind == 'google_sql_database_instance':
+            # These settings are non-sensitive capacity parameters only.
+            for settings in (item['change'].get('after') or {}).get('settings', []):
+                if not isinstance(settings, dict):
+                    raise ValueError('Unexpected SQL settings')
+                capacity = {key: settings.get(key) for key in (
+                    'tier', 'availability_type', 'disk_size', 'disk_type')}
+                print(f"  Cloud SQL capacity: {capacity}", file=sys.stderr)
     print(f'Review fingerprint: {fingerprint}', file=sys.stderr)
     print(fingerprint)
 
