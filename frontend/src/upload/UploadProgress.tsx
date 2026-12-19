@@ -58,7 +58,7 @@ function FileRow({ item, onRetry }: { item: UploadItem; onRetry: (id: string) =>
       )}
 
       {item.progressUnavailable && item.phase === 'processing' && (
-        <p className="gw-upload-row__note" role="status">
+        <p className="gw-alert gw-alert--warning gw-upload-row__note" role="status">
           No pudimos consultar el avance por un momento. La subida sigue en curso; volveremos a intentarlo enseguida.
         </p>
       )}

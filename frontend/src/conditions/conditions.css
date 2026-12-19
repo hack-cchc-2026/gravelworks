@@ -473,13 +473,8 @@
   justify-self: start;
 }
 
+/* Over the shared gw-alert gw-alert--warning: only size, the colours are the alert's. */
 .gw-cond-warning {
-  display: flex;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--hairline) solid var(--color-accent);
-  border-radius: var(--radius-md);
-  background: var(--gw-amber-100);
   font-size: var(--text-sm);
 }
 
@@ -487,7 +482,6 @@
   flex: none;
   width: var(--gw-cond-icon);
   height: var(--gw-cond-icon);
-  color: var(--gw-amber-700);
 }
 
 .gw-cond-swatches {
