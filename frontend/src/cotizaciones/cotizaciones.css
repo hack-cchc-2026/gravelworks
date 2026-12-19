@@ -21,6 +21,7 @@
 
 .gw-list__row.gw-cot__request {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   width: 100%;
   border: 0;
@@ -29,6 +30,12 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* The whole name of a request, on as many lines as it needs: the list is where you tell them apart. */
+.gw-cot__request .gw-list__title {
+  overflow: visible;
+  white-space: normal;
 }
 
 .gw-cot__request-meta {
