@@ -114,7 +114,7 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
   }
 
   const newButton = (
-    <button type="button" className="gw-btn gw-btn--primary" data-new-condition onClick={() => setEditor({ mode: 'create' })}>
+    <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" data-new-condition onClick={() => setEditor({ mode: 'create' })}>
       <Plus aria-hidden="true" />
       Nueva partida
     </button>

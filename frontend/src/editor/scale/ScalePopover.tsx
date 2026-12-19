@@ -353,7 +353,7 @@ function CalibrationStatus({
     return (
       <p className="gw-hint">
         La calibración está en pausa.{' '}
-        <button type="button" className="gw-scale__link" onClick={onResume}>
+        <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={onResume}>
           Seguir calibrando
         </button>
       </p>

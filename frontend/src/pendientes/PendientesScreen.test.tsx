@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '../app/paths';
 import { PAGES, fixtureClient } from '../itemizado/testData';
+import { chooseFromMenu, openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { setPendientesStore } from './store';
 import { PROJECT_ID, pendientesClient } from './testData';
@@ -41,7 +42,7 @@ describe('PendientesScreen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Materiales', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
   });
 
   it('shows each pending with its reason and its proposed question', async () => {
@@ -89,13 +90,13 @@ describe('PendientesScreen', () => {
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({ 'escala:pg-102': 'Necesitamos la escala de A-102.' });
 
     // Dropping a saved edit asks first, in place; cancelling keeps it.
-    await user.click(within(sheet).getByRole('button', { name: 'Restaurar pregunta' }));
+    await chooseFromMenu(user, 'Más acciones de Hoja A-102', 'Restaurar pregunta', sheet);
     expect(within(sheet).getByRole('alertdialog', { name: 'Restaurar pregunta' })).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
     expect(questionOf(sheet).value).toBe('Necesitamos la escala de A-102.');
-    expect(within(sheet).getByRole('button', { name: 'Restaurar pregunta' })).toHaveFocus();
+    expect(within(sheet).getByRole('button', { name: 'Más acciones de Hoja A-102' })).toHaveFocus();
 
-    await user.click(within(sheet).getByRole('button', { name: 'Restaurar pregunta' }));
+    await chooseFromMenu(user, 'Más acciones de Hoja A-102', 'Restaurar pregunta', sheet);
     await user.click(within(within(sheet).getByRole('alertdialog')).getByRole('button', { name: 'Restaurar pregunta' }));
     expect(questionOf(sheet).value).toContain('no indica escala');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({});
@@ -165,7 +166,9 @@ describe('PendientesScreen', () => {
       await view.user.type(screen.getByRole('textbox', { name: 'Agregar una consulta propia' }), '¿Hay cortes?');
       await view.user.click(screen.getByRole('button', { name: 'Agregar consulta' }));
       const own = screen.getAllByRole('listitem').at(-1) as HTMLElement;
-      await view.user.click(within(own).getByRole('button', { name: 'Borrar' }));
+      const menu = await openMenu(view.user, 'Más acciones de la consulta propia', own);
+      expect(within(menu).getByRole('menuitem', { name: 'Borrar' })).toHaveClass('gw-menu__item--danger');
+      await view.user.click(within(menu).getByRole('menuitem', { name: 'Borrar' }));
       return { ...view, own };
     }
 
@@ -177,11 +180,11 @@ describe('PendientesScreen', () => {
       expect(screen.getAllByRole('listitem')).toHaveLength(6);
     });
 
-    it('keeps the query on Cancelar and returns the focus to Borrar', async () => {
+    it('keeps the query on Cancelar and returns the focus to its ⋮', async () => {
       const { own, user } = await withOwn();
       await user.click(within(own).getByRole('button', { name: 'Cancelar' }));
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      expect(within(own).getByRole('button', { name: 'Borrar' })).toHaveFocus();
+      expect(within(own).getByRole('button', { name: 'Más acciones de la consulta propia' })).toHaveFocus();
       expect(screen.getAllByRole('listitem')).toHaveLength(6);
     });
 
@@ -238,7 +241,7 @@ describe('PendientesScreen', () => {
       fileName = this.download;
     });
 
-    await user.click(screen.getByRole('button', { name: 'Descargar' }));
+    await chooseFromMenu(user, 'Más acciones', 'Descargar CSV', screen.getByTestId('project-actions'));
     expect(fileName).toBe('sede-vecinal-pudahuel-consultas.csv');
     expect(blob?.type).toContain('text/csv');
     const bytes = new Uint8Array(await readBlob(blob as Blob));
@@ -261,7 +264,8 @@ describe('PendientesScreen', () => {
     expect(await screen.findByRole('heading', { name: 'Todavía no hay nada que revisar' })).toBeInTheDocument();
     expect(screen.getByText('No hay pendientes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copiar' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Descargar' })).toBeDisabled();
+    const menu = await openMenu(userEvent.setup(), 'Más acciones', screen.getByTestId('project-actions'));
+    expect(within(menu).getByRole('menuitem', { name: 'Descargar CSV' })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('says there are no pendings when every sheet has a scale and everything is measured', async () => {

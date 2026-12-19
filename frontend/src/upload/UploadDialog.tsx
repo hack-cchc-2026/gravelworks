@@ -102,7 +102,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
 
   return createPortal(
     <div
-      className="gw-upload-dialog__backdrop"
+      className="gw-dialog-backdrop"
       onMouseDown={(event) => {
         // A stray click outside must not throw away the files already chosen.
         if (event.target === event.currentTarget && selected.length === 0) onClose();
@@ -121,7 +121,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
       >
         <div className="gw-upload-dialog__head">
           <h2 id={titleId}>Subir planos</h2>
-          <button type="button" className="gw-btn gw-btn--ghost gw-upload-dialog__close" aria-label="Cerrar" onClick={onClose}>
+          <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label="Cerrar" onClick={onClose}>
             <X aria-hidden="true" />
           </button>
         </div>

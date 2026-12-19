@@ -11,6 +11,7 @@ function projectSections(projectId: string) {
     { label: 'Hojas', to: paths.project(projectId), end: true },
     // Not exact: the licitación, a page inside the itemizado, keeps this tab active.
     { label: 'Itemizado', to: paths.itemizado(projectId), end: false },
+    { label: 'Materiales', to: paths.materiales(projectId), end: true },
     { label: 'Cotizaciones', to: paths.cotizaciones(projectId), end: true },
     { label: 'Pendientes', to: paths.pendientes(projectId), end: true },
     { label: 'Versiones', to: paths.versiones(projectId), end: true },

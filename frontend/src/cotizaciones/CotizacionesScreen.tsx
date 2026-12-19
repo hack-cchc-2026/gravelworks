@@ -6,7 +6,7 @@ import { usePrices } from '../itemizado/prices';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
 import { BoardPanel } from './BoardPanel';
 import { ComparisonPanel } from './ComparisonPanel';
-import { ConfirmAction } from './ConfirmAction';
+import { RowActions } from './ConfirmAction';
 import './cotizaciones.css';
 import { InviteesPanel } from './InviteesPanel';
 import { ItemsPanel } from './ItemsPanel';
@@ -142,13 +142,12 @@ export function CotizacionesScreen() {
                 <button type="button" className="gw-btn gw-btn--sm" onClick={() => setMode({ name: 'edit', requestId: selected.id })}>
                   Editar solicitud
                 </button>
-                <ConfirmAction
-                  triggerLabel="Borrar solicitud"
-                  triggerClassName="gw-btn gw-btn--sm gw-btn--danger"
-                  dialogLabel={`Borrar ${selected.name}`}
-                  message="¿Borrar esta solicitud con sus ítems, invitados y precios? No se puede deshacer."
-                  confirmLabel="Borrar solicitud"
-                  onConfirm={() => {
+                <RowActions
+                  name={selected.name}
+                  removeLabel="Borrar solicitud"
+                  removeMessage="¿Borrar esta solicitud con sus ítems, invitados y precios? No se puede deshacer."
+                  removeConfirmLabel="Borrar solicitud"
+                  onRemove={() => {
                     update((state) => removeRequest(state, selected.id));
                     setSelectedId(null);
                     setNotice(null);

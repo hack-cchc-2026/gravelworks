@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
-import { ConfirmAction } from './ConfirmAction';
+import { RowActions } from './ConfirmAction';
 import { INVITEE_NOUN, STATUS_LABEL, STATUS_OPTIONS, newId, type Invitee, type InviteePatch, type InviteeStatus, type QuoteRequest } from './model';
 
 type InviteesPanelProps = {
@@ -92,16 +92,13 @@ export function InviteesPanel({ request, onAdd, onChange, onRemove }: InviteesPa
                     ))}
                   </select>
                   <div className="gw-cot__row-actions">
-                    <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Editar ${invitee.name}`} onClick={() => setEditingId(invitee.id)}>
-                      Editar
-                    </button>
-                    <ConfirmAction
-                      triggerLabel="Quitar"
-                      triggerAriaLabel={`Quitar ${invitee.name}`}
-                      dialogLabel={`Quitar ${invitee.name}`}
-                      message={`¿Quitar a ${invitee.name}? También se borran los precios que entregó.`}
-                      confirmLabel="Quitar invitado"
-                      onConfirm={() => onRemove(invitee.id)}
+                    <RowActions
+                      name={invitee.name}
+                      onEdit={() => setEditingId(invitee.id)}
+                      removeLabel="Quitar"
+                      removeMessage={`¿Quitar a ${invitee.name}? También se borran los precios que entregó.`}
+                      removeConfirmLabel="Quitar invitado"
+                      onRemove={() => onRemove(invitee.id)}
                     />
                   </div>
                 </li>

@@ -1,28 +1,36 @@
+import { errorMessage } from '../api';
+import { useItemizado } from '../itemizado/useItemizado';
+import { buildMaterialLines, type MaterialListLine } from '../materiales/materialLines';
+import { useMateriales } from '../materiales/store';
 import { newId, type QuoteItem } from './model';
 
 /**
- * Stand-in for the pure function of material lines. `src/materiales/` is not in `dev` yet, so this is the shape this tab
- * needs from it: when it lands, map its lines to this input in one place and nothing else here changes.
+ * Items for a «Materiales» request out of the materials list of the project (`buildMaterialLines`). The quantity is what
+ * the list says to buy, waste included; a line whose quantity is not measured keeps it unknown (never zero), and one
+ * without specification keeps it empty, so the item shows «Falta especificar».
  */
-export type MaterialLineInput = {
-  name: string;
-  /** Grade, brand or model, when it is known. */
-  grade?: string | null;
-  unit: string;
-  /** Total to buy, or `null` when it is not known: never zero. */
-  quantity: number | null;
-};
+export function itemsFromMaterialLines(lines: readonly MaterialListLine[]): QuoteItem[] {
+  return lines.map((line) => ({
+    id: newId('item'),
+    description: line.material,
+    spec: line.specified ? line.specification : '',
+    unit: line.unit,
+    quantity: line.total !== null && Number.isFinite(line.total) && line.total > 0 ? line.total : null,
+    link: null,
+  }));
+}
 
-/** Items for a «Materiales» request out of the material lines of the project. */
-export function itemsFromMaterialLines(lines: readonly MaterialLineInput[]): QuoteItem[] {
-  return lines
-    .filter((line) => line.name.trim() !== '')
-    .map((line) => ({
-      id: newId('item'),
-      description: line.name.trim(),
-      spec: line.grade?.trim() ?? '',
-      unit: line.unit,
-      quantity: line.quantity !== null && Number.isFinite(line.quantity) && line.quantity > 0 ? line.quantity : null,
-      link: null,
-    }));
+/** Whether an item of the request already is this line of the list: same material, specification and unit. */
+export function hasLine(items: readonly QuoteItem[], line: MaterialListLine): boolean {
+  const spec = line.specified ? line.specification : '';
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  return items.some((item) => same(item.description, line.material) && same(item.spec, spec) && item.unit === line.unit);
+}
+
+/** The materials list of the project, from the same inputs as the Materiales tab. Mount it only when it is needed. */
+export function useMaterialLines(projectId: string) {
+  const itemizado = useItemizado(projectId);
+  const saved = useMateriales(projectId);
+  const lines = buildMaterialLines({ rows: itemizado.rows, items: saved.items, losses: saved.losses, elements: saved.elements });
+  return { lines, isLoading: itemizado.isLoading, error: itemizado.error === null ? null : errorMessage(itemizado.error), refetch: itemizado.refetch };
 }

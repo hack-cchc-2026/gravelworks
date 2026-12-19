@@ -6,7 +6,9 @@ import { MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { getPriceStore, setPriceStore } from '../itemizado/prices';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
+import { chooseFromMenu, openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
+import { setMaterialesStore } from '../materiales/store';
 import { exampleState } from './example';
 import type { CotizacionesState, QuoteRequest } from './model';
 import { createLocalStorageCotizacionesStore, setCotizacionesStore, type CotizacionesStore } from './store';
@@ -19,6 +21,7 @@ let store: CotizacionesStore;
 beforeEach(() => {
   localStorage.clear();
   setPriceStore(null);
+  setMaterialesStore(null);
   store = createLocalStorageCotizacionesStore(localStorage);
   setCotizacionesStore(store);
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -29,6 +32,7 @@ afterEach(() => {
   vi.useRealTimers();
   setCotizacionesStore(null);
   setPriceStore(null);
+  setMaterialesStore(null);
 });
 
 const saved = (): QuoteRequest[] => store.get(PROJECT_ID).requests;
@@ -49,11 +53,11 @@ const sectionNav = () => screen.findByRole('group', { name: 'Secciones de la sol
 const goTo = async (user: ReturnType<typeof userEvent.setup>, name: string) => user.click(within(await sectionNav()).getByRole('button', { name }));
 
 describe('CotizacionesScreen', () => {
-  it('is a tab of the project, after the itemizado, and has no head of its own', async () => {
+  it('is a tab of the project, after Materiales, and has no head of its own', async () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Cotizaciones' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Materiales', 'Cotizaciones', 'Pendientes', 'Versiones', '3D']);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
   });
@@ -322,22 +326,68 @@ describe('CotizacionesScreen', () => {
     it('asks before removing an item, and says it also removes its prices', async () => {
       seed(sampleRequest());
       const { user } = await open('Ítems');
-      await user.click(screen.getByRole('button', { name: 'Quitar Adhesivo' }));
+      await chooseFromMenu(user, 'Más acciones de Adhesivo', 'Quitar');
       const dialog = screen.getByRole('alertdialog', { name: 'Quitar Adhesivo' });
       expect(dialog).toHaveTextContent('También se borran los precios');
       await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
       expect(saved()[0].items).toHaveLength(4);
+      expect(screen.getByRole('button', { name: 'Más acciones de Adhesivo' })).toHaveFocus();
 
-      await user.click(screen.getByRole('button', { name: 'Quitar Adhesivo' }));
+      await chooseFromMenu(user, 'Más acciones de Adhesivo', 'Quitar');
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Quitar ítem' }));
       expect(saved()[0].items.map((each) => each.id)).toEqual(['a', 'c', 'd']);
       expect('b' in saved()[0].invitees[0].prices).toBe(false);
     });
 
+    it('has the row actions in the ⋮ menu, with the removal in red', async () => {
+      seed(sampleRequest());
+      const { user } = await open('Ítems');
+      const menu = await openMenu(user, 'Más acciones de Cruceta');
+      expect(within(menu).getAllByRole('menuitem').map((each) => each.textContent)).toEqual(['Editar', 'Quitar']);
+      expect(within(menu).getByRole('menuitem', { name: 'Quitar' })).toHaveClass('gw-menu__item--danger');
+      expect(screen.queryByRole('button', { name: 'Quitar Cruceta' })).not.toBeInTheDocument();
+    });
+
+    it('adds items from the materials list of the project, with their specification and unit', async () => {
+      localStorage.setItem(
+        `gw:materiales:${PROJECT_ID}`,
+        JSON.stringify({
+          items: [
+            { id: 'm1', conditionId: 'c-radier', qkey: 'areaNoBackouts.SM', name: 'Cerámica', kind: 'terminacion', grade: '', brand: 'Marca', model: 'Tipo 1', color: 'Gris', unit: 'm²', rate: 1.05 },
+            { id: 'm2', conditionId: 'c-radier', qkey: 'areaNoBackouts.SM', name: 'Adhesivo', kind: 'estructural', grade: '', brand: '', model: '', color: '', unit: 'saco', rate: 0.2 },
+          ],
+          losses: {},
+          elements: {},
+        }),
+      );
+      setMaterialesStore(null);
+      seed(sampleRequest({ items: [], invitees: [] }));
+      const { user } = await open('Ítems');
+      await user.click(screen.getByRole('button', { name: 'Agregar desde materiales' }));
+      const list = await screen.findByRole('list', { name: 'Materiales disponibles' });
+      expect(within(list).getAllByRole('checkbox')).toHaveLength(2);
+      await user.click(within(list).getByRole('checkbox', { name: /Cerámica/ }));
+      await user.click(within(list).getByRole('checkbox', { name: /Adhesivo/ }));
+      await user.click(screen.getByRole('button', { name: 'Agregar seleccionados' }));
+
+      const added = saved()[0].items;
+      expect(added.find((each) => each.description === 'Cerámica')).toMatchObject({ spec: 'Marca · Tipo 1 · Gris', unit: 'm²', link: null });
+      expect(added.find((each) => each.description === 'Cerámica')?.quantity).toBeCloseTo(42.525);
+      // Without the attribute it needs, the specification stays unknown.
+      expect(added.find((each) => each.description === 'Adhesivo')).toMatchObject({ spec: '', unit: 'saco' });
+      expect(within(screen.getByRole('table')).getByRole('row', { name: /Adhesivo/ })).toHaveTextContent('Falta especificar');
+    });
+
+    it('offers the materials list only in a request of materials', async () => {
+      seed(sampleRequest({ kind: 'especialidad' }));
+      await open('Ítems');
+      expect(screen.queryByRole('button', { name: 'Agregar desde materiales' })).not.toBeInTheDocument();
+    });
+
     it('edits an item', async () => {
       seed(sampleRequest());
       const { user } = await open('Ítems');
-      await user.click(screen.getByRole('button', { name: 'Editar Cruceta' }));
+      await chooseFromMenu(user, 'Más acciones de Cruceta', 'Editar');
       const form = screen.getByRole('form', { name: 'Editar Cruceta' });
       await user.type(within(form).getByLabelText('Especificación'), 'Plástica 2 mm');
       await user.click(within(form).getByRole('button', { name: 'Guardar cambios' }));
@@ -366,10 +416,10 @@ describe('CotizacionesScreen', () => {
     it('asks before removing an invitee', async () => {
       seed(sampleRequest());
       const { user } = await open('Invitados');
-      await user.click(screen.getByRole('button', { name: 'Quitar Proveedor C' }));
+      await chooseFromMenu(user, 'Más acciones de Proveedor C', 'Quitar');
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
       expect(saved()[0].invitees).toHaveLength(3);
-      await user.click(screen.getByRole('button', { name: 'Quitar Proveedor C' }));
+      await chooseFromMenu(user, 'Más acciones de Proveedor C', 'Quitar');
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Quitar invitado' }));
       expect(saved()[0].invitees.map((each) => each.id)).toEqual(['A', 'B']);
     });
@@ -435,12 +485,12 @@ describe('CotizacionesScreen', () => {
     it('asks first and keeps it when cancelled', async () => {
       seed(sampleRequest());
       const { user } = await open();
-      await user.click(screen.getByRole('button', { name: 'Borrar solicitud' }));
-      const dialog = screen.getByRole('alertdialog', { name: 'Borrar Cerámica de prueba' });
+      await chooseFromMenu(user, 'Más acciones de Cerámica de prueba', 'Borrar solicitud');
+      const dialog = screen.getByRole('alertdialog', { name: 'Borrar solicitud Cerámica de prueba' });
       await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
       expect(saved()).toHaveLength(1);
 
-      await user.click(screen.getByRole('button', { name: 'Borrar solicitud' }));
+      await chooseFromMenu(user, 'Más acciones de Cerámica de prueba', 'Borrar solicitud');
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar solicitud' }));
       expect(saved()).toHaveLength(0);
       expect(await screen.findByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
