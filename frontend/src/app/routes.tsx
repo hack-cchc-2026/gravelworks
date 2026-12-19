@@ -2,6 +2,7 @@ import { Navigate, type RouteObject } from 'react-router-dom';
 import { CompararScreen } from '../comparar/CompararScreen';
 import { CotizacionesScreen } from '../cotizaciones/CotizacionesScreen';
 import { FlujoScreen } from '../flujo/FlujoScreen';
+import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
@@ -9,6 +10,7 @@ import { LicitacionScreen } from '../itemizado/licitacion/LicitacionScreen';
 import { TeamScreen } from '../cartera/TeamScreen';
 import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
+import { NotasScreen } from '../notas/NotasScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectLayout } from '../project/ProjectLayout';
 import { projectRouteHandle } from '../project/stages';
@@ -37,6 +39,8 @@ const projectChildren: RouteObject[] = [
   { path: 'presupuesto', element: <PresupuestoScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },
+  { path: 'gastos', element: <GastosScreen /> },
+  { path: 'notas', element: <NotasScreen /> },
   { path: 'cotizaciones', element: <CotizacionesScreen /> },
   { path: 'pendientes', element: <PendientesScreen /> },
   { path: 'versiones', element: <CompararScreen /> },
