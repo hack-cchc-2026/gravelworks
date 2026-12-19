@@ -31,7 +31,8 @@ export type RevisionInput = {
   superseded: readonly string[];
   /** Takeoff of each ready sheet by page id. A sheet that is not here yet is unknown, never empty. */
   takeoffs: ReadonlyMap<string, TakeoffResponse>;
-  materiales: MaterialesState | null;
+  /** Only what the review reads of the Materiales state (the estimates of Estructura are not part of it). */
+  materiales: Pick<MaterialesState, 'items' | 'losses' | 'elements'> | null;
   /** Open alerts that Cotizaciones reads from the notes of each quote (validity, exchange rate). Optional: without them that rule is quiet. */
   condiciones?: readonly AlertaCondicion[];
   cotizaciones: CotizacionesState | null;
