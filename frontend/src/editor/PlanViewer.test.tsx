@@ -64,7 +64,7 @@ describe('PlanViewer', () => {
     const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
     expect(toolbar).toHaveAttribute('aria-orientation', 'vertical');
     const zoom = within(toolbar).getByRole('group', { name: 'Zoom del plano' });
-    expect(zoom).toHaveTextContent('100 %');
+    expect(zoom).toHaveTextContent('100%');
     expect(within(zoom).getByRole('button', { name: 'Ajustar' })).toBeInTheDocument();
     const names = within(toolbar)
       .getAllByRole('button')

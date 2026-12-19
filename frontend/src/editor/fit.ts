@@ -7,20 +7,23 @@ export type ScreenPoint = { x: number; y: number };
 export type FitRect = { offset: ScreenPoint; width: number; height: number };
 
 /*
- * The fitted sheet uses the canvas and keeps clear only of the plan rail. These follow
- * tokens.css: --editor-gap (16) is the margin of every floating piece to the edge,
- * --editor-pill-height (40) the width of the rail, --space-2 (8) the gap left beside it.
- * The other edges keep only the margin: the corners and the panel tab (below the title) hold
- * small pieces that a centred sheet seldom reaches.
+ * The fitted sheet uses the canvas and keeps clear of the plan rail on the right and of the
+ * panel's edge tab on the left. These follow tokens.css: --editor-gap (16) is the margin of
+ * every floating piece to the edge, --editor-pill-height (40) the width of the rail,
+ * --editor-edge-tab-width (28) the width of the tab, --space-2 (8) the gap left beside each.
+ * The top and bottom keep only the margin: the corners hold small pieces that a centred sheet
+ * seldom reaches.
  */
 const GAP = 16;
 const PILL = 40;
+const EDGE_TAB = 28;
 const CLEARANCE = 8;
 
 /** Band kept free on the right: the plan rail and a small gap beside it. */
 export const FIT_RIGHT = GAP + PILL + CLEARANCE;
-/** Margins kept free on the other edges. */
-export const FIT_LEFT = GAP;
+/** Band kept free on the left: the panel's edge tab and a small gap beside it. */
+export const FIT_LEFT = EDGE_TAB + CLEARANCE;
+/** Margins kept free on the top and the bottom. */
 export const FIT_TOP = GAP;
 export const FIT_BOTTOM = GAP;
 

@@ -37,8 +37,8 @@ export function ZoomControl({ zoom, onZoomIn, onZoomOut, onFit }: Props) {
       >
         <Plus aria-hidden="true" />
       </button>
-      {/* Wraps at its space: the number over «%», so 2000 % fits the width of the rail. */}
-      <span className="gw-viewer__zoom-value gw-num">{zoomPercent(zoom)} %</span>
+      {/* One line, no space: «100%» fits a 32 px button's width; «2000%» takes the pill's padding. */}
+      <span className="gw-viewer__zoom-value gw-num">{zoomPercent(zoom)}%</span>
       <button
         type="button"
         className="gw-viewer__tool gw-viewer__tool--icon"

@@ -105,7 +105,7 @@
   display: grid;
   place-items: center;
   width: var(--editor-edge-tab-width);
-  height: var(--editor-pill-height);
+  height: var(--editor-edge-tab-height);
   padding: 0;
   border: 0;
   border-radius: 0 var(--radius-pill) var(--radius-pill) 0;

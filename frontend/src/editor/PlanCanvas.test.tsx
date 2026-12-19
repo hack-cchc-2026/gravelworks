@@ -160,7 +160,7 @@ describe('PlanCanvas', () => {
     expect(konva.view).toMatchObject({ scaleX: 1, scaleY: 1 });
     expect(konva.view.x).toBeCloseTo(0, 9);
     expect(konva.view.y).toBeCloseTo(0, 9);
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
   it('zooms with Ctrl + wheel around the pointer and stops the browser from zooming the page', () => {
@@ -177,19 +177,19 @@ describe('PlanCanvas', () => {
     expect(konva.view.scaleX).toBeCloseTo(NOTCH, 9);
     expect(konva.view.x).toBeCloseTo(-500 * (NOTCH - 1), 6);
     expect(konva.view.y).toBeCloseTo(-350 * (NOTCH - 1), 6);
-    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
   });
 
   it('zooms with Cmd + wheel too', () => {
     const { frame } = setup();
     expect(ctrlWheel(frame, -100, { x: 10, y: 10 }, { metaKey: true })).toBe(false);
-    expect(screen.getByText(`${zoomPercent(NOTCH)} %`)).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
   });
 
   it('leaves the wheel alone without Ctrl or Cmd, so it scrolls', () => {
     const { frame } = setup();
     expect(ctrlWheel(frame, -100, { x: 500, y: 350 }, {})).toBe(true);
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
   it('keeps the plan point under the pointer through a run of wheel events', () => {
@@ -249,47 +249,47 @@ describe('PlanCanvas', () => {
 
     // Back at 100 % the scrollbars go and the stage takes the whole area again.
     ctrlWheel(frame, 100, pointer);
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(stage.style.width).toBe('1000px');
     expect(stage.style.height).toBe('700px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
   });
 
-  it('never goes above 2000 % or below 100 %', () => {
+  it('never goes above 2000 % or below 100%', () => {
     const { frame, box, scroller } = setup();
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, -5000, { x: 500, y: 350 });
-    expect(screen.getByText('2000 %')).toBeInTheDocument();
+    expect(screen.getByText('2000%')).toBeInTheDocument();
     expect(box.style.width).toBe('20000px');
     expect(screen.getByRole('button', { name: 'Acercar' })).toHaveAttribute('aria-disabled', 'true');
 
     for (let i = 0; i < 40; i += 1) ctrlWheel(frame, 5000, { x: 900, y: 600 });
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
     expect(screen.getByRole('button', { name: 'Alejar' })).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('keeps the focus on Alejar when the keyboard brings the zoom back to 100 %', async () => {
+  it('keeps the focus on Alejar when the keyboard brings the zoom back to 100%', async () => {
     const user = userEvent.setup();
     const { box } = setup();
     const zoomIn = screen.getByRole('button', { name: 'Acercar' });
     const zoomOut = screen.getByRole('button', { name: 'Alejar' });
     zoomIn.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByText('110 %')).toBeInTheDocument();
+    expect(screen.getByText('110%')).toBeInTheDocument();
 
     zoomOut.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(zoomOut).toHaveFocus();
     expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
     expect(zoomOut).not.toHaveAttribute('disabled');
 
     // Pressing it again changes nothing, and the space bar is still the button's, not a pan.
     await user.keyboard('{Enter}');
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     await user.keyboard('[Space>]');
     expect(screen.getByRole('img', { name: 'Plano A-101' })).toHaveAttribute('data-mode', 'select');
@@ -300,17 +300,17 @@ describe('PlanCanvas', () => {
     const user = userEvent.setup();
     const { box, scroller } = setup();
     await user.click(screen.getByRole('button', { name: 'Acercar' }));
-    expect(screen.getByText('110 %')).toBeInTheDocument();
+    expect(screen.getByText('110%')).toBeInTheDocument();
     expect(scroller.scrollLeft).toBeCloseTo(50, 6);
     expect(scroller.scrollTop).toBeCloseTo(35, 6);
 
     await user.click(screen.getByRole('button', { name: 'Acercar' }));
-    expect(screen.getByText('121 %')).toBeInTheDocument();
+    expect(screen.getByText('121%')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Alejar' }));
-    expect(screen.getByText('110 %')).toBeInTheDocument();
+    expect(screen.getByText('110%')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ajustar' }));
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(box.style.width).toBe('1000px');
     expect(scroller.scrollLeft).toBe(0);
     expect(scroller.scrollTop).toBe(0);
@@ -393,7 +393,7 @@ describe('PlanCanvas', () => {
     // At 100 % the sheet follows the canvas: the side panel collapses, then comes back.
     resizeArea(1336);
     expect(box.style.width).toBe('1336px');
-    expect(screen.getByText('100 %')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(scroller.scrollLeft).toBe(0);
     resizeArea(1000);
     expect(box.style.width).toBe('1000px');
@@ -410,7 +410,7 @@ describe('PlanCanvas', () => {
     expect(centres[1].y).toBeCloseTo(centres[0].y, 6);
     const zoom = parseFloat(box.style.width) / 600;
     expect(zoom).toBeGreaterThan(1.21);
-    expect(screen.getByText(`${zoomPercent(zoom)} %`)).toBeInTheDocument();
+    expect(screen.getByText(`${zoomPercent(zoom)}%`)).toBeInTheDocument();
     expect(scroller.scrollLeft).toBeGreaterThanOrEqual(0);
     expect(scroller.scrollLeft).toBeLessThanOrEqual(600 * zoom - 600);
   });
