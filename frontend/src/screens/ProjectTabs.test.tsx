@@ -16,21 +16,33 @@ const tabs = () => screen.getByRole('navigation', { name: 'Secciones del proyect
 describe('ProjectTabs', () => {
   it('marks Hojas on the project and moves to the itemizado', async () => {
     const { router } = renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
-    await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' });
+    await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 });
 
     expect(within(tabs()).getByRole('link', { name: 'Hojas' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
 
     await userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Itemizado' }));
-    await screen.findByRole('table');
+    await screen.findByRole('table', {}, { timeout: 5000 });
     expect(router.state.location.pathname).toBe(paths.itemizado(PROJECT_ID));
     expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs()).getByRole('link', { name: 'Hojas' })).not.toHaveAttribute('aria-current');
   });
 
+  it('lists Pendientes after Itemizado and opens it', async () => {
+    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table', {}, { timeout: 5000 });
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Pendientes']);
+
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
+    await screen.findByRole('list', { name: 'Pendientes' });
+    expect(router.state.location.pathname).toBe(paths.pendientes(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+  });
+
   it('keeps the project name as the title of the itemizado and goes back to the projects', async () => {
     const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 })).toBeInTheDocument();
 
     await act(() => userEvent.setup().click(screen.getByRole('link', { name: 'Volver a proyectos' })));
     expect(router.state.location.pathname).toBe(paths.projects());

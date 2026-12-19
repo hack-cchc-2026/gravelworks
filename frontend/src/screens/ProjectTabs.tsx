@@ -10,6 +10,7 @@ function projectSections(projectId: string) {
   return [
     { label: 'Hojas', to: paths.project(projectId), end: true },
     { label: 'Itemizado', to: paths.itemizado(projectId), end: true },
+    { label: 'Pendientes', to: paths.pendientes(projectId), end: true },
   ];
 }
 
