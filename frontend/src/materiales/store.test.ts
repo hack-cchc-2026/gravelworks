@@ -17,9 +17,9 @@ function memoryStorage(): Storage {
 
 describe('readMaterialesState', () => {
   it('starts empty without data or with broken data', () => {
-    expect(readMaterialesState(null)).toEqual({ items: [], losses: {}, elements: {} });
-    expect(readMaterialesState('{nope')).toEqual({ items: [], losses: {}, elements: {} });
-    expect(readMaterialesState('42')).toEqual({ items: [], losses: {}, elements: {} });
+    expect(readMaterialesState(null)).toEqual({ items: [], estimates: [], losses: {}, elements: {} });
+    expect(readMaterialesState('{nope')).toEqual({ items: [], estimates: [], losses: {}, elements: {} });
+    expect(readMaterialesState('42')).toEqual({ items: [], estimates: [], losses: {}, elements: {} });
   });
 
   it('keeps valid items and losses and repairs or drops the rest', () => {
@@ -38,9 +38,37 @@ describe('readMaterialesState', () => {
         { id: 'a', conditionId: 'c', qkey: 'volume.M3', name: 'Hormigón', kind: 'estructural', grade: 'G25', brand: '', model: '', color: '', unit: 'm³', rate: 1 },
         { id: 'b', conditionId: 'c', qkey: 'volume.M3', name: '', kind: 'estructural', grade: '', brand: '', model: '', color: '', unit: 'un', rate: null },
       ],
+      estimates: [],
       losses: { ok: 5 },
       elements: { c1: 'losas' },
     });
+  });
+
+  it('keeps valid estimates and drops the rest', () => {
+    const raw = JSON.stringify({
+      estimates: [
+        { id: 'a', source: 'estructura', element: 'losas', material: 'Hormigón', grade: 'G25', unit: 'm³', quantity: 19.6 },
+        { id: 'b', source: 'estructura', element: 'techos', material: 'Hormigón', unit: 'm³', quantity: 1 },
+        { id: 'c', source: 'estructura', element: 'losas', material: 'Hormigón', unit: 'm³', quantity: -1 },
+      ],
+    });
+    expect(readMaterialesState(raw).estimates).toEqual([{ id: 'a', source: 'estructura', element: 'losas', material: 'Hormigón', grade: 'G25', unit: 'm³', quantity: 19.6 }]);
+  });
+});
+
+describe('estimates in the store', () => {
+  it('setEstimates replaces the ones of its source, keeps the others and never touches the materials', () => {
+    const store = createLocalStorageMaterialesStore(memoryStorage());
+    const id = store.add('p1', 'c', 'volume.M3', 'm³');
+    const line = { id: 'losas|Hormigón', element: 'losas' as const, material: 'Hormigón', grade: 'G25', unit: 'm³' as const, quantity: 5 };
+    store.setEstimates('p1', 'estructura', [line]);
+    store.setEstimates('p1', 'otro', [{ ...line, id: 'x' }]);
+    store.setEstimates('p1', 'estructura', [{ ...line, quantity: 7 }]);
+    const { estimates, items } = store.get('p1');
+    expect(items.map((item) => item.id)).toEqual([id]);
+    expect(estimates.map((estimate) => [estimate.source, estimate.quantity])).toEqual([['otro', 5], ['estructura', 7]]);
+    store.setEstimates('p1', 'estructura', []);
+    expect(store.get('p1').estimates.map((estimate) => estimate.source)).toEqual(['otro']);
   });
 });
 

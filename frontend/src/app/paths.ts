@@ -24,6 +24,7 @@ export const paths = {
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
+  estructura: (projectId: string) => `/projects/${projectId}/estructura`,
   /** The detail of the gastos generales of the offer. */
   gastos: (projectId: string) => `/projects/${projectId}/gastos`,
   /** The general and technical notes of the budget. */
