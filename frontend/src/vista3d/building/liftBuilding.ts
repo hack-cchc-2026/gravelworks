@@ -7,6 +7,7 @@
  * keeps the position of its sheet (identity).
  */
 import type { Condition, Page, Point, Shape, TakeoffResponse } from '../../api/types';
+import { closeLift, isMeasuredPiece } from '../closure';
 import { computeBounds, liftSheet, SHEET_REASONS, type Lift, type Pending, type PendingReason, type Solid, type Vec2 } from '../geometry';
 import { applySimilarity, IDENTITY, similarityFromPairs, similarityScale, type Similarity } from './similarity';
 import type { Level, Zone } from './types';
@@ -15,11 +16,11 @@ import type { Level, Zone } from './types';
 export type SheetData = Pick<TakeoffResponse, 'page' | 'shapes'>;
 
 /**
- * The only place a level is lifted. Another branch adds `closeLift` (corners, windows and doors); when it lands this
- * becomes `closeLift(liftSheet(page, shapes, conditions), conditions)`.
+ * The only place a level is lifted: the closed model of its sheet (corners, windows and doors), as the Hoja mode
+ * draws it. Closing goes before the level is moved, because the pieces of a window carry heights from its floor.
  */
 export function liftLevelSheet(page: Page, shapes: Shape[], conditions: Condition[]): Lift {
-  return liftSheet(page, shapes, conditions);
+  return closeLift(liftSheet(page, shapes, conditions), conditions);
 }
 
 /** A solid of the building: the solid of its sheet, moved, with the level it belongs to. */
@@ -43,7 +44,7 @@ export type LevelLift = {
   problem: PendingReason | null;
   /** The sheet of the level is not loaded (or no longer exists). */
   missing: boolean;
-  /** Pieces lifted. */
+  /** Measured pieces lifted (the pieces added to close the model are not counted). */
   solids: number;
   /** Highest point of its walls and pieces, in meters of the building, or `null` without any. */
   top: number | null;
@@ -104,6 +105,13 @@ function alignmentOf(level: Level, sheet: { width: number; depth: number } | nul
   return transform ? { alignment: 'points', transform } : { alignment: 'invalid_points', transform: IDENTITY };
 }
 
+const placedEnds = (a: Vec2, b: Vec2) => ({ a, b, length: Math.hypot(b.x - a.x, b.y - a.y) });
+
+/** Box around every solid, with walls taken as they are drawn (a closed wall reaches past its measured ends). */
+function drawnBounds(solids: Solid[]): Lift['bounds'] {
+  return computeBounds(solids.map((solid) => (solid.kind === 'wall' && solid.display ? { ...solid, a: solid.display.a, b: solid.display.b } : solid)));
+}
+
 /** The solid moved by `t` and raised by `elevation`. Heights and the dimensions of the partida stay as they are. */
 export function placeSolid(solid: Solid, t: Similarity, elevation: number, levelId: string): BuildingSolid {
   const at = (p: Vec2) => applySimilarity(t, p);
@@ -112,7 +120,9 @@ export function placeSolid(solid: Solid, t: Similarity, elevation: number, level
     case 'wall': {
       const a = at(solid.a);
       const b = at(solid.b);
-      return { ...solid, ...common, a, b, length: Math.hypot(b.x - a.x, b.y - a.y) };
+      // The drawn ends of a closed wall move with it; the measured ones stay in `a`, `b`.
+      const display = solid.display && placedEnds(at(solid.display.a), at(solid.display.b));
+      return { ...solid, ...common, a, b, length: Math.hypot(b.x - a.x, b.y - a.y), display };
     }
     case 'slab': {
       const outline = solid.outline.map(at);
@@ -192,7 +202,7 @@ export function liftBuilding(levels: Level[], sheets: Record<string, SheetData |
       transform,
       problem,
       missing: !lift,
-      solids: placed.length,
+      solids: placed.filter(isMeasuredPiece).length,
       top: standing.length > 0 ? Math.max(...standing.map(topOf)) : placed.length > 0 ? level.elevation : null,
     });
   });
@@ -201,7 +211,7 @@ export function liftBuilding(levels: Level[], sheets: Record<string, SheetData |
     solids,
     pending: [...pending.values()],
     sheet: null,
-    bounds: computeBounds(solids),
+    bounds: drawnBounds(solids),
     levels: results,
     notes: notesOf(results, solids),
   };

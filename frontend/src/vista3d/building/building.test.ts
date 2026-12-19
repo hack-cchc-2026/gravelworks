@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Shape } from '../../api/types';
-import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, RADIER_SHAPE, makePage, makeShape } from '../fixtures';
-import type { SlabSolid, WallSolid } from '../geometry';
+import { closeLift } from '../closure';
+import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, RADIER_SHAPE, makeCondition, makePage, makeShape } from '../fixtures';
+import { liftSheet, type SlabSolid, type WallSolid } from '../geometry';
 import { PLATE_MM } from '../maqueta/maqueta';
 import { openEdges } from '../maqueta/mesh';
 import { buildingWarnings, maquetaLiftOf, prepareBuildingMaqueta } from './buildingMaqueta';
@@ -128,13 +129,60 @@ describe('liftBuilding', () => {
     expect(building.levels.map((item) => item.top)).toEqual([WALL_H, 2 * WALL_H]);
   });
 
-  it('bounds the whole building, from the lowest plan point to the top of the second level', () => {
+  it('bounds the whole building as drawn, from the plan of the first level to the top of the second', () => {
     const b = building.bounds;
+    // The second level lies on the first, so the box in plan is the one of the closed first sheet, as in the Hoja mode.
+    const sheet = closeLift(liftSheet(PAGE_1, SHEETS['pg-1'].shapes, CONDITIONS), CONDITIONS).bounds;
     expect(b).not.toBeNull();
-    expect(b?.minX).toBeCloseTo(0.2 * 25.4 - 0.1016, 6);
-    expect(b?.maxX).toBeCloseTo(0.7 * 25.4 + 0.1016, 6);
+    expect(b?.minX).toBeCloseTo(sheet?.minX ?? NaN, 6);
+    expect(b?.maxX).toBeCloseTo(sheet?.maxX ?? NaN, 6);
+    expect(b?.minY).toBeCloseTo(sheet?.minY ?? NaN, 6);
+    expect(b?.maxY).toBeCloseTo(sheet?.maxY ?? NaN, 6);
     expect(b?.height).toBeCloseTo(2 * WALL_H, 9);
     expect(building.sheet).toBeNull();
+  });
+
+  it('closes each level as the Hoja mode does, then raises it: window pieces stand on the floor of their level', () => {
+    const muro = makeCondition({ id: 'c-m', kind: 'linear', name: 'Tabique o muro interior', height_in: 100, width_in: 6 });
+    const ventana = makeCondition({ id: 'c-v', kind: 'linear', name: 'Ventanas', height_in: 47.2441 });
+    // A wall of 10,16 m with a window of 2,54 m in the middle, drawn over it.
+    const shapes = [
+      makeShape({ id: 'm', condition_id: 'c-m', type: 'line', points: [{ x: 0.2, y: 0.5 }, { x: 0.6, y: 0.5 }] }),
+      makeShape({ id: 'v', condition_id: 'c-v', type: 'line', points: [{ x: 0.35, y: 0.5 }, { x: 0.45, y: 0.5 }] }),
+    ];
+    const conditions = [muro, ventana];
+    const page = makePage();
+    const shifted = shapes.map((shape) => shift(shape, 0.1, 'pg-1'));
+    const levels = [
+      level({ id: 'n1', pageId: 'pg-1', zone: { x0: 0, y0: 0, x1: 1, y1: 0.6 }, refs: [{ image: { x: 0.2, y: 0.5 }, building: null }, { image: { x: 0.6, y: 0.5 }, building: null }] }),
+      level({ id: 'n2', pageId: 'pg-1', zone: { x0: 0, y0: 0.6, x1: 1, y1: 1 }, elevation: 2.6, refs: [{ image: { x: 0.3, y: 0.7 }, building: null }, { image: { x: 0.7, y: 0.7 }, building: null }] }),
+    ];
+    // The second plan sits lower on the same sheet (y 0,7) and 0,1 to the right.
+    const lower = shifted.map((shape) => makeShape({ ...shape, id: `${shape.id}2`, points: shape.points.map((p) => ({ x: p.x, y: p.y + 0.2 })) }));
+    const closed = liftBuilding(levels, { 'pg-1': { page, shapes: [...shapes, ...lower] } }, conditions);
+    const hoja = closeLift(liftSheet(page, shapes, conditions), conditions);
+    const pieces = (levelId: string) => closed.solids.filter((solid) => solid.levelId === levelId);
+    expect(pieces('n1')).toHaveLength(hoja.solids.length);
+    expect(pieces('n2')).toHaveLength(hoja.solids.length);
+    const role = (levelId: string, name: string) => pieces(levelId).find((solid) => solid.role === name) as WallSolid;
+    expect(role('n1', 'sill').base).toBe(0);
+    expect(role('n2', 'sill').base).toBeCloseTo(2.6, 9);
+    expect(role('n2', 'glass').base).toBeCloseTo(2.6 + 0.9, 9);
+    expect(role('n2', 'lintel').base).toBeCloseTo(2.6 + 2.1, 9);
+    // The drawn ends of every wall move with the level: the second level lies exactly on the first.
+    const upper = pieces('n2');
+    pieces('n1').forEach((solid, index) => {
+      const twin = upper[index];
+      if (solid.kind !== 'wall' || twin.kind !== 'wall') return;
+      expect(twin.role).toBe(solid.role);
+      const [mine, theirs] = [solid.display ?? solid, twin.display ?? twin];
+      expect(theirs.a.x).toBeCloseTo(mine.a.x, 9);
+      expect(theirs.a.y).toBeCloseTo(mine.a.y, 9);
+      expect(theirs.b.x).toBeCloseTo(mine.b.x, 9);
+      expect(theirs.length).toBeCloseTo(mine.length, 9);
+    });
+    // Only the measured pieces count: the glass, the lintel and the second half of the wall are added to close it.
+    expect(closed.levels[0].solids).toBe(2);
   });
 
   it('gives every solid a unique id and its level, even when a sheet repeats', () => {
