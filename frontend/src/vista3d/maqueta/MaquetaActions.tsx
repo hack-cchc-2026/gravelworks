@@ -48,23 +48,26 @@ export function MaquetaActions({ lift, hidden, projectName, sheetName }: Maqueta
   }
 
   const hint = maqueta ? maquetaTitle(maqueta) : (reason ?? '');
+  const threeMf = {
+    label: 'Maqueta imprimible (3MF)',
+    icon: <Box aria-hidden="true" />,
+    title: hint,
+    disabled: maqueta === null,
+    onSelect: () => download('3mf'),
+  };
   return (
-    <ProjectActions>
+    // On a phone both formats go into the one ⋮ of the head, like the downloads of the other tabs.
+    <ProjectActions
+      compactItems={[
+        { label: 'Maqueta imprimible (STL)', icon: <Printer aria-hidden="true" />, title: hint, disabled: maqueta === null, onSelect: () => download('stl') },
+        threeMf,
+      ]}
+    >
       <button type="button" className="gw-btn" aria-disabled={maqueta === null} title={hint} onClick={() => download('stl')}>
         <Printer aria-hidden="true" />
         Maqueta imprimible (STL)
       </button>
-      <OverflowMenu
-        items={[
-          {
-            label: 'Maqueta imprimible (3MF)',
-            icon: <Box aria-hidden="true" />,
-            title: hint,
-            disabled: maqueta === null,
-            onSelect: () => download('3mf'),
-          },
-        ]}
-      />
+      <OverflowMenu items={[threeMf]} />
       {notice && (
         <span className="gw-hint" role="status">
           {notice}
