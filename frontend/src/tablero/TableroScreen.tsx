@@ -10,6 +10,7 @@ import { EntregaDialog } from '../gestion/Forms';
 import { ESTADOS, ESTADO_LABEL, type Estado } from '../gestion/types';
 import '../gestion/gestion.css';
 import { plural } from '../lib/format';
+import { PageHeader } from '../ui/PageHeader';
 import { AgregarTarea } from './AgregarTarea';
 import { Calendario } from './Calendario';
 import { eventosDe } from './eventos';
@@ -96,9 +97,7 @@ export function TableroScreen() {
 
   return (
     <div className="gw-page gw-tablero">
-      <div className="gw-page__head">
-        <h1>Tablero</h1>
-      </div>
+      <PageHeader title="Tablero" />
 
       {projects.isError && (
         <div className="gw-alert" role="alert">
