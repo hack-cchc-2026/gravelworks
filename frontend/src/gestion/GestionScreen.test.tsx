@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { paths } from '../app/paths';
@@ -53,7 +53,7 @@ const headerActions = () => within(screen.getByTestId('project-actions'));
 const note = () => screen.getByTestId('project-note');
 const saved = (): GestionState => JSON.parse(localStorage.getItem(`gw:gestion:${PROJECT_ID}`) ?? 'null') as GestionState;
 const rowOf = (title: string) => {
-  const found = screen.getByText(title, { selector: '.gw-list__title' }).closest('li');
+  const found = screen.getByText(title, { selector: '.gw-clamp' }).closest('li');
   if (!found) throw new Error(`no row ${title}`);
   return found;
 };
@@ -283,7 +283,7 @@ describe('GestionScreen: tareas', () => {
 
     await chooseFromMenu(user, 'Más acciones de Flujo de caja', 'Borrar');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar tarea' }));
-    expect(screen.queryByText('Flujo de caja', { selector: '.gw-list__title' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Flujo de caja', { selector: '.gw-clamp' })).not.toBeInTheDocument();
     expect(saved().tareas).toHaveLength(9);
   });
 
@@ -462,18 +462,18 @@ describe('GestionScreen: vistas', () => {
     withExample();
     const { user } = await open();
     await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Oficina técnica');
-    expect(screen.getByText('Programa de obra', { selector: '.gw-list__title' })).toBeInTheDocument();
-    expect(screen.queryByText('Flujo de caja', { selector: '.gw-list__title' })).not.toBeInTheDocument();
+    expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();
+    expect(screen.queryByText('Flujo de caja', { selector: '.gw-clamp' })).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Todas las áreas');
     await user.selectOptions(screen.getByLabelText('Filtrar por responsable'), 'Responsable de contabilidad');
     expect(screen.getAllByRole('listitem').filter((li) => li.matches('.gw-gest__row'))).toHaveLength(4);
-    expect(screen.queryByText('Programa de obra', { selector: '.gw-list__title' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Programa de obra', { selector: '.gw-clamp' })).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Legal');
     expect(screen.getByText('Ninguna tarea cumple el filtro.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
-    expect(screen.getByText('Programa de obra', { selector: '.gw-list__title' })).toBeInTheDocument();
+    expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();
   });
 
   it('groups the list by sobre', async () => {
@@ -596,6 +596,24 @@ describe('GestionScreen: textos', () => {
       expect(visible.split(/\s+/).length, visible).toBeLessThanOrEqual(3);
     }
     for (const view of ['Lista', 'Por persona']) expect(screen.getByRole('button', { name: view })).toBeInTheDocument();
+  });
+
+  it('wraps a long task title in two lines at most and keeps the whole text in the tooltip', async () => {
+    const titulo = 'Certificados de experiencia de obras similares de los últimos diez años con visto bueno de cada mandante y legalizados ante notario';
+    withExample((state) => ({ ...state, tareas: [{ ...state.tareas[0]!, titulo }, ...state.tareas.slice(1)] }));
+    await open();
+    const title = screen.getByText(titulo, { selector: '.gw-clamp' });
+    expect(title).toHaveAttribute('title', titulo);
+    expect(title).toHaveClass('gw-clamp--2');
+  });
+
+  it('brings into view the task that the address points to (?tarea=)', async () => {
+    withExample();
+    const id = ejemplo().tareas[2]!.id;
+    renderApp(`${paths.gestion(PROJECT_ID)}?tarea=${id}`, { client: fixtureClient() });
+    await screen.findByRole('heading', { level: 2, name: 'Fechas clave' });
+    await waitFor(() => expect(document.querySelector(`[data-tarea-id="${id}"]`)).toHaveClass('is-destacada'));
+    expect(document.querySelectorAll('.is-destacada')).toHaveLength(1);
   });
 
   it('writes the dates the Chilean way: dd-mm-aaaa', async () => {

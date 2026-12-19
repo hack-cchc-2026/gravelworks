@@ -10,6 +10,8 @@ export const paths = {
   equipo: () => '/projects/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
+  /** Gestión with one task brought into view. */
+  gestionTarea: (projectId: string, tareaId: string) => `/projects/${projectId}/gestion?tarea=${encodeURIComponent(tareaId)}`,
   /** What the bases ask to deliver in each envelope, and who prepares it. */
   entregables: (projectId: string) => `/projects/${projectId}/entregables`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,

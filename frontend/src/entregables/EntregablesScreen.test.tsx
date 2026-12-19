@@ -5,7 +5,7 @@ import { paths } from '../app/paths';
 import { createLocalStorageGestionStore, setGestionStore } from '../gestion/store';
 import { ejemplo } from '../gestion/testData';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
-import { chooseFromMenu } from '../test/menus';
+import { chooseFromMenu, openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
 import { PLANTILLA_BASES } from './plantilla';
 import { createLocalStorageEntregablesStore, setEntregablesStore } from './store';
@@ -51,7 +51,7 @@ async function open() {
 const headerActions = () => within(screen.getByTestId('project-actions'));
 const note = () => screen.getByTestId('project-note');
 const rowOf = (name: string) => {
-  const found = screen.getByText(name, { selector: '.gw-list__title' }).closest('li');
+  const found = screen.getByText(name, { selector: '.gw-clamp' }).closest('li');
   if (!found) throw new Error(`no row ${name}`);
   return found;
 };
@@ -214,17 +214,17 @@ describe('EntregablesScreen: cifras y filtros', () => {
     const byState = screen.getByLabelText('Filtrar por estado');
 
     await act(() => user.selectOptions(byPerson, equipo[0].id));
-    expect(screen.getByText('Boleta', { selector: '.gw-list__title' })).toBeVisible();
+    expect(screen.getByText('Boleta', { selector: '.gw-clamp' })).toBeVisible();
     expect(screen.queryByText('Declaración jurada')).toBeNull();
 
     await act(() => user.selectOptions(byPerson, 'Sin responsable'));
-    expect(screen.getByText('Oferta económica', { selector: '.gw-list__title' })).toBeVisible();
-    expect(screen.getByText('Carta Gantt', { selector: '.gw-list__title' })).toBeVisible();
-    expect(screen.queryByText('Boleta', { selector: '.gw-list__title' })).toBeNull();
+    expect(screen.getByText('Oferta económica', { selector: '.gw-clamp' })).toBeVisible();
+    expect(screen.getByText('Carta Gantt', { selector: '.gw-clamp' })).toBeVisible();
+    expect(screen.queryByText('Boleta', { selector: '.gw-clamp' })).toBeNull();
 
     await act(() => user.selectOptions(byState, 'Pendiente'));
     expect(screen.queryByText('Carta Gantt')).toBeNull();
-    expect(screen.getByText('Oferta económica', { selector: '.gw-list__title' })).toBeVisible();
+    expect(screen.getByText('Oferta económica', { selector: '.gw-clamp' })).toBeVisible();
 
     await act(() => user.selectOptions(byState, 'Listo'));
     expect(screen.getByText('Ningún entregable cumple el filtro.')).toBeVisible();
@@ -238,5 +238,59 @@ describe('EntregablesScreen: cifras y filtros', () => {
     await open();
     expect(screen.getAllByRole('link', { name: 'Gestión' }).some((link) => link.getAttribute('href') === paths.gestion(PROJECT_ID))).toBe(true);
     expect(screen.getByText(/Todavía no hay equipo para asignar responsables/)).toBeVisible();
+  });
+});
+
+describe('EntregablesScreen: del entregable a la tarea', () => {
+  const savedGestion = () => JSON.parse(localStorage.getItem(`gw:gestion:${PROJECT_ID}`) ?? 'null') as { tareas: { id: string; titulo: string; responsableId: string | null; fecha: string | null; sobre: string }[] };
+  const item = entregable('a', { nombre: 'Carta Gantt', sobre: 'tecnico', responsableId: ejemplo().equipo[1]!.id, vencimiento: '2026-12-24', estado: 'en-preparacion' });
+
+  it('creates a task in Gestión with the same name, responsable and expiry, and links to it', async () => {
+    withTeam();
+    withItems({ items: [item] });
+    const { user } = await open();
+    const before = savedGestion().tareas.length;
+
+    await chooseFromMenu(user, 'Más acciones de Carta Gantt', 'Crear tarea en Gestión');
+
+    const tareas = savedGestion().tareas;
+    expect(tareas).toHaveLength(before + 1);
+    expect(tareas.at(-1)).toMatchObject({ titulo: 'Carta Gantt', responsableId: item.responsableId, fecha: '2026-12-24', sobre: 'Técnico' });
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('Tarea creada en Gestión');
+    expect('Tarea creada en Gestión'.length).toBeLessThanOrEqual(45);
+    const link = within(status).getByRole('link', { name: 'Ver tarea' });
+    expect(link).toHaveAttribute('href', paths.gestionTarea(PROJECT_ID, tareas.at(-1)!.id));
+  });
+
+  it('says «Ver tarea en Gestión» once the task exists, and does not create a second one', async () => {
+    withTeam();
+    withItems({ items: [item] });
+    const { user } = await open();
+    await chooseFromMenu(user, 'Más acciones de Carta Gantt', 'Crear tarea en Gestión');
+    const count = savedGestion().tareas.length;
+
+    const menu = await openMenu(user, 'Más acciones de Carta Gantt');
+    expect(within(menu).queryByRole('menuitem', { name: 'Crear tarea en Gestión' })).toBeNull();
+    expect(within(menu).getByRole('menuitem', { name: 'Ver tarea en Gestión' })).toHaveAttribute('href', expect.stringContaining('?tarea='));
+    expect(savedGestion().tareas).toHaveLength(count);
+  });
+
+  it('works without a team too: the task has no responsable', async () => {
+    withItems({ items: [entregable('b', { nombre: 'Oferta económica', responsableId: 'ya-no-esta', vencimiento: null })] });
+    const { user } = await open();
+    await chooseFromMenu(user, 'Más acciones de Oferta económica', 'Crear tarea en Gestión');
+    expect(savedGestion().tareas).toEqual([expect.objectContaining({ titulo: 'Oferta económica', responsableId: null, fecha: null })]);
+  });
+});
+
+describe('EntregablesScreen: textos largos', () => {
+  it('keeps the long name and requisito in two lines at most, with the whole text in the tooltip', async () => {
+    const nombre = 'Certificado de antecedentes laborales y previsionales de la empresa y de todas sus subcontratistas con vigencia al cierre';
+    withItems({ items: [entregable('a', { nombre, requisito: 'Muy largo '.repeat(30).trim() })] });
+    await open();
+    const title = screen.getByText(nombre, { selector: '.gw-clamp' });
+    expect(title).toHaveAttribute('title', nombre);
+    expect(title).toHaveClass('gw-clamp--2');
   });
 });
