@@ -43,7 +43,7 @@ export type Forma = 'rombo' | 'barra' | 'punto';
 export const MIN_DIA_PX = 24;
 export const MARCA_PX = 16;
 const CARACTER_PX = 6.5;
-export const ETIQUETA_MAX = 40;
+export const ETIQUETA_MAX = 60;
 const ETIQUETA_GAP_PX = 6;
 /** A bar shorter than this cannot hold its title, so the title goes beside it. */
 const BARRA_CON_TITULO_PX = 110;
@@ -197,7 +197,7 @@ function armarEje(inicio: Day, dias: number): { ticks: DiaTick[]; semanas: Seman
   return { ticks, semanas };
 }
 
-export const recortarTitulo = (titulo: string, max: number = ETIQUETA_MAX): string => (titulo.length > max ? `${titulo.slice(0, max - 1).trimEnd()}.` : titulo);
+export const recortarTitulo = (titulo: string, max: number = ETIQUETA_MAX): string => (titulo.length > max ? `${titulo.slice(0, max - 1).trimEnd()}…` : titulo);
 
 type Borrador = Omit<ItemCrono, 'pos'> & { carrilId: string };
 
@@ -230,18 +230,18 @@ function colocar(borradores: readonly Borrador[], today: Day, inicio: Day, dias:
       ocupa = [colDesde, colHasta + 1];
     } else if (borrador.forma === 'barra') {
       const cols = Math.ceil(labelPx / MIN_DIA_PX);
-      if (colHasta + 1 + cols <= dias || colDesde - cols < 0) {
+      if (colHasta + 1 + cols <= dias || (colDesde - cols < 0 && dias - colHasta - 1 >= colDesde)) {
         ocupa = [colDesde, Math.min(colHasta + 1 + cols, dias)];
       } else {
         etiqueta = 'izq';
-        ocupa = [colDesde - cols, colHasta + 1];
+        ocupa = [Math.max(colDesde - cols, 0), colHasta + 1];
       }
     } else {
       const cols = Math.ceil((MARCA_PX + labelPx) / MIN_DIA_PX);
       // Close to the right edge the title goes to the left of the mark.
-      if (col + cols > dias && col + 1 - cols >= 0) {
+      if (col + cols > dias && (col + 1 - cols >= 0 || col >= dias / 2)) {
         etiqueta = 'izq';
-        ocupa = [col + 1 - cols, col + 1];
+        ocupa = [Math.max(col + 1 - cols, 0), col + 1];
       } else {
         ocupa = [col, Math.min(col + cols, dias)];
       }

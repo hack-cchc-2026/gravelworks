@@ -133,7 +133,7 @@ export function CronogramaChart({ crono, onAbrir }: Props) {
 
               {/* Items */}
               {geo.carriles.map((lane) =>
-                lane.carril.items.map((item) => <ItemSvg key={item.id} item={item} lane={lane} dia={dia} />),
+                lane.carril.items.map((item) => <ItemSvg key={item.id} item={item} lane={lane} dia={dia} total={geo.ancho} />),
               )}
             </svg>
 
@@ -201,7 +201,10 @@ function Pill({ x, texto, clase, lado }: { x: number; texto: string; clase: stri
   );
 }
 
-function ItemSvg({ item, lane, dia }: { item: ItemCrono; lane: CarrilGeo; dia: number }) {
+/** The title, cut only when the room in pixels is not enough for it. */
+const enEspacio = (titulo: string, px: number) => recortarTitulo(titulo, Math.max(2, Math.min(ETIQUETA_MAX, Math.floor(px / CARACTER_PX))));
+
+function ItemSvg({ item, lane, dia, total }: { item: ItemCrono; lane: CarrilGeo; dia: number; total: number }) {
   const box = cajaDe(item, lane, dia);
   if (box === null || item.pos === null) return null;
   const { pos } = item;
@@ -229,7 +232,7 @@ function ItemSvg({ item, lane, dia }: { item: ItemCrono; lane: CarrilGeo; dia: n
         {dentro && fin - inicio > 24 && (
           <svg x={inicio} y={box.cy - box.alto / 2} width={fin - inicio} height={box.alto} aria-hidden="true">
             <text className="gw-crono__text" x={0} y={box.alto / 2} dominantBaseline="central">
-              {item.titulo}
+              {enEspacio(item.titulo, fin - inicio)}
             </text>
           </svg>
         )}
@@ -237,7 +240,7 @@ function ItemSvg({ item, lane, dia }: { item: ItemCrono; lane: CarrilGeo; dia: n
         {icon}
         {!dentro && (
           <text className="gw-crono__text" x={derecha ? box.x + box.ancho + 6 : box.x - 6} y={box.cy} textAnchor={derecha ? 'start' : 'end'} dominantBaseline="central">
-            {recortarTitulo(item.titulo)}
+            {enEspacio(item.titulo, derecha ? total - (box.x + box.ancho + 6) : box.x - 6)}
           </text>
         )}
       </g>
@@ -250,7 +253,7 @@ function ItemSvg({ item, lane, dia }: { item: ItemCrono; lane: CarrilGeo; dia: n
       {marker}
       {icon}
       <text className="gw-crono__text" x={derecha ? box.cx + radio + 6 : box.cx - radio - 6} y={box.cy} textAnchor={derecha ? 'start' : 'end'} dominantBaseline="central">
-        {recortarTitulo(item.titulo)}
+        {enEspacio(item.titulo, derecha ? total - (box.cx + radio + 6) : box.cx - radio - 6)}
       </text>
     </g>
   );
