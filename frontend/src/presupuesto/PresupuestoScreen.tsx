@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronUp, Download, ListChecks } from 'lucide-react';
+import { ChevronDown, ChevronUp, Download, GitCompareArrows, ListChecks } from 'lucide-react';
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { useCompactBar } from '../app/useMediaQuery';
+import { CompararPanel } from '../comparables/CompararPanel';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { downloadCsv } from '../itemizado/csv';
 import { CurrencyToggle } from '../itemizado/CurrencyToggle';
@@ -61,6 +62,7 @@ export function PresupuestoScreen() {
   const { settings, update } = usePresupuestoSettings(projectId);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
+  const [comparing, setComparing] = useState(false);
   const { rows } = itemizado;
 
   // The itemizado holds the price that counts, so both screens add up the same direct cost. A price typed by hand
@@ -148,6 +150,7 @@ export function PresupuestoScreen() {
         compactItems={[
           { label: 'Descargar presupuesto', icon: <Download aria-hidden="true" />, disabled: rows.length === 0, onSelect: downloadPresupuesto },
           { label: 'Descargar APU', icon: <Download aria-hidden="true" />, disabled: !anyApu, onSelect: downloadApus },
+          { label: 'Comparar con proyectos similares', icon: <GitCompareArrows aria-hidden="true" />, disabled: rows.length === 0, onSelect: () => setComparing(true) },
           IS_MOCK && { label: 'Cargar APU de ejemplo', disabled: !hasExamples, onSelect: loadExamples },
         ]}
       >
@@ -157,6 +160,10 @@ export function PresupuestoScreen() {
             Cargar APU de ejemplo
           </button>
         )}
+        <button type="button" className="gw-btn" onClick={() => setComparing(true)} disabled={rows.length === 0} aria-expanded={comparing}>
+          <GitCompareArrows aria-hidden="true" />
+          Comparar con proyectos similares
+        </button>
         <button type="button" className="gw-btn" onClick={downloadApus} disabled={!anyApu}>
           <Download aria-hidden="true" />
           Descargar APU
@@ -209,6 +216,8 @@ export function PresupuestoScreen() {
           </Link>
         </div>
       )}
+
+      {comparing && rows.length > 0 && <CompararPanel projectId={projectId} projectName={project.data?.name} area={area} onClose={() => setComparing(false)} />}
 
       {rows.length > 0 && (
         <>
