@@ -1,3 +1,5 @@
+import type { Run } from '../capas/runs';
+import { Runs } from './Runs';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import {
@@ -59,6 +61,8 @@ const GRID_STEPS_M = [1, 2, 5, 10, 20, 50];
 
 type SceneProps = {
   solids: Solid[];
+  /** Runs of the installations, drawn as thin tubes. */
+  runs?: readonly Run[];
   /** Color of each partida, by condition id. */
   colors: Record<string, string>;
   sheet: { width: number; depth: number } | null;
@@ -977,6 +981,7 @@ const STAGE_BY_SHAPE: Record<Solid['kind'], Stage> = { slab: 'structure', wall: 
 
 export function Vista3DScene({
   solids,
+  runs,
   colors,
   sheet,
   bounds,
@@ -1052,6 +1057,7 @@ export function Vista3DScene({
           return <Box key={solid.id} solid={solid} color={color} edge={edge} markerMin={markerMin} shadows={diorama} stage={stageOf(solid)} />;
         })}
       </RiseContext.Provider>
+      {runs && runs.length > 0 && !diorama && <Runs runs={runs} />}
     </Canvas>
   );
 }

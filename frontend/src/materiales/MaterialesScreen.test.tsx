@@ -250,10 +250,10 @@ describe('MaterialesScreen', () => {
     expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
   });
 
-  it('with the sample building, lists its seven conditions with their measured quantities', async () => {
+  it('with the sample building, lists its sixteen conditions with their measured quantities', async () => {
     open(createMockClient({ seed: true }), MOCK_SEED.buildingProjectId);
     expect(await screen.findByRole('heading', { name: 'Muro de hormigón e=20 cm', level: 3 }, { timeout: 3000 })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => h.closest('li'))).toHaveLength(7);
+    expect(screen.getAllByRole('heading', { level: 3 }).filter((h) => h.closest('li'))).toHaveLength(16);
     expect(within(card('Losa e=15 cm')).queryByText('—')).not.toBeInTheDocument();
   });
 });

@@ -493,6 +493,11 @@ export function PlanCanvas({ image, imageWidth, imageHeight, label, wheelArea, o
         live.current.mode = 'sheet';
         frameRect(null, live.current.container);
       },
+      centerOn: (point) => {
+        live.current.mode = 'free';
+        const size = 0.18;
+        frameRect({ x: point.x - size / 2, y: point.y - size / 2, width: size, height: size }, live.current.container);
+      },
     }),
     [zoom, zoomTo, frameRect],
   );
