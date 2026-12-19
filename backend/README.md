@@ -1,4 +1,19 @@
-# Calibración de escala por vista
+# Backend de cubicación de GravelWorks
+
+## Reproducir la demo local de Río Negro
+
+Desde la raíz del worktree con los datos en `data/` y Python 3.11 o superior:
+
+    python3 -B backend/demo_astra_offline.py
+
+Genera un JSON con la lista y huella de cinco planos del mandante, el
+itemizado de una respuesta **simulada** y su verificación. No requiere red
+ni credenciales. Aquí 1 de 5 es una cobertura del fixture, no del modelo.
+No se calcula desviación: la oferta conocida corresponde a 20 viviendas
+y el encargo a una sola. Para la primera prueba real, seguir
+[Línea base Astra para PDF](#línea-base-astra-para-pdf-sin-usar-ocr-ni-marcas).
+
+## Calibración de escala por vista
 
 Primer componente aislado del backend. Recibe dos cotas comprobables de una
 misma vista y del mismo render, con extremos en píxeles y unidades explícitas
@@ -14,8 +29,8 @@ python3 -B -m unittest discover -s backend -v
 La prueba de Río Negro usa marcas manuales de la lámina ARQ-VIV-01, plano de
 vivienda, licitación 656-33-O125. Calibra con 4,91 m, contrasta con 3,20 m en
 el otro eje y obtiene 1,807 m para V01 (texto de la cota: 1,80 m).
-La revisión del render y las cotas es manual. No se incluye todavía la
-detección con Astra, la API ni la integración con `takeoff_quant`.
+Este control geométrico usa una revisión manual del render y las cotas.
+No es la ejecución de la línea base de Astra ni depende de su resultado.
 
 ## Contrato de extracción normalizada (v1)
 
