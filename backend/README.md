@@ -78,3 +78,13 @@ autorizado para enviar los PDFs públicos a OpenAI, con
 GRAVELWORKS_OPENAI_API_KEY de un proyecto autorizado. Nunca usar credenciales
 corporativas. No se adjuntan ofertas, bases ni otros archivos al modelo.
 La simulación se etiqueta y no es un resultado de precisión o completitud del modelo.
+
+## Preparar referencias sin contaminar la entrada
+
+    python3 -B backend/prepare_offer_proxy.py favet data/FAVET/FAVET_4794-3-LR26/contraste_arquitectura.csv
+
+Es un diagnóstico preliminar por código y unidad. Para convertir las ofertas
+en referencias evaluables, --review recibe JSON con scope, scope_basis,
+required_item_ids y verified_offer_item_ids. Solo estos últimos aportan
+comparaciones; todos los requeridos siguen en el denominador de cobertura.
+Nunca pasar ese resultado al wrapper de Astra.
