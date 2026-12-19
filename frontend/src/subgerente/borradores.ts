@@ -107,14 +107,15 @@ export function recordatorioDeCotizacion(input: { proveedor: string; solicitud: 
 }
 
 /** Al proveedor, por algo que dicen sus condiciones y que cambia el precio. */
-export function consultaPorCondicion(input: { proveedor: string; solicitud: string; proyecto: string; observacion: string }): Borrador {
+export function consultaPorCondicion(input: { proveedor: string; solicitud: string; proyecto: string; observaciones: readonly string[] }): Borrador {
   return {
     tipo: 'consulta',
     asunto: `Consulta sobre las condiciones de su cotización (${input.proyecto})`,
     cuerpo: [
       `Estimados de ${input.proveedor}:`,
       '',
-      `Revisando su cotización «${input.solicitud}», para la licitación «${input.proyecto}», encontramos lo siguiente: ${input.observacion}`,
+      `Revisando su cotización «${input.solicitud}», para la licitación «${input.proyecto}», encontramos ${input.observaciones.length === 1 ? `lo siguiente: ${input.observaciones[0]}` : `${input.observaciones.length} puntos por aclarar:`}`,
+      ...(input.observaciones.length === 1 ? [] : [lista(input.observaciones)]),
       '',
       'Les pedimos aclararlo por escrito para poder comparar su oferta con las demás en igualdad de condiciones.',
       '',

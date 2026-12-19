@@ -314,26 +314,32 @@ export function accionesDeCotizaciones(datos: DatosProyecto, hoy: Day): Accion[]
   return out;
 }
 
-/** Las condiciones que dicen las cotizaciones y que cambian el precio (validez, tipo de cambio, IVA, exclusiones). */
+/** Las condiciones que dicen las cotizaciones y que cambian el precio (validez, tipo de cambio, IVA, exclusiones): una acción por invitado. */
 export function accionesDeCondiciones(datos: DatosProyecto, hoy: Day): Accion[] {
   const { proyecto } = datos;
-  const out: Accion[] = [];
+  const grupos = new Map<string, AlertaCondicion[]>();
   for (const alerta of datos.condiciones) {
-    const request = datos.cotizaciones?.requests.find((item) => item.id === alerta.requestId);
+    const clave = `${alerta.requestId}:${alerta.inviteeId ?? 'general'}`;
+    grupos.set(clave, [...(grupos.get(clave) ?? []), alerta]);
+  }
+  const out: Accion[] = [];
+  for (const [clave, alertas] of grupos) {
+    const primera = alertas[0]!;
+    const request = datos.cotizaciones?.requests.find((item) => item.id === primera.requestId);
     if (!request) continue;
-    const invitee = request.invitees.find((item) => item.id === alerta.inviteeId);
+    const invitee = request.invitees.find((item) => item.id === primera.inviteeId);
     const nombre = invitee?.name.trim() || '';
-    const borrador = consultaPorCondicion({ proveedor: nombre || 'proveedor', solicitud: request.name, proyecto: proyecto.nombre, observacion: alerta.texto });
+    const borrador = consultaPorCondicion({ proveedor: nombre || 'proveedor', solicitud: request.name, proyecto: proyecto.nombre, observaciones: alertas.map((alerta) => alerta.texto) });
     out.push(
       finalizar(
         {
-          id: `condiciones:${proyecto.id}:${alerta.id}`,
+          id: `condiciones:${proyecto.id}:${clave}`,
           area: 'cotizaciones',
           riesgo: 'alto',
           proyecto,
-          titulo: nombre ? `Aclarar con ${nombre} una condición de su cotización` : 'Aclarar una condición de las cotizaciones',
-          porque: alerta.texto,
-          bloquea: alerta.tone === 'danger',
+          titulo: nombre ? `Aclarar con ${nombre} ${plural(alertas.length, 'condición', 'condiciones')} de su cotización` : 'Aclarar condiciones de las cotizaciones',
+          porque: `${primera.texto}${alertas.length > 1 ? ` Y ${plural(alertas.length - 1, 'punto más', 'puntos más')} en la misma cotización.` : ''}`,
+          bloquea: alertas.some((alerta) => alerta.tone === 'danger'),
           borrador,
           ejecutar: porCorreo(invitee?.contact ?? '', borrador),
           ver: paths.cotizaciones(proyecto.id),

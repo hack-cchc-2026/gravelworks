@@ -178,9 +178,12 @@ function almacenamiento(): Storage | null {
 export function crearAlmacenSubgerente(storage: Storage | null = almacenamiento()): AlmacenSubgerente {
   const listeners = new Set<() => void>();
   let cache: { raw: string | null; estado: EstadoSubgerente } | null = null;
+  // Sin dónde guardar (o si el navegador lo rechaza), lo último que se cambió vive en memoria.
+  let soloMemoria = storage === null;
   const notify = () => listeners.forEach((listener) => listener());
 
   function get(): EstadoSubgerente {
+    if (soloMemoria && cache !== null) return cache.estado;
     let raw: string | null = null;
     try {
       raw = storage?.getItem(CLAVE_SUBGERENTE) ?? null;
@@ -204,6 +207,7 @@ export function crearAlmacenSubgerente(storage: Storage | null = almacenamiento(
         cache = { raw, estado: siguiente };
       } catch {
         // El navegador no deja guardar: el cambio vive en memoria hasta que se cierre la página.
+        soloMemoria = true;
         cache = { raw: cache?.raw ?? null, estado: siguiente };
       }
       notify();
