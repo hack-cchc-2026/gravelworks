@@ -14,6 +14,18 @@ body,
   height: 100%;
 }
 
+/*
+ * On screen the window itself never scrolls, in either direction: the app is as large as the window and only its main
+ * area scrolls (.gw-shell__main, app/shell.css). Whatever is wider than the window scrolls inside its own box. Printing
+ * keeps the normal flow of the document.
+ */
+@media screen {
+  html,
+  body {
+    overflow: hidden;
+  }
+}
+
 body {
   margin: 0;
   background: var(--color-bg);

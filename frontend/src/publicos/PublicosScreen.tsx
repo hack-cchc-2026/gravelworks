@@ -1,12 +1,12 @@
 import { Landmark, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { PageActions } from '../app/PageActions';
 import { AddProject } from './AddProject';
 import { lookupTender, withTender, type LookupResult } from './mercadoPublico';
 import { STAGES, countByStage, filterByStage, valuesOf, type PublicProject, type StageFilter } from './model';
 import { ProjectForm } from './ProjectForm';
 import { ProjectRow } from './ProjectRow';
 import { usePublicos } from './store';
-import { ProjectsViewTabs } from './ViewTabs';
 import './publicos.css';
 import '../screens/screens.css';
 
@@ -44,17 +44,14 @@ export function PublicosScreen({ lookup = lookupTender }: Props) {
 
   return (
     <div className="gw-page">
-      <div className="gw-page__head">
-        <h1>Proyectos públicos</h1>
+      <PageActions>
         {!adding && (
           <button type="button" className="gw-btn gw-btn--primary" onClick={() => setAdding(true)}>
             <Plus aria-hidden="true" />
             Agregar por código
           </button>
         )}
-      </div>
-
-      <ProjectsViewTabs />
+      </PageActions>
 
       {adding && (
         <AddProject

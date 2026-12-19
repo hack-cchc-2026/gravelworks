@@ -18,17 +18,19 @@ describe('Cargar APU de ejemplo', () => {
   it('fills the sample building with APUs, writes their prices to the itemizado and prices the offer', async () => {
     renderApp(paths.presupuesto(MOCK_SEED.buildingProjectId));
     const user = userEvent.setup();
-    const load = await screen.findByRole('button', { name: 'Cargar APU de ejemplo' });
     await screen.findByRole('table');
     await within(await screen.findByRole('table')).findByText('Losa e=15 cm · Volumen');
 
-    await user.click(load);
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Cargar APU de ejemplo' }));
 
     const prices = getPriceStore().get(MOCK_SEED.buildingProjectId).prices;
     expect(Object.keys(prices)).toHaveLength(7);
     expect(Object.values(prices).every((price) => price > 0)).toBe(true);
     expect(screen.getAllByText('APU').length).toBeGreaterThanOrEqual(7);
-    expect(screen.getByRole('button', { name: 'Cargar APU de ejemplo' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.getByRole('menuitem', { name: 'Cargar APU de ejemplo' })).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Escape}');
     const total = screen.getByText('Total parcial', { selector: '.gw-presupuesto__stat-label' }).closest('.gw-presupuesto__stat') as HTMLElement;
     expect(within(total).getByText(/^\$[\d.]+$/)).not.toHaveTextContent('$0');
   });

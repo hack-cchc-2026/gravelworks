@@ -86,29 +86,86 @@
   cursor: grabbing;
 }
 
-/* Small floating bar over the top-left corner of the canvas, like the one of the editor (.gw-viewer__toolbar). */
-.gw-vista3d__float {
-  position: absolute;
-  top: var(--editor-gap);
-  left: var(--editor-gap);
-  z-index: var(--z-float);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
-  max-width: calc(100% - 2 * var(--editor-gap));
-  padding: var(--space-1-5);
-  border-radius: var(--radius-lg);
+/*
+ * The bar of the view: one row in the flow, on top of the canvas, so it never covers the model (the canvas starts
+ * under it and the scene frames itself on what is left). It is a container: when it is narrow the labels of its
+ * buttons go (their names stay for screen readers).
+ */
+.gw-vista3d__toolbar {
+  flex: none;
+  container: vista3d-bar / inline-size;
+  padding: var(--space-1-5) var(--space-2);
+  border-bottom: var(--hairline) solid var(--color-divider);
   background: var(--color-surface);
-  box-shadow: var(--shadow-float);
 }
 
-/* One line of the bar: the sheet and the floor on top, the views and the recording below. */
-.gw-vista3d__float-row {
+.gw-vista3d__toolbar-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-0-5);
+  gap: var(--space-1);
+}
+
+/* On a phone (useCompactBar) the row is only icons; its other controls are in the ⋮ of the project head. */
+.gw-vista3d__toolbar-row--compact {
+  flex-wrap: nowrap;
+}
+
+.gw-vista3d__toolbar .gw-vista3d__select {
+  min-width: 0;
+  width: 10rem;
+}
+
+/* «Opciones» goes to the end of the row. */
+.gw-vista3d__options {
+  margin-left: auto;
+}
+
+.gw-vista3d__options-panel {
+  min-width: calc(var(--width-menu) + var(--space-6));
+}
+
+/* A checkbox of the panel: the whole line is the target. */
+.gw-vista3d__option {
+  cursor: pointer;
+}
+
+.gw-vista3d__option input {
+  flex: none;
+  accent-color: var(--color-ink);
+}
+
+.gw-vista3d__option:has(input:disabled) {
+  opacity: var(--opacity-disabled);
+  cursor: not-allowed;
+}
+
+/* A button that is on: the outlined one turns soft, the contained one gets a ring. */
+.gw-vista3d__toolbar .gw-btn[aria-pressed='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.gw-vista3d__toolbar .gw-btn--primary[aria-checked='true'] {
+  box-shadow:
+    0 0 0 var(--space-0-5) var(--color-surface),
+    0 0 0 calc(var(--space-0-5) * 2) var(--color-primary);
+}
+
+/* Narrow bar: icons only. */
+@container vista3d-bar (width < 920px) {
+  .gw-vista3d__btn-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gw-vista3d__toolbar .gw-btn:has(.gw-vista3d__btn-label) {
+    padding: 0 var(--space-2);
+  }
 }
 
 .gw-vista3d__sep {
@@ -118,12 +175,6 @@
   height: var(--size-sep);
   margin: 0 var(--space-2);
   background: var(--color-border);
-}
-
-/* A toggle of the bar that is on. */
-.gw-vista3d__float .gw-btn[aria-pressed='true'] {
-  background: var(--color-accent-soft);
-  color: var(--color-on-accent-soft);
 }
 
 /* "Grabando, 15 s" with its counter, in place of the record button. */
@@ -172,9 +223,58 @@
   cursor: default;
 }
 
+/*
+ * A partida of the side list: [checkbox][swatch][name, its detail under it][chip]. The name wraps instead of being
+ * cut. Its first line is --size-chip high (--text-lg at --leading-body), so the checkbox, the swatch and the chip
+ * line up with it from the top.
+ */
+.gw-vista3d__side .gw-list__row.gw-vista3d__item {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'check swatch name chip'
+    '. . detail detail';
+  align-items: start;
+  column-gap: var(--space-2);
+  row-gap: var(--space-0-5);
+}
+
+/* "No se pudo levantar": no checkbox and no chip. */
+.gw-vista3d__side .gw-list__row.gw-vista3d__item--pending {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'swatch name'
+    '. detail';
+}
+
+.gw-vista3d__item > input {
+  grid-area: check;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  margin: calc((var(--size-chip) - var(--icon-size-sm)) / 2) 0 0;
+}
+
+.gw-vista3d__item > .gw-swatch {
+  grid-area: swatch;
+  margin-top: calc((var(--size-chip) - var(--size-swatch)) / 2);
+}
+
+.gw-vista3d__item > .gw-list__title {
+  grid-area: name;
+  overflow: visible;
+  line-height: var(--leading-body);
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.gw-vista3d__item > .gw-chip {
+  grid-area: chip;
+  justify-self: end;
+}
+
 .gw-vista3d__detail {
+  grid-area: detail;
   margin: 0;
-  padding: 0 var(--space-3) var(--space-2) var(--space-3);
 }
 
 .gw-vista3d__pending {
@@ -185,21 +285,9 @@
 }
 
 
-/* On a phone the bar keeps the icon of «Abrir en el editor» only; the name stays for screen readers. */
-@media (width <= 720px) {
-  .gw-vista3d__wide-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /*
  * "Comparar con el plano": a layer over the canvas. It lets every pointer through (the camera still pans and zooms);
- * only the divider takes them. Below the floating bar (--z-float).
+ * only the divider takes them. Below the bar (--z-float).
  */
 .gw-vista3d__compare {
   position: absolute;
@@ -252,7 +340,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  /* The handle sits low, clear of the floating bar that covers the top of the canvas on a phone. */
+  /* The handle sits low, clear of the bar. */
   padding-bottom: var(--space-7);
   cursor: ew-resize;
   touch-action: none;

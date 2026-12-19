@@ -178,7 +178,9 @@ describe('PresupuestoScreen', () => {
 
   it('downloads the presupuesto and the APUs as CSV', async () => {
     const { user } = await open();
-    expect(screen.getByRole('button', { name: 'Descargar APU' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.getByRole('menuitem', { name: 'Descargar APU' })).toHaveAttribute('aria-disabled', 'true');
+    await user.keyboard('{Escape}');
     await buildRadierApu(user);
 
     const blobs: Blob[] = [];
@@ -193,7 +195,8 @@ describe('PresupuestoScreen', () => {
     });
 
     await user.click(screen.getByRole('button', { name: 'Descargar presupuesto' }));
-    await user.click(screen.getByRole('button', { name: 'Descargar APU' }));
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Descargar APU' }));
     expect(names).toEqual(['sede-vecinal-pudahuel-presupuesto.csv', 'sede-vecinal-pudahuel-apu.csv']);
 
     const bytes = await Promise.all(blobs.map(readBlob));
@@ -205,9 +208,10 @@ describe('PresupuestoScreen', () => {
   });
 
   it('offers the sample APUs only in the simulated app', async () => {
-    await open();
+    const { user } = await open();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Descargar presupuesto' })).toBeEnabled());
-    const button = screen.queryByRole('button', { name: 'Cargar APU de ejemplo' });
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    const button = screen.queryByRole('menuitem', { name: 'Cargar APU de ejemplo' });
     // The CI runs with VITE_API_MOCK=1, a local run may not: the screen follows IS_MOCK either way.
     if (IS_MOCK) expect(button).toBeInTheDocument();
     else expect(button).not.toBeInTheDocument();

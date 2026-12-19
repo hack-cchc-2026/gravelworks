@@ -6,6 +6,7 @@ import { createMockClient } from '../../api/mock';
 import { simulateMeasurements } from '../../api/mockQuantities';
 import type { Page, Shape } from '../../api/types';
 import { paths } from '../../app/paths';
+import { optionsOf } from '../../test/menus';
 import { renderApp } from '../../test/utils';
 import { CONDITIONS, MURO_SHAPE, PILAR_SHAPE, PROJECT_ID, RADIER_SHAPE, makePage } from '../fixtures';
 import type { Solid } from '../geometry';
@@ -97,7 +98,7 @@ describe('Edificio in the 3D view', () => {
     // No single sheet lies under a building.
     expect(scene.dataset.floor).toBe('false');
     expect(scene.dataset.sheet).toBe('null');
-    expect(screen.getByRole('checkbox', { name: 'Plano de piso' })).toBeDisabled();
+    expect((await optionsOf(user)).getByRole('checkbox', { name: 'Plano de piso' })).toBeDisabled();
   });
 
   it('adds up what the backend measured on every level', async () => {
