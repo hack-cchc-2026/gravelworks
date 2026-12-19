@@ -10,7 +10,8 @@ LABELS = dict(zip(STATES, ("Cubicado", "Calculado", "Estimado", "Parcial", "Pend
 DETAIL = ("description", "measurement_method", "formula", "calculation_inputs",
           "dependencies", "evidence", "assumptions", "included_scope", "excluded_scope",
           "missing_information", "reason", "requires_review", "suggested_rfi",
-          "partial_type", "partial_kind", "pending_adjustments")
+          "partial_type", "partial_kind", "pending_adjustments", "adjustments_pending",
+          "recalculation_dependents", "validation_issue")
 
 
 def comparison(before, after, benchmark, work=None):

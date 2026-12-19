@@ -126,3 +126,28 @@ El primer comando solicita la clave de forma silenciosa y la guarda en
 `.env.gravelworks.local` con permisos privados de archivo. Es texto plano:
 no compartir, sincronizar ni copiar al contenedor. El script no ejecuta el
 archivo como código. Una variable inyectada en el entorno tiene precedencia.
+
+## Los Boldos: contrato de cinco estados
+
+`zsh backend/run_rio_negro_live.zsh --boldos-rich` ejecuta Astra con los seis
+planos del mandante y el itemizado original sin cantidades en `data/`.
+Es una llamada real. El resultado se escribe en un archivo nuevo y no se
+transmiten los presupuestos de referencia ni resultados anteriores.
+
+- `measured`: cantidad directa con evidencia.
+- `calculated`: resultado de Python con fórmula, fuentes y unidades.
+- `estimated`: cantidad completa con supuestos sujetos a validación.
+- `partial`: alcance incompleto, acumulable o bruto aún sin ajustes.
+- `pending`: cantidad nula, motivo y antecedente faltante.
+
+El grafo recalcula derivados y conserva las limitaciones de las dependencias.
+No se ejecutan fórmulas arbitrarias: solo operadores aritméticos y variables
+permitidos. El puente geométrico anterior sigue disponible para medir marcas
+explícitas; esta corrida no supone que el PDF entregue geometrías marcadas.
+Río Negro y los JSON de dos estados siguen funcionando sin activar `--rich`.
+
+Tras guardar la inferencia, `python3 -B backend/report_takeoff.py --help`
+describe cómo generar JSON, CSV y Markdown comparativos en `data/_eval/`.
+La comparación omite parciales frente a cantidades de alcance completo y
+separa cantidades verificadas de estimaciones. El presupuesto de la hackatón
+es una referencia ficticia, no una medición certificada.
