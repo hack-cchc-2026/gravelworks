@@ -38,6 +38,13 @@ function client(): ApiClient {
   };
 }
 
+const bytesOf = (blob: Blob) =>
+  new Promise<Uint8Array>((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+    reader.readAsArrayBuffer(blob);
+  });
+
 afterEach(() => {
   downloads.files.length = 0;
 });
@@ -54,7 +61,7 @@ describe('Maqueta imprimible in the 3D view', () => {
     await user.click(stl);
     expect(downloads.files).toHaveLength(1);
     expect(downloads.files[0].name).toMatch(/^edificio-pudahuel-a-101-maqueta-1-\d+\.stl$/);
-    const bytes = new Uint8Array(await new Response(downloads.files[0].blob).arrayBuffer());
+    const bytes = await bytesOf(downloads.files[0].blob);
     const triangles = new DataView(bytes.buffer).getUint32(80, true);
     expect(bytes.byteLength).toBe(84 + 50 * triangles);
     expect((await within(head).findByRole('status')).textContent?.length).toBeLessThanOrEqual(45);
@@ -62,7 +69,7 @@ describe('Maqueta imprimible in the 3D view', () => {
     await user.click(within(head).getByRole('button', { name: 'Más acciones' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Maqueta imprimible (3MF)' }));
     expect(downloads.files[1].name).toMatch(/-maqueta-1-\d+\.3mf$/);
-    const zip = new Uint8Array(await new Response(downloads.files[1].blob).arrayBuffer());
+    const zip = await bytesOf(downloads.files[1].blob);
     expect([...zip.subarray(0, 4)]).toEqual([0x50, 0x4b, 0x03, 0x04]);
   });
 
