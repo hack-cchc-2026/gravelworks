@@ -9,6 +9,7 @@ import { paths } from '../app/paths';
 import { setPriceStore } from '../itemizado/prices';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
 import { renderApp } from '../test/utils';
+import headCss from '../ui/page-header.css?raw';
 import css from './project.css?raw';
 import { ProjectLayout } from './ProjectLayout';
 import { availableStages, DESARROLLAR_STAGE, projectRouteHandle, STAGES, stageOfPath, tabOfPath, tabPath } from './stages';
@@ -240,16 +241,20 @@ describe('the head of the project', () => {
 
   it('places the name, the note and the actions in the first row and the navigation in the second', () => {
     // The declarations of the rule that starts with the selector, after any comment above it.
-    const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
-    expect(rule('.gw-project__bar')).toMatch(/'title \. note actions'\s*'nav nav nav nav'/);
+    const rule = (selector: string, sheet = css) => sheet.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
+    // The head is a PageHeader: the name, the note and the actions on the first line, the navigation across the second.
+    expect(rule('.gw-page-header__title', headCss)).toMatch(/grid-row:\s*1;\s*grid-column:\s*1;/);
+    expect(rule('.gw-page-header__summary', headCss)).toMatch(/grid-row:\s*1;\s*grid-column:\s*3;/);
+    expect(rule('.gw-page-header__actions', headCss)).toMatch(/grid-row:\s*1;\s*grid-column:\s*4;/);
+    expect(rule('.gw-page-header__nav', headCss)).toMatch(/grid-column:\s*1 \/ -1;/);
     // The name never collapses: its track is at least as wide as its longest word.
-    expect(rule('.gw-project__bar')).toMatch(/grid-template-columns: minmax\(min-content, max-content\)/);
+    expect(rule('.gw-page-header', headCss)).toMatch(/grid-template-columns: minmax\(min-content, max-content\)/);
     // The whole name and the whole note: they wrap, nothing visible ends in an ellipsis.
-    expect(rule('.gw-project__bar .gw-project__title > h1')).not.toMatch(/line-clamp|ellipsis/);
-    expect(rule('.gw-project__bar .gw-project__title > h1')).toMatch(/white-space:\s*normal/);
-    expect(rule('.gw-project__note')).toMatch(/grid-area:\s*note/);
-    expect(rule('.gw-project__note')).not.toMatch(/ellipsis|nowrap/);
-    expect(rule('.gw-project__actions')).toMatch(/grid-area:\s*actions/);
-    expect(rule('.gw-project__nav')).toMatch(/grid-area:\s*nav/);
+    expect(rule('.gw-page-header h1', headCss)).not.toMatch(/line-clamp|ellipsis/);
+    expect(rule('.gw-page-header h1', headCss)).toMatch(/white-space:\s*normal/);
+    expect(rule('.gw-page-header__summary', headCss)).not.toMatch(/ellipsis|nowrap/);
+    // The row of the name and the row of the navigation keep their height in every tab.
+    expect(rule('.gw-project__bar .gw-project__title')).toMatch(/min-height:\s*var\(--size-project-bar\)/);
+    expect(rule('.gw-project__bar .gw-project__nav')).toMatch(/min-height:\s*var\(--size-project-bar\)/);
   });
 });
