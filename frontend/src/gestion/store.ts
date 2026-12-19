@@ -45,9 +45,10 @@ function readBoleta(value: unknown): Boleta {
 
 function readPersona(value: unknown): Persona | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { id, nombre, area, contacto, responsableEstudio } = value as Record<string, unknown>;
+  const { id, nombre, area, contacto, responsableEstudio, directorioId } = value as Record<string, unknown>;
   if (typeof id !== 'string' || typeof nombre !== 'string' || nombre.trim() === '') return null;
-  return { id, nombre, area: text(area), contacto: text(contacto), responsableEstudio: responsableEstudio === true };
+  const persona: Persona = { id, nombre, area: text(area), contacto: text(contacto), responsableEstudio: responsableEstudio === true };
+  return typeof directorioId === 'string' && directorioId !== '' ? { ...persona, directorioId } : persona;
 }
 
 function readTarea(value: unknown): Tarea | null {

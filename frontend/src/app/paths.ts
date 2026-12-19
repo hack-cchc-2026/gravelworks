@@ -8,6 +8,8 @@ export const paths = {
   resumen: (projectId: string) => `/projects/${projectId}/resumen`,
   /** The team of every project (tasks by person). */
   equipo: () => '/projects/equipo',
+  /** The directory of the company: staff and contractors, whatever the project. */
+  directorio: () => '/equipo',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   /** Gestión with one task brought into view. */

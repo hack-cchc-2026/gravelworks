@@ -1,5 +1,6 @@
 import { Link, Outlet, useMatches } from 'react-router-dom';
 import { AskButton } from '../assistant/AskButton';
+import { EquipoNav } from '../equipo/EquipoNav';
 import { HelpButton } from '../help/HelpButton';
 import { SearchBox } from '../search/SearchBox';
 import { InAppHistoryProvider } from './InAppHistoryProvider';
@@ -36,6 +37,7 @@ export function Shell() {
             {/* «Preguntar» only on the views that mount the assistant; elsewhere nothing takes its place. */}
             {assistant && <AskButton />}
             <SearchBox compact={compact} />
+            <EquipoNav />
             <HelpButton />
           </div>
         </header>

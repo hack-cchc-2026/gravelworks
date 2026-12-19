@@ -9,6 +9,8 @@ import { AlertasPanel } from './AlertasPanel';
 import { Conexiones } from './Conexiones';
 import { CronogramaView } from './CronogramaView';
 import { todayDay, type Day } from './dates';
+import { ElegirDelDirectorio } from '../equipo/ElegirDelDirectorio';
+import { agregarAlProyecto } from '../equipo/proyecto';
 import { EquipoCard } from './EquipoCard';
 import { FechasCard } from './FechasCard';
 import { EntregaDialog, PersonaForm, TareaForm, type PersonaValues, type TareaValues } from './Forms';
@@ -157,6 +159,7 @@ export function GestionScreen() {
           onAdd={() => setDialog({ kind: 'persona', persona: null })}
           onEdit={(persona) => setDialog({ kind: 'persona', persona })}
           onDelete={(persona) => setDialog({ kind: 'borrar-persona', persona })}
+          action={<ElegirDelDirectorio equipo={state.equipo} onAgregar={(personas) => update((current) => agregarAlProyecto(current, personas))} />}
         />
       </div>
 
