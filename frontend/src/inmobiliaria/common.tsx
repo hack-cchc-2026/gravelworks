@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Circle, Clock } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import type { EtapaVista, GarantiaEstado, HitoVista } from './model';
 
 type Look = { icon: typeof Circle; label: string; className: string };
@@ -66,12 +66,37 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
   );
 }
 
-/** A figure of a card: a label, the number and a line that explains it. */
-export function Figure({ label, value, note, tone }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'danger' | 'warning' | 'success' }) {
+/** A bar with two amounts: what is projected against what was budgeted. */
+export type FigureBar = { share: number; label: string; left: { label: string; value: string }; right: { label: string; value: string } };
+
+/** A figure of a card: a label, the number, and a line or a bar with its two amounts that explains it. */
+export function Figure({ label, value, note, tone, bar }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'danger' | 'warning' | 'success'; bar?: FigureBar }) {
   return (
-    <div className="gw-card gw-card--pad gw-inm__figure">
+    <div className="gw-card gw-inm__figure">
       <p className="gw-muted gw-inm__figure-label">{label}</p>
       <p className={`gw-num gw-inm__figure-value${tone ? ` gw-inm__figure-value--${tone}` : ''}`}>{value}</p>
+      {bar && (
+        <>
+          <div
+            className={`gw-meter gw-inm__meter${tone === 'danger' ? ' gw-inm__meter--danger' : ''}`}
+            role="progressbar"
+            aria-label={bar.label}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(bar.share)}
+            aria-valuetext={`${bar.left.label} ${bar.left.value} de ${bar.right.label.toLowerCase()} ${bar.right.value}`}
+            style={{ '--share': `${Math.max(0, Math.min(100, bar.share))}%` } as CSSProperties}
+          />
+          <p className="gw-inm__meter-amounts gw-num">
+            <span>
+              <span className="gw-muted">{bar.left.label}</span> {bar.left.value}
+            </span>
+            <span>
+              <span className="gw-muted">{bar.right.label}</span> {bar.right.value}
+            </span>
+          </p>
+        </>
+      )}
       {note && <p className="gw-muted gw-inm__figure-note">{note}</p>}
     </div>
   );
