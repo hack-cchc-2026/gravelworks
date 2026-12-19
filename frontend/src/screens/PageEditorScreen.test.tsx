@@ -103,24 +103,24 @@ describe('assistant in the editor', () => {
     const { user } = await openEditor();
     const ask = screen.getByRole('button', { name: 'Preguntar' });
     expect(ask).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('region', { name: 'Pregúntale a GravelWorks' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Cubicador' })).not.toBeInTheDocument();
 
     await user.click(ask);
-    expect(screen.getByRole('region', { name: 'Pregúntale a GravelWorks' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Cubicador' })).toBeInTheDocument();
     expect(frame()).toHaveClass('gw-editor--assistant-open');
 
     await user.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('region', { name: 'Pregúntale a GravelWorks' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Cubicador' })).not.toBeInTheDocument();
     expect(frame()).not.toHaveClass('gw-editor--assistant-open');
     expect(ask).toHaveFocus();
   });
 
-  it('shows «Preguntar» only in the editor', async () => {
+  it('shows «Preguntar» in the views of the project too, where the agent of the view answers', async () => {
     const client = createMockClient({ seed: true });
     const [project] = await client.listProjects();
     renderApp(paths.project(project.id), { client });
     await screen.findByRole('heading', { name: project.name });
-    expect(screen.queryByRole('button', { name: 'Preguntar' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Preguntar' })).toBeInTheDocument();
   });
 
   it('suggests the scale on a sheet without scale', async () => {
