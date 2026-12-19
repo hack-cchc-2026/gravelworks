@@ -138,11 +138,18 @@ describe('buildCsv, edges', () => {
     expect(csvLines([inline({ value: 3 })], { k: 0.5 }, 'UF')[1]).toBe('Muro;Largo;Lineal;m;3;;0,5;1,50;');
   });
 
-  // Bug probe: the CSV writes the quantity with two decimals for any unit (127,60 ft), while the table
-  // shows it as the unit rounds it (128 ft) and the subtotal is that rounded value times the price (1280).
-  // The sheet reads 127,60 x 10 = 1276 against a subtotal of 1280.
-  it.fails('writes the quantity as the table shows it for units that are not metric', () => {
-    expect(csvLines([inline({ uom: 'LF', value: 127.6 })], { k: 10 })[1]).toBe('Muro;Largo;Lineal;ft;128;;10;1280;');
+  it('writes the quantity as the table shows it, with the decimals of its unit', () => {
+    const row = (uom: string, value: number) => csvLines([inline({ uom, value })], { k: 10 })[1];
+    // 127,6 ft shows as 128 and the subtotal is that 128 times the price.
+    expect(row('LF', 127.6)).toBe('Muro;Largo;Lineal;ft;128;;10;1280;');
+    expect(row('SY', 12.46)).toBe('Muro;Largo;Lineal;yd²;12,5;;10;125;');
+    expect(row('EA', 2.4)).toBe('Muro;Largo;Lineal;un;2;;10;20;');
+    expect(row('SM', 40.5)).toBe('Muro;Largo;Lineal;m²;40,50;;10;405;');
+    expect(row('LM', 1.005)).toBe('Muro;Largo;Lineal;m;1,01;;10;10;');
+  });
+
+  it('a quantity that rounds to a whole number is written whole', () => {
+    expect(csvLines([inline({ value: 99.999 })], { k: 1 })[1]).toBe('Muro;Largo;Lineal;m;100;;1;100;');
   });
 
   // Bug probe: every cell goes through csvField, which prefixes a leading "-" with a quote mark to stop

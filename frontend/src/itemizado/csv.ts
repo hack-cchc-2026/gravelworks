@@ -1,6 +1,7 @@
 import { KIND_LABEL } from '../conditions/catalog';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { slug } from '../export/filenames';
+import { quantityDecimals, roundQuantity } from '../lib/quantities';
 import { CURRENCY_DECIMALS, CURRENCY_LABEL, type Currency } from './money';
 import type { Prices } from './prices';
 import { pendingNotice, subtotalOf, summarize, type ItemRow } from './rows';
@@ -15,10 +16,11 @@ function csvNumber(value: number, decimals: number): string {
   return value.toFixed(decimals).replace('.', ',');
 }
 
-/** Quantities keep up to 2 decimals, but a whole one is written whole. */
-function csvQuantity(value: number | null): string {
+/** The quantity as the table shows it: the decimals of its unit, but a whole one is written whole. */
+function csvQuantity(value: number | null, uom: string): string {
   if (value === null) return '';
-  return csvNumber(value, Number.isInteger(value) ? 0 : 2);
+  const rounded = roundQuantity(value, uom);
+  return csvNumber(rounded, Number.isInteger(rounded) ? 0 : quantityDecimals(uom));
 }
 
 function csvPrice(value: number): string {
@@ -56,7 +58,7 @@ export function buildCsv({ rows, prices, currency }: CsvInput): string {
       row.quantityName,
       KIND_LABEL[row.kind],
       UOM_LABEL[row.uom] ?? row.uom,
-      csvQuantity(row.value),
+      csvQuantity(row.value, row.uom),
       row.sheets.map((sheet) => sheet.name).join(', '),
       price === undefined ? '' : csvPrice(price),
       subtotal === null ? '' : csvNumber(subtotal, decimals),
