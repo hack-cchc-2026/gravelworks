@@ -51,7 +51,7 @@ async function open() {
 const headerActions = () => within(screen.getByTestId('project-actions'));
 const note = () => screen.getByTestId('project-note');
 const rowOf = (name: string) => {
-  const found = screen.getByText(name, { selector: '.gw-clamp' }).closest('li');
+  const found = screen.getByText(name, { selector: '.gw-wrap' }).closest('li');
   if (!found) throw new Error(`no row ${name}`);
   return found;
 };
@@ -214,17 +214,17 @@ describe('EntregablesScreen: cifras y filtros', () => {
     const byState = screen.getByLabelText('Estado');
 
     await act(() => user.selectOptions(byPerson, equipo[0].id));
-    expect(screen.getByText('Boleta', { selector: '.gw-clamp' })).toBeVisible();
+    expect(screen.getByText('Boleta', { selector: '.gw-wrap' })).toBeVisible();
     expect(screen.queryByText('Declaración jurada')).toBeNull();
 
     await act(() => user.selectOptions(byPerson, 'Sin responsable'));
-    expect(screen.getByText('Oferta económica', { selector: '.gw-clamp' })).toBeVisible();
-    expect(screen.getByText('Carta Gantt', { selector: '.gw-clamp' })).toBeVisible();
-    expect(screen.queryByText('Boleta', { selector: '.gw-clamp' })).toBeNull();
+    expect(screen.getByText('Oferta económica', { selector: '.gw-wrap' })).toBeVisible();
+    expect(screen.getByText('Carta Gantt', { selector: '.gw-wrap' })).toBeVisible();
+    expect(screen.queryByText('Boleta', { selector: '.gw-wrap' })).toBeNull();
 
     await act(() => user.selectOptions(byState, 'Pendiente'));
     expect(screen.queryByText('Carta Gantt')).toBeNull();
-    expect(screen.getByText('Oferta económica', { selector: '.gw-clamp' })).toBeVisible();
+    expect(screen.getByText('Oferta económica', { selector: '.gw-wrap' })).toBeVisible();
 
     await act(() => user.selectOptions(byState, 'Listo'));
     expect(screen.getByText('Ningún entregable cumple el filtro.')).toBeVisible();
@@ -285,12 +285,11 @@ describe('EntregablesScreen: del entregable a la tarea', () => {
 });
 
 describe('EntregablesScreen: textos largos', () => {
-  it('keeps the long name and requisito in two lines at most, with the whole text in the tooltip', async () => {
+  it('shows the long name and requisito whole: they wrap, they are never cut', async () => {
     const nombre = 'Certificado de antecedentes laborales y previsionales de la empresa y de todas sus subcontratistas con vigencia al cierre';
     withItems({ items: [entregable('a', { nombre, requisito: 'Muy largo '.repeat(30).trim() })] });
     await open();
-    const title = screen.getByText(nombre, { selector: '.gw-clamp' });
-    expect(title).toHaveAttribute('title', nombre);
-    expect(title).toHaveClass('gw-clamp--2');
+    expect(screen.getByText(nombre, { selector: '.gw-wrap' })).toBeVisible();
+    expect(screen.getByText('Muy largo '.repeat(30).trim(), { selector: '.gw-wrap' })).toBeVisible();
   });
 });

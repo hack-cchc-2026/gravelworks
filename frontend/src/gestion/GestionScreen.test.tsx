@@ -53,7 +53,7 @@ const headerActions = () => within(screen.getByTestId('project-actions'));
 const note = () => screen.getByTestId('project-note');
 const saved = (): GestionState => JSON.parse(localStorage.getItem(`gw:gestion:${PROJECT_ID}`) ?? 'null') as GestionState;
 const rowOf = (title: string) => {
-  const found = screen.getByText(title, { selector: '.gw-clamp' }).closest('li');
+  const found = screen.getByText(title, { selector: '.gw-wrap' }).closest('li');
   if (!found) throw new Error(`no row ${title}`);
   return found;
 };
@@ -261,7 +261,7 @@ describe('GestionScreen: tareas', () => {
 
     await chooseFromMenu(user, 'Más acciones de Flujo de caja', 'Borrar');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar tarea' }));
-    expect(screen.queryByText('Flujo de caja', { selector: '.gw-clamp' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Flujo de caja', { selector: '.gw-wrap' })).not.toBeInTheDocument();
     expect(saved().tareas).toHaveLength(9);
   });
 
@@ -447,18 +447,18 @@ describe('GestionScreen: vistas', () => {
     withExample();
     const { user } = await open();
     await user.selectOptions(screen.getByLabelText('Área'), 'Oficina técnica');
-    expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();
-    expect(screen.queryByText('Flujo de caja', { selector: '.gw-clamp' })).not.toBeInTheDocument();
+    expect(screen.getByText('Programa de obra', { selector: '.gw-wrap' })).toBeInTheDocument();
+    expect(screen.queryByText('Flujo de caja', { selector: '.gw-wrap' })).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Área'), 'Todas las áreas');
     await user.selectOptions(screen.getByLabelText('Responsable'), 'Responsable de contabilidad');
     expect(screen.getAllByRole('listitem').filter((li) => li.matches('.gw-gest__row'))).toHaveLength(4);
-    expect(screen.queryByText('Programa de obra', { selector: '.gw-clamp' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Programa de obra', { selector: '.gw-wrap' })).not.toBeInTheDocument();
 
     await user.selectOptions(screen.getByLabelText('Área'), 'Legal');
     expect(screen.getByText('Ninguna tarea cumple el filtro.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
-    expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();
+    expect(screen.getByText('Programa de obra', { selector: '.gw-wrap' })).toBeInTheDocument();
   });
 
   it('groups the list by sobre', async () => {
@@ -583,13 +583,11 @@ describe('GestionScreen: textos', () => {
     for (const view of ['Lista', 'Por persona']) expect(screen.getByRole('button', { name: view })).toBeInTheDocument();
   });
 
-  it('wraps a long task title in two lines at most and keeps the whole text in the tooltip', async () => {
+  it('shows a long task title whole: it wraps, it is never cut', async () => {
     const titulo = 'Certificados de experiencia de obras similares de los últimos diez años con visto bueno de cada mandante y legalizados ante notario';
     withExample((state) => ({ ...state, tareas: [{ ...state.tareas[0]!, titulo }, ...state.tareas.slice(1)] }));
     await open();
-    const title = screen.getByText(titulo, { selector: '.gw-clamp' });
-    expect(title).toHaveAttribute('title', titulo);
-    expect(title).toHaveClass('gw-clamp--2');
+    expect(screen.getByText(titulo, { selector: '.gw-wrap' })).toBeVisible();
   });
 
   it('brings into view the task that the address points to (?tarea=)', async () => {

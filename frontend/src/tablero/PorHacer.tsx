@@ -3,7 +3,6 @@ import { paths } from '../app/paths';
 import type { Day } from '../gestion/dates';
 import { estadoBadgeClass, plazo } from '../gestion/presentacion';
 import { ESTADO_LABEL } from '../gestion/types';
-import { ClampText } from '../ui/ClampText';
 import type { Grupo } from './tareas';
 import type { TableroTask } from './types';
 
@@ -46,7 +45,7 @@ function Fila({ task, today, onToggle }: { task: TableroTask; today: Day; onTogg
       </label>
       <div className="gw-por-hacer__main">
         <Link to={paths.gestionTarea(task.projectId, tarea.id)} className="gw-por-hacer__link">
-          <ClampText text={titulo} />
+          <span className="gw-wrap">{titulo}</span>
         </Link>
         <span className="gw-muted gw-por-hacer__sub">
           {task.projectName}

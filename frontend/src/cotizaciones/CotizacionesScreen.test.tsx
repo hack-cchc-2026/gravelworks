@@ -62,13 +62,12 @@ describe('CotizacionesScreen', () => {
     expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
   });
 
-  it('keeps a long request name in two lines at most, with the whole name in the tooltip', async () => {
+  it('shows a long request name whole: it wraps, it is never cut', async () => {
     const name = 'Cotización de instalaciones sanitarias, eléctricas y de climatización para el módulo A de la sede vecinal con entrega en obra';
     seed(sampleRequest({ name }));
     await open();
     const title = within(screen.getByRole('list', { name: 'Solicitudes' })).getByText(name);
-    expect(title).toHaveAttribute('title', name);
-    expect(title).toHaveClass('gw-clamp--2');
+    expect(title).toHaveClass('gw-wrap');
   });
 
   it('starts with an empty state that asks for the first request', async () => {

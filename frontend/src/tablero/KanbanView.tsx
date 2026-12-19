@@ -3,7 +3,6 @@ import type { Day } from '../gestion/dates';
 import { plazo } from '../gestion/presentacion';
 import type { TareaActions } from '../gestion/TareaRow';
 import { ESTADO_LABEL, type Persona, type Tarea } from '../gestion/types';
-import { ClampText } from '../ui/ClampText';
 import { columnasKanban, estadoVecino } from './kanban';
 import './tablero.css';
 
@@ -37,7 +36,7 @@ export function KanbanView({ tareas, equipo, today, actions }: Props) {
                 const due = plazo(tarea, today);
                 return (
                   <li key={tarea.id} className="gw-card gw-kanban__card" data-tarea-id={tarea.id}>
-                    <ClampText text={titulo} className="gw-kanban__card-title" />
+                    <span className="gw-wrap gw-kanban__card-title">{titulo}</span>
                     <span className="gw-muted gw-kanban__card-sub">{persona ? persona.nombre : 'Sin responsable'}</span>
                     {due && <span className={due.tone === 'late' ? 'gw-gest__late' : due.tone === 'soon' ? 'gw-gest__soon' : 'gw-muted'}>{due.text}</span>}
                     <div className="gw-kanban__card-actions">

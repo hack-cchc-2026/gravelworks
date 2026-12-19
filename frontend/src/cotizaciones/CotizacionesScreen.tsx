@@ -15,7 +15,6 @@ import { InviteesPanel } from './InviteesPanel';
 import { ItemsPanel } from './ItemsPanel';
 import { PricesPanel } from './PricesPanel';
 import { RequestForm, type RequestFormValues } from './RequestForm';
-import { ClampText } from '../ui/ClampText';
 import { daysLeftText, progressText, summarizeRequest } from './board';
 import { formatDay, todayOf } from './dates';
 import {
@@ -137,7 +136,7 @@ export function CotizacionesScreen() {
                 <li key={request.id}>
                   <button type="button" className={current ? 'gw-list__row gw-cot__request is-selected' : 'gw-list__row gw-cot__request'} aria-current={current ? 'true' : undefined} onClick={() => choose(request.id)}>
                     <span className="gw-list__title">
-                      <ClampText text={request.name} />
+                      <span className="gw-wrap">{request.name}</span>
                     </span>
                     <span className="gw-cot__request-meta">
                       <span className="gw-badge">{REQUEST_KIND_LABEL[request.kind]}</span>
