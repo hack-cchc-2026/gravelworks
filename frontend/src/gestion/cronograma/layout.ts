@@ -13,7 +13,7 @@ export const GEO = {
   marca: 16,
   barra: 18,
   /** Width of the fixed column of lane names. */
-  etiquetasLejos: 168,
+  etiquetasLejos: 248,
   etiquetasCerca: 112,
 } as const;
 

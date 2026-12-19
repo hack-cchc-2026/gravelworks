@@ -191,18 +191,11 @@
 }
 
 .gw-crono__lane-name {
+  display: -webkit-box;
   overflow: hidden;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* On a phone the names get two lines instead of the second one of detail. */
-.gw-crono__labels.is-angosto .gw-crono__lane-name {
-  display: -webkit-box;
   line-height: var(--leading-snug);
-  white-space: normal;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
