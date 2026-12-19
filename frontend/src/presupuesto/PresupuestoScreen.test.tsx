@@ -1,0 +1,212 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { paths } from '../app/paths';
+import { getPriceStore, setPriceStore } from '../itemizado/prices';
+import { PROJECT_ID, RADIER, fixtureClient } from '../itemizado/testData';
+import { renderApp } from '../test/utils';
+
+beforeEach(() => {
+  localStorage.clear();
+  setPriceStore(null);
+});
+afterEach(() => vi.restoreAllMocks());
+
+async function open() {
+  const view = renderApp(paths.presupuesto(PROJECT_ID), { client: fixtureClient() });
+  await screen.findByRole('table');
+  return { ...view, user: userEvent.setup() };
+}
+
+const rowOf = (name: string | RegExp) => {
+  const row = screen.getAllByRole('row').find((r) => within(r).queryAllByText(name).length > 0);
+  if (!row) throw new Error(`no row ${String(name)}`);
+  return row;
+};
+
+/** Radier, 40,50 m²: 0,1 of a 100.000 input per m² makes 10.000 per m² and 405.000 of direct cost. */
+async function buildRadierApu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Armar APU de Radier' }));
+  await user.click(screen.getByRole('button', { name: 'Agregar línea de Materiales' }));
+  await user.type(screen.getByRole('textbox', { name: 'Descripción de la línea de Materiales' }), 'Hormigón');
+  await user.type(screen.getByRole('textbox', { name: 'Rendimiento de Hormigón' }), '0,1');
+  await user.clear(screen.getByRole('textbox', { name: 'Precio unitario de Hormigón' }));
+  await user.type(screen.getByRole('textbox', { name: 'Precio unitario de Hormigón' }), '100000');
+}
+
+function readBlob(blob: Blob): Promise<ArrayBuffer> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(blob);
+  });
+}
+
+const stat = (label: string) => {
+  const card = screen.getByText(label, { selector: '.gw-presupuesto__stat-label' }).closest('.gw-presupuesto__stat') as HTMLElement;
+  return within(card);
+};
+
+describe('PresupuestoScreen', () => {
+  it('shows the rows with their quantity and no body of its own head, and a zero offer without prices', async () => {
+    await open();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(within(rowOf('Radier')).getByText('40,50')).toBeInTheDocument();
+    expect(within(rowOf('Radier')).getByText('Sin precio')).toBeInTheDocument();
+    expect(stat('Total').getByText('$0')).toBeInTheDocument();
+    expect(within(rowOf('Cielo')).getByText('Falta fijar la escala en A-102')).toBeInTheDocument();
+  });
+
+  it('uses the manual price of the itemizado when the row has no APU, and says so', async () => {
+    getPriceStore().set(PROJECT_ID, 'c-radier', 'areaNoBackouts.SM', 8000);
+    await open();
+    const radier = rowOf('Radier');
+    expect(within(radier).getByText('$8.000')).toBeInTheDocument();
+    expect(within(radier).getByText('Manual')).toBeInTheDocument();
+    expect(within(radier).getByText('$324.000')).toBeInTheDocument();
+    expect(within(radier).getByText('100,0 %')).toBeInTheDocument();
+  });
+
+  it('builds an APU line by line: its total becomes the price of the row and of the itemizado', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+
+    const editor = screen.getByRole('region', { name: 'APU de Radier' });
+    expect(within(editor).getByText('$10.000 por m²')).toBeInTheDocument();
+    expect(getPriceStore().get(PROJECT_ID).prices[RADIER]).toBe(10000);
+
+    const radier = rowOf('Radier');
+    expect(within(radier).getByText('APU')).toBeInTheDocument();
+    expect(within(radier).getByText('$405.000')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar APU de Radier' })).toBeInTheDocument();
+  });
+
+  it('works out the offer from the direct cost with the default percentages', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+
+    // 405.000 + GG 60.750 + utilidades 46.575 = neto 512.325; IVA 97.342; total 609.667.
+    expect(stat('Costo directo').getByText('$405.000')).toBeInTheDocument();
+    expect(stat('Neto').getByText('$512.325')).toBeInTheDocument();
+    expect(stat('Total').getByText('$609.667')).toBeInTheDocument();
+    const foot = screen.getAllByRole('row').filter((row) => row.closest('tfoot'));
+    const amountOf = (label: string) => within(foot.find((row) => within(row).queryByText(label, { exact: false }))!).getAllByRole('cell').at(-2)?.textContent;
+    expect(amountOf('Gastos generales')).toBe('$60.750');
+    expect(amountOf('Utilidades')).toBe('$46.575');
+    expect(amountOf('Imprevistos')).toBe('$0');
+  });
+
+  it('recalculates when a percentage changes and refuses an invalid one', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+    const gg = screen.getByRole('textbox', { name: 'Porcentaje de gastos generales' });
+    expect(gg).toHaveValue('15');
+
+    await user.clear(gg);
+    await user.type(gg, '0');
+    // 405.000 + utilidades 40.500 = neto 445.500; IVA 84.645; total 530.145.
+    expect(stat('Total').getByText('$530.145')).toBeInTheDocument();
+
+    await user.clear(gg);
+    await user.type(gg, 'abc');
+    expect(screen.getByRole('alert')).toHaveTextContent('Escribe un número entre 0 y 100.');
+    expect(stat('Total').getByText('$530.145')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(`gw:presupuesto:${PROJECT_ID}`) ?? '{}')).toMatchObject({ gg: 0 });
+  });
+
+  it('asks before deleting a line and clears the price with the last one', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+
+    await user.click(screen.getByRole('button', { name: 'Borrar Hormigón' }));
+    const question = screen.getByRole('alertdialog', { name: 'Borrar línea' });
+    expect(question).toHaveTextContent('¿Borrar «Hormigón»?');
+    await user.click(within(question).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Rendimiento de Hormigón' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Borrar Hormigón' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar línea' }));
+    expect(screen.queryByRole('textbox', { name: 'Rendimiento de Hormigón' })).not.toBeInTheDocument();
+    expect(getPriceStore().get(PROJECT_ID).prices[RADIER]).toBeUndefined();
+    expect(within(rowOf('Radier')).getByText('Sin precio')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(`gw:apu:${PROJECT_ID}`) ?? '{}')).toEqual({ apus: {} });
+  });
+
+  it('duplicates the APU to another row with the same unit', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+
+    const target = screen.getByRole('combobox', { name: 'Copiar a la fila' });
+    const options = within(target).getAllByRole('option').map((option) => option.textContent);
+    expect(options).toEqual(['Elige una fila', 'Muro perimetral · Superficie (una cara)', 'Cielo']);
+    expect(screen.getByRole('button', { name: 'Duplicar APU' })).toBeDisabled();
+
+    await user.selectOptions(target, 'Cielo');
+    await user.click(screen.getByRole('button', { name: 'Duplicar APU' }));
+    expect(screen.getByRole('status')).toHaveTextContent('APU copiado a Cielo.');
+    expect(screen.getByRole('button', { name: 'Editar APU de Cielo' })).toBeInTheDocument();
+    expect(getPriceStore().get(PROJECT_ID).prices['c-cielo|areaNoBackouts.SM']).toBe(10000);
+  });
+
+  it('keeps APUs and percentages in the browser for the next visit', async () => {
+    const { user, unmount } = await open();
+    await buildRadierApu(user);
+    unmount();
+
+    renderApp(paths.presupuesto(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('table');
+    expect(within(rowOf('Radier')).getByText('$405.000')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Editar APU de Radier' })).toBeInTheDocument();
+  });
+
+  it('shows the price per m² of the slab or raft and lets the person pick the area', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+    // Total 609.667 over 40,50 m² is 15.054 per m².
+    expect(stat('Precio por m²').getByText('$15.054')).toBeInTheDocument();
+    expect(stat('Precio por m²').getByRole('combobox')).toHaveDisplayValue('Radier · 40,50 m²');
+  });
+
+  it('switches to UF', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'UF' }));
+    expect(stat('Total').getByText('UF 0,00')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Precio unitario (UF)' })).toBeInTheDocument();
+  });
+
+  it('downloads the presupuesto and the APUs as CSV', async () => {
+    const { user } = await open();
+    expect(screen.getByRole('button', { name: 'Descargar APU' })).toBeDisabled();
+    await buildRadierApu(user);
+
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((made: Blob) => {
+      blobs.push(made);
+      return 'blob:presupuesto';
+    });
+    URL.revokeObjectURL = vi.fn();
+    const names: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Descargar presupuesto' }));
+    await user.click(screen.getByRole('button', { name: 'Descargar APU' }));
+    expect(names).toEqual(['sede-vecinal-pudahuel-presupuesto.csv', 'sede-vecinal-pudahuel-apu.csv']);
+
+    const bytes = await Promise.all(blobs.map(readBlob));
+    expect(Array.from(new Uint8Array(bytes[0]).slice(0, 3))).toEqual([0xef, 0xbb, 0xbf]);
+    const [presupuesto, apu] = bytes.map((buffer) => new TextDecoder().decode(buffer));
+    expect(presupuesto).toContain('3;Radier;m²;40,50;10000;405000;100,0');
+    expect(presupuesto).toContain(';Total;;;;609667;');
+    expect(apu).toContain('3;Radier;m²;Materiales;Hormigón;;0,1;100000;10000');
+  });
+
+  it('does not offer the sample APUs outside the simulated app', async () => {
+    await open();
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Descargar presupuesto' })).toBeEnabled());
+    expect(screen.queryByRole('button', { name: 'Cargar APU de ejemplo' })).not.toBeInTheDocument();
+  });
+});
