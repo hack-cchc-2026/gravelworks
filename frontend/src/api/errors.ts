@@ -56,8 +56,8 @@ const MESSAGES: Record<string, string> = {
 /** Message to show a person, in Spanish. Falls back to a generic sentence. */
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    const known = MESSAGES[error.code];
-    if (known) return known;
+    // Own keys only: a code called "constructor" or "toString" is an unknown code.
+    if (Object.hasOwn(MESSAGES, error.code)) return MESSAGES[error.code];
     if (error.status === 404) return MESSAGES.not_found;
     if (error.status >= 500) return 'El servidor tuvo un problema. Inténtalo de nuevo en un momento.';
   }

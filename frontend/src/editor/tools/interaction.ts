@@ -2,6 +2,7 @@ import type { Condition, Point, Shape } from '../../api/types';
 import { isInsidePlan } from '../coords';
 import type { FitRect } from '../fit';
 import type { Tool } from '../toolStore';
+import { areaClick, backoutClick, closeOutline, toggleBackout } from './area/areaTool';
 import type { Change } from './change';
 import type { ShapeCommands } from './commands';
 import type { DrawableShape } from './geometry';
@@ -10,6 +11,7 @@ import type { Shortcut } from './keys';
 import { chainShapes, countShape, extendChain, nextZIndex } from './lineChain';
 import {
   dismissNotice,
+  isDrawing,
   notify,
   notifyOncePerSheet,
   selectShape,
@@ -24,7 +26,7 @@ type TakeoffState = ReturnType<typeof useTakeoffStore.getState>;
 /*
  * What a click or a key does on the plan, as plain functions over the tools store and the
  * shape commands: the Konva component only forwards events here (Konva does not draw under
- * jsdom, so this is what the tests drive). FE-08 adds its polygon tool as another case.
+ * jsdom, so this is what the tests drive). The area and hole tools live in area/areaTool.ts.
  */
 
 export const OUTSIDE_SHEET = 'Ese punto está fuera de la hoja';
@@ -57,8 +59,19 @@ export function clickOnPlan(ctx: ToolContext, point: Point, click: ClickInfo): v
       return lineClick(ctx, point, click);
     case 'count':
       return countClick(ctx, point, click);
+    case 'area':
+    case 'backout':
+      return outlineClick(ctx, point, click);
     default:
   }
+}
+
+function outlineClick(ctx: ToolContext, point: Point, click: ClickInfo): void {
+  // The first click of a double click already placed the last point: the second one closes.
+  if (click.clicks >= 2) return closeOutline(ctx);
+  if (!isInsidePlan(point)) return notify(OUTSIDE_SHEET);
+  if (ctx.tool === 'area') areaClick(ctx, point);
+  else backoutClick(ctx, point);
 }
 
 function selectClick(ctx: ToolContext, point: Point, click: ClickInfo): void {
@@ -115,7 +128,7 @@ export function deleteSelection(ctx: Pick<ToolContext, 'shapes' | 'commands'>): 
   const saved = ctx.commands.commit(change);
   // The same undo as Ctrl+Z, once the delete is saved, and only while it is still the last step:
   // a delete that failed is not in the history, and must not undo the gesture before it.
-  const isLastStep = (state: TakeoffState) => state.chain === null && state.history.undo.at(-1) === change;
+  const isLastStep = (state: TakeoffState) => !isDrawing(state) && state.history.undo.at(-1) === change;
   notify(before.length === 1 ? 'Forma borrada' : `${before.length} formas borradas`, 'info', {
     label: 'Deshacer',
     run: () =>
@@ -127,7 +140,7 @@ export function deleteSelection(ctx: Pick<ToolContext, 'shapes' | 'commands'>): 
   const id = useTakeoffStore.getState().notice?.id;
   if (id === undefined) return true;
   // Once saved, the message goes as soon as the delete stops being the last step (an undo, a new
-  // gesture, a line started), so «Deshacer» is never shown when it would do nothing.
+  // gesture, a line or an outline started), so «Deshacer» is never shown when it would do nothing.
   void saved.then(() => {
     const stale = (state: TakeoffState) => state.notice?.id !== id || !isLastStep(state);
     if (stale(useTakeoffStore.getState())) return dismissNotice(id);
@@ -155,9 +168,12 @@ export function keyOnPlan(ctx: ToolContext, shortcut: Shortcut): boolean {
     case 'delete':
       return deleteSelection(ctx);
     case 'escape':
-      // The viewer already goes back to Seleccionar (useViewerKeys); here the selection goes.
+      // The viewer already goes back to Seleccionar (useViewerKeys), which drops an open
+      // outline (behaviour.ts); here the selection goes.
       setSelection([]);
       return false;
+    case 'hole':
+      return toggleBackout(ctx);
     default:
       return false;
   }

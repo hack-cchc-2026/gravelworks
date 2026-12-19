@@ -90,7 +90,9 @@ export function parseQkey(key: string): QuantitySpec {
 }
 
 export function uomFamily(kind: ConditionKind, type: string): UomFamily | null {
-  return QUANTITY_TYPES[kind][type] ?? null;
+  const types = QUANTITY_TYPES[kind];
+  // Own keys only: a type called "constructor" is not a quantity.
+  return Object.hasOwn(types, type) ? types[type] : null;
 }
 
 /** Perimeter of an area is measured in plan, so it is not allowed with a slope. */

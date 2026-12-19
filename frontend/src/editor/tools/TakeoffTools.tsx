@@ -8,6 +8,8 @@ import type { FitRect } from '../fit';
 import { tokenColor } from '../tokenColor';
 import { useToolStore } from '../toolStore';
 import { usePlanPointer, usePlanView } from '../viewContext';
+import { contextMenuOnPlan } from './area/areaTool';
+import { OutlinePreview } from './area/OutlinePreview';
 import { isDrawingTool } from './arming';
 import { useTakeoffBehaviour } from './behaviour';
 import { useShapeCommands } from './commands';
@@ -40,7 +42,7 @@ const RUBBER_DASH_PX = [6, 4];
  * line being drawn and the selection. The shapes themselves are drawn by ShapesLayer.
  */
 export function TakeoffTools({ page }: { page: Page }) {
-  const { fit, zoom } = usePlanView();
+  const { fit, zoom, clientToPlan } = usePlanView();
   const tool = useToolStore((state) => state.tool);
   const condition = useActiveCondition(page.project_id);
   const shapes = usePageShapes(page.id).data ?? NO_SHAPES;
@@ -48,6 +50,8 @@ export function TakeoffTools({ page }: { page: Page }) {
   const drawables = useMemo(() => drawableShapes(shapes, conditions ?? []), [shapes, conditions]);
   const commands = useShapeCommands(page.id, page.project_id);
   const chain = useTakeoffStore((state) => state.chain);
+  const outline = useTakeoffStore((state) => state.outline);
+  const backoutParentId = useTakeoffStore((state) => state.backoutParentId);
   const selection = useTakeoffStore((state) => state.selection);
   const [pointer, setPointer] = useState<Point | null>(null);
   const groupRef = useRef<KonvaGroup | null>(null);
@@ -67,9 +71,22 @@ export function TakeoffTools({ page }: { page: Page }) {
       setPointer(point);
     },
     onMove: (point) => {
-      if (useTakeoffStore.getState().chain) setPointer(point);
+      const { chain: open, outline: drawing } = useTakeoffStore.getState();
+      if (open || drawing) setPointer(point);
     },
   });
+
+  // The right button over an area opens its menu (area/AreaMenu.tsx).
+  useEffect(() => {
+    const container = groupRef.current?.getStage()?.container();
+    if (!container) return undefined;
+    const onContextMenu = (event: MouseEvent) => {
+      const point = clientToPlan(event.clientX, event.clientY);
+      if (contextMenuOnPlan(latest.current, point, event)) event.preventDefault();
+    };
+    container.addEventListener('contextmenu', onContextMenu);
+    return () => container.removeEventListener('contextmenu', onContextMenu);
+  }, [clientToPlan]);
 
   // Crosshair while a drawing tool is armed (the viewer keeps its own cursor while panning).
   useEffect(() => {
@@ -81,10 +98,19 @@ export function TakeoffTools({ page }: { page: Page }) {
     () => ({ accent: tokenColor('--color-accent', '#f5a524'), surface: tokenColor('--color-surface', '#ffffff') }),
     [],
   );
+  // While a hole is drawn, its area shows as selected.
   const selected = useMemo(() => {
-    const ids = new Set(selection);
+    const ids = new Set(tool === 'backout' && backoutParentId ? [backoutParentId] : selection);
     return drawables.filter((item) => ids.has(item.shape.id));
-  }, [drawables, selection]);
+  }, [drawables, selection, tool, backoutParentId]);
+  const outlineColor =
+    outline?.kind === 'area'
+      ? outline.conditionId === condition?.id
+        ? condition.color
+        : null
+      : outline
+        ? (drawables.find((item) => item.shape.id === outline.parentId)?.color ?? null)
+        : null;
 
   return (
     <Group ref={groupRef} listening={false}>
@@ -93,6 +119,16 @@ export function TakeoffTools({ page }: { page: Page }) {
       ))}
       {chain && condition && chain.conditionId === condition.id && (
         <ChainPreview points={chain.points} pointer={pointer} color={condition.color} fit={fit} zoom={zoom} />
+      )}
+      {outline && outlineColor && (
+        <OutlinePreview
+          points={outline.points}
+          pointer={pointer}
+          color={outlineColor}
+          hole={outline.kind === 'backout'}
+          fit={fit}
+          zoom={zoom}
+        />
       )}
     </Group>
   );

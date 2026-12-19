@@ -1,8 +1,8 @@
-export type Shortcut = 'undo' | 'redo' | 'delete' | 'backspace' | 'escape';
+export type Shortcut = 'undo' | 'redo' | 'delete' | 'backspace' | 'escape' | 'hole';
 
 type KeyLike = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey'>;
 
-/** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl+Y redo; Supr and Retroceso delete. */
+/** Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z and Ctrl+Y redo; Supr and Retroceso delete; H draws a hole. */
 export function shortcutOf(event: KeyLike): Shortcut | null {
   const key = event.key.toLowerCase();
   const command = event.ctrlKey || event.metaKey;
@@ -15,6 +15,7 @@ export function shortcutOf(event: KeyLike): Shortcut | null {
   if (event.key === 'Delete') return 'delete';
   if (event.key === 'Backspace') return 'backspace';
   if (event.key === 'Escape') return 'escape';
+  if (key === 'h' && !event.shiftKey) return 'hole';
   return null;
 }
 
