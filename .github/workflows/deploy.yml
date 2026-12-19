@@ -2,7 +2,7 @@ name: Deploy reviewed image
 
 on:
   push:
-    branches: [dev, feat/gcp-infrastructure]
+    branches: [dev]
   workflow_dispatch:
     inputs:
       image:
@@ -14,7 +14,7 @@ permissions: {}
 
 jobs:
   oidc-check:
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/feat/gcp-infrastructure')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

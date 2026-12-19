@@ -143,7 +143,8 @@ resource "google_iam_workload_identity_pool_provider" "github" {
   attribute_condition = join(" && ", [
     "assertion.repository_id == '${var.github_repository_id}'",
     "assertion.repository_owner_id == '${var.github_owner_id}'",
-    "((assertion.ref == 'refs/heads/dev' && assertion.workflow_ref == '${var.github_workflow_ref}') || (assertion.ref == 'refs/heads/feat/gcp-infrastructure' && assertion.workflow_ref == '${replace(var.github_workflow_ref, "@refs/heads/dev", "@refs/heads/feat/gcp-infrastructure")}'))",
+    "assertion.ref == 'refs/heads/dev'",
+    "assertion.workflow_ref == '${var.github_workflow_ref}'",
     "assertion.event_name in ['push', 'workflow_dispatch']",
   ])
   oidc { issuer_uri = "https://token.actions.githubusercontent.com" }
