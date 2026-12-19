@@ -26,6 +26,11 @@ export type Level = {
   refs: RefPoint[];
   /** Elevation of the floor, in meters. */
   elevation: number;
+  /**
+   * Partidas the level lifts. `null` is every partida of its zone, except the ones another level of the same sheet
+   * takes as its own (a roof drawn over the top floor, say). A list is only those partidas.
+   */
+  conditionIds: string[] | null;
 };
 
 export type LevelsState = { levels: Level[] };

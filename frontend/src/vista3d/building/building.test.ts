@@ -31,7 +31,7 @@ const SHEETS: Record<string, SheetData> = {
   'pg-2': { page: PAGE_2, shapes: [MURO_SHAPE, RADIER_SHAPE].map((shape) => shift(shape, 0.1, 'pg-2')) },
 };
 
-const level = (overrides: Partial<Level> & Pick<Level, 'id' | 'pageId'>): Level => ({ name: overrides.id, zone: null, refs: [], elevation: 0, ...overrides });
+const level = (overrides: Partial<Level> & Pick<Level, 'id' | 'pageId'>): Level => ({ name: overrides.id, zone: null, refs: [], elevation: 0, conditionIds: null, ...overrides });
 
 /** Two levels, tied by the two ends of the first stretch of the wall (eje 1/A and 7/A, say). */
 const TWO_LEVELS: Level[] = [
@@ -86,6 +86,26 @@ describe('zone of a sheet', () => {
 
   it('keeps the shapes whose middle falls inside, also one that crosses the edge', () => {
     expect(shapesInZone([top, bottom, straddling], zone).map((shape) => shape.id)).toEqual(['top', 'cruza']);
+  });
+
+  it('gives a partida to the level that takes it as its own, and takes it out of the other levels of the sheet', () => {
+    // A roof drawn over the top floor: same sheet, same zone, lifted at its own elevation.
+    const sheets = { 'pg-1': { page: makePage(), shapes: [MURO_SHAPE, RADIER_SHAPE] } };
+    const building = liftBuilding(
+      [level({ id: 'piso', pageId: 'pg-1' }), level({ id: 'cubierta', pageId: 'pg-1', elevation: 3.2, conditionIds: ['c-radier'] })],
+      sheets,
+      CONDITIONS,
+    );
+    const ofLevel = (levelId: string) => building.solids.filter((solid) => solid.levelId === levelId);
+    expect(ofLevel('piso').every((solid) => solid.conditionId === 'c-muro')).toBe(true);
+    expect(ofLevel('piso').length).toBeGreaterThan(0);
+    expect(ofLevel('cubierta').map((solid) => [solid.kind, solid.conditionId, solid.base])).toEqual([['slab', 'c-radier', 3.2]]);
+  });
+
+  it('a partida taken on another sheet stays in every level of this one', () => {
+    const sheets = { 'pg-1': { page: makePage(), shapes: [MURO_SHAPE, RADIER_SHAPE] } };
+    const building = liftBuilding([level({ id: 'piso', pageId: 'pg-1' }), level({ id: 'otra', pageId: 'pg-9', conditionIds: ['c-radier'] })], sheets, CONDITIONS);
+    expect(building.solids.some((solid) => solid.conditionId === 'c-radier')).toBe(true);
   });
 
   it('without a zone keeps the whole sheet', () => {
@@ -277,8 +297,8 @@ describe('levels store helpers', () => {
       makePage({ id: 'a', page_number: 1, name: 'ARQ-01 PLANTA primer nivel' }),
     ];
     expect(suggestLevels(pages, () => `id${(n += 1)}`)).toEqual([
-      { id: 'id1', name: 'Primer nivel', pageId: 'a', zone: null, refs: [], elevation: 0 },
-      { id: 'id2', name: 'Segundo nivel', pageId: 'b', zone: null, refs: [], elevation: 2.5 },
+      { id: 'id1', name: 'Primer nivel', pageId: 'a', zone: null, refs: [], elevation: 0, conditionIds: null },
+      { id: 'id2', name: 'Segundo nivel', pageId: 'b', zone: null, refs: [], elevation: 2.5, conditionIds: null },
     ]);
     expect(levelName(10)).toBe('Nivel 11');
   });
@@ -286,11 +306,17 @@ describe('levels store helpers', () => {
   it('reads what was saved and drops what does not fit', () => {
     const raw = JSON.stringify({
       levels: [
-        { id: 'a', name: 'Uno', pageId: 'p', zone: { x0: 0.5, y0: 0, x1: 0.2, y1: 1 }, refs: [{ image: { x: 2, y: 0 } }, { image: { x: 0.5, y: 0.5 }, building: { x: 3, y: 'no' } }], elevation: 'alto' },
+        { id: 'a', name: 'Uno', pageId: 'p', zone: { x0: 0.5, y0: 0, x1: 0.2, y1: 1 }, refs: [{ image: { x: 2, y: 0 } }, { image: { x: 0.5, y: 0.5 }, building: { x: 3, y: 'no' } }], elevation: 'alto', conditionIds: [3] },
+        { id: 'b', name: 'Cubierta', pageId: 'p', zone: null, refs: [], elevation: 7.32, conditionIds: ['c-cub'] },
         { name: 'sin id', pageId: 'p' },
       ],
     });
-    expect(readLevels(raw)).toEqual({ levels: [{ id: 'a', name: 'Uno', pageId: 'p', zone: null, refs: [{ image: { x: 0.5, y: 0.5 }, building: null }], elevation: 0 }] });
+    expect(readLevels(raw)).toEqual({
+      levels: [
+        { id: 'a', name: 'Uno', pageId: 'p', zone: null, refs: [{ image: { x: 0.5, y: 0.5 }, building: null }], elevation: 0, conditionIds: null },
+        { id: 'b', name: 'Cubierta', pageId: 'p', zone: null, refs: [], elevation: 7.32, conditionIds: ['c-cub'] },
+      ],
+    });
     expect(readLevels('{roto')).toBeNull();
   });
 });

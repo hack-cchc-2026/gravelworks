@@ -102,8 +102,8 @@ describe('Edificio in the 3D view', () => {
 
   it('adds up what the backend measured on every level', async () => {
     const levels: Level[] = [
-      { id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0 },
-      { id: 'n2', name: 'Segundo nivel', pageId: 'pg-2', zone: null, refs: [], elevation: 3.048 },
+      { id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0, conditionIds: null },
+      { id: 'n2', name: 'Segundo nivel', pageId: 'pg-2', zone: null, refs: [], elevation: 3.048, conditionIds: null },
     ];
     getLevelsStore().set(PROJECT_ID, { levels });
     await openBuilding();
@@ -112,6 +112,21 @@ describe('Edificio in the 3D view', () => {
     expect(await within(side).findByText('45,72')).toBeInTheDocument();
     expect(within(side).getByText(/una hoja partida en zonas, una sola vez/)).toBeInTheDocument();
     expect(within(side).getByText(/Sin cubierta medida/)).toBeInTheDocument();
+  });
+
+  it('lifts a level of one partida at its own elevation and says which partida it takes', async () => {
+    const levels: Level[] = [
+      { id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0, conditionIds: null },
+      { id: 'n2', name: 'Cubierta', pageId: 'pg-1', zone: null, refs: [], elevation: 3.2, conditionIds: ['c-radier'] },
+    ];
+    getLevelsStore().set(PROJECT_ID, { levels });
+    await openBuilding();
+    const side = await screen.findByRole('complementary', { name: 'Niveles y partidas del edificio' });
+    expect(await within(side).findByText(/solo Radier/)).toBeInTheDocument();
+    const solids = (await screen.findByTestId('escena')).dataset.solids?.split(',') ?? [];
+    expect(solids.filter((id) => id.startsWith('n2:'))).toEqual(['n2:s-radier']);
+    expect(solids.some((id) => id === 'n1:s-radier')).toBe(false);
+    expect(within(side).getByText(/Cubierta queda 15 cm sobre los muros de Primer nivel/)).toBeInTheDocument();
   });
 
   it('orders and removes levels', async () => {
@@ -125,7 +140,7 @@ describe('Edificio in the 3D view', () => {
   });
 
   it('edits a level in its dialog: name and elevation, saved only with «Guardar»', async () => {
-    getLevelsStore().set(PROJECT_ID, { levels: [{ id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0 }] });
+    getLevelsStore().set(PROJECT_ID, { levels: [{ id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0, conditionIds: null }] });
     const user = await openBuilding();
     await user.click(await screen.findByRole('button', { name: 'Editar Primer nivel' }));
     const dialog = await screen.findByRole('dialog', { name: 'Editar Primer nivel' });
@@ -140,8 +155,8 @@ describe('Edificio in the 3D view', () => {
   it('downloads the maqueta of the whole building, named «edificio»', async () => {
     getLevelsStore().set(PROJECT_ID, {
       levels: [
-        { id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0 },
-        { id: 'n2', name: 'Segundo nivel', pageId: 'pg-2', zone: null, refs: [], elevation: 3.048 },
+        { id: 'n1', name: 'Primer nivel', pageId: 'pg-1', zone: null, refs: [], elevation: 0, conditionIds: null },
+        { id: 'n2', name: 'Segundo nivel', pageId: 'pg-2', zone: null, refs: [], elevation: 3.048, conditionIds: null },
       ],
     });
     const user = await openBuilding();

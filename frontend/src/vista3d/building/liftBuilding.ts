@@ -80,6 +80,22 @@ export function shapesInZone(shapes: Shape[], zone: Zone | null): Shape[] {
   });
 }
 
+/**
+ * The partidas each level lifts: its own list, or else every partida but the ones another level of the same sheet
+ * takes as its own. `null` is every partida.
+ */
+function partidasOf(level: Level, levels: Level[]): { only: Set<string> | null; except: Set<string> } {
+  if (level.conditionIds) return { only: new Set(level.conditionIds), except: new Set() };
+  const except = new Set(levels.filter((other) => other.pageId === level.pageId && other.conditionIds).flatMap((other) => other.conditionIds ?? []));
+  return { only: null, except };
+}
+
+/** The shapes of the zone that belong to the level, by its partidas. */
+export function shapesOfLevel(shapes: Shape[], level: Level, levels: Level[]): Shape[] {
+  const { only, except } = partidasOf(level, levels);
+  return shapesInZone(shapes, level.zone).filter((shape) => (only ? only.has(shape.condition_id) : !except.has(shape.condition_id)));
+}
+
 /** A point of the image (0..1) in meters of its sheet. */
 const toPlan = (sheet: { width: number; depth: number }, p: Point): Vec2 => ({ x: p.x * sheet.width, y: p.y * sheet.depth });
 
@@ -171,8 +187,8 @@ function notesOf(levels: LevelLift[], solids: BuildingSolid[]): BuildingNote[] {
 
 /**
  * Lifts every level and joins them. `sheets` has the takeoff of each sheet by page id; a level whose sheet is not
- * there is listed as missing. Only the shapes inside the zone of a level are lifted. The result has no `sheet`:
- * there is no single sheet under a building.
+ * there is listed as missing. Only the shapes inside the zone of a level, of its partidas, are lifted. The result
+ * has no `sheet`: there is no single sheet under a building.
  */
 export function liftBuilding(levels: Level[], sheets: Record<string, SheetData | undefined>, conditions: Condition[]): BuildingLift {
   const solids: BuildingSolid[] = [];
@@ -181,7 +197,7 @@ export function liftBuilding(levels: Level[], sheets: Record<string, SheetData |
 
   const lifts = levels.map((level) => {
     const data = sheets[level.pageId];
-    return data ? liftLevelSheet(data.page, shapesInZone(data.shapes, level.zone), conditions) : null;
+    return data ? liftLevelSheet(data.page, shapesOfLevel(data.shapes, level, levels), conditions) : null;
   });
   const first = levels[0];
   const firstTargets = first ? firstLevelTargets(first, lifts[0]?.sheet ?? null) : [null, null];

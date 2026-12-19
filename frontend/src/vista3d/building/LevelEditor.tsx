@@ -60,6 +60,8 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
   const [zone, setZone] = useState<Zone | null>(level.zone);
   const [refs, setRefs] = useState<RefPoint[]>(level.refs);
   const [elevation, setElevation] = useState(textOf(level.elevation));
+  // One partida, or every one (null); a list of several saved before is kept while it is not changed here.
+  const [partidas, setPartidas] = useState<string[] | null>(level.conditionIds);
   const [coords, setCoords] = useState<string[][]>(level.refs.map((item) => [textOf(item.building?.x), textOf(item.building?.y)]));
   const [tool, setTool] = useState<Tool>('zone');
   const [drag, setDrag] = useState<{ start: Point; end: Point } | null>(null);
@@ -201,6 +203,7 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
       zone,
       refs: refs.map((item, at) => ({ image: item.image, building: parsedCoords[at].building })),
       elevation: elevationValue,
+      conditionIds: partidas,
     });
   }
 
@@ -304,6 +307,18 @@ export function LevelEditor({ level, index, levels, pages, conditions, onSave, o
             <label className="gw-field">
               <span className="gw-label">Cota del piso (m)</span>
               <input className="gw-input" inputMode="decimal" value={elevation} aria-invalid={tried && elevationInvalid} onChange={(event) => setElevation(event.target.value)} />
+            </label>
+
+            <label className="gw-field">
+              <span className="gw-label">Partidas</span>
+              <select className="gw-select" value={partidas?.length === 1 ? partidas[0] : ''} onChange={(event) => setPartidas(event.target.value ? [event.target.value] : null)}>
+                <option value="">Todas las de la zona</option>
+                {conditions.map((condition) => (
+                  <option key={condition.id} value={condition.id}>
+                    Solo {condition.name}
+                  </option>
+                ))}
+              </select>
             </label>
 
             <div className="gw-field">

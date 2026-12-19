@@ -18,6 +18,13 @@ const PROBLEM_TEXT: Partial<Record<PendingReason, string>> = {
 };
 
 /** One line about how the level sits in the building. */
+/** The partidas of a level, when it does not take them all. */
+function partidasText(level: Level, conditions: Condition[]): string {
+  if (!level.conditionIds) return '';
+  const names = level.conditionIds.map((id) => conditions.find((condition) => condition.id === id)?.name ?? 'una partida borrada');
+  return `, solo ${names.join(', ')}`;
+}
+
 function statusOf(result: LevelLift | undefined, index: number): string {
   if (!result) return '';
   if (result.missing) return 'Su hoja no está disponible.';
@@ -61,6 +68,7 @@ export function LevelsPanel({ levelsApi, pages, conditions, building, warnings }
       zone: null,
       refs: [],
       elevation: last ? Math.round((last.elevation + SUGGESTED_STOREY_M) * 100) / 100 : 0,
+      conditionIds: null,
     };
     update((current) => [...current, level]);
     setEditing(level.id);
@@ -122,7 +130,8 @@ export function LevelsPanel({ levelsApi, pages, conditions, building, warnings }
                   <span className="gw-list__title">{level.name || 'Sin nombre'}</span>
                   <span className="gw-hint">
                     {pageName.get(level.pageId) ?? 'Hoja que ya no está'}
-                    {level.zone ? ', una zona' : ''} · cota {formatM(level.elevation)} m
+                    {level.zone ? ', una zona' : ''}
+                    {partidasText(level, conditions)} · cota {formatM(level.elevation)} m
                   </span>
                 </div>
                 <div className="gw-niveles__buttons">

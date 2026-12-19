@@ -57,6 +57,7 @@ function readLevel(value: unknown): Level | null {
     zone: readZone(item.zone),
     refs,
     elevation: finite(item.elevation) ? item.elevation : 0,
+    conditionIds: Array.isArray(item.conditionIds) && item.conditionIds.length > 0 && item.conditionIds.every((id) => typeof id === 'string') ? (item.conditionIds as string[]) : null,
   };
 }
 
@@ -211,5 +212,6 @@ export function suggestLevels(pages: Page[], makeId: () => string = newLevelId):
       zone: null,
       refs: [],
       elevation: Math.round(index * SUGGESTED_STOREY_M * 100) / 100,
+      conditionIds: null,
     }));
 }
