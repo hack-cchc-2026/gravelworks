@@ -71,6 +71,12 @@ export function CronogramaChart({ crono, onAbrir }: Props) {
   const hoyX = (crono.hoyCol + 0.5) * dia;
   const cierreX = crono.cierreCol === null ? null : (crono.cierreCol + 0.5) * dia;
 
+  // Where today would be off to the right, as on a phone, the line opens a day before it.
+  useEffect(() => {
+    const element = scrollRef.current;
+    if (element && ancho > 0 && hoyX > (ancho - etiquetasPx) / 2) element.scrollLeft = hoyX - dia * 1.5;
+  }, [ancho, etiquetasPx, hoyX, dia]);
+
   function show(item: ItemCrono, element: HTMLElement) {
     const rect = element.getBoundingClientRect();
     // Near the top of the window the tooltip goes under the mark.
