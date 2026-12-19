@@ -63,11 +63,19 @@
   /* The unfolded search and the switcher's popover are placed on the whole bar. */
   .gw-shell__bar {
     position: relative;
-    gap: var(--space-3);
+    gap: var(--space-1); /* every icon of the bar fits 390 px */
   }
 
   .gw-shell__brand-name {
     display: none;
+  }
+
+  .gw-shell__brand {
+    margin-right: 0;
+  }
+
+  .gw-shell__tools {
+    gap: var(--space-1);
   }
 
   .gw-shell__bar .gw-switcher__button {
