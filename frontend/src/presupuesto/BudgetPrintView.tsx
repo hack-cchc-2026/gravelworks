@@ -165,15 +165,16 @@ export function BudgetPrintView({ projectName, groups, prices, currency, percent
               </thead>
               {groups.map((group, groupIndex) => {
                 const subtotal = groupSubtotal(group, prices, currency);
+                const unpriced = subtotal.missing === group.rows.length;
                 return (
                   <tbody key={group.id}>
                     {grouped && (
                       <tr className="gw-print__group">
                         <th scope="colgroup" colSpan={5}>
                           {group.label}
-                          {subtotal.missing > 0 && <span className="gw-print__partial"> · {subtotalLabel(subtotal.missing).toLowerCase()}</span>}
+                          {subtotal.missing > 0 && <span className="gw-print__partial"> · {unpriced ? 'sin precio' : subtotalLabel(subtotal.missing).toLowerCase()}</span>}
                         </th>
-                        <td className="gw-print__num">{money(subtotal.amount)}</td>
+                        <td className="gw-print__num">{unpriced ? '—' : money(subtotal.amount)}</td>
                       </tr>
                     )}
                     {group.rows.map((row, rowIndex) => (

@@ -440,6 +440,8 @@ type GroupHeaderProps = {
 /** The head of a group: it folds and unfolds its rows, and shows their subtotal, partial while some row has no price. */
 function GroupHeader({ group, prices, currency, folded, onToggle }: GroupHeaderProps) {
   const { amount, missing } = groupSubtotal(group, prices, currency);
+  // With no price in any row there is no subtotal to show: a missing price is not zero.
+  const unpriced = missing === group.rows.length;
   return (
     <tr className="gw-presupuesto__section">
       <th scope="colgroup" colSpan={5}>
@@ -453,8 +455,10 @@ function GroupHeader({ group, prices, currency, folded, onToggle }: GroupHeaderP
         <span className="gw-sr-only">
           {subtotalLabel(missing)} de {group.label}:{' '}
         </span>
-        <span className="gw-presupuesto__group-amount">{formatMoney(amount, currency)}</span>
-        {missing > 0 && (
+        <span className="gw-presupuesto__group-amount" title={unpriced ? missingText(missing) : undefined}>
+          {unpriced ? '—' : formatMoney(amount, currency)}
+        </span>
+        {missing > 0 && !unpriced && (
           <span className="gw-badge gw-badge--warning gw-presupuesto__group-partial" title={missingText(missing)}>
             parcial
           </span>

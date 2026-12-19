@@ -40,10 +40,10 @@ describe('subtotals by group', () => {
     expect(muros.getByText('$100.000')).toBeInTheDocument();
     expect(muros.getByText('parcial')).toBeInTheDocument();
 
-    // Cielo is pending: it adds nothing and its group is partial.
+    // Cielo is pending: its group has no priced row, so it shows no amount (never a zero).
     const otros = within(groupRow('Otros'));
-    expect(otros.getByText('$0')).toBeInTheDocument();
-    expect(otros.getByText('parcial')).toBeInTheDocument();
+    expect(otros.getByText('—')).toBeInTheDocument();
+    expect(otros.queryByText('$0')).not.toBeInTheDocument();
   });
 
   it('folds and unfolds a group, and remembers it for the project', async () => {
