@@ -17,6 +17,7 @@ import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { NotasScreen } from '../notas/NotasScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
 import { ProjectWithAgent } from '../assistant/viewAgent/ProjectWithAgent';
+import { ProyectosLayout } from '../cartera/ProyectosLayout';
 import { projectRouteHandle } from '../project/stages';
 import { ResumenScreen } from '../resumen/ResumenScreen';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
@@ -58,13 +59,19 @@ export const routes: RouteObject[] = [
     element: <Shell />,
     children: [
       { index: true, element: <Navigate to={paths.projects()} replace /> },
-      { path: 'projects', element: <ProjectsScreen /> },
-      { path: 'publicos', element: <PublicosScreen /> },
+      {
+        // Mis proyectos, Estudios, Equipo and Proyectos públicos share one head and one row of tabs, mounted once.
+        // «estudios» and «equipo» are pages of the list, not projects: static paths win over projects/:projectId.
+        element: <ProyectosLayout />,
+        children: [
+          { path: 'projects', element: <ProjectsScreen /> },
+          { path: 'projects/estudios', element: <EstudiosScreen /> },
+          { path: 'projects/equipo', element: <TeamScreen /> },
+          { path: 'publicos', element: <PublicosScreen /> },
+        ],
+      },
       { path: 'equipo', element: <EquipoScreen /> },
       { path: 'tablero', element: <TableroScreen /> },
-      // Before the project route: «equipo» is a page of the list, not a project.
-      { path: 'projects/equipo', element: <TeamScreen /> },
-      { path: 'projects/estudios', element: <EstudiosScreen /> },
       {
         // The head and the tabs of the project mount once; each tab is a child route below them.
         path: 'projects/:projectId',

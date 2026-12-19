@@ -1,6 +1,6 @@
 import { ClipboardList, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { formatMoney } from '../itemizado/money';
 import { usePrices } from '../itemizado/prices';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
@@ -49,8 +49,10 @@ export function CotizacionesScreen() {
   const { projectId = '' } = useParams();
   const { requests, update } = useCotizaciones(projectId);
   const { prices, currency, setPrice } = usePrices(projectId);
+  // The cronograma of Gestión links here with ?solicitud=<id>.
+  const [params] = useSearchParams();
+  const [selectedId, setSelectedId] = useState<string | null>(() => params.get('solicitud'));
   const ajustes = useAjustes(projectId);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [section, setSection] = useState<Section>('tablero');
   const [mode, setMode] = useState<Mode>({ name: 'view' });
   const [notice, setNotice] = useState<string | null>(null);

@@ -68,7 +68,17 @@ export function InmobiliariaScreen() {
         <Figure
           label="Desviación de costo"
           value={costoPct === null ? 'Sin presupuesto' : `${costoPct > 0 ? '+' : ''}${percentText(costoPct, 1)}`}
-          note={`${millones(datos.costo.proyectado)} proyectado de ${millones(datos.costo.presupuestado)}`}
+          bar={
+            datos.costo.presupuestado > 0
+              ? {
+                  share: (datos.costo.proyectado / datos.costo.presupuestado) * 100,
+                  label: 'Costo proyectado sobre el presupuestado',
+                  left: { label: 'Proyectado', value: millones(datos.costo.proyectado) },
+                  right: { label: 'Presupuestado', value: millones(datos.costo.presupuestado) },
+                }
+              : undefined
+          }
+          note={datos.costo.presupuestado > 0 ? undefined : 'Carga el presupuesto de cada etapa'}
           tone={costoPct !== null && costoPct > 5 ? 'danger' : undefined}
         />
         <Figure
