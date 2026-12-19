@@ -114,7 +114,7 @@
 /* Page: the whole width of the main area, with the same side margin as the top bar. It rises once, when it mounts. */
 .gw-page {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--gap-section);
   width: 100%;
   margin: 0 auto;
   animation: gw-rise var(--dur-panel) var(--ease-out);

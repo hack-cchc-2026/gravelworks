@@ -3,7 +3,7 @@
 .gw-flujo {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--gap-section);
   min-width: 0;
 }
 

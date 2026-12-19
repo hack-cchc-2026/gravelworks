@@ -141,7 +141,7 @@
 
 .gw-gest__view {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--gap-section);
   min-width: 0;
 }
 

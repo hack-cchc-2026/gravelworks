@@ -8,7 +8,7 @@
   --vista3d-height: max(420px, calc(100dvh - 200px));
 
   display: grid;
-  gap: var(--space-4);
+  gap: var(--gap-section);
 }
 
 /* Only when there is no canvas (nothing to lift): the sheet selector on its own. */

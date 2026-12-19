@@ -2,7 +2,7 @@
 
 .gw-licitacion {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
