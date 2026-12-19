@@ -11,11 +11,9 @@ import { clickOnPlan, keyOnPlan, OUTSIDE_SHEET, type ToolContext } from '../inte
 import { canRedo, canUndo, openSheet, resetTakeoffStore, setSelection, useTakeoffStore } from '../takeoffStore';
 import {
   AREA_TOO_FEW,
-  contextMenuOnPlan,
   HOLE_HINT,
   HOLE_OUTSIDE,
   HOLE_OVERLAP,
-  NO_MENU_WHILE_DRAWING,
   SELF_CROSSING,
   startBackout,
 } from './areaTool';
@@ -303,26 +301,5 @@ describe('hole tool', () => {
     setSelection([line.id]);
     expect(keyOnPlan(ctx('select'), 'hole')).toBe(false);
     expect(useToolStore.getState().tool).toBe('select');
-  });
-});
-
-describe('menu of an area', () => {
-  it('opens over an area, selecting it and going to Seleccionar', async () => {
-    const { ctx, radier } = await setup();
-    useToolStore.getState().setTool('area');
-    const used = contextMenuOnPlan(ctx('area'), { x: 0.45, y: 0.3 }, { clientX: 200, clientY: 120 });
-    expect(used).toBe(true);
-    expect(useToolStore.getState().tool).toBe('select');
-    expect(useTakeoffStore.getState().selection).toEqual([radier().id]);
-    expect(useTakeoffStore.getState().areaMenu).toEqual({ shapeId: radier().id, clientX: 200, clientY: 120 });
-  });
-
-  it('leaves the browser menu elsewhere, and does not open while drawing', async () => {
-    const { ctx, click, notice } = await setup();
-    expect(contextMenuOnPlan(ctx('select'), { x: 0.9, y: 0.9 }, { clientX: 0, clientY: 0 })).toBe(false);
-    click('area', square[0]);
-    expect(contextMenuOnPlan(ctx('area'), { x: 0.45, y: 0.3 }, { clientX: 0, clientY: 0 })).toBe(true);
-    expect(notice()).toBe(NO_MENU_WHILE_DRAWING);
-    expect(useTakeoffStore.getState().areaMenu).toBeNull();
   });
 });

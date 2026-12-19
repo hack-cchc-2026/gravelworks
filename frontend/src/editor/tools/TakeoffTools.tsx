@@ -8,7 +8,6 @@ import type { FitRect } from '../fit';
 import { tokenColor } from '../tokenColor';
 import { useToolStore } from '../toolStore';
 import { usePlanPointer, usePlanView } from '../viewContext';
-import { contextMenuOnPlan } from './area/areaTool';
 import { OutlinePreview } from './area/OutlinePreview';
 import { isDrawingTool } from './arming';
 import { useTakeoffBehaviour } from './behaviour';
@@ -43,7 +42,7 @@ const RUBBER_DASH_PX = [6, 4];
  * line being drawn and the selection. The shapes themselves are drawn by ShapesLayer.
  */
 export function TakeoffTools({ page }: { page: Page }) {
-  const { fit, zoom, clientToPlan } = usePlanView();
+  const { fit, zoom } = usePlanView();
   const tool = useToolStore((state) => state.tool);
   const condition = useActiveCondition(page.project_id);
   const shapes = usePageShapes(page.id).data ?? NO_SHAPES;
@@ -81,18 +80,6 @@ export function TakeoffTools({ page }: { page: Page }) {
       return current.tool === 'select' && hitTest(point, current.drawables, current.fit, current.zoom) !== null;
     },
   });
-
-  // The right button over an area opens its menu (area/AreaMenu.tsx).
-  useEffect(() => {
-    const container = groupRef.current?.getStage()?.container();
-    if (!container) return undefined;
-    const onContextMenu = (event: MouseEvent) => {
-      const point = clientToPlan(event.clientX, event.clientY);
-      if (contextMenuOnPlan(latest.current, point, event)) event.preventDefault();
-    };
-    container.addEventListener('contextmenu', onContextMenu);
-    return () => container.removeEventListener('contextmenu', onContextMenu);
-  }, [clientToPlan]);
 
   // Crosshair while a drawing tool is armed (the viewer keeps its own cursor while panning).
   useEffect(() => {

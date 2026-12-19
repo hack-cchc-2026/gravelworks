@@ -22,8 +22,11 @@ export type NoticeTone = 'info' | 'error';
 /** A button of the message, such as «Deshacer» after a delete. */
 export type NoticeAction = { label: string; run: () => void };
 export type Notice = { id: number; text: string; tone: NoticeTone; action?: NoticeAction };
-/** The menu of an area opened with the right button, at viewport coordinates. */
-export type AreaMenu = { shapeId: string; clientX: number; clientY: number };
+/**
+ * The menu of the plan (CanvasContextMenu), at viewport coordinates: over a shape, or over an
+ * empty spot when `shapeId` is `null`.
+ */
+export type PlanMenu = { shapeId: string | null; clientX: number; clientY: number };
 
 type TakeoffState = {
   pageId: string | null;
@@ -34,7 +37,7 @@ type TakeoffState = {
   outline: OutlineDraft | null;
   /** The area that gets the hole while the hole tool is on. */
   backoutParentId: string | null;
-  areaMenu: AreaMenu | null;
+  contextMenu: PlanMenu | null;
   selection: string[];
   history: History;
   /** `shapes:batch` calls not answered yet: undo and redo wait for them. */
@@ -50,7 +53,7 @@ const INITIAL: TakeoffState = {
   chain: null,
   outline: null,
   backoutParentId: null,
-  areaMenu: null,
+  contextMenu: null,
   selection: [],
   history: EMPTY_HISTORY,
   pending: 0,
@@ -73,7 +76,7 @@ const CLEAN_SHEET = {
   chain: null,
   outline: null,
   backoutParentId: null,
-  areaMenu: null,
+  contextMenu: null,
   selection: [],
   history: EMPTY_HISTORY,
   notice: null,
@@ -116,12 +119,12 @@ export function setBackoutParent(backoutParentId: string | null): void {
   set({ backoutParentId });
 }
 
-export function openAreaMenu(menu: AreaMenu): void {
-  set({ areaMenu: menu });
+export function openContextMenu(menu: PlanMenu): void {
+  set({ contextMenu: menu });
 }
 
-export function closeAreaMenu(): void {
-  if (get().areaMenu) set({ areaMenu: null });
+export function closeContextMenu(): void {
+  if (get().contextMenu) set({ contextMenu: null });
 }
 
 /** A line or an outline is open: undo takes its points, redo waits. */

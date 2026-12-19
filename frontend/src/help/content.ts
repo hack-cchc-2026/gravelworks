@@ -124,7 +124,7 @@ function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
   const view: HelpSection = {
     title: 'Vista y deshacer',
-    text: 'La rueda acerca y aleja donde está el mouse. Para moverte, arrastra un lugar vacío del plano, o con la barra espaciadora o el botón del medio. Ctrl+Z deshace.',
+    text: 'La rueda acerca y aleja donde está el mouse. Para moverte, arrastra un lugar vacío del plano, o con la barra espaciadora o el botón del medio. Ctrl+Z deshace y el clic derecho abre las acciones, con sus atajos.',
   };
   const scale = scaleSection(hasScale);
   // Without a scale nothing is measured: that comes first.

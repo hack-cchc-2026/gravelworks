@@ -38,6 +38,10 @@ describe('helpFor', () => {
     expect(text).not.toMatch(/…|pronto/i);
   });
 
+  it('in the editor, «Deshacer» also points to the right-click menu', () => {
+    expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Vista y deshacer')).toContain('clic derecho');
+  });
+
   it('in the editor, a sheet without scale puts the scale first and says there are no measures', () => {
     const sections = helpFor('editor', { hasScale: false, activeKind: null });
     expect(titles(sections)[0]).toBe('Escala');
