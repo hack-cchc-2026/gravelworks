@@ -1,6 +1,9 @@
 import type { Pendiente, PendienteKind, Target } from './detect';
 import type { PendientesState } from './store';
 
+/** An aclaración of the mandante that answers a consulta. `stillOpen`: it left something undefined. */
+export type Answer = { id: string; reference: string; stillOpen: boolean };
+
 /** A line of the list: a detected pending or an own query, with what the person changed. */
 export type Consulta = {
   id: string;
@@ -15,6 +18,10 @@ export type Consulta = {
   proposed: string;
   edited: boolean;
   resolved: boolean;
+  /** The aclaraciones that answer it. A detected pending stays in the list while it is still detected. */
+  answeredBy: Answer[];
+  /** Resolved by an answer, not by a mark of the person: it cannot be reopened with a click. */
+  closedByAnswer: boolean;
   targets: Target[];
 };
 
@@ -29,7 +36,11 @@ export type PendientesList = {
  * Detected pendings plus own queries, split by the resolved marks. A pending that is no longer detected is gone
  * (it was fixed in the editor), whatever was saved for it; an own query stays until it is deleted.
  */
-export function buildList(detected: readonly Pendiente[], saved: PendientesState): PendientesList {
+export function buildList(
+  detected: readonly Pendiente[],
+  saved: PendientesState,
+  answers: ReadonlyMap<string, readonly Answer[]> = new Map(),
+): PendientesList {
   const marked = new Set(saved.resolved);
   const all: Consulta[] = [
     ...detected.map((pending): Consulta => {
@@ -44,11 +55,16 @@ export function buildList(detected: readonly Pendiente[], saved: PendientesState
         proposed: pending.question,
         edited: edit !== undefined && edit !== pending.question,
         resolved: marked.has(pending.id),
+        answeredBy: [...(answers.get(pending.id) ?? [])],
+        closedByAnswer: false,
         targets: pending.targets,
       };
     }),
-    ...saved.custom.map(
-      (item): Consulta => ({
+    ...saved.custom.map((item): Consulta => {
+      const answeredBy = [...(answers.get(item.id) ?? [])];
+      // An own query has nothing that detects what is missing: it is answered unless the answer says it is not enough.
+      const closedByAnswer = answeredBy.some((answer) => !answer.stillOpen);
+      return {
         id: item.id,
         kind: 'propia',
         title: 'Consulta propia',
@@ -57,10 +73,12 @@ export function buildList(detected: readonly Pendiente[], saved: PendientesState
         question: item.text,
         proposed: '',
         edited: false,
-        resolved: marked.has(item.id),
+        resolved: marked.has(item.id) || closedByAnswer,
+        answeredBy,
+        closedByAnswer,
         targets: [],
-      }),
-    ),
+      };
+    }),
   ];
   return { active: all.filter((item) => !item.resolved), resolved: all.filter((item) => item.resolved) };
 }
