@@ -3,95 +3,146 @@
  * features only mount their pieces inside it (see README.md, "Reglas del editor").
  *
  *   +--------+--------------------------------+-----------+
- *   | bar    |                                | assistant |
- *   +--------+  canvas (plan + floating       | (when     |
- *   | side   |  pieces)                       |  open)    |
+ *   | side   | [chip]                         | assistant |
+ *   |        |  canvas (plan + floating       | (when     |
+ *   |        |  pieces)                       |  open)    |
  *   +--------+--------------------------------+-----------+
  *
- * The side panel can be hidden (.gw-editor--side-hidden): the canvas takes its width
- * and the bar floats over the top-left corner of the canvas. The assistant is a column
- * of its own (.gw-editor--assistant-open) that pushes the canvas. Each state has its own
- * template, so a hidden column never leaves a stray gap.
+ * Full bleed: the columns run from the top bar to the edges of the window, with no margin,
+ * radius or frame around them; a hairline separates the canvas from a panel beside it. The
+ * sheet chip (back and «A-101 · 1:100») floats over the top-left corner of the canvas. The
+ * side panel can be hidden (.gw-editor--side-hidden): the canvas takes its width. The
+ * assistant is a column of its own (.gw-editor--assistant-open) that pushes the canvas.
  */
 .gw-editor {
   display: grid;
-  grid-template:
-    'bar canvas' var(--editor-bar-height)
-    'side canvas' minmax(0, 1fr)
-    / var(--editor-side-width) minmax(0, 1fr);
-  column-gap: var(--editor-gap);
+  grid-template: 'side canvas' minmax(0, 1fr) / var(--editor-side-width) minmax(0, 1fr);
   height: 100%;
-  padding: 0 var(--editor-gap) var(--editor-gap);
 }
 
 .gw-editor--assistant-open {
-  grid-template:
-    'bar canvas assistant' var(--editor-bar-height)
-    'side canvas assistant' minmax(0, 1fr)
-    / var(--editor-side-width) minmax(0, 1fr) var(--editor-assistant-width);
+  grid-template: 'side canvas assistant' minmax(0, 1fr) / var(--editor-side-width) minmax(0, 1fr) var(--editor-assistant-width);
 }
 
 .gw-editor--side-hidden {
-  grid-template:
-    'canvas' var(--editor-bar-height)
-    'canvas' minmax(0, 1fr)
-    / minmax(0, 1fr);
+  grid-template: 'canvas' minmax(0, 1fr) / minmax(0, 1fr);
 }
 
 .gw-editor--side-hidden.gw-editor--assistant-open {
-  grid-template:
-    'canvas assistant' var(--editor-bar-height)
-    'canvas assistant' minmax(0, 1fr)
-    / minmax(0, 1fr) var(--editor-assistant-width);
+  grid-template: 'canvas assistant' minmax(0, 1fr) / minmax(0, 1fr) var(--editor-assistant-width);
 }
 
+/* The sheet chip: a pill over the top-left corner of the canvas, at the height of the other
+   floating pieces, with the back button and the sheet. */
 .gw-editor__bar {
-  display: flex;
-  grid-area: bar;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  padding: 0;
-}
-
-.gw-editor__nav {
-  flex: 1;
-}
-
-.gw-editor__nav strong {
-  display: block;
-  overflow: hidden;
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-title);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Side panel hidden: the bar becomes the title pill floating over the top-left corner of the
-   canvas, at the height of the other floating pieces: the back button and the sheet name. */
-.gw-editor--side-hidden .gw-editor__bar {
   position: relative;
   z-index: var(--z-float);
+  display: flex;
   grid-area: canvas;
   align-self: start;
   justify-self: start;
-  max-width: var(--width-menu);
+  align-items: center;
+  max-width: calc(100% - 2 * var(--editor-inset-x));
   height: var(--editor-pill-height);
-  margin: var(--editor-gap);
+  margin: var(--editor-inset-top) var(--editor-inset-x);
   padding: var(--space-1);
   border-radius: var(--radius-pill);
   background: var(--color-surface);
   box-shadow: var(--shadow-float);
 }
 
-/* The name keeps clear of the round end of the pill, as the back button does of the other end. */
-.gw-editor--side-hidden .gw-editor__nav strong {
-  padding-right: var(--space-2);
+.gw-editor__nav {
+  gap: var(--space-0-5);
+  min-width: 0;
 }
 
-.gw-editor--side-hidden .gw-editor__bar > .gw-badge {
-  display: none;
+.gw-sheet-chip {
+  position: relative;
+  min-width: 0;
+}
+
+.gw-sheet-chip__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2) 0 var(--space-2-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.gw-sheet-chip__button:hover,
+.gw-sheet-chip__button[aria-expanded='true'] {
+  background: var(--color-surface-sunken);
+}
+
+.gw-sheet-chip__text {
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gw-sheet-chip__text strong {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-sheet-chip__button svg {
+  flex: none;
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  color: var(--color-text-soft);
+}
+
+/* The details: a menu below the chip, from its left edge. */
+.gw-sheet-chip__details {
+  top: calc(100% + var(--space-2) + var(--space-1));
+  left: calc(-1 * (var(--control-height-sm) + var(--space-0-5) + var(--space-1)));
+  display: grid;
+  gap: var(--space-2);
+  width: var(--width-menu);
+  padding: var(--space-3);
+}
+
+.gw-sheet-chip__name {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Label and value rows: two columns, the labels on the left in the secondary colour, every
+   value aligned to the right edge in the same column; the same spacing between all rows. */
+.gw-sheet-chip__rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1-5) var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.gw-sheet-chip__rows > div {
+  display: contents;
+}
+
+.gw-sheet-chip__rows dt {
+  color: var(--color-text-soft);
+}
+
+.gw-sheet-chip__rows dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gw-sheet-chip__action {
+  width: 100%;
 }
 
 /* Tab that hides and shows the side panel: a half circle on the left edge of the canvas, flat
@@ -144,9 +195,27 @@
   min-height: 0;
   padding: 0;
   overflow: auto;
-  border-radius: var(--radius-xl);
+  border-right: var(--hairline) solid var(--color-border);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+}
+
+/* The panel scrolls under its head: «Partidas» and «Nueva partida» stay on top (as the head of
+   the partida form already does) and the scrollbar starts below them. The head's height is
+   --gw-cond-head of conditions.css, set on the panel's child, so it is repeated here. */
+.gw-editor__side .gw-cond-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-canvas-ui);
+  background: var(--color-surface);
+}
+
+.gw-editor__side::-webkit-scrollbar-track {
+  margin-top: calc(var(--control-height) + var(--space-3) * 2);
+}
+
+/* Menus and popovers of the editor that scroll keep their scrollbar off the rounded corners. */
+.gw-editor .gw-menu::-webkit-scrollbar-track {
+  margin-block: var(--radius-lg);
 }
 
 .gw-editor__side .gw-list {
@@ -170,17 +239,22 @@
   z-index: var(--z-base);
   grid-area: canvas;
   overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--color-canvas);
-  box-shadow: var(--ring-inset);
+  background: var(--color-plan-backdrop);
   container-type: inline-size;
   isolation: isolate;
 }
 
-/* Assistant: a column of the frame, full height, that pushes the canvas */
+/* Assistant: a column of the frame, full height, that pushes the canvas. Full bleed like the
+   side panel: no radius nor shadow of a card, a hairline on the canvas side. */
 .gw-editor__assistant {
   grid-area: assistant;
   min-height: 0;
+}
+
+.gw-editor > .gw-editor__assistant {
+  border-left: var(--hairline) solid var(--color-border);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* A docked panel on the right frees that column for the bottom-right and top-right corners; it starts below the top toolbar */
@@ -199,7 +273,7 @@ body:has(.gw-editor--side-hidden) {
 }
 
 body:has(.gw-editor--assistant-open) {
-  --editor-toast-right: calc(var(--editor-assistant-width) + var(--editor-gap));
+  --editor-toast-right: var(--editor-assistant-width);
 }
 
 body:has(.gw-editor) .gw-toast-region {
@@ -220,20 +294,20 @@ body:has(.gw-editor) .gw-toast {
 }
 
 .gw-float--top {
-  top: var(--editor-gap);
+  top: var(--editor-inset-top);
   left: 50%;
-  max-width: calc(100% - 2 * var(--editor-gap));
+  max-width: calc(100% - 2 * var(--editor-inset-x));
   transform: translateX(-50%);
 }
 
 .gw-float--top-left {
-  top: var(--editor-gap);
-  left: var(--editor-gap);
+  top: var(--editor-inset-top);
+  left: var(--editor-inset-x);
 }
 
 .gw-float--top-right {
-  top: var(--editor-gap);
-  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  top: var(--editor-inset-top);
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
 }
 
 .gw-float--bottom {
@@ -244,11 +318,11 @@ body:has(.gw-editor) .gw-toast {
 
 .gw-float--bottom-left {
   bottom: var(--editor-gap);
-  left: var(--editor-gap);
+  left: var(--editor-inset-x);
 }
 
 .gw-float--bottom-right {
-  right: calc(var(--editor-gap) + var(--editor-inset-right));
+  right: calc(var(--editor-inset-x) + var(--editor-inset-right));
   bottom: var(--editor-gap);
 }
 
@@ -257,7 +331,7 @@ body:has(.gw-editor) .gw-toast {
   --float-width: var(--editor-assistant-width);
 
   top: var(--editor-float-offset);
-  right: var(--editor-gap);
+  right: var(--editor-inset-x);
   bottom: var(--editor-gap);
   z-index: var(--z-panel);
   width: var(--float-width);

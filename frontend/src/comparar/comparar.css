@@ -44,7 +44,7 @@
   height: 400px;
   overflow: hidden;
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  background: var(--color-surface-sunken);
+  background: var(--color-plan-backdrop);
 }
 
 .gw-compare__head {

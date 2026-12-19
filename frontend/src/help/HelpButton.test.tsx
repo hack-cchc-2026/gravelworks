@@ -84,7 +84,7 @@ describe('help of the top bar', () => {
 
     const user = await openHelp();
     expect(within(popover()).getByText(/^Elige la partida en el panel, o con el botón «Medir» de la barra/)).toBeInTheDocument();
-    expect(sectionTitles()).toEqual(['Partidas', 'Medir', 'Escala', 'Deshacer']);
+    expect(sectionTitles()).toEqual(['Partidas', 'Medir', 'Escala', 'Vista y deshacer']);
 
     act(() => useConditionsStore.getState().setActiveCondition(radier?.id ?? null));
     expect(await within(popover()).findByText(/cada esquina y cierra en el primer punto o con doble clic/)).toBeInTheDocument();

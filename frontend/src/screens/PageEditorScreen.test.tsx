@@ -14,7 +14,7 @@ async function openEditor() {
   const [project] = await client.listProjects();
   const [page] = await client.listPages(project.id);
   const view = renderApp(paths.page(project.id, page.id), { client });
-  await screen.findByText(page.name);
+  await screen.findByRole('button', { name: (name) => name.startsWith(page.name) });
   return { ...view, client, project, page, user: userEvent.setup() };
 }
 
@@ -54,10 +54,12 @@ describe('conditions panel of the editor', () => {
     expect(tab.parentElement).toHaveClass('gw-editor__canvas');
     expect(tab).toHaveAttribute('title', 'Ocultar partidas ([)');
     expect(tab).toHaveAttribute('aria-controls', side()?.id);
-    // The title keeps only the back button and the name of the sheet.
+    // The sheet chip keeps only the back button and the sheet.
     const title = document.querySelector('.gw-editor__bar');
-    expect(title?.querySelectorAll('a, button')).toHaveLength(1);
+    expect(title?.querySelectorAll('a')).toHaveLength(1);
     expect(title?.querySelector('a')).toHaveAccessibleName('Volver a las hojas');
+    expect(title?.querySelectorAll('button')).toHaveLength(1);
+    expect(title?.querySelector('button')).toHaveClass('gw-sheet-chip__button');
   });
 
   it('remembers the choice for the session', async () => {

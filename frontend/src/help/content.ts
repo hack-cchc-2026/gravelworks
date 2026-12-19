@@ -109,10 +109,13 @@ function editorSections({ hasScale, activeKind }: EditorHelpState): HelpSection[
     text: activeKind ? ACTIVE_CONDITION : `${lead} ${volume}`,
   };
   const measure: HelpSection = { title: 'Medir', text: MEASURE_TEXT[activeKind ?? 'none'] };
-  const undo: HelpSection = { title: 'Deshacer', text: 'Ctrl+Z deshace el último cambio.' };
+  const view: HelpSection = {
+    title: 'Vista y deshacer',
+    text: 'La rueda acerca y aleja donde está el mouse. Para moverte, arrastra un lugar vacío del plano, o con la barra espaciadora o el botón del medio. Ctrl+Z deshace.',
+  };
   const scale = scaleSection(hasScale);
   // Without a scale nothing is measured: that comes first.
-  return hasScale === false ? [scale, conditions, measure, undo] : [conditions, measure, scale, undo];
+  return hasScale === false ? [scale, conditions, measure, view] : [conditions, measure, scale, view];
 }
 
 /** Help of the screen that is open; in the editor it also follows the sheet and the active condition. */

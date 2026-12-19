@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { useRef, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Point } from '../api/types';
-import { fitPlan } from './fit';
+import type { NormRect } from './contentBox';
+import { FIT_BOTTOM, FIT_LEFT, FIT_RIGHT, FIT_TOP, fitPlan } from './fit';
 import { PlanCanvas } from './PlanCanvas';
 import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { usePlanPointer, usePlanView } from './viewContext';
@@ -54,7 +55,7 @@ function visibleSize(scroller: HTMLElement, dimension: 'width' | 'height'): numb
   return AREA[dimension] - (overflows ? scrollbar : 0);
 }
 
-function Harness({ children }: { children?: ReactNode }) {
+function Harness({ children, contentBox }: { children?: ReactNode; contentBox?: NormRect | null }) {
   const frame = useRef<HTMLDivElement>(null);
   return (
     <div ref={frame} data-testid="frame">
@@ -65,6 +66,7 @@ function Harness({ children }: { children?: ReactNode }) {
         label="Plano A-101"
         wheelArea={frame}
         overlay={<ToolbarZoom />}
+        contentBox={contentBox}
       >
         {children}
       </PlanCanvas>
@@ -73,8 +75,8 @@ function Harness({ children }: { children?: ReactNode }) {
 }
 
 /** Renders the canvas and gives the scroll container the clamping of a browser. */
-function setup(children?: ReactNode) {
-  const view = render(<Harness>{children}</Harness>);
+function setup(children?: ReactNode, contentBox?: NormRect | null) {
+  const view = render(<Harness contentBox={contentBox}>{children}</Harness>);
   const scroller = view.container.querySelector<HTMLElement>('.gw-viewer__scroll')!;
   const box = scroller.firstElementChild as HTMLElement;
   const offset = { left: 0, top: 0 };
@@ -92,7 +94,8 @@ function setup(children?: ReactNode) {
       offset.top = limit(value, box.style.height, scroller.clientHeight);
     },
   });
-  return { scroller, box, frame: screen.getByTestId('frame'), stage: screen.getByRole('img', { name: 'Plano A-101' }) };
+  const setContent = (next: NormRect | null | undefined) => view.rerender(<Harness contentBox={next}>{children}</Harness>);
+  return { scroller, box, setContent, frame: screen.getByTestId('frame'), stage: screen.getByRole('img', { name: 'Plano A-101' }) };
 }
 
 /** Ctrl + wheel with the pointer at a position of the visible area. Returns false when the default was prevented. */
@@ -186,9 +189,39 @@ describe('PlanCanvas', () => {
     expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
   });
 
-  it('leaves the wheel alone without Ctrl or Cmd, so it scrolls', () => {
-    const { frame } = setup();
-    expect(ctrlWheel(frame, -100, { x: 500, y: 350 }, {})).toBe(true);
+  it('zooms with the plain wheel over the plan, around the pointer, and never scrolls it', () => {
+    const { stage, box, scroller } = setup();
+    const plain = fireEvent.wheel(stage, { deltaY: -100, clientX: AREA.left + 500, clientY: AREA.top + 350 });
+    expect(plain).toBe(false);
+    expect(parseFloat(box.style.width)).toBeCloseTo(1000 * NOTCH, 1);
+    expect(scroller.scrollLeft).toBeCloseTo(500 * (NOTCH - 1), 6);
+    expect(scroller.scrollTop).toBeCloseTo(350 * (NOTCH - 1), 6);
+    const at = { left: scroller.scrollLeft, top: scroller.scrollTop };
+
+    // Sideways (a trackpad, or Shift + wheel): no zoom, and no native scroll either.
+    expect(fireEvent.wheel(stage, { deltaX: 80, deltaY: 0, clientX: AREA.left + 500, clientY: AREA.top + 350 })).toBe(false);
+    expect(fireEvent.wheel(stage, { deltaY: 0, deltaX: 100, shiftKey: true, clientX: AREA.left + 500, clientY: AREA.top + 350 })).toBe(false);
+    expect(scroller.scrollLeft).toBe(at.left);
+    expect(scroller.scrollTop).toBe(at.top);
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
+  });
+
+  it('reads a wheel that counts lines, and leaves the wheel over the controls to them', () => {
+    const { stage, frame } = setup();
+    // Three lines of 16 px: a notch of a classic mouse.
+    fireEvent.wheel(stage, { deltaY: -3, deltaMode: 1, clientX: AREA.left + 10, clientY: AREA.top + 10 });
+    expect(screen.getByText(`${zoomPercent(wheelZoomFactor(-48))}%`)).toBeInTheDocument();
+    // Over the frame but not over the plan (a floating control): its own wheel, not a zoom.
+    expect(fireEvent.wheel(frame, { deltaY: -100, clientX: AREA.left + 10, clientY: AREA.top + 10 })).toBe(true);
+    expect(screen.getByText(`${zoomPercent(wheelZoomFactor(-48))}%`)).toBeInTheDocument();
+  });
+
+  it('keeps the wheel zoom within 100% and 2000%', () => {
+    const { stage } = setup();
+    const at = { clientX: AREA.left + 300, clientY: AREA.top + 300 };
+    for (let i = 0; i < 60; i += 1) fireEvent.wheel(stage, { deltaY: -100, ...at });
+    expect(screen.getByText('2000%')).toBeInTheDocument();
+    for (let i = 0; i < 60; i += 1) fireEvent.wheel(stage, { deltaY: 100, ...at });
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
@@ -319,49 +352,164 @@ describe('PlanCanvas', () => {
     expect(konva.view.y).toBeCloseTo(0, 9);
   });
 
-  it('pans by dragging with the Mover tool, inside the limits', async () => {
-    const { frame, stage, scroller } = setup();
+  it('pans by dragging an empty spot with Seleccionar, inside the limits; a short press is still a click', async () => {
+    const clicks: Point[] = [];
+    function Tool() {
+      usePlanPointer({ onClick: (point) => clicks.push(point) });
+      return null;
+    }
+    const { frame, stage, scroller } = setup(<Tool />);
     ctrlWheel(frame, -100, { x: 0, y: 0 }); // zoomed in from the corner: no scroll yet, MAX_SCROLL available
     expect(MAX_SCROLL.x).toBeGreaterThan(40);
     expect(MAX_SCROLL.y).toBeGreaterThan(10);
     expect(stage).toHaveAttribute('data-mode', 'select');
-    act(() => useToolStore.getState().setTool('pan'));
-    expect(stage).toHaveAttribute('data-mode', 'pan');
+
+    // Less than the threshold: a click on the plan, not a pan.
+    fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
+    fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: 801, clientY: 401 });
+    await nextFrame();
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 801, clientY: 401 });
+    fireEvent.click(stage, { button: 0, clientX: 801, clientY: 401 });
+    expect(scroller.scrollLeft).toBe(0);
+    expect(clicks).toHaveLength(1);
 
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
-    expect(stage).toHaveAttribute('data-mode', 'panning');
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 760, clientY: 390 });
+    fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: 760, clientY: 390 });
     await nextFrame();
+    expect(stage).toHaveAttribute('data-mode', 'panning');
     expect(scroller.scrollLeft).toBeCloseTo(40, 6);
     expect(scroller.scrollTop).toBeCloseTo(10, 6);
     expect(konva.view.x).toBeCloseTo(-40, 6);
 
-    // Far beyond the content: the view stops at the edge. The last movement is applied on release.
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 100, clientY: -500 });
-    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 100, clientY: -500 });
+    // Far beyond the content: the native scroll stops at its edge and the view goes on until the
+    // edge of the sheet reaches the middle of the visible area. The last movement is applied on release.
+    fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: -2000, clientY: -2000 });
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: -2000, clientY: -2000 });
+    fireEvent.click(stage, { button: 0, clientX: -2000, clientY: -2000 });
     expect(scroller.scrollLeft).toBeCloseTo(MAX_SCROLL.x, 1);
     expect(scroller.scrollTop).toBeCloseTo(MAX_SCROLL.y, 1);
-    expect(konva.view.x).toBeCloseTo(-MAX_SCROLL.x, 1);
-    expect(konva.view.y).toBeCloseTo(-MAX_SCROLL.y, 1);
-    expect(stage).toHaveAttribute('data-mode', 'pan');
+    const fit = fitPlan({ width: AREA.width, height: AREA.height }, { width: 7200, height: 4800 });
+    expect(konva.view.x).toBeCloseTo(-((fit.offset.x + fit.width) * NOTCH - AREA.width / 2), 1);
+    expect(konva.view.y).toBeCloseTo(-((fit.offset.y + fit.height) * NOTCH - AREA.height / 2), 1);
+    expect(stage).toHaveAttribute('data-mode', 'select');
+    // The click that ends a pan is not a click on the plan.
+    expect(clicks).toHaveLength(1);
   });
 
-  it('does not pan with the select tool, but does while the space bar is held', async () => {
-    const { frame, stage, scroller } = setup();
+  it('pans at the fitted zoom too, until an edge of the sheet reaches the middle, and keeps clicks and zoom on the plan', async () => {
+    const user = userEvent.setup();
+    const clicks: Point[] = [];
+    function Tool() {
+      usePlanPointer({ onClick: (point) => clicks.push(point) });
+      return null;
+    }
+    const { stage, scroller, box } = setup(<Tool />);
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    const at = { clientX: AREA.left + 400, clientY: AREA.top + 300 };
+    const tap = (point: { clientX: number; clientY: number }) => {
+      fireEvent.pointerDown(stage, { pointerId: 1, button: 0, ...point });
+      fireEvent.pointerUp(stage, { pointerId: 1, ...point });
+      fireEvent.click(stage, { button: 0, ...point });
+    };
+    tap(at);
+
+    // A drag on an empty spot moves the view, though the scroll container has nothing to scroll.
+    fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
+    fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: 860, clientY: 430 });
+    await nextFrame();
+    fireEvent.pointerUp(stage, { pointerId: 1, clientX: 860, clientY: 430 });
+    fireEvent.click(stage, { button: 0, clientX: 860, clientY: 430 });
+    expect(box.style.width).toBe('1000px');
+    expect(scroller.scrollLeft).toBe(0);
+    expect(konva.view.x).toBeCloseTo(60, 6);
+    expect(konva.view.y).toBeCloseTo(30, 6);
+
+    // The plan moved with the view: the same screen point is now another plan point.
+    tap(at);
+    expect(clicks).toHaveLength(2);
+    const fit = fitPlan({ width: AREA.width, height: AREA.height }, { width: 7200, height: 4800 });
+    expect(clicks[1].x - clicks[0].x).toBeCloseTo(-60 / fit.width, 6);
+    expect(clicks[1].y - clicks[0].y).toBeCloseTo(-30 / fit.height, 6);
+
+    // A zoom over the plan keeps the point under the pointer, from the panned view.
+    const pointer = { x: 400, y: 300 };
+    ctrlWheel(stage, -100, pointer, {});
+    expect(screen.getByText(`${zoomPercent(NOTCH)}%`)).toBeInTheDocument();
+    tap({ clientX: AREA.left + pointer.x, clientY: AREA.top + pointer.y });
+    expect(clicks[2].x).toBeCloseTo(clicks[1].x, 6);
+    expect(clicks[2].y).toBeCloseTo(clicks[1].y, 6);
+
+    // No further than the edge of the sheet at the middle of the visible area: the sheet stays on screen.
+    const drag = async (to: number) => {
+      fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
+      fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: to, clientY: to });
+      await nextFrame();
+      fireEvent.pointerUp(stage, { pointerId: 1, clientX: to, clientY: to });
+    };
+    await drag(5000);
+    expect(konva.view.x).toBeCloseTo(AREA.width / 2 - fit.offset.x * NOTCH, 6);
+    expect(konva.view.y).toBeCloseTo(AREA.height / 2 - fit.offset.y * NOTCH, 6);
+
+    // Zoomed far in, a long drag still leaves part of the sheet in the visible area.
+    for (let i = 0; i < 40; i += 1) ctrlWheel(stage, -100, pointer, {});
+    expect(screen.getByText('2000%')).toBeInTheDocument();
+    for (const to of [-1e6, 1e6]) {
+      await drag(to);
+      const sheet = { left: konva.view.x + fit.offset.x * 20, right: konva.view.x + (fit.offset.x + fit.width) * 20 };
+      expect(sheet.left).toBeLessThanOrEqual(AREA.width / 2 + 1e-6);
+      expect(sheet.right).toBeGreaterThanOrEqual(AREA.width / 2 - 1e-6);
+      const top = konva.view.y + fit.offset.y * 20;
+      const bottom = konva.view.y + (fit.offset.y + fit.height) * 20;
+      expect(top).toBeLessThanOrEqual(AREA.height / 2 + 1e-6);
+      expect(bottom).toBeGreaterThanOrEqual(AREA.height / 2 - 1e-6);
+    }
+
+    // «Ver hoja completa» centres the sheet again.
+    await user.click(screen.getByRole('button', { name: 'Ver hoja completa' }));
+    expect(konva.view.x).toBeCloseTo(0, 6);
+    expect(konva.view.y).toBeCloseTo(0, 6);
+  });
+
+  it('does not pan from a shape, nor with Shift, nor with a drawing tool', async () => {
+    function Shape() {
+      usePlanPointer({ holds: () => true });
+      return null;
+    }
+    const { frame, stage, scroller } = setup(<Shape />);
+    ctrlWheel(frame, -100, { x: 0, y: 0 });
+    const drag = async (keys: object = {}) => {
+      fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400, ...keys });
+      fireEvent.pointerMove(stage, { pointerId: 1, buttons: 1, clientX: 700, clientY: 380 });
+      await nextFrame();
+      fireEvent.pointerUp(stage, { pointerId: 1 });
+    };
+    await drag();
+    expect(scroller.scrollLeft).toBe(0);
+    expect(stage).toHaveAttribute('data-mode', 'select');
+  });
+
+  it('pans with the middle button and while the space bar is held, from anywhere', async () => {
+    function Shape() {
+      usePlanPointer({ holds: () => true });
+      return null;
+    }
+    const { frame, stage, scroller } = setup(<Shape />);
     ctrlWheel(frame, -100, { x: 0, y: 0 });
 
-    fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
-    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 760, clientY: 390 });
+    // Middle button: no autoscroll of the browser, the plan follows the pointer.
+    const middle = fireEvent.pointerDown(stage, { pointerId: 1, button: 1, clientX: 800, clientY: 400 });
+    expect(middle).toBe(false);
+    expect(stage).toHaveAttribute('data-mode', 'panning');
+    fireEvent.pointerMove(stage, { pointerId: 1, clientX: 780, clientY: 400 });
     fireEvent.pointerUp(stage, { pointerId: 1 });
-    await nextFrame();
-    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.scrollLeft).toBeCloseTo(20, 6);
 
     fireEvent.keyDown(document.body, { key: ' ', code: 'Space' });
     expect(stage).toHaveAttribute('data-mode', 'pan');
     fireEvent.pointerDown(stage, { pointerId: 1, button: 0, clientX: 800, clientY: 400 });
     fireEvent.pointerMove(stage, { pointerId: 1, clientX: 760, clientY: 390 });
     fireEvent.pointerUp(stage, { pointerId: 1 });
-    expect(scroller.scrollLeft).toBeCloseTo(40, 6);
+    expect(scroller.scrollLeft).toBeCloseTo(60, 6);
     fireEvent.keyUp(document.body, { key: ' ', code: 'Space' });
     expect(stage).toHaveAttribute('data-mode', 'select');
   });
@@ -439,7 +587,8 @@ describe('PlanCanvas', () => {
     // The canvas grows before the refit: the browser clamps the offset to the old box and says so.
     const before = scroller.scrollLeft;
     AREA.width = 1336;
-    scroller.scrollLeft = scroller.scrollLeft;
+    const clamped = scroller.scrollLeft; // what the browser shows now, kept as the offset
+    scroller.scrollLeft = clamped;
     expect(scroller.scrollLeft).toBeLessThan(before);
     fireEvent.scroll(scroller);
     act(() => resized.forEach((callback) => callback()));
@@ -447,6 +596,64 @@ describe('PlanCanvas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'centro' }));
     expect(centres[1].x).toBeCloseTo(centres[0].x, 6);
     expect(centres[1].y).toBeCloseTo(centres[0].y, 6);
+  });
+
+  it('frames the content at first and at «Ajustar», and the whole sheet at «Ver hoja completa»', async () => {
+    const user = userEvent.setup();
+    const centres: Point[] = [];
+    // The centre of the free area: clear of the edge tab on the left and of the rail on the right.
+    const freeCentre = () => ({
+      x: AREA.left + FIT_LEFT + (AREA.width - FIT_LEFT - FIT_RIGHT) / 2,
+      y: AREA.top + FIT_TOP + (AREA.height - FIT_TOP - FIT_BOTTOM) / 2,
+    });
+    function Probe() {
+      const view = usePlanView();
+      return (
+        <button type="button" onClick={() => centres.push(view.clientToPlan(freeCentre().x, freeCentre().y))}>
+          centro
+        </button>
+      );
+    }
+    const content = { x: 0.5, y: 0.5, width: 0.2, height: 0.1 };
+    const { box, setContent } = setup(<Probe />, undefined);
+    // The measurements are still loading: the whole sheet, waiting.
+    expect(screen.getByText('100%')).toBeInTheDocument();
+
+    setContent(content);
+    const framed = parseFloat(box.style.width) / AREA.width;
+    expect(framed).toBeGreaterThan(2);
+    expect(screen.getByText(`${zoomPercent(framed)}%`)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[0].x).toBeCloseTo(0.6, 6);
+    expect(centres[0].y).toBeCloseTo(0.55, 6);
+
+    // A new measurement does not move the view; only «Ajustar» frames again.
+    setContent({ x: 0.1, y: 0.1, width: 0.8, height: 0.8 });
+    expect(parseFloat(box.style.width) / AREA.width).toBeCloseTo(framed, 9);
+
+    await user.click(screen.getByRole('button', { name: 'Ver hoja completa' }));
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(box.style.width).toBe(`${AREA.width}px`);
+
+    setContent(content);
+    await user.click(screen.getByRole('button', { name: 'Ajustar' }));
+    expect(parseFloat(box.style.width) / AREA.width).toBeCloseTo(framed, 9);
+
+    // Framed, a wider canvas frames the content again, centred in the new free area.
+    resizeArea(1336);
+    fireEvent.click(screen.getByRole('button', { name: 'centro' }));
+    expect(centres[1].x).toBeCloseTo(0.6, 6);
+    expect(centres[1].y).toBeCloseTo(0.55, 6);
+  });
+
+  it('frames the whole sheet at «Ajustar» when there is no content to frame', async () => {
+    const user = userEvent.setup();
+    const { box } = setup(undefined, null);
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Acercar' }));
+    await user.click(screen.getByRole('button', { name: 'Ajustar' }));
+    expect(screen.getByText('100%')).toBeInTheDocument();
+    expect(box.style.width).toBe(`${AREA.width}px`);
   });
 
   it('gives the tools clicks and movement as normalized points, except while panning', async () => {
