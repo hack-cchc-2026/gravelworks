@@ -220,7 +220,7 @@
   z-index: var(--z-base);
   grid-area: canvas;
   overflow: hidden;
-  background: var(--color-canvas);
+  background: var(--color-plan-backdrop);
   container-type: inline-size;
   isolation: isolate;
 }

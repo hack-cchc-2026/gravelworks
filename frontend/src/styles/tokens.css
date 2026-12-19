@@ -46,7 +46,8 @@
   --color-field-hover: var(--gw-stone-0);
   --color-field-line: var(--gw-stone-300);
   --color-field-line-hover: var(--gw-stone-400);
-  --color-canvas: var(--gw-stone-150);
+  /* Behind the plan (editor, Versiones): a pastel of the logo's amber, so the sheet stands apart from the app's background. */
+  --color-plan-backdrop: color-mix(in srgb, var(--gw-amber-400) 18%, var(--gw-stone-0));
   --color-scrim: rgb(23 25 29 / 38%);
 
   /* Roles: lines. Used sparingly; hierarchy comes from weight, color and shadow. */
