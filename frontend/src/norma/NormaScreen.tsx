@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
+import { useViewAgent } from '../assistant/viewAgent/registry';
+import { useNormaView } from '../assistant/views/norma';
 import { ProjectNote } from '../project/ProjectLayout';
 import { evaluar, resultadosDelTema, type Estado, type Resultado } from './evaluate';
 import { ARTICULOS, DESTINOS, DESTINO_LABEL, OGUC_PDF, REGLAS, TEMAS, TEMA_LABEL, type Destino } from './rules';
@@ -33,6 +35,7 @@ const ESTADO_BADGE: Record<Estado, string> = {
  */
 export function NormaScreen() {
   const { projectId = '' } = useParams();
+  useViewAgent(useNormaView(projectId));
   const view = useNorma(projectId);
   const { page, conditions, measurements, destino } = view;
   const revision = useMemo(() => evaluar({ destino, conditions, measurements }), [destino, conditions, measurements]);

@@ -28,6 +28,7 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   cotizaciones: { id: 'cotizaciones', name: 'Cotizaciones' },
   estructura: { id: 'estructura', name: 'Estructura' },
   revision: { id: 'revision', name: 'Revisión' },
+  norma: { id: 'norma', name: 'Norma' },
   inmobiliaria: { id: 'inmobiliaria', name: 'Cadena de valor' },
 };
 

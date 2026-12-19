@@ -24,6 +24,7 @@ export const VIEW_ROLES = {
   gestion: 'Orquestador',
   inmobiliaria: 'Orquestador',
   revision: 'Revisor técnico',
+  norma: 'Revisor técnico',
   hojas: 'Analista documental',
   versiones: 'Analista documental',
   entregables: 'Analista documental',
