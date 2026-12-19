@@ -335,3 +335,10 @@
 .gw-campana__late {
   color: var(--color-danger);
 }
+
+/* Phone width: the bar keeps its one row next to the board link. The link to the directory folds into the bell's popover («Ver el equipo»). The compound selector wins over .gw-icon-btn whatever the order of the bundle. */
+@media (width < 720px) {
+  .gw-shell__tools .gw-equipo-nav {
+    display: none;
+  }
+}
