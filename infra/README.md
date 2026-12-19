@@ -140,3 +140,51 @@ El proyecto `gravelworks-dev` no pertenece a una organización, por lo que IAP u
 `infra/terraform/iap-oauth.tf` administra la configuración IAP de Cloud Run y protege el recurso contra eliminación. El secreto del cliente se configura por separado en IAP y no se escribe en el estado de Terraform; la configuración ignora cambios en ese campo. Para rotarlo, actualizar el secreto en IAP de forma segura y conservarlo fuera del repositorio. Terraform no puede restaurar automáticamente el secreto si se pierde.
 
 En cada entorno, los workflows de imagen y de Terraform ejecutan los mismos controles de CI antes de modificar recursos. Si cualquiera falla, se cancela el trabajo dependiente. Cuando un mismo push modifica infraestructura, ambos workflows ejecutan esos controles por separado para conservar sus identidades OIDC independientes; eso añade tiempo de CI, pero evita ejecuciones de CD sin pruebas. Los checks de PR no reemplazan los del commit de la rama de destino.
+
+### Initial DEV database and private takeoff bootstrap (staged CI)
+
+The first database must be provisioned before Cloud Run can mount the
+`gravelworks-database-url:latest` secret. Do not run a normal full apply with
+`enable_database=true` when the secret has no version. This sequence is DEV only
+(`gravelworks-dev`); it uses the existing Terraform CI identity and state. Cloud
+SQL has a recurring cost even when idle. Keep model providers and the cubicacion
+Job disabled during bootstrap.
+
+1. Wait for in-flight DEV Terraform and deployment workflows to finish. Disable
+   `GCP_TF_AUTO_APPLY` (repository Actions variable), keeping it disabled until
+   the complete app configuration has been applied successfully.
+2. From the public repository, run
+   `gh workflow run terraform.yml --ref dev -f mode=plan-database`.
+   Review the plan's safe resource/action summary and keep its review fingerprint.
+   The plan must create **only** the PostgreSQL instance, its application
+   database and/or database secret metadata. No gateway or IAM changes occur.
+3. After approval, dispatch
+   `gh workflow run terraform.yml --ref dev -f mode=apply-database -f reviewed_plan=<fingerprint>`.
+   This reruns the gated plan and checks that the fingerprint is identical before
+   applying its saved local plan. If it differs, review a fresh plan-only run.
+   Plans and secret values are never uploaded as artifacts.
+4. Have an authorized operator securely set the application database credentials,
+   create the enabled database-url secret version outside Terraform and verify the
+   application's schema privileges. No password, connection string or secret
+   version content belongs in GitHub Actions variables, Terraform or logs.
+5. Update the existing **DEV** `GCP_TF_APP_CONFIG` repository variable, preserving
+   unrelated configuration: enable database, uploads and takeoff, set the exact
+   takeoff repository/owner/workflow identifiers, and include the gateway HTTPS
+   origin in CORS. Leave assistant, OpenAI and cubicacion Job flags disabled.
+6. Run `gh workflow run terraform.yml --ref dev -f mode=plan-app`. The workflow
+   verifies the database instance and application database state, enabled latest
+   secret version and actual gateway CORS origin before planning. Inspect the
+   plan summary, then use
+   `gh workflow run terraform.yml --ref dev -f mode=apply-app -f reviewed_plan=<fingerprint>`.
+   It will refuse all deletes, replacements and mismatched plans. The full
+   apply enables the private API service. Deploy the private repository's real
+   immutable API image promptly: the first infrastructure revision is only a
+   bootstrap image, not a functioning API.
+7. Verify IAP and private API IAM, PostgreSQL, authenticated gateway/API health,
+   and the signed-upload flow. Restore automatic apply only when the persistent
+   DEV app configuration matches Terraform state. Do not enable paid model
+   features or execute a cubicacion Job as part of bootstrap.
+
+These manual modes require `GCP_TF_AUTO_APPLY=false` and the exact DEV workflow
+ref. Push-triggered automatic apply behavior is unchanged. An interrupted apply
+must be followed by a fresh reviewed plan. This procedure does not change PROD.

@@ -8,25 +8,49 @@ on:
       - 'scripts/ci/apply-terraform.sh'
       - 'scripts/ci/validate-tfvars.py'
       - 'scripts/ci/check-terraform-plan.py'
+      - 'scripts/ci/dev-staged-plan.py'
       - '.github/workflows/terraform.yml'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'DEV bootstrap stage (requires automatic apply disabled)'
+        type: choice
+        options:
+          - plan-database
+          - apply-database
+          - plan-app
+          - apply-app
+        default: plan-database
+      reviewed_plan:
+        description: 'Review fingerprint from the plan-only run (required for apply)'
+        type: string
+        required: false
 
 permissions: {}
 
 jobs:
   frontend-ci:
-    if: github.ref == 'refs/heads/dev' && vars.GCP_TF_AUTO_APPLY == 'true'
+    if: >-
+      github.ref == 'refs/heads/dev' &&
+      ((github.event_name == 'push' && vars.GCP_TF_AUTO_APPLY == 'true') ||
+       (github.event_name == 'workflow_dispatch' && vars.GCP_TF_AUTO_APPLY == 'false'))
     uses: ./.github/workflows/qa.yml
     permissions:
       contents: read
   backend-infra-ci:
-    if: github.ref == 'refs/heads/dev' && vars.GCP_TF_AUTO_APPLY == 'true'
+    if: >-
+      github.ref == 'refs/heads/dev' &&
+      ((github.event_name == 'push' && vars.GCP_TF_AUTO_APPLY == 'true') ||
+       (github.event_name == 'workflow_dispatch' && vars.GCP_TF_AUTO_APPLY == 'false'))
     uses: ./.github/workflows/backend-infra.yml
     permissions:
       contents: read
   terraform:
     needs: [frontend-ci, backend-infra-ci]
-    if: github.ref == 'refs/heads/dev' && vars.GCP_TF_AUTO_APPLY == 'true'
+    if: >-
+      github.ref == 'refs/heads/dev' &&
+      ((github.event_name == 'push' && vars.GCP_TF_AUTO_APPLY == 'true') ||
+       (github.event_name == 'workflow_dispatch' && vars.GCP_TF_AUTO_APPLY == 'false'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     concurrency:
@@ -47,6 +71,8 @@ jobs:
         with:
           terraform_version: 1.5.7
           terraform_wrapper: false
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3
+        if: github.event_name == 'workflow_dispatch'
       - name: Plan and apply private Terraform configuration
         env:
           PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
@@ -55,6 +81,9 @@ jobs:
           REPOSITORY_ID: ${{ github.repository_id }}
           OWNER_ID: ${{ github.repository_owner_id }}
           DEPLOY_BRANCH: dev
+          TF_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'auto' }}
+          TF_AUTO_APPLY: ${{ vars.GCP_TF_AUTO_APPLY }}
+          TF_REVIEWED_PLAN: ${{ inputs.reviewed_plan }}
           TF_BOOTSTRAP_CONFIG: ${{ secrets.GCP_TF_BOOTSTRAP_CONFIG }}
           TF_APP_CONFIG: ${{ vars.GCP_TF_APP_CONFIG }}
         run: bash scripts/ci/apply-terraform.sh
