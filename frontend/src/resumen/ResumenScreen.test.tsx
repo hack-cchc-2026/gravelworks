@@ -83,7 +83,10 @@ describe('ResumenScreen', () => {
 
     savePrices({ [MURO_LM]: 1, [MURO_SM]: 1, [RADIER]: 1, [CIELO]: 1 });
     open();
-    expect(await within(await card('Alertas')).findByText('No hay alertas abiertas.')).toBeInTheDocument();
+    // The partidas have price now: only the alert of the review is left (the percentages and the materials are assumed).
+    const left = await card('Alertas');
+    await waitFor(() => expect(within(left).queryByRole('link', { name: /sin precio/ })).not.toBeInTheDocument());
+    expect(within(left).getByRole('link', { name: /^Revisión: .*supuestos? abiertos?/ })).toHaveAttribute('href', paths.revision(PROJECT_ID));
   });
 
   it('shows the plans with their code and revision, each opening its editor, and the card of the 3D view', async () => {

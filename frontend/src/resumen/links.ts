@@ -9,6 +9,7 @@ export const resumenLinks = {
   itemizado: paths.itemizado,
   licitacion: paths.licitacion,
   versiones: paths.versiones,
+  revision: paths.revision,
   vista3d: paths.vista3d,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   cotizaciones: paths.cotizaciones,

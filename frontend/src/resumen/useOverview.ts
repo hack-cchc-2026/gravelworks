@@ -9,6 +9,7 @@ import { getAjustesStore, resumenDeCondiciones } from '../cotizaciones/condicion
 import { getCotizacionesStore } from '../cotizaciones/store';
 import { usePrices } from '../itemizado/prices';
 import { useItemizado } from '../itemizado/useItemizado';
+import { useRevision } from '../revision/useRevision';
 import { buildMaterialLines } from '../materiales/materialLines';
 import { useMateriales } from '../materiales/store';
 import { respaldosDe } from './avance';
@@ -38,6 +39,7 @@ export function useOverview(projectId: string): UseOverview {
   const { prices, currency } = usePrices(projectId);
   const superseded = useSupersededPages(projectId).ids;
   const { state: licitacion } = useLicitacion(projectId);
+  const review = useRevision(projectId);
   const materiales = useMateriales(projectId);
   // The contract of the cash flow, built as the Flujo de caja tab builds it.
   const budget = useBudgetTotal(projectId);
@@ -89,6 +91,14 @@ export function useOverview(projectId: string): UseOverview {
           aclaraciones: aclaracionesSource.read(projectId),
           presupuesto: presupuestoSource.read(projectId),
           licitacion,
+          revision:
+            review.revision && review.supuestos
+              ? {
+                  inconsistencias: review.revision.inconsistencias.length,
+                  altas: review.revision.inconsistencias.filter((item) => item.gravedad === 'alta').length,
+                  supuestos: review.supuestos.cuenta.abiertos,
+                }
+              : null,
           estudio: { ...respaldosDe(projectId), consultas: consultasSource.read(projectId),
             materialLines: buildMaterialLines({ rows: itemizado.rows, items: materiales.items, losses: materiales.losses, elements: materiales.elements }),
             pedidos: getCotizacionesStore().get(projectId).requests.flatMap((request) => request.items), gastos: gastosSource.read(projectId), notas: notasSource.read(projectId) },
