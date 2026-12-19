@@ -21,3 +21,23 @@ output "deployer_service_account" {
 output "service_url" {
   value = try(google_cloud_run_v2_service.app[0].uri, null)
 }
+
+output "takeoff_service_url" {
+  value = try(google_cloud_run_v2_service.takeoff[0].uri, null)
+}
+
+output "takeoff_workload_identity_provider" {
+  value = try(google_iam_workload_identity_pool_provider.takeoff[0].name, null)
+}
+
+output "takeoff_deployer_service_account" {
+  value = try(google_service_account.takeoff_deployer[0].email, null)
+}
+
+output "takeoff_artifact_repository" {
+  value = try("${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.takeoff[0].repository_id}", null)
+}
+
+output "takeoff_cubicacion_job" {
+  value = try(google_cloud_run_v2_job.takeoff_cubicacion[0].name, null)
+}

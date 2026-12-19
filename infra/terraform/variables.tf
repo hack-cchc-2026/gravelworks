@@ -101,3 +101,99 @@ variable "enable_gcs_uploads" {
   description = "Grant bucket access and signing only when uploads are implemented."
   default     = false
 }
+
+variable "takeoff_backend_url" {
+  description = "URL of the private Cloud Run service with the real takeoff API. When set, /api and /cad are forwarded there with this service's ID token. Empty keeps the placeholder."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.takeoff_backend_url == "" || can(regex("^https://[a-z0-9.-]+\\.run\\.app$", var.takeoff_backend_url))
+    error_message = "takeoff_backend_url must be empty or an https://….run.app URL without a path."
+  }
+}
+
+variable "enable_takeoff" {
+  type        = bool
+  description = "Create the private takeoff API service and the GitHub trust for maramir6/gravelworks-takeoff."
+  default     = false
+}
+
+variable "takeoff_github_repository_id" {
+  type        = string
+  description = "Numeric GitHub ID of the takeoff repository (not its name)."
+  default     = ""
+}
+
+variable "takeoff_github_owner_id" {
+  type        = string
+  description = "Numeric GitHub ID of the takeoff repository owner."
+  default     = ""
+}
+
+variable "takeoff_github_workflow_ref" {
+  type        = string
+  description = "Exact workflow_ref claim of the takeoff deployment workflow, e.g. OWNER/REPO/.github/workflows/deploy-gcp.yml@refs/heads/dev."
+  default     = ""
+}
+
+variable "takeoff_image" {
+  type        = string
+  description = "Image for the first creation of the takeoff service; later images come from the takeoff workflow."
+  default     = "us-docker.pkg.dev/cloudrun/container/hello"
+}
+
+variable "takeoff_assistant_backend" {
+  type        = string
+  description = "Assistant backend of the takeoff API: anthropic or openai."
+  default     = "anthropic"
+  validation {
+    condition     = contains(["anthropic", "openai"], var.takeoff_assistant_backend)
+    error_message = "takeoff_assistant_backend must be anthropic or openai."
+  }
+}
+
+variable "enable_takeoff_cubicacion_job" {
+  type        = bool
+  description = "Provision the on-demand private Cloud Run Job for takeoff batch revisions (no scheduler). Requires takeoff and Cloud SQL."
+  default     = false
+}
+
+variable "takeoff_openai_model" {
+  type        = string
+  description = "OpenAI model ID used by the takeoff API and batch Job."
+  default     = "gpt-6.3-astra"
+  validation {
+    condition     = can(regex("^[A-Za-z0-9._-]+$", var.takeoff_openai_model))
+    error_message = "takeoff_openai_model must be a model ID."
+  }
+}
+
+variable "takeoff_openai_price_input" {
+  type        = number
+  description = "Verified OpenAI uncached input rate in USD per million tokens. Null omits the rate."
+  default     = null
+  validation {
+    condition     = var.takeoff_openai_price_input == null ? true : var.takeoff_openai_price_input > 0
+    error_message = "The input token rate must be positive."
+  }
+}
+
+variable "takeoff_openai_price_output" {
+  type        = number
+  description = "Verified OpenAI output rate in USD per million tokens. Null omits the rate."
+  default     = null
+  validation {
+    condition     = var.takeoff_openai_price_output == null ? true : var.takeoff_openai_price_output > 0
+    error_message = "The output token rate must be positive."
+  }
+}
+
+variable "takeoff_openai_price_cached_input" {
+  type        = number
+  description = "Verified OpenAI cached input rate in USD per million tokens. Null omits the rate."
+  default     = null
+  validation {
+    condition     = var.takeoff_openai_price_cached_input == null ? true : var.takeoff_openai_price_cached_input >= 0
+    error_message = "The cached input token rate cannot be negative."
+  }
+}

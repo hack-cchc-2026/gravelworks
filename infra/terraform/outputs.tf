@@ -21,3 +21,23 @@ output "deployer_service_account" {
 output "service_url" {
   value = module.app.service_url
 }
+
+output "takeoff_service_url" {
+  value = module.app.takeoff_service_url
+}
+
+output "takeoff_workload_identity_provider" {
+  value = module.app.takeoff_workload_identity_provider
+}
+
+output "takeoff_deployer_service_account" {
+  value = module.app.takeoff_deployer_service_account
+}
+
+output "takeoff_artifact_repository" {
+  value = module.app.takeoff_artifact_repository
+}
+
+output "takeoff_cubicacion_job" {
+  value = module.app.takeoff_cubicacion_job
+}

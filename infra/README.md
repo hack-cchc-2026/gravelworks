@@ -84,6 +84,12 @@ docker run --rm -p 8080:8080 gravelworks:local
 
 La ruta `/api/health` identifica explícitamente el placeholder. Las operaciones aún no implementadas devuelven `501`; no se guardan datos de proyecto.
 
+### API real en un servicio aparte
+
+La API real puede vivir en otro servicio de Cloud Run, incluso en otro proyecto. Para conectarla, se define `takeoff_backend_url` con la URL de ese servicio, ya sea en `GCP_TF_APP_CONFIG` o como valor por defecto en `infra/terraform/variables.tf`. Al aplicarse Terraform, el servicio recibe `GW_BACKEND_URL` y reenvía `/api` y `/cad` con un ID token de `gravelworks-run` (ver `backend/README.md`).
+
+Ese servicio debe dar `roles/run.invoker` a `gravelworks-run@<proyecto>.iam.gserviceaccount.com` y a nadie más. El navegador solo ve este origen, así que no hace falta CORS ni una segunda autenticación. La excepción son las URL firmadas de Cloud Storage del otro proyecto: ese bucket necesita CORS para el origen de este servicio.
+
 ## Adoptar los recursos de OIDC existentes
 
 El pool `gravelworks-github`, proveedor `github`, cuenta `gravelworks-deploy` y su vinculación `roles/iam.workloadIdentityUser` se crearon con gcloud para preparar la conexión antes de habilitar facturación. La cuenta no tiene roles de proyecto ni permisos de despliegue por ahora. Las APIs IAM, IAM Credentials, STS y Cloud Resource Manager se activaron en el proyecto. Para evitar intentar recrearlos, después de configurar el backend remoto de Terraform y `dev.tfvars` con `enable_federation = true`, reemplazar `PROJECT_ID`, `PROJECT_NUMBER` y `REPOSITORY_ID` con los valores del proyecto y repositorio, e importar sus identificadores al estado antes de aplicar:

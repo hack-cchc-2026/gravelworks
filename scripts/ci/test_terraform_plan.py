@@ -22,6 +22,15 @@ class TerraformPlanTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             guard.check(plan('google_cloud_run_v2_service', {'iap_enabled': False}))
 
+    def test_allows_internal_takeoff_api_without_iap_only_by_name(self):
+        guard.check(plan('google_cloud_run_v2_service', {'iap_enabled': False, 'name': 'gravelworks-takeoff-api'}))
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_service', {'iap_enabled': False, 'name': 'gravelworks'}))
+
+    def test_rejects_public_invoker_on_internal_api(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_service_iam_member', {'name': 'gravelworks-takeoff-api', 'member': 'allUsers'}))
+
     def test_rejects_public_bucket(self):
         with self.assertRaises(ValueError):
             guard.check(plan('google_storage_bucket', {'public_access_prevention': 'inherited'}))
@@ -35,6 +44,14 @@ class TerraformPlanTest(unittest.TestCase):
     def test_rejects_replacement_of_sql(self):
         with self.assertRaises(ValueError):
             guard.check(plan('google_sql_database_instance', {}, ['delete', 'create']))
+
+    def test_rejects_public_job_invoker(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_job_iam_member', {'name': 'gravelworks-cubicacion', 'member': 'allUsers'}))
+
+    def test_rejects_deleting_cubicacion_job(self):
+        with self.assertRaises(ValueError):
+            guard.check(plan('google_cloud_run_v2_job', {}, ['delete']))
 
     def test_rejects_service_account_keys(self):
         with self.assertRaises(ValueError):
