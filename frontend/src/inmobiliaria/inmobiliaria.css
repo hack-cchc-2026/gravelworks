@@ -56,10 +56,6 @@
   margin-block: var(--space-1);
 }
 
-.gw-inm__meter--danger::before {
-  background: var(--color-danger);
-}
-
 .gw-inm__meter-amounts {
   display: flex;
   flex-wrap: wrap;
