@@ -53,7 +53,7 @@ describe('Estudios view', () => {
     render(paths.estudios());
     const rows = await rowsIn();
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toHaveTextContent('Casa Los Aromos');
+    expect(rows[0]).toHaveTextContent('Casa El Roble');
     expect(rows[1]).toHaveTextContent('Edificio Las Araucarias');
     expect(rows[0]).toHaveTextContent('Permiso de edificación');
     expect(rows[0]).toHaveTextContent('Presentada');
@@ -72,7 +72,7 @@ describe('Estudios view', () => {
     const sede = await rowOf('Sede vecinal Pudahuel');
     expect(sede).toHaveTextContent('Sin iniciar');
     expect(sede).not.toHaveTextContent(/\b0 %/);
-    expect(await rowOf(/Casa Los Aromos/)).toHaveTextContent('55 %');
+    expect(await rowOf(/Casa El Roble/)).toHaveTextContent('55 %');
   });
 
   it('shows the nine areas of each study with their names for a screen reader and for the tooltip', async () => {
@@ -126,7 +126,7 @@ describe('Estudios view', () => {
   it('opens the summary of the project on click', async () => {
     const user = userEvent.setup();
     render(paths.estudios());
-    await user.click(await within(await list()).findByRole('link', { name: /Casa Los Aromos/ }));
+    await user.click(await within(await list()).findByRole('link', { name: /Casa El Roble/ }));
     expect(await screen.findByRole('heading', { name: /^Estudio/ })).toBeInTheDocument();
   });
 });

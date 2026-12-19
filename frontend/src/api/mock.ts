@@ -243,7 +243,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   /** Two projects with no sheets, to show studies that are not a tender being measured. Their type and state are in the browser (src/estudios/ejemplo.ts). */
   function seedStudies() {
     projects.push(
-      { id: MOCK_SEED.permitProjectId, name: 'Ejemplo: Casa Los Aromos (permiso de edificación)', created_at: '2026-12-16T15:00:00Z' },
+      { id: MOCK_SEED.permitProjectId, name: 'Ejemplo: Casa El Roble (permiso de edificación)', created_at: '2026-12-16T15:00:00Z' },
       { id: MOCK_SEED.tenderProjectId, name: 'Ejemplo: Escuela Villa Alegre (licitación pública)', created_at: '2026-12-15T15:00:00Z' },
     );
   }
