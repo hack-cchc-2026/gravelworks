@@ -139,11 +139,11 @@ describe('Vista3DScreen', () => {
     expect(screen.getByTestId('escena')).toHaveAttribute('data-recenter', '1');
   });
 
-  it('keeps the controls over the canvas and no head of its own', async () => {
+  it('keeps the controls over the canvas under the one shared project head', async () => {
     await open();
     expect(await screen.findByRole('checkbox', { name: 'Plano de piso' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: '3D' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getAllByRole('link', { name: '3D' })).toHaveLength(1);
   });
 
   it('offers the ready sheets only', async () => {
