@@ -154,16 +154,6 @@
   min-width: 0;
 }
 
-.gw-gest__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.gw-gest__filters .gw-field {
-  min-width: 200px;
-}
 
 .gw-gest__group {
   display: grid;

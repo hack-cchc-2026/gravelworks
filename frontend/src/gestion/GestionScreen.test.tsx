@@ -437,16 +437,16 @@ describe('GestionScreen: vistas', () => {
   it('filters the list by area and by responsable', async () => {
     withExample();
     const { user } = await open();
-    await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Oficina técnica');
+    await user.selectOptions(screen.getByLabelText('Área'), 'Oficina técnica');
     expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();
     expect(screen.queryByText('Flujo de caja', { selector: '.gw-clamp' })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Todas las áreas');
-    await user.selectOptions(screen.getByLabelText('Filtrar por responsable'), 'Responsable de contabilidad');
+    await user.selectOptions(screen.getByLabelText('Área'), 'Todas las áreas');
+    await user.selectOptions(screen.getByLabelText('Responsable'), 'Responsable de contabilidad');
     expect(screen.getAllByRole('listitem').filter((li) => li.matches('.gw-gest__row'))).toHaveLength(4);
     expect(screen.queryByText('Programa de obra', { selector: '.gw-clamp' })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Legal');
+    await user.selectOptions(screen.getByLabelText('Área'), 'Legal');
     expect(screen.getByText('Ninguna tarea cumple el filtro.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();

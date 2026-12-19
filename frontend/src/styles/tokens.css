@@ -177,6 +177,7 @@
   --size-icon-btn-compact: 34px;
   --size-chip: 24px;
   --size-badge: 20px;
+  --width-filter: 14rem; /* the longest value of a filter, cut beyond */
   --size-kbd: 20px;
   --size-swatch: 12px;
   --size-swatch-lg: 20px;

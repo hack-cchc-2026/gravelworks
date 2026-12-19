@@ -129,7 +129,7 @@ export function TableroScreen() {
             <Cifra icon={<Flag aria-hidden="true" />} value={cifras.cierres} label={cifras.cierres === 1 ? 'Cierre en 14 días' : 'Cierres en 14 días'} />
           </ul>
 
-          <div className="gw-tablero__controls">
+          <div className="gw-tablero__controls gw-filters">
             <div className="gw-segmented" role="group" aria-label="Vista del tablero">
               {VISTAS.map((item) => (
                 <button key={item.id} type="button" aria-pressed={vista === item.id} onClick={() => elegirVista(item.id)}>
@@ -146,9 +146,6 @@ export function TableroScreen() {
                 Todas
               </button>
             </div>
-          </div>
-
-          <div className="gw-tablero__filters">
             <div className="gw-field">
               <label className="gw-label" htmlFor={meId}>
                 Yo soy

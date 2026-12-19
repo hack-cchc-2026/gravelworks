@@ -210,8 +210,8 @@ describe('EntregablesScreen: cifras y filtros', () => {
     withTeam();
     withItems({ items });
     const { user } = await open();
-    const byPerson = screen.getByLabelText('Filtrar por responsable');
-    const byState = screen.getByLabelText('Filtrar por estado');
+    const byPerson = screen.getByLabelText('Responsable');
+    const byState = screen.getByLabelText('Estado');
 
     await act(() => user.selectOptions(byPerson, equipo[0].id));
     expect(screen.getByText('Boleta', { selector: '.gw-clamp' })).toBeVisible();
