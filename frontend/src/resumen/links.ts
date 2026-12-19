@@ -10,6 +10,8 @@ export const resumenLinks = {
   licitacion: paths.licitacion,
   versiones: paths.versiones,
   vista3d: paths.vista3d,
+  /** The 3D view on the whole building, as its «Edificio» switch writes it. */
+  vista3dEdificio: (projectId: string) => `${paths.vista3d(projectId)}?vista=edificio`,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   cotizaciones: paths.cotizaciones,
   entregables: paths.entregables,
