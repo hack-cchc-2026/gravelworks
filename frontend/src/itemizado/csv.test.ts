@@ -171,9 +171,20 @@ describe('buildCsv, edges', () => {
     }
   });
 
-  // Bug probe: a very small price is written with String(), which gives scientific notation.
-  it.fails('writes a very small price without scientific notation', () => {
-    expect(csvLines([inline({ value: 1 })], { k: 1e-7 })[1]).not.toMatch(/e-7/);
+  it('writes a small price with fixed decimals, never in scientific notation', () => {
+    expect(csvLines([inline({ value: 1 })], { k: 0.000001 })[1]).toBe('Muro;Largo;Lineal;m;1;;0,000001;0;');
+    expect(csvLines([inline({ value: 1 })], { k: 1e-7 })[1]).not.toMatch(/e-/);
+    expect(csvLines([inline({ value: 1 })], { k: 1e-7 })[1]).toBe('Muro;Largo;Lineal;m;1;;0;0;');
+  });
+
+  it('writes prices without trailing zeros and with the comma', () => {
+    const price = (k: number) => csvLines([inline({ value: 1 })], { k })[1].split(';')[6];
+    expect(price(1500)).toBe('1500');
+    expect(price(100)).toBe('100');
+    expect(price(0)).toBe('0');
+    expect(price(0.25)).toBe('0,25');
+    expect(price(1234.5)).toBe('1234,5');
+    expect(price(0.1 + 0.2)).toBe('0,3');
   });
 });
 

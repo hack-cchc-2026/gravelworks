@@ -25,8 +25,9 @@ function csvQuantity(value: number | null, uom: string): string {
   return csvNumber(rounded, Number.isInteger(rounded) ? 0 : quantityDecimals(uom));
 }
 
+/** Up to 6 decimals (what a price keeps), never scientific notation, without trailing zeros: "1500", "0,25". */
 function csvPrice(value: number): string {
-  return String(value).replace('.', ',');
+  return csvNumber(value, 6).replace(/,?0+$/, '');
 }
 
 /** A cell that is a number: written as it is, never guarded as text, so a negative stays a number. */
