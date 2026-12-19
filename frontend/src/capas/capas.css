@@ -1,0 +1,102 @@
+.gw-capas {
+  max-height: min(70vh, 640px);
+  overflow-y: auto;
+}
+.gw-capas__field {
+  display: grid;
+  gap: var(--space-1);
+}
+.gw-capas__field label {
+  font-weight: var(--weight-medium);
+}
+.gw-capas__list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gw-capas__row {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.gw-capas__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.gw-capas__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gw-capas__opacity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+.gw-capas__opacity input {
+  flex: 1;
+  min-width: 0;
+}
+.gw-capas__actions,
+.gw-capas__confirm,
+.gw-capas__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.gw-capas__rule {
+  font-size: var(--text-sm);
+}
+.gw-capas__rule[data-state='descuadra'] strong {
+  color: var(--color-danger, #c92a2a);
+}
+.gw-capas__finding {
+  display: flex;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2);
+  text-align: left;
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.gw-capas__finding:hover {
+  background: var(--color-surface-sunken);
+}
+.gw-capas__num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #1971c2;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+}
+.gw-capas__num[data-gravedad='alta'] {
+  border-color: #c92a2a;
+}
+.gw-capas__num[data-gravedad='media'] {
+  border-color: #e67700;
+}
+.gw-especialidad {
+  flex-wrap: wrap;
+  height: auto;
+}
+.gw-itemizado__group th,
+.gw-mat__spec-head {
+  font-weight: var(--weight-medium);
+  text-align: left;
+  background: var(--color-surface-sunken);
+}

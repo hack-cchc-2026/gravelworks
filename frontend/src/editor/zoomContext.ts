@@ -9,6 +9,8 @@ export type PlanZoom = {
   fit: () => void;
   /** «Ver hoja completa»: the whole sheet, zoom 1. */
   fitSheet: () => void;
+  /** Centers the view on a point of the sheet (normalized), zoomed in on its surroundings. */
+  centerOn: (point: { x: number; y: number }) => void;
 };
 
 /** Provided by PlanCanvas; null while the image loads or failed, when there is nothing to zoom. */

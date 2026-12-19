@@ -6,6 +6,8 @@ import { PlanCanvas } from './PlanCanvas';
 import { planSize } from './planSize';
 import { CalibrationLayer } from './scale/CalibrationLayer';
 import { ScaleControl } from './scale/ScaleControl';
+import { LayersControl } from '../capas/LayersControl';
+import { LayersLayer } from '../capas/LayersLayer';
 import { CanvasContextMenu } from './tools/CanvasContextMenu';
 import { HistoryButtons } from './tools/HistoryButtons';
 import { usePageShapes } from './tools/queries';
@@ -59,6 +61,7 @@ function PlanViewerFrame({ page, children }: Props) {
       <HistoryButtons page={page} />
       <span className="gw-viewer__sep" aria-hidden="true" />
       <ScaleControl page={page} />
+      <LayersControl page={page} />
     </Toolbar>
   );
 
@@ -80,6 +83,7 @@ function PlanViewerFrame({ page, children }: Props) {
           }
           contentBox={content}
         >
+          <LayersLayer page={page} />
           <ShapesLayer page={page} />
           <TakeoffTools page={page} />
           {children}
