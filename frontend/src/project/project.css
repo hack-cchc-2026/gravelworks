@@ -1,6 +1,9 @@
 /* Head of the project (ProjectLayout). Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-/* One row when it fits: [back] [title] [tabs] ... [note] [actions]. Its height never depends on the tab. */
+/*
+ * One row when it fits: [back] [title] [overview] [stages] [tabs of the stage] ... [note] [actions].
+ * The actions go to the right end of the same row; only a narrow screen wraps it, never a wide one.
+ */
 .gw-project__bar {
   display: flex;
   flex-wrap: wrap;
@@ -14,26 +17,33 @@
   max-width: 100%;
 }
 
+/* The note takes only what the row has left over, and it is dropped before it can push the actions down. */
 .gw-project__note {
-  flex: 0 1 auto;
+  display: none;
+  flex: 1 1 0;
   min-width: 0;
-  margin-left: auto;
+  overflow: hidden;
   font-size: var(--text-sm);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.gw-project__note:empty,
+@media (min-width: 1500px) {
+  .gw-project__note:not(:empty) {
+    display: block;
+  }
+}
+
 .gw-project__actions:empty {
   display: none;
 }
 
-/* Without a note the actions take the right end by themselves. */
-.gw-project__note:empty + .gw-project__actions {
-  margin-left: auto;
-}
-
 .gw-project__actions {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  max-width: 100%; /* on a narrow screen the buttons wrap inside their own box instead of overflowing */
+  margin-left: auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -42,4 +52,40 @@
 
 .gw-project__actions a.gw-btn {
   text-decoration: none;
+}
+
+/* The stages: the segmented control of components.css, sized like the tabs under it. */
+.gw-project-stages {
+  flex: none;
+  max-width: 100%;
+}
+
+.gw-project-stages > button {
+  padding-inline: var(--space-4);
+  font-size: var(--text-md);
+}
+
+/* Resumen: before the stages and outside of them, a pill of its own that is pressed when it is the current view. */
+.gw-project-overview {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: var(--space-2-5) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gw-project-overview:hover {
+  color: var(--color-text);
+}
+
+.gw-project-overview[aria-current='page'] {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
 }

@@ -12,6 +12,7 @@ beforeEach(() => {
 });
 
 const tabs = () => screen.getByRole('navigation', { name: 'Secciones del proyecto' });
+const stages = () => screen.getByRole('group', { name: 'Etapas del proyecto' });
 
 describe('ProjectTabs', () => {
   it('marks Hojas on the project and moves to the itemizado', async () => {
@@ -19,25 +20,25 @@ describe('ProjectTabs', () => {
     await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' }, { timeout: 5000 });
 
     expect(within(tabs()).getByRole('link', { name: 'Hojas' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+    // Itemizado is in another stage: the tabs of Medir do not list it.
+    expect(within(tabs()).queryByRole('link', { name: 'Itemizado' })).not.toBeInTheDocument();
 
-    await userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Itemizado' }));
+    await userEvent.setup().click(within(stages()).getByRole('button', { name: 'Presupuestar' }));
     await screen.findByRole('table', {}, { timeout: 5000 });
     expect(router.state.location.pathname).toBe(paths.itemizado(PROJECT_ID));
     expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs()).getByRole('link', { name: 'Hojas' })).not.toHaveAttribute('aria-current');
+    expect(within(tabs()).queryByRole('link', { name: 'Hojas' })).not.toBeInTheDocument();
   });
 
-  it('lists Pendientes after Itemizado and opens it', async () => {
-    const { router } = renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
-    await screen.findByRole('table', {}, { timeout: 5000 });
-    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Hojas', 'Itemizado', 'Pendientes', 'Versiones', '3D']);
+  it('lists Pendientes and Versiones in Licitar and opens them', async () => {
+    const { router } = renderApp(paths.pendientes(PROJECT_ID), { client: fixtureClient() });
+    await screen.findByRole('list', { name: 'Pendientes' }, { timeout: 5000 });
+    expect(within(tabs()).getAllByRole('link').map((link) => link.textContent)).toEqual(['Pendientes', 'Versiones']);
 
-    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Pendientes' })));
-    await screen.findByRole('list', { name: 'Pendientes' });
-    expect(router.state.location.pathname).toBe(paths.pendientes(PROJECT_ID));
-    expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs()).getByRole('link', { name: 'Itemizado' })).not.toHaveAttribute('aria-current');
+    await act(() => userEvent.setup().click(within(tabs()).getByRole('link', { name: 'Versiones' })));
+    expect(router.state.location.pathname).toBe(paths.versiones(PROJECT_ID));
+    expect(within(tabs()).getByRole('link', { name: 'Versiones' })).toHaveAttribute('aria-current', 'page');
+    expect(within(tabs()).getByRole('link', { name: 'Pendientes' })).not.toHaveAttribute('aria-current');
   });
 
   it('keeps the project name as the title of the itemizado and goes back to the projects', async () => {

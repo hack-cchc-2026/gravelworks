@@ -1,4 +1,5 @@
 import type { ConditionKind } from '../api/types';
+import type { StageId } from '../project/stages';
 
 /** What is open in the editor, as far as the example prompts care. */
 export type SuggestionContext = {
@@ -34,4 +35,15 @@ export function assistantSuggestions({ scaled, condition }: SuggestionContext): 
     return [totalOf(condition), measureOf(condition), `Revisa lo medido de «${condition.name}» en esta hoja`];
   }
   return ['Resume lo medido en esta hoja', '¿Qué partidas faltan por medir en esta hoja?', 'Crea las partidas que ves en esta hoja'];
+}
+
+/** Three prompts for each stage of the project (Medir, Presupuestar, Licitar), for the assistant of that stage. */
+const STAGE_SUGGESTIONS: Record<StageId, readonly string[]> = {
+  medir: ['Mide los muros de esta planta', 'Cuenta las puertas y ventanas', 'Calcula el área de las losas'],
+  presupuestar: ['Arma el presupuesto con los APU de referencia', '¿Qué partidas no tienen precio?', 'Desglosa el hormigón por grado'],
+  licitar: ['¿Qué cotizaciones faltan?', 'Resume las aclaraciones del mandante', '¿Qué entregables vencen esta semana?'],
+};
+
+export function stageSuggestions(stage: StageId): readonly string[] {
+  return STAGE_SUGGESTIONS[stage];
 }

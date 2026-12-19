@@ -5,10 +5,11 @@ import type { AssistantMessage } from '../api/assistant';
 import { useApi } from '../api/context';
 import { queryKeys } from '../api/queries';
 import { useActiveCondition } from '../conditions/queries';
+import { STAGES, type StageId } from '../project/stages';
 import './assistant.css';
 import { Markdown } from './markdown';
 import { ASSISTANT_BUTTON_ID, ASSISTANT_PANEL_ID, useAssistantStore } from './store';
-import { assistantSuggestions } from './suggestions';
+import { assistantSuggestions, stageSuggestions } from './suggestions';
 import {
   clock,
   confirmationSubline,
@@ -27,7 +28,12 @@ const MAX_LENGTH = 8000;
 /** Spending is shown only from this share of the cap: before that it is noise. */
 const USAGE_SHOWN_FROM = 0.6;
 
-export type AssistantPanelProps = UseAssistantOptions & { projectId: string; pageId: string };
+export type AssistantPanelProps = UseAssistantOptions & {
+  projectId: string;
+  pageId: string;
+  /** The stage of the project the assistant is in: adds three example prompts for it. Without it, none. */
+  stage?: StageId;
+};
 
 /**
  * The assistant column of the editor. It stays mounted while closed, so a running
@@ -39,7 +45,7 @@ export function AssistantPanel({ projectId, pageId, ...options }: AssistantPanel
   return <AssistantChat key={projectId} projectId={projectId} pageId={pageId} {...options} />;
 }
 
-function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
+function AssistantChat({ projectId, pageId, stage, sleep }: AssistantPanelProps) {
   const api = useApi();
   const isOpen = useAssistantStore((s) => s.isOpen);
   const closePanel = useAssistantStore((s) => s.close);
@@ -141,6 +147,9 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
     condition: condition ? { name: condition.name, kind: condition.kind } : null,
   });
 
+  const stageLabel = STAGES.find((s) => s.id === stage)?.label;
+  const stagePrompts = stage && stageLabel ? { label: stageLabel, prompts: stageSuggestions(stage) } : null;
+
   const lastReceiptId = [...messages].reverse().find((m) => m.role === 'receipt')?.id;
   const lastCardIndex = messages.findLastIndex((m) => m.role === 'confirmation');
   const lastUserIndex = messages.findLastIndex((m) => m.role === 'user');
@@ -208,6 +217,7 @@ function AssistantChat({ projectId, pageId, sleep }: AssistantPanelProps) {
         loading={state.phase === 'loading'}
         empty={messages.length === 0 && !running && state.phase !== 'loading'}
         suggestions={inputDisabled ? [] : suggestions}
+        stagePrompts={inputDisabled ? null : stagePrompts}
         onSuggest={suggest}
         status={running ? <StatusLine phase={state.phase} reconnecting={state.reconnecting} startedAt={state.live?.startedAt ?? 0} lastDeltaAt={state.live?.lastDeltaAt ?? null} activities={state.live?.activities ?? []} /> : null}
       >
@@ -351,6 +361,7 @@ function Transcript({
   loading,
   empty,
   suggestions,
+  stagePrompts,
   onSuggest,
   status,
   children,
@@ -358,6 +369,7 @@ function Transcript({
   loading: boolean;
   empty: boolean;
   suggestions: string[];
+  stagePrompts: { label: string; prompts: readonly string[] } | null;
   onSuggest: (text: string) => void;
   status: ReactNode;
   children: ReactNode;
@@ -393,6 +405,17 @@ function Transcript({
           {suggestions.length > 0 && (
             <ul className="gw-assistant__suggestions" aria-label={TEXTS.suggestions}>
               {suggestions.map((text) => (
+                <li key={text}>
+                  <button type="button" className="gw-assistant__suggestion" onClick={() => onSuggest(text)}>
+                    {text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {stagePrompts && (
+            <ul className="gw-assistant__suggestions" aria-label={TEXTS.stageSuggestions(stagePrompts.label)}>
+              {stagePrompts.prompts.map((text) => (
                 <li key={text}>
                   <button type="button" className="gw-assistant__suggestion" onClick={() => onSuggest(text)}>
                     {text}

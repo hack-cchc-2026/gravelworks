@@ -135,6 +135,43 @@ describe('assistant panel', () => {
     expect(screen.getByText('¿En qué te ayudo?')).toBeInTheDocument();
   });
 
+  it.each([
+    ['medir', 'Medir', ['Mide los muros de esta planta', 'Cuenta las puertas y ventanas', 'Calcula el área de las losas']],
+    ['presupuestar', 'Presupuestar', ['Arma el presupuesto con los APU de referencia', '¿Qué partidas no tienen precio?', 'Desglosa el hormigón por grado']],
+    ['licitar', 'Licitar', ['¿Qué cotizaciones faltan?', 'Resume las aclaraciones del mandante', '¿Qué entregables vencen esta semana?']],
+  ] as const)('offers the three prompts of the stage %s; a click fills the box and sends nothing', async (stage, label, prompts) => {
+    const send = vi.fn();
+    const { user } = await setup(
+      (assistant) => ({
+        ...assistant,
+        sendMessage: async (...args) => {
+          send();
+          return assistant.sendMessage(...args);
+        },
+      }),
+      { stage },
+    );
+    await openPanel(user);
+
+    const list = screen.getByRole('list', { name: `Ejemplos de la etapa ${label}` });
+    expect(within(list).getAllByRole('button').map((b) => b.textContent)).toEqual(prompts);
+    // The prompts of the sheet are still there, in their own list.
+    expect(within(screen.getByRole('list', { name: 'Ejemplos' })).getAllByRole('button')).toHaveLength(3);
+
+    await user.click(within(list).getByRole('button', { name: prompts[1] }));
+    expect(input().value).toBe(prompts[1]);
+    expect(input()).toHaveFocus();
+    expect(send).not.toHaveBeenCalled();
+    // Nothing was sent: the empty conversation is still on screen.
+    expect(screen.getByText('¿En qué te ayudo?')).toBeInTheDocument();
+  });
+
+  it('offers no prompts of a stage when the panel does not know the stage', async () => {
+    const { user } = await setup();
+    await openPanel(user);
+    expect(screen.queryByRole('list', { name: /Ejemplos de la etapa/ })).not.toBeInTheDocument();
+  });
+
   it('suggests prompts about the active condition', async () => {
     const { client, user, projectId } = await setup();
     const [condition] = await client.listConditions(projectId);
