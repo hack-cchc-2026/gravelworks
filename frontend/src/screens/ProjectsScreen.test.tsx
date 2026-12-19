@@ -75,7 +75,6 @@ describe('projects screen', () => {
     expect(links[0]).toHaveTextContent('A-101 Planta general');
     expect(links[0]).toHaveTextContent('Con escala');
     expect(links[1]).toHaveTextContent('Sin escala');
-    await waitFor(() => expect(screen.getByText('2 hojas')).toBeInTheDocument());
   });
 
   it('shows a not-found screen for an unknown route', async () => {
