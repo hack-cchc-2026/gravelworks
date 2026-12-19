@@ -56,10 +56,6 @@
   margin-block: var(--space-1);
 }
 
-.gw-inm__meter--danger::before {
-  background: var(--color-danger);
-}
-
 .gw-inm__meter-amounts {
   display: flex;
   flex-wrap: wrap;
@@ -151,44 +147,27 @@
 }
 
 /* Alerts */
-.gw-inm__alerts {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .gw-inm__alert-list {
   display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
+  gap: var(--space-1);
+  margin-bottom: 0;
+  padding-right: 0;
   list-style: none;
+  font-weight: var(--weight-regular);
 }
 
-.gw-inm__alert {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-soft);
-  color: var(--color-on-warning-soft);
-  font-size: var(--text-md);
-}
-
-.gw-inm__alert > svg {
-  flex: none;
-  width: var(--icon-size-sm);
-  height: var(--icon-size-sm);
-  margin-top: var(--space-0-5);
+.gw-inm__alert-stage {
+  opacity: 0.75;
 }
 
 /* A stage or a section: head, table, foot */
 .gw-inm__etapa-head {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-5) var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
 .gw-inm__etapa-head p {
@@ -202,8 +181,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  padding: var(--space-3) var(--space-5);
-  background: var(--color-surface-sunken);
+  padding: var(--space-2) var(--space-4);
+  box-shadow: 0 -1px 0 var(--color-divider);
 }
 
 .gw-inm__foot-actions {
@@ -236,7 +215,7 @@
 .gw-inm__empty,
 .gw-inm__note {
   margin: 0;
-  padding: var(--space-3) var(--space-5) var(--space-4);
+  padding: var(--space-3) var(--space-4) var(--space-4);
   font-size: var(--text-sm);
 }
 
@@ -255,18 +234,18 @@
 
 .gw-inm__table th,
 .gw-inm__table td {
-  padding: var(--space-3) var(--space-2);
-  vertical-align: top;
+  padding: var(--space-2);
+  vertical-align: middle;
 }
 
 .gw-inm__table th:first-child,
 .gw-inm__table td:first-child {
-  padding-left: var(--space-5);
+  padding-left: var(--space-4);
 }
 
 .gw-inm__table th:last-child,
 .gw-inm__table td:last-child {
-  padding-right: var(--space-5);
+  padding-right: var(--space-4);
 }
 
 .gw-inm__table thead th {
@@ -288,13 +267,19 @@
 }
 
 .gw-inm__table tfoot > tr > * {
-  background: var(--color-surface-sunken);
+  box-shadow: 0 -1px 0 var(--color-border);
   font-weight: var(--weight-semibold);
+}
+
+/* Controls inside a row keep the row low. */
+.gw-inm__table :is(.gw-select, .gw-input) {
+  height: var(--control-height-sm);
 }
 
 .gw-inm__num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* an amount never splits in two lines */
 }
 
 .gw-inm__title-cell {
@@ -305,6 +290,12 @@
 .gw-inm__docs,
 .gw-inm__delay {
   display: block;
+}
+
+/* «Crédito»: a chip after the name of the unit, not a sentence under it. */
+.gw-inm__credit {
+  margin-left: var(--space-2);
+  vertical-align: middle;
 }
 
 .gw-inm__docs,
@@ -337,11 +328,6 @@
 
 .gw-inm__row {
   gap: var(--space-3);
-}
-
-.gw-inm__field-row {
-  max-width: 320px;
-  padding: 0 var(--space-5) var(--space-3);
 }
 
 /* Bars of the cash flow: dark for what goes out, accent for what comes in */
@@ -430,8 +416,7 @@
   }
 
   .gw-inm__empty,
-  .gw-inm__note,
-  .gw-inm__field-row {
+  .gw-inm__note {
     padding-inline: var(--space-4);
   }
 }

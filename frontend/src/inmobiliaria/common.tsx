@@ -71,6 +71,10 @@ export type FigureBar = { share: number; label: string; left: { label: string; v
 
 /** A figure of a card: a label, the number, and a line or a bar with its two amounts that explains it. */
 export function Figure({ label, value, note, tone, bar }: { label: string; value: ReactNode; note?: ReactNode; tone?: 'danger' | 'warning' | 'success'; bar?: FigureBar }) {
+  // Two colours: the part both amounts share in ink, the difference after it (red over the budget, green under it).
+  // The bar spans the larger amount.
+  const over = bar !== undefined && bar.share > 100;
+  const common = bar === undefined ? 0 : over ? 10000 / bar.share : Math.max(0, bar.share);
   return (
     <div className="gw-card gw-inm__figure">
       <p className="gw-muted gw-inm__figure-label">{label}</p>
@@ -78,14 +82,14 @@ export function Figure({ label, value, note, tone, bar }: { label: string; value
       {bar && (
         <>
           <div
-            className={`gw-meter gw-inm__meter${tone === 'danger' ? ' gw-inm__meter--danger' : ''}`}
+            className={`gw-meter gw-meter--delta gw-inm__meter${over ? ' is-over' : common < 100 ? ' is-under' : ''}`}
             role="progressbar"
             aria-label={bar.label}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(bar.share)}
             aria-valuetext={`${bar.left.label} ${bar.left.value} de ${bar.right.label.toLowerCase()} ${bar.right.value}`}
-            style={{ '--share': `${Math.max(0, Math.min(100, bar.share))}%` } as CSSProperties}
+            style={{ '--share': `${Math.min(100, common)}%`, '--delta': `${Math.max(0, 100 - common)}%` } as CSSProperties}
           />
           <p className="gw-inm__meter-amounts gw-num">
             <span>

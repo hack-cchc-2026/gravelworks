@@ -22,22 +22,25 @@ export function PostventaView({ cadena, today, change }: Props) {
   return (
     <div className="gw-inm__stack">
       <section className="gw-card gw-card--clip" aria-labelledby="gw-inm-garantias-h">
+        {/* The law and how the dates run are in the help (?) of the top bar; here, the title and the one date. */}
         <header className="gw-inm__etapa-head">
-          <div>
-            <h2 id="gw-inm-garantias-h" className="gw-inm__h2">
-              Garantías legales
-            </h2>
-            <p className="gw-muted">
-              Artículo 18 de la Ley General de Urbanismo y Construcciones (modificado por la Ley 20.016): 10 años para fallas que afecten la estructura soportante, 5 para elementos constructivos e instalaciones y 3 para
-              terminaciones. Los años son supuestos que puedes editar; confírmalos con tu asesor legal.
-            </p>
+          <h2 id="gw-inm-garantias-h" className="gw-inm__h2">
+            Garantías legales
+          </h2>
+          <div className="gw-filters">
+            <Field label="Recepción municipal definitiva">
+              {(props) => (
+                <input
+                  {...props}
+                  type="date"
+                  className="gw-input"
+                  value={textValue(cadena.recepcionDefinitiva)}
+                  onChange={(event) => change((c) => fijarRecepcion(c, dayOrNull(event.target.value)))}
+                />
+              )}
+            </Field>
           </div>
         </header>
-        <div className="gw-inm__field-row">
-          <Field label="Recepción municipal definitiva" hint="De aquí corren las garantías de estructura e instalaciones. Se llena sola al cumplir ese hito en la cadena.">
-            {(props) => <input {...props} type="date" className="gw-input" value={textValue(cadena.recepcionDefinitiva)} onChange={(event) => change((c) => fijarRecepcion(c, dayOrNull(event.target.value)))} />}
-          </Field>
-        </div>
         <div className="gw-inm__scroll">
           <table className="gw-inm__table">
             <caption className="gw-sr-only">Garantías legales y su vencimiento</caption>

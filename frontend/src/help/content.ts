@@ -105,6 +105,16 @@ export const MATERIALES: HelpSection[] = [
   { title: 'Sin escala', text: 'Si una partida no está medida, su material queda en «—» con el motivo. Sin especificación dice «Falta especificar».' },
 ];
 
+/** Help of the value chain of a development (inmobiliaria). Exported for its test. */
+export const INMOBILIARIA: HelpSection[] = [
+  { title: 'Cadena', text: 'Las etapas de la obra hasta la postventa, con sus hitos, su presupuesto y su avance. La desviación compara el costo proyectado con el presupuestado.' },
+  { title: 'Ventas', text: 'Cada unidad con su precio en UF y su estado, de la promesa a la entrega. «Crédito» marca las que el comprador paga con crédito hipotecario.' },
+  {
+    title: 'Garantías legales',
+    text: 'Artículo 18 de la Ley General de Urbanismo y Construcciones (Ley 20.016): 10 años para la estructura soportante, 5 para elementos constructivos e instalaciones y 3 para terminaciones. Corren desde la recepción municipal definitiva, que se llena sola al cumplir ese hito en la cadena. Los años se pueden editar; confírmalos con tu asesor legal.',
+  },
+];
+
 /** Help of the cash flow tab. Exported for its test. */
 export const FLUJO: HelpSection[] = [
   { title: 'Flujo de caja', text: 'Cuánta plata entra y cuándo. El monto es la oferta de Presupuesto sin IVA; si no tiene total, escribe uno a mano.' },
@@ -211,6 +221,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return PENDIENTES;
     case '3d':
       return VISTA_3D;
+    case 'inmobiliaria':
+      return INMOBILIARIA;
     case 'editor':
       return editorSections(state ?? { hasScale: null, activeKind: null });
     case 'subgerente':

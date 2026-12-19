@@ -1,8 +1,9 @@
-import { Pencil, Plus, TriangleAlert } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { formatDay, type Day } from '../gestion/dates';
 import { ConfirmDelete, Modal } from '../gestion/Modal';
 import { agregarHito, cumplirHito, editarCosto, editarHito, quitarHito, reabrirHito } from './acciones';
+import { FoldedNotice } from '../ui/FoldedNotice';
 import { Field, StateBadge } from './common';
 import { dayOrNull, millones, newId, parseAmount, textValue } from './format';
 import { alertas, avanceEtapa, costoReal, hitosDe, leerEtapa, leerHito } from './model';
@@ -20,18 +21,16 @@ export function CadenaView({ cadena, today, change }: Props) {
   return (
     <div className="gw-inm__stack">
       {avisos.length > 0 && (
-        <section className="gw-card gw-card--pad gw-inm__alerts" aria-label="Alertas de la cadena">
-          <h2 className="gw-inm__h2">Alertas</h2>
-          <ul className="gw-inm__alert-list">
-            {avisos.map((aviso) => (
-              <li key={aviso.id} className="gw-inm__alert">
-                <TriangleAlert aria-hidden="true" />
-                <span>
-                  <strong>{aviso.nivel === 'alta' ? 'Urgente' : 'Atención'}.</strong> {aviso.texto} <span className="gw-muted">({ETAPA_LABEL[aviso.etapa]})</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+        <section aria-label="Alertas de la cadena">
+          <FoldedNotice count={avisos.length === 1 ? '1 alerta' : `${avisos.length} alertas`} first={avisos[0].texto} danger={avisos.some((aviso) => aviso.nivel === 'alta')}>
+            <ul className="gw-inm__alert-list">
+              {avisos.map((aviso) => (
+                <li key={aviso.id}>
+                  <strong>{aviso.nivel === 'alta' ? 'Urgente' : 'Atención'}.</strong> {aviso.texto} <span className="gw-inm__alert-stage">({ETAPA_LABEL[aviso.etapa]})</span>
+                </li>
+              ))}
+            </ul>
+          </FoldedNotice>
         </section>
       )}
 
