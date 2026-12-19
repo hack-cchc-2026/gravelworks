@@ -58,21 +58,11 @@ function metricGrid(): string {
 <g font-family="Arial, Helvetica, sans-serif" font-size="${AXIS_FONT}" font-weight="700" fill="#374151">${labels.join('')}</g>`;
 }
 
-function titleBlock(lines: [string, string, string]): string {
-  const { width: W, height: H } = MOCK_PLAN;
-  return `<g>
-  <rect x="${W - 2300}" y="${H - 1100}" width="2000" height="800" fill="#fff" stroke="#1f2937" stroke-width="8"/>
-  <path d="M${W - 2300} ${H - 800} H${W - 300} M${W - 2300} ${H - 550} H${W - 300}" stroke="#1f2937" stroke-width="5"/>
-  <g font-family="Arial, Helvetica, sans-serif" fill="#111827">
-    <text x="${W - 2240}" y="${H - 890}" font-size="110" font-weight="700">${esc(lines[0])}</text>
-    <text x="${W - 2240}" y="${H - 640}" font-size="80">${esc(lines[1])}</text>
-    <text x="${W - 2240}" y="${H - 400}" font-size="80">${esc(lines[2])}</text>
-  </g>
-</g>`;
-}
-
-/** Plan of the neighbourhood hall: the original sample sheet. */
-export function syntheticPlanDataUrl(title: string, sheet: string): string {
+/**
+ * Plan of the neighbourhood hall: the original sample sheet. No title block: the sheet's name
+ * and scale are in the editor's sheet chip. The title and sheet name are kept in the signature.
+ */
+export function syntheticPlanDataUrl(_title: string, _sheet: string): string {
   const { width: W, height: H } = MOCK_PLAN;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
 <rect width="${W}" height="${H}" fill="#fdfdfb"/>
@@ -96,7 +86,6 @@ ${metricGrid()}
   <text x="3900" y="1650" font-size="80" text-anchor="middle" dy="220">SALA 2</text>
   <text x="2300" y="3350" font-size="80" text-anchor="middle">BODEGA</text>
 </g>
-${titleBlock([title, `PLANTA GENERAL · ${sheet}`, 'ESCALA 1:100 · PLANO DE EJEMPLO'])}
 </svg>`;
   return dataUrl(svg);
 }
@@ -185,8 +174,8 @@ const REVISIONS: Record<BuildingSheet, string[]> = {
   foundations: ['Radier e=10 cm bajo el edificio, con 0,50 m de vuelo'],
 };
 
-/** Plan of the sample residential building: typical floor (rev. A or B) or foundations. */
-export function buildingPlanDataUrl(title: string, sheet: string, kind: BuildingSheet): string {
+/** Plan of the sample residential building: typical floor (rev. A or B) or foundations. No title block, as above. */
+export function buildingPlanDataUrl(_title: string, _sheet: string, kind: BuildingSheet): string {
   const { width: W, height: H } = MOCK_PLAN;
   const { ox, oy, width, depth } = BUILDING;
   const layout = buildingLayout(kind);
@@ -232,7 +221,6 @@ ${metricGrid()}
 <rect x="300" y="300" width="${W - 600}" height="${H - 600}" fill="none" stroke="#1f2937" stroke-width="12"/>
 <g font-family="Arial, Helvetica, sans-serif" font-size="46" fill="#374151">${kind === 'foundations' ? foundations : floor}</g>
 <g font-family="Arial, Helvetica, sans-serif" fill="#374151">${notes}</g>
-${titleBlock([title, sheet, 'ESCALA 1:100 · PLANO DE EJEMPLO'])}
 </svg>`;
   return dataUrl(svg);
 }
