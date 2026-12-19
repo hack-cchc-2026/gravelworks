@@ -4,11 +4,13 @@ import { Link, useParams } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../../api';
 import { useProject } from '../../api/queries';
 import { paths } from '../../app/paths';
+import { useCompactBar } from '../../app/useMediaQuery';
 import { plural } from '../../lib/format';
 import { ProjectActions, ProjectNote } from '../../project/ProjectLayout';
-import { OverflowMenu } from '../../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../../ui/OverflowMenu';
 import { downloadCsv } from '../csv';
-import { CURRENCIES, CURRENCY_LABEL, formatMoney } from '../money';
+import { CurrencyToggle } from '../CurrencyToggle';
+import { formatMoney } from '../money';
 import { usePrices } from '../prices';
 import { useItemizado } from '../useItemizado';
 import { lineOf, totalsOf } from './compute';
@@ -33,6 +35,7 @@ export function LicitacionScreen() {
   const { state, replace, setLink, setManualPrice } = useLicitacion(projectId);
   const [replacing, setReplacing] = useState(false);
   const [onlyUnlinked, setOnlyUnlinked] = useState(false);
+  const compact = useCompactBar();
 
   const { rows } = itemizado;
   const candidates = useMemo(() => candidatesOf(rows), [rows]);
@@ -53,32 +56,35 @@ export function LicitacionScreen() {
     downloadCsv(buildLicitacionCsv(state, lines, currency), licitacionFileName(project.data?.name));
   }
 
+  const loaded = state !== null && !replacing;
+  const replaceItem: OverflowMenuItem = { label: 'Cargar otro itemizado', icon: <Replace aria-hidden="true" />, onSelect: () => setReplacing(true) };
+
   return (
     <div className="gw-licitacion">
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          { label: 'Volver al itemizado', icon: <ArrowLeft aria-hidden="true" />, to: paths.itemizado(projectId) },
+          loaded && { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, onSelect: download },
+          loaded && replaceItem,
+        ]}
+      >
         <Link to={paths.itemizado(projectId)} className="gw-btn gw-btn--text">
           <ArrowLeft aria-hidden="true" />
           Volver al itemizado
         </Link>
-        {state !== null && !replacing && (
+        {loaded && (
           <>
-            <div className="gw-segmented" role="group" aria-label="Moneda">
-              {CURRENCIES.map((option) => (
-                <button key={option} type="button" aria-pressed={option === currency} onClick={() => setCurrency(option)}>
-                  {CURRENCY_LABEL[option]}
-                </button>
-              ))}
-            </div>
+            <CurrencyToggle currency={currency} onChange={setCurrency} />
             <button type="button" className="gw-btn" onClick={download}>
               <Download aria-hidden="true" />
               Descargar CSV
             </button>
-            <OverflowMenu
-              items={[{ label: 'Cargar otro itemizado', icon: <Replace aria-hidden="true" />, onSelect: () => setReplacing(true) }]}
-            />
+            <OverflowMenu items={[replaceItem]} />
           </>
         )}
       </ProjectActions>
+
+      {compact && loaded && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
 
       {state !== null && !replacing && !itemizado.isLoading && (
         <ProjectNote>

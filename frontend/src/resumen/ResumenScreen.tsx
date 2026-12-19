@@ -5,6 +5,7 @@ import { AlertsCard } from './AlertsCard';
 import { todayDay } from './days';
 import { Model3dCard } from './Model3dCard';
 import { SheetsCard } from './SheetsCard';
+import { EntregablesCard, FlujoCard } from './ManagementCards';
 import { LicitarCard, MedirCard, PresupuestarCard } from './StageCards';
 import { UpcomingCard } from './UpcomingCard';
 import { useOverview } from './useOverview';
@@ -13,7 +14,9 @@ import './resumen.css';
 
 /**
  * The first view of a project: progress by stage, the nearest dates and tasks, the alerts, the plans and the 3D model.
- * Each block shows only when its module has something to say; none of them ever shows a placeholder or a zero that was not counted.
+ * Each block of progress shows only when its module has something to say; none of them ever shows a zero that was not
+ * counted. The two blocks of management (Entregables and Flujo de caja) always show: while their module is empty they say
+ * what to load there, with its link.
  */
 export function ResumenScreen() {
   const { projectId = '' } = useParams();
@@ -44,8 +47,9 @@ export function ResumenScreen() {
     );
   }
 
-  const { medir, presupuestar, licitar, upcoming, alerts, readySheets, has3d } = overview;
-  const empty = !medir && !presupuestar && !licitar && upcoming.length === 0 && alerts.length === 0 && readySheets.length === 0;
+  const { medir, presupuestar, licitar, upcoming, alerts, readySheets, has3d, entregables, flujo } = overview;
+  const empty =
+    !medir && !presupuestar && !licitar && !entregables && !flujo && upcoming.length === 0 && alerts.length === 0 && readySheets.length === 0;
   // With no source of alerts there is nothing to say; with one and none open, the card says so.
   const alertsKnown = alerts.length > 0 || presupuestar !== null || licitar !== null;
 
@@ -64,14 +68,20 @@ export function ResumenScreen() {
     );
   }
 
+  // Columns taken before the alerts, out of four: with whole rows used up, the alerts take a row of their own.
+  const small = [medir, presupuestar, licitar, has3d || null].filter(Boolean).length + 2;
+  const alertsFull = (small + (upcoming.length > 0 ? 2 : 0)) % 4 === 0;
+
   return (
     <div className="gw-resumen">
       {medir && <MedirCard projectId={projectId} medir={medir} />}
       {presupuestar && <PresupuestarCard projectId={projectId} presupuestar={presupuestar} />}
       {licitar && <LicitarCard projectId={projectId} licitar={licitar} />}
+      <EntregablesCard projectId={projectId} cifras={entregables} />
+      <FlujoCard projectId={projectId} flujo={flujo} />
       {has3d && <Model3dCard projectId={projectId} />}
       {upcoming.length > 0 && <UpcomingCard items={upcoming} today={today} />}
-      {alertsKnown && <AlertsCard alerts={alerts} />}
+      {alertsKnown && <AlertsCard alerts={alerts} full={alertsFull} />}
       {readySheets.length > 0 && <SheetsCard projectId={projectId} sheets={readySheets} />}
     </div>
   );

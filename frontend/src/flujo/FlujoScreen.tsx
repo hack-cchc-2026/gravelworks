@@ -13,7 +13,7 @@ import { NumberInput } from '../presupuesto/NumberInput';
 import '../presupuesto/presupuesto.css';
 import { formatPercent, IVA_PERCENT, missingText, parsePercent, percentToText } from '../presupuesto/summary';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { OverflowMenu } from '../ui/OverflowMenu';
+import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { flujoContractOf } from './contract';
 import { buildFlujoCsv, flujoFileName } from './csv';
 import { FlujoChart } from './FlujoChart';
@@ -71,24 +71,30 @@ export function FlujoScreen() {
     downloadCsv(buildFlujoCsv({ plan, params, currency, iva, ivaPercent: IVA_PERCENT, partial }), flujoFileName(project.data?.name));
   }
 
+  // The rest of the actions go in the ⋮, next to the one that stays visible.
+  const secondary: OverflowMenuItem[] = [
+    { label: 'Ver Presupuesto', icon: <Calculator aria-hidden="true" />, title: 'Ir al presupuesto de donde sale el monto', to: paths.presupuesto(projectId) },
+    {
+      label: 'Restablecer parámetros',
+      icon: <RotateCcw aria-hidden="true" />,
+      title: 'Vuelve el plazo, el anticipo, la retención y la curva a sus valores de partida',
+      onSelect: () => update({ ...DEFAULT_PARAMS, useManual: params.useManual, manualAmount: params.manualAmount }),
+    },
+  ];
+
   return (
     <div className="gw-flujo">
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', disabled: !ready, onSelect: download },
+          ...secondary,
+        ]}
+      >
         <button type="button" className="gw-btn gw-btn--primary" onClick={download} disabled={!ready} title="Descargar el flujo de caja en CSV">
           <Download aria-hidden="true" />
           Descargar CSV
         </button>
-        <OverflowMenu
-          items={[
-            { label: 'Ver Presupuesto', icon: <Calculator aria-hidden="true" />, title: 'Ir al presupuesto de donde sale el monto', to: paths.presupuesto(projectId) },
-            {
-              label: 'Restablecer parámetros',
-              icon: <RotateCcw aria-hidden="true" />,
-              title: 'Vuelve el plazo, el anticipo, la retención y la curva a sus valores de partida',
-              onSelect: () => update({ ...DEFAULT_PARAMS, useManual: params.useManual, manualAmount: params.manualAmount }),
-            },
-          ]}
-        />
+        <OverflowMenu items={secondary} />
       </ProjectActions>
       {loaded && partial && <ProjectNote>Total parcial. {missingText(missing)}</ProjectNote>}
 

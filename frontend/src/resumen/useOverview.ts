@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { usePages } from '../api/queries';
 import { useSupersededPages } from '../comparar/superseded';
+import { flujoContractOf } from '../flujo/contract';
+import { useFlujoParams } from '../flujo/store';
+import { useBudgetTotal } from '../flujo/useContract';
 import { useLicitacion } from '../itemizado/licitacion/store';
 import { usePrices } from '../itemizado/prices';
 import { useItemizado } from '../itemizado/useItemizado';
@@ -9,7 +12,7 @@ import { buildOverview, type Overview } from './overview';
 import { saveSnapshot } from './snapshot';
 import { aclaracionesSource } from './sources/aclaraciones';
 import { cotizacionesSource } from './sources/cotizaciones';
-import { entregablesSource } from './sources/entregables';
+import { entregablesCifras, entregablesSource } from './sources/entregables';
 import { gestionSource } from './sources/gestion';
 import { presupuestoSource } from './sources/presupuesto';
 
@@ -28,6 +31,10 @@ export function useOverview(projectId: string): UseOverview {
   const { prices, currency } = usePrices(projectId);
   const superseded = useSupersededPages(projectId).ids;
   const { state: licitacion } = useLicitacion(projectId);
+  // The contract of the cash flow, built as the Flujo de caja tab builds it.
+  const budget = useBudgetTotal(projectId);
+  const { params: flujoParams } = useFlujoParams(projectId);
+  const contract = flujoContractOf(budget.offer, flujoParams);
 
   // The modules saved in the browser change in other tabs and in other screens: read them again when the window comes back.
   const [version, setVersion] = useState(0);
@@ -46,11 +53,12 @@ export function useOverview(projectId: string): UseOverview {
 
   // `version` only forces this to be computed again: the saved modules are read here, at each render.
   void version;
+  const today = todayDay();
   const overview =
     ready && pages.data
       ? buildOverview({
           projectId,
-          today: todayDay(),
+          today,
           pages: pages.data,
           sheets: itemizado.sheets,
           takeoffs: itemizado.takeoffs,
@@ -62,6 +70,14 @@ export function useOverview(projectId: string): UseOverview {
           gestion: gestionSource.read(projectId),
           cotizaciones: cotizacionesSource.read(projectId),
           entregables: entregablesSource.read(projectId),
+          entregablesCifras: entregablesCifras(projectId, today),
+          flujo: {
+            contract: contract.amount,
+            fromBudget: contract.fromBudget,
+            partial: contract.fromBudget && budget.missing > 0,
+            params: flujoParams,
+            currency: budget.currency,
+          },
           aclaraciones: aclaracionesSource.read(projectId),
           presupuesto: presupuestoSource.read(projectId),
           licitacion,

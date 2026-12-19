@@ -104,7 +104,12 @@ export function EntregablesScreen() {
 
   return (
     <>
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[
+          { label: 'Agregar entregable', icon: <Plus aria-hidden="true" />, onSelect: () => setDialog({ kind: 'form', item: null }) },
+          { label: 'Cargar desde las bases', icon: <Wand2 aria-hidden="true" />, title: AVISO_SIMULADO, onSelect: pedirCarga },
+        ]}
+      >
         <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'form', item: null })}>
           <Plus aria-hidden="true" />
           Agregar entregable

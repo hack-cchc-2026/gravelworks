@@ -180,7 +180,8 @@
 }
 
 /* One task: title and context, date, state, actions. It wraps to two lines on a narrow screen. */
-.gw-gest__row {
+/* Two classes, so the grid wins over the flex of `.gw-list__row` whatever the order the CSS loads in. */
+.gw-list__row.gw-gest__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) 150px auto;
   align-items: center;
@@ -283,7 +284,7 @@
 }
 
 @media (width <= 900px) {
-  .gw-gest__row {
+  .gw-list__row.gw-gest__row {
     grid-template-columns: minmax(0, 1fr) 150px;
   }
 

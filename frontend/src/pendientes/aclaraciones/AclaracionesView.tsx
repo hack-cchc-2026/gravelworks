@@ -42,7 +42,9 @@ export function AclaracionesView({ projectId, consultas }: Props) {
 
   return (
     <>
-      <ProjectActions>
+      <ProjectActions
+        compactItems={[{ label: 'Registrar aclaración', icon: <FilePlus aria-hidden="true" />, disabled: registering, onSelect: () => setRegistering(true) }]}
+      >
         <button type="button" className="gw-btn gw-btn--primary" onClick={() => setRegistering(true)} disabled={registering}>
           <FilePlus aria-hidden="true" />
           Registrar aclaración

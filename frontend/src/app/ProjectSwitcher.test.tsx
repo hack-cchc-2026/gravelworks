@@ -87,6 +87,15 @@ describe('project switcher of the top bar', () => {
     expect(await screen.findByRole('button', { name: 'Bodega Quilicura' })).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
+  it.each([
+    ['Presupuesto', paths.presupuesto('p-mid')],
+    ['Versiones', paths.versiones('p-mid')],
+    ['Licitación', paths.licitacion('p-mid')],
+  ])('shows the name of the open project on %s too', async (_tab, path) => {
+    renderSwitcher(path);
+    expect(await screen.findByRole('button', { name: 'Bodega Quilicura' })).toBeInTheDocument();
+  });
+
   it('falls back to «Proyectos» when the open project cannot be read', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderSwitcher(paths.project('p-gone'));
