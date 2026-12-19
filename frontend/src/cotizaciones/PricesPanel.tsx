@@ -95,6 +95,7 @@ export function PricesPanel({ request, onPrice, onReceivedAt }: PricesPanelProps
                   <td className="gw-cot__num">{formatItemQuantity(item.quantity)}</td>
                   <td className="gw-cot__num">
                     <QuotePriceInput
+                      key={`${invitee.id}:${item.id}`}
                       label={`Precio unitario de ${invitee.name} para ${item.description}`}
                       value={priceOf(invitee, item.id) ?? undefined}
                       disabled={declined}

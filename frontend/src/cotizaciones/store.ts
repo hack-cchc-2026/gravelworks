@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { IS_MOCK } from '../api';
+import { MOCK_SEED } from '../api/mock';
 import { isDay, todayOf } from './dates';
 import { exampleState } from './example';
 import {
@@ -169,12 +170,20 @@ function safeLocalStorage(): Storage | null {
   }
 }
 
+/**
+ * The example only exists in the simulated app (`npm run dev:mock`) and only in its two sample projects; a real project,
+ * or one created by hand, starts empty.
+ */
+function exampleSeed(projectId: string): CotizacionesState | null {
+  if (!IS_MOCK) return null;
+  return projectId === MOCK_SEED.projectId || projectId === MOCK_SEED.buildingProjectId ? exampleState(todayOf()) : null;
+}
+
 /** The store the app uses. Swap this one line for the API implementation when the backend keeps requests. */
 let activeStore: CotizacionesStore | null = null;
 
 export function getCotizacionesStore(): CotizacionesStore {
-  // The example only exists in the simulated app (`npm run dev:mock`); a real project starts empty.
-  activeStore ??= createLocalStorageCotizacionesStore(undefined, { seed: IS_MOCK ? () => exampleState(todayOf()) : undefined });
+  activeStore ??= createLocalStorageCotizacionesStore(undefined, { seed: exampleSeed });
   return activeStore;
 }
 

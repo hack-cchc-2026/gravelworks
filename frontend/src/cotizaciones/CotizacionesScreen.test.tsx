@@ -1,6 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IS_MOCK } from '../api';
+import { MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { getPriceStore, setPriceStore } from '../itemizado/prices';
 import { PROJECT_ID, fixtureClient } from '../itemizado/testData';
@@ -410,6 +412,17 @@ describe('CotizacionesScreen', () => {
       expect(saved()[0].invitees[2].status).toBe('sin-respuesta');
     });
 
+    it('does not carry an invalid draft over to another invitee', async () => {
+      seed(sampleRequest());
+      const { user } = await open('Precios');
+      await user.selectOptions(screen.getByLabelText('Invitado'), 'C');
+      await user.type(screen.getByLabelText('Precio unitario de Proveedor C para Cruceta'), 'abc');
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      await user.selectOptions(screen.getByLabelText('Invitado'), 'B');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Precio unitario de Proveedor B para Cruceta')).toHaveValue('');
+    });
+
     it('takes no price from an invitee that declined', async () => {
       seed(sampleRequest({ invitees: [invitee('D', 'Proveedor D', 'declino')] }));
       await open('Precios');
@@ -477,6 +490,27 @@ describe('CotizacionesScreen', () => {
       expect(within(list).getAllByRole('listitem')).toHaveLength(3);
       expect(within(list).getByText('Proveedor Uno')).toBeInTheDocument();
       expect(within(list).getByRole('combobox', { name: 'Estado de Proveedor Tres' })).toHaveValue('sin-respuesta');
+    });
+
+    it('uses the app store: the example is there in the simulated app and only in its sample projects', async () => {
+      localStorage.clear();
+      setCotizacionesStore(null);
+      const user = userEvent.setup();
+      const sample = renderApp(paths.cotizaciones(MOCK_SEED.projectId));
+      await screen.findByRole('heading', { level: 1, name: 'Sede vecinal Pudahuel' });
+      if (IS_MOCK) {
+        expect(await screen.findByRole('heading', { level: 2, name: 'Terminaciones: cerámica de piso' })).toBeInTheDocument();
+        await goTo(user, 'Comparativo');
+        expect(screen.getAllByText('Sin precio').length).toBeGreaterThan(0);
+      } else {
+        expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+      }
+      sample.unmount();
+
+      // A project created by hand never gets the example, with the simulation on or off.
+      renderApp(paths.cotizaciones('creado-a-mano'), { client: fixtureClient({ getProject: async () => ({ id: 'creado-a-mano', name: 'Proyecto nuevo', created_at: '2026-12-18T15:00:00Z' }) }) });
+      await screen.findByRole('heading', { level: 1, name: 'Proyecto nuevo' });
+      expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
     });
 
     it('a project without the example starts empty', async () => {
