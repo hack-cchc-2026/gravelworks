@@ -6,7 +6,7 @@
 import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
 import { createMockAssistant } from './assistantMock';
 import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMock';
-import type { ApiClient } from './client';
+import type { ApiClient, TakeoffScope } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
 import { ARCHITECTURE_PARKING, layerDrawing, layerPlanDataUrl, type LayerKind } from './mockLayers';
@@ -97,6 +97,19 @@ const INCHES_PER_METRE = 39.3701;
 /** Metres to the inches the conditions store (3 decimals, like the sample conditions). */
 const inches = (metres: number): number => Math.round(metres * INCHES_PER_METRE * 1000) / 1000;
 
+/**
+ * What the simulated cubicación needs from the simulated takeoff (contract 03 §2, D8): the conditions of a draft
+ * revision live in the same store, tagged with it, and only the routes called with that scope see them.
+ */
+export type MockTakeoffBridge = {
+  /** Set by the cubicación mock: the status of a revision of the project, or null when it is not of the project. */
+  revisionStatus: (projectId: string, revisionId: string) => string | null;
+  /** Copies conditions (of any scope) and their shapes into the scope of a revision: old id → new id. */
+  copyConditions: (projectId: string, conditionIds: readonly string[], revisionId: string) => Map<string, string>;
+  /** Total of one quantity of a condition over the ready sheets; null = some sheet cannot measure it; undefined = no such condition. */
+  total: (conditionId: string, key: string) => number | null | undefined;
+};
+
 const SHAPE_KIND: Record<ShapeType, ConditionKind> = {
   line: 'linear',
   lineBezier: 'linear',
@@ -105,6 +118,11 @@ const SHAPE_KIND: Record<ShapeType, ConditionKind> = {
 };
 
 export function createMockClient(options: MockOptions = {}): ApiClient {
+  return createMockClientWithBridge(options).client;
+}
+
+/** The simulated client, plus the bridge its cubicación uses to reach the takeoff. */
+function createMockClientWithBridge(options: MockOptions): { client: ApiClient; bridge: MockTakeoffBridge } {
   const delayMs = options.delayMs ?? 0;
   const pdfPages = options.pdfPages ?? 3;
   const now = options.now ?? (() => new Date());
@@ -117,6 +135,9 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
   const buildingSheets = new Map<string, BuildingSheet>();
   const layerSheets = new Map<string, LayerKind>();
   const conditions: Condition[] = [];
+  /** Condition id → the cubicación revision it belongs to. Absent: the manual takeoff of the project. */
+  const revisionOf = new Map<string, string>();
+  const scopeOf = (condition: Condition): string | null => revisionOf.get(condition.id) ?? null;
   const shapes: Shape[] = [];
   const uploads = new Map<string, Upload>();
   /** Pages of a local pack: their image is a file the dev server hands out. */
@@ -165,11 +186,56 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
 
   const projectPages = (projectId: string) =>
     pages.filter((p) => p.project_id === projectId).sort((a, b) => a.page_number - b.page_number);
-  const projectConditions = (projectId: string) =>
-    conditions.filter((c) => c.project_id === projectId).sort((a, b) => a.sort_index - b.sort_index);
+  const projectConditions = (projectId: string, revisionId: string | null = null) =>
+    conditions.filter((c) => c.project_id === projectId && scopeOf(c) === revisionId).sort((a, b) => a.sort_index - b.sort_index);
 
-  function measure(page: Page, conditionIds?: Set<string>): Measurement[] {
-    return projectConditions(page.project_id)
+  const bridge: MockTakeoffBridge = {
+    revisionStatus: () => null,
+    copyConditions: (projectId, conditionIds, revisionId) => {
+      const copies = new Map<string, string>();
+      for (const sourceId of conditionIds) {
+        const source = conditions.find((c) => c.id === sourceId && c.project_id === projectId);
+        if (!source || copies.has(sourceId)) continue;
+        const copy = addCondition(projectId, { ...structuredClone(source), id: uuid(), sort_index: undefined }, revisionId);
+        copies.set(sourceId, copy.id);
+        for (const shape of shapes.filter((s) => s.condition_id === sourceId)) shapes.push({ ...structuredClone(shape), id: uuid(), condition_id: copy.id });
+      }
+      return copies;
+    },
+    total: (conditionId, key) => {
+      const condition = conditions.find((c) => c.id === conditionId);
+      if (!condition) return undefined;
+      let total = 0;
+      for (const page of projectPages(condition.project_id).filter((p) => p.status === 'ready')) {
+        const pageShapes = shapes.filter((s) => s.page_id === page.id && s.condition_id === condition.id);
+        if (pageShapes.length === 0) continue;
+        const value = simulateMeasurements(page, condition, pageShapes).find((m) => m.qkey === key)?.value ?? null;
+        if (value === null) return null;
+        total += value;
+      }
+      return total;
+    },
+  };
+
+  /** The revision a takeoff route works on: null for the manual takeoff; 404 or 409 as contract 03 §2 says. */
+  function resolveScope(projectId: string, scope: TakeoffScope | undefined): string | null {
+    if (!scope) return null;
+    const status = bridge.revisionStatus(projectId, scope.cubicacionRevisionId);
+    if (status === null) throw notFound('revision');
+    if (status !== 'draft') throw new ApiError(409, 'revision_not_draft', 'revision is not a draft');
+    return scope.cubicacionRevisionId;
+  }
+
+  /** A condition by id, only in the scope asked for: any other answers 404. */
+  function findScopedCondition(conditionId: string, scope: TakeoffScope | undefined): { condition: Condition; revisionId: string | null } {
+    const condition = findCondition(conditionId);
+    const revisionId = resolveScope(condition.project_id, scope);
+    if (scopeOf(condition) !== revisionId) throw notFound('condition');
+    return { condition, revisionId };
+  }
+
+  function measure(page: Page, conditionIds?: Set<string>, revisionId: string | null = null): Measurement[] {
+    return projectConditions(page.project_id, revisionId)
       .filter((c) => !conditionIds || conditionIds.has(c.id))
       .flatMap((c) =>
         simulateMeasurements(
@@ -205,7 +271,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     page.dpi = MOCK_PLAN.dpi;
   }
 
-  function addCondition(projectId: string, input: Partial<Condition> & Pick<Condition, 'name' | 'kind'>): Condition {
+  function addCondition(projectId: string, input: Partial<Condition> & Pick<Condition, 'name' | 'kind'>, revisionId: string | null = null): Condition {
     const condition: Condition = {
       id: input.id ?? uuid(),
       project_id: projectId,
@@ -220,15 +286,17 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
       drop_run_in: input.drop_run_in ?? null,
       quantities: input.quantities ?? [BACKEND_DEFAULT_QUANTITY[input.kind]],
       notes: input.notes ?? null,
-      sort_index: input.sort_index ?? projectConditions(projectId).length,
+      sort_index: input.sort_index ?? projectConditions(projectId, revisionId).length,
     };
     conditions.push(condition);
+    if (revisionId !== null) revisionOf.set(condition.id, revisionId);
     return condition;
   }
 
-  function assertUnique(projectId: string, name: string, kind: ConditionKind, exceptId?: string) {
-    const clash = conditions.some(
-      (c) => c.project_id === projectId && c.id !== exceptId && c.kind === kind && c.name.toLowerCase() === name.toLowerCase(),
+  /** The name is unique within its scope: the manual takeoff, or one revision. */
+  function assertUnique(projectId: string, name: string, kind: ConditionKind, exceptId?: string, revisionId: string | null = null) {
+    const clash = projectConditions(projectId, revisionId).some(
+      (c) => c.id !== exceptId && c.kind === kind && c.name.toLowerCase() === name.toLowerCase(),
     );
     if (clash) throw new ApiError(409, 'duplicate_condition', 'A condition with that name and kind already exists');
   }
@@ -656,63 +724,71 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
         return { page, measurements: measure(page) };
       }),
 
-    listConditions: (projectId) =>
+    listConditions: (projectId, scope) =>
       wait(() => {
         findProject(projectId);
-        return projectConditions(projectId);
+        return projectConditions(projectId, resolveScope(projectId, scope));
       }),
-    createCondition: (projectId, input) =>
+    createCondition: (projectId, input, scope) =>
       wait(() => {
         findProject(projectId);
+        const revisionId = resolveScope(projectId, scope);
         const name = input.name.trim();
         if (!name) throw invalid('validation_error', 'name is required');
-        assertUnique(projectId, name, input.kind);
+        assertUnique(projectId, name, input.kind, undefined, revisionId);
         const quantities = input.quantities ?? [BACKEND_DEFAULT_QUANTITY[input.kind]];
         if (!areValidQuantities(input.kind, quantities, input.slope_pct ?? 0)) {
           throw invalid('invalid_quantities', 'Invalid quantity matrix');
         }
-        dropPackTotals(projectId);
-        return addCondition(projectId, { ...input, name, quantities });
+        if (revisionId === null) dropPackTotals(projectId);
+        return addCondition(projectId, { ...input, name, quantities }, revisionId);
       }),
-    updateCondition: (conditionId, patch) =>
+    updateCondition: (conditionId, patch, scope) =>
       wait(() => {
-        const condition = findCondition(conditionId);
+        const { condition, revisionId } = findScopedCondition(conditionId, scope);
         if ('kind' in patch) throw invalid('validation_error', 'kind cannot change');
         const next: Condition = { ...condition, ...patch, name: (patch.name ?? condition.name).trim() };
         if (!next.name) throw invalid('validation_error', 'name is required');
-        assertUnique(condition.project_id, next.name, condition.kind, condition.id);
+        assertUnique(condition.project_id, next.name, condition.kind, condition.id, revisionId);
         if (!areValidQuantities(next.kind, next.quantities, next.slope_pct)) {
           throw invalid('invalid_quantities', 'Invalid quantity matrix');
         }
-        dropPackTotals(condition.project_id);
+        if (revisionId === null) dropPackTotals(condition.project_id);
         Object.assign(condition, next);
-        const measurements = projectPages(condition.project_id).flatMap((page) => measure(page, new Set([condition.id])));
+        const measurements = projectPages(condition.project_id).flatMap((page) => measure(page, new Set([condition.id]), revisionId));
         return { condition, measurements };
       }),
-    deleteCondition: (conditionId) =>
+    deleteCondition: (conditionId, scope) =>
       wait(() => {
-        const condition = findCondition(conditionId);
-        dropPackTotals(condition.project_id);
+        const { condition, revisionId } = findScopedCondition(conditionId, scope);
+        if (revisionId === null) dropPackTotals(condition.project_id);
         conditions.splice(conditions.indexOf(condition), 1);
+        revisionOf.delete(condition.id);
         for (let i = shapes.length - 1; i >= 0; i -= 1) {
           if (shapes[i].condition_id === conditionId) shapes.splice(i, 1);
         }
         return undefined;
       }),
 
-    getTakeoff: (pageId) =>
+    getTakeoff: (pageId, scope) =>
       wait(() => {
         const page = findPage(pageId);
-        return { page, shapes: shapes.filter((s) => s.page_id === pageId), measurements: packMeasurements.get(pageId) ?? measure(page) };
+        const revisionId = resolveScope(page.project_id, scope);
+        const inScope = new Set(projectConditions(page.project_id, revisionId).map((c) => c.id));
+        const measurements = revisionId === null ? (packMeasurements.get(pageId) ?? measure(page)) : measure(page, undefined, revisionId);
+        return { page, shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };
       }),
-    shapesBatch: (pageId, request) =>
+    shapesBatch: (pageId, request, scope) =>
       wait(() => {
         const page = findPage(pageId);
+        const revisionId = resolveScope(page.project_id, scope);
         if (page.status !== 'ready') throw new ApiError(409, 'page_not_ready', 'Page is not ready');
+        const inScope = new Set(projectConditions(page.project_id, revisionId).map((c) => c.id));
         // Transactional: validate everything first, write nothing if one shape is invalid.
         request.upserts.forEach((shape, index) => {
           const fail = (message: string) => invalid('invalid_shape', message, { index });
-          const condition = conditions.find((c) => c.id === shape.condition_id && c.project_id === page.project_id);
+          // A condition of another scope is as unknown as one that does not exist.
+          const condition = conditions.find((c) => c.id === shape.condition_id && c.project_id === page.project_id && inScope.has(c.id));
           if (!condition) throw fail('unknown condition');
           if (SHAPE_KIND[shape.type] !== condition.kind) throw fail('shape type does not match the condition kind');
           if (!shape.points.every((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1)) throw fail('point out of range');
@@ -720,12 +796,14 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
           if (shape.points.length < min) throw fail('not enough points');
           const existing = shapes.find((s) => s.id === shape.id);
           if (existing && existing.page_id !== pageId) throw new ApiError(409, 'id_conflict', 'Shape id belongs to another page', { index });
+          if (existing && !inScope.has(existing.condition_id)) throw fail('shape of another scope');
         });
 
-        dropPackTotals(page.project_id);
+        if (revisionId === null) dropPackTotals(page.project_id);
         const affected = new Set<string>();
         for (const id of request.deletes) {
-          const i = shapes.findIndex((s) => s.id === id && s.page_id === pageId);
+          // Deleting a shape of another scope is ignored.
+          const i = shapes.findIndex((s) => s.id === id && s.page_id === pageId && inScope.has(s.condition_id));
           if (i >= 0) {
             affected.add(shapes[i].condition_id);
             shapes.splice(i, 1);
@@ -744,7 +822,7 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
           affected.add(shape.condition_id);
           written.push(shape);
         }
-        return { shapes: written, measurements: measure(page, affected) };
+        return { shapes: written, measurements: measure(page, affected, revisionId) };
       }),
 
     listQuantities: (projectId) =>
@@ -758,6 +836,6 @@ export function createMockClient(options: MockOptions = {}): ApiClient {
     exportPdfUrl: (pageId) =>
       textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
-  const withCubicacion = { ...client, cubicacion: createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }) };
-  return { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) };
+  const withCubicacion = { ...client, cubicacion: createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }, bridge) };
+  return { client: { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) }, bridge };
 }

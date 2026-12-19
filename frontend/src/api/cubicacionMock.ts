@@ -1,9 +1,10 @@
 import baseFixture from '../cubicacion/fixtures/los-aromos-result.json';
 import refinedFixture from '../cubicacion/fixtures/los-aromos-refined-result.json';
-import { qkey } from '../domain/quantityMatrix';
+import { parseQkey, qkey, uomFamily, type UomFamily } from '../domain/quantityMatrix';
 import type { ApiClient } from './client';
 import {
   isRunning,
+  measuredRef,
   type CreateFeedbackInput,
   type CreateRevisionInput,
   type CubicacionApi,
@@ -19,6 +20,7 @@ import {
   type SourceVersion,
 } from './cubicacion';
 import { ApiError } from './errors';
+import type { MockTakeoffBridge } from './mock';
 
 /** The Los Aromos result of the reference (spec 009), the first completed revision of every simulated project. */
 export const LOS_AROMOS = baseFixture as unknown as CubicacionRevisionDocument;
@@ -87,10 +89,31 @@ export type MockCubicacionOptions = {
   now?: () => Date;
 };
 
-type Stored = { revision: Revision; polls: number };
+/**
+ * A manual revision keeps, while it is a draft, its working document (the parent's, pointing to the copied
+ * conditions) and what each measured reference totalled when it was copied.
+ */
+type Stored = { revision: Revision; polls: number; work?: CubicacionRevisionDocument; baseline?: Map<string, number | null> };
 type ProjectState = { revisions: Stored[]; feedback: ReviewFeedback[]; keys: Map<string, string> };
 
 const invalid = (code: string, message: string, status = 422) => new ApiError(status, code, message);
+
+/** The family of each unit of the result, to pair an item with a quantity of the takeoff. */
+const RESULT_UNIT_FAMILY: Record<string, UomFamily> = { ml: 'length', m2: 'area', m3: 'volume', un: 'count' };
+/** A takeoff unit in the unit of the result of its family (ml, m², m³, un). */
+const TO_RESULT_UNIT: Record<string, { family: UomFamily; factor: number }> = {
+  LM: { family: 'length', factor: 1 },
+  LF: { family: 'length', factor: 0.3048 },
+  SM: { family: 'area', factor: 1 },
+  SF: { family: 'area', factor: 0.09290304 },
+  M3: { family: 'volume', factor: 1 },
+  CY: { family: 'volume', factor: 0.764555 },
+  CF: { family: 'volume', factor: 0.0283168 },
+  EA: { family: 'count', factor: 1 },
+};
+const refKey = (ref: { condition_id: string; qkey: string }) => `${ref.condition_id}|${ref.qkey}`;
+const round2 = (value: number) => Math.round(value * 100) / 100;
+
 
 const STATUSES: CubicacionItemStatus[] = ['measured', 'calculated', 'estimated', 'partial', 'pending'];
 
@@ -152,6 +175,79 @@ export function applyFeedback(parent: CubicacionRevisionDocument, feedback: read
   return doc;
 }
 
+const measuredStatus = (status: CubicacionItemStatus) => status === 'measured' || status === 'partial' || status === 'pending';
+
+/**
+ * Closing a manual draft without the model (contract 03 §3), simplified: a measured item takes what its copied
+ * partida measures now (the parent's quantity plus what the edition changed, so what was not touched stays the same;
+ * nothing measurable → pending), then the feedback of the draft applies directly.
+ */
+export function closeDocument(
+  work: CubicacionRevisionDocument,
+  feedback: readonly ReviewFeedback[],
+  measureNow: ((conditionId: string, key: string) => number | null | undefined) | null,
+  baseline: ReadonlyMap<string, number | null>,
+): CubicacionRevisionDocument {
+  const doc = structuredClone(work);
+  const edited: string[] = [];
+  const measured = new Set<string>();
+  doc.items = doc.items.map((item) => {
+    const ref = measuredRef(doc, item);
+    if (!ref || !measureNow) return item;
+    measured.add(item.id);
+    const now = measureNow(ref.condition_id, ref.qkey);
+    const unit = TO_RESULT_UNIT[parseQkey(ref.qkey).uom];
+    let next: CubicacionItem;
+    if (now === undefined || now === null) next = { ...item, quantity: null, status: 'pending' };
+    else if (!unit || RESULT_UNIT_FAMILY[item.unit ?? ''] !== unit.family) next = item;
+    else {
+      const before = baseline.get(refKey(ref));
+      const quantity = item.quantity === null || before === undefined || before === null ? now * unit.factor : item.quantity + (now - before) * unit.factor;
+      next = { ...item, quantity: round2(Math.max(0, quantity)), status: item.status === 'pending' ? 'measured' : item.status };
+    }
+    if (next.quantity !== item.quantity || next.status !== item.status) edited.push(item.id);
+    return next;
+  });
+
+  const outcomes: FeedbackOutcome[] = [];
+  const last = new Map<string, number>();
+  for (const fb of feedback) {
+    if (fb.target.type !== 'item' || !['edit_quantity', 'edit_scope', 'reject'].includes(fb.action)) continue;
+    const itemId = fb.target.id;
+    const push = (status: FeedbackOutcome['status'], reason: string) => {
+      const key = `${itemId}|${fb.action}`;
+      const previous = last.get(key);
+      if (previous !== undefined) outcomes[previous] = { ...outcomes[previous], status: 'superseded', reason: 'La reemplazó una corrección posterior.' };
+      last.set(key, outcomes.length);
+      outcomes.push({ feedback_id: fb.id, status, reason, item_id: itemId });
+    };
+    const index = doc.items.findIndex((item) => item.id === itemId);
+    if (index < 0) {
+      outcomes.push({ feedback_id: fb.id, status: 'superseded', reason: 'La partida ya no está en la revisión.', item_id: itemId });
+      continue;
+    }
+    const item = doc.items[index];
+    if (fb.action === 'edit_quantity') {
+      if (measured.has(item.id)) {
+        push('needs_review', 'La partida se mide en el plano: manda el takeoff.');
+        continue;
+      }
+      doc.items[index] = { ...item, quantity: fb.corrected_quantity, unit: fb.corrected_unit, status: item.status === 'pending' ? 'estimated' : item.status };
+      push('applied', 'Se aplicó la cantidad corregida a mano.');
+    } else if (fb.action === 'edit_scope') {
+      doc.items[index] = { ...item, scope: fb.corrected_scope };
+      push('applied', 'Se aplicó el alcance corregido a mano.');
+    } else {
+      doc.items.splice(index, 1);
+      push('applied', 'Se quitó la partida de la revisión.');
+    }
+  }
+  doc.feedback_outcomes = outcomes;
+  doc.summary = { ...doc.summary, counts: countStatuses(doc.items) };
+  doc.diagnostics = { ...(doc.diagnostics ?? {}), edicion_manual: edited };
+  return doc;
+}
+
 const summaryOf = ({ id, project_id, revision_number, based_on_revision_id, origin, created_at, status }: Revision): RevisionSummary => ({
   id,
   project_id,
@@ -167,7 +263,12 @@ const summaryOf = ({ id, project_id, revision_number, based_on_revision_id, orig
  * with the feedback applied), or fails when `fail` says so. Evidence on sheet ARQ-01 opens the first sheet of the
  * project, and the first partida of the project when there is one.
  */
-export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listConditions'>, options: MockCubicacionOptions = {}): CubicacionApi {
+export function createMockCubicacion(
+  api: Pick<ApiClient, 'listPages' | 'listConditions'>,
+  options: MockCubicacionOptions = {},
+  /** The simulated takeoff, where «Editar» copies the partidas. Without it, an edition copies nothing. */
+  takeoff?: MockTakeoffBridge,
+): CubicacionApi {
   const delayMs = options.delayMs ?? 0;
   const pollsToComplete = options.pollsToComplete ?? 2;
   const uuid = options.uuid ?? (() => crypto.randomUUID());
@@ -186,12 +287,21 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
     const conditions = await api.listConditions(projectId).catch(() => []);
     const page = pages.find((candidate) => candidate.status === 'ready');
     if (!page) return doc;
-    const condition = conditions[0];
     const out = structuredClone(doc);
+    const owner = new Map(out.items.flatMap((item) => item.evidence_ids.map((id) => [id, item] as const)));
+    const quantities = conditions.flatMap((condition) => condition.quantities.map((spec) => ({ condition, spec, family: uomFamily(condition.kind, spec.type) })));
     for (const evidence of out.evidence) {
       if (!evidence.locator.startsWith('ARQ-01')) continue;
       evidence.page_id = page.id;
-      if (condition?.quantities[0]) evidence.takeoff_ref = { condition_id: condition.id, qkey: qkey(condition.quantities[0]) };
+      // The partida of the takeoff that measures the same thing as the item (its unit), else the first one.
+      const item = owner.get(evidence.id);
+      const family = item?.unit ? RESULT_UNIT_FAMILY[item.unit] : undefined;
+      const match = family ? quantities.find((candidate) => candidate.family === family) : undefined;
+      const chosen = match ?? quantities[0];
+      if (!chosen) continue;
+      evidence.takeoff_ref = { condition_id: chosen.condition.id, qkey: qkey(chosen.spec) };
+      // A measured item paired with a partida of its unit is a direct measurement of the takeoff.
+      if (match && item && measuredStatus(item.status)) evidence.kind = 'direct_measurement';
     }
     return out;
   }
@@ -228,6 +338,10 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
     return found;
   }
 
+  if (takeoff) takeoff.revisionStatus = (projectId, revisionId) => projects.get(projectId)?.revisions.find((stored) => stored.revision.id === revisionId)?.revision.status ?? null;
+
+  const nextNumber = (state: ProjectState) => Math.max(0, ...state.revisions.map((stored) => stored.revision.revision_number)) + 1;
+
   /** One more call: a running revision ends once it has been asked enough times. */
   async function advance(projectId: string, state: ProjectState, stored: Stored): Promise<void> {
     const { revision } = stored;
@@ -238,6 +352,7 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
       return;
     }
     if (stored.polls < pollsToComplete) return;
+    if (!revision.input) return;
     const failure = options.fail?.(revision.input) ?? null;
     if (failure) {
       stored.revision = { ...revision, status: 'failed', result: null, error: failure };
@@ -264,7 +379,7 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
     if (input.sources.filter((selected) => selected.role === 'item_list').length > 1) throw invalid('validation_error', 'one item list at most');
     if (input.based_on_revision_id) {
       const parent = find(state, input.based_on_revision_id).revision;
-      if (parent.status !== 'completed') throw invalid('validation_error', 'parent not completed');
+      if (parent.status !== 'completed') throw invalid('revision_not_completed', 'parent not completed', 409);
       for (const feedbackId of input.feedback_ids) {
         if (!state.feedback.some((fb) => fb.id === feedbackId && fb.revision_id === parent.id)) throw invalid('validation_error', 'feedback of another revision');
       }
@@ -291,7 +406,7 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
         const revision: Revision = {
           id: uuid(),
           project_id: projectId,
-          revision_number: Math.max(0, ...state.revisions.map((stored) => stored.revision.revision_number)) + 1,
+          revision_number: nextNumber(state),
           based_on_revision_id: input.based_on_revision_id ?? null,
           origin: 'agent',
           created_at: now().toISOString(),
@@ -328,9 +443,12 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
           const existing = state.feedback.find((fb) => fb.id === known);
           if (existing) return existing;
         }
-        const revision = find(state, revisionId).revision;
-        if (revision.status !== 'completed') throw invalid('validation_error', 'revision not completed');
-        if (input.target.type === 'item' && !revision.result.items.some((item) => item.id === input.target.id)) throw invalid('not_found', 'item not found', 404);
+        const stored = find(state, revisionId);
+        const { revision } = stored;
+        // On a draft, the feedback is checked against its working document.
+        const doc = revision.status === 'completed' ? revision.result : revision.status === 'draft' ? stored.work : undefined;
+        if (!doc) throw invalid('revision_not_completed', 'revision not completed nor draft', 409);
+        if (input.target.type === 'item' && !doc.items.some((item) => item.id === input.target.id)) throw invalid('validation_error', 'target not in the revision');
         if (input.action === 'edit_quantity') {
           if (!Number.isFinite(input.corrected_quantity) || input.corrected_quantity < 0) throw invalid('validation_error', 'quantity');
           if (!input.corrected_unit.trim() || !input.rationale.trim()) throw invalid('validation_error', 'unit and rationale are required');
@@ -340,6 +458,60 @@ export function createMockCubicacion(api: Pick<ApiClient, 'listPages' | 'listCon
         state.feedback.push(feedback);
         state.keys.set(idempotencyKey, feedback.id);
         return feedback;
+      }),
+
+    editRevision: (projectId, revisionId, idempotencyKey) =>
+      respond(async () => {
+        const state = await project(projectId);
+        const parent = find(state, revisionId).revision;
+        const known = state.keys.get(idempotencyKey);
+        if (known) {
+          const existing = find(state, known).revision;
+          if (existing.origin !== 'manual' || existing.based_on_revision_id !== revisionId) throw invalid('idempotency_conflict', 'key used for another revision', 409);
+          return summaryOf(existing);
+        }
+        if (parent.status !== 'completed') throw invalid('revision_not_completed', 'only a completed revision can be edited', 409);
+        const id = uuid();
+        const revision: Revision = {
+          id,
+          project_id: projectId,
+          revision_number: nextNumber(state),
+          based_on_revision_id: parent.id,
+          origin: 'manual',
+          created_at: now().toISOString(),
+          input: null,
+          status: 'draft',
+          result: null,
+          error: null,
+        };
+        // The working document: the parent's, pointing to the copies of its partidas in the scope of the draft.
+        const work = structuredClone(parent.result);
+        work.feedback_outcomes = [];
+        const refs = work.evidence.flatMap((evidence) => (evidence.takeoff_ref ? [evidence.takeoff_ref] : []));
+        const copies = takeoff?.copyConditions(projectId, [...new Set(refs.map((ref) => ref.condition_id))], id) ?? new Map<string, string>();
+        const baseline = new Map<string, number | null>();
+        for (const evidence of work.evidence) {
+          const ref = evidence.takeoff_ref;
+          if (!ref) continue;
+          const copied = copies.get(ref.condition_id);
+          if (copied) evidence.takeoff_ref = { condition_id: copied, qkey: ref.qkey };
+          if (takeoff && evidence.takeoff_ref) baseline.set(refKey(evidence.takeoff_ref), takeoff.total(evidence.takeoff_ref.condition_id, ref.qkey) ?? null);
+        }
+        state.revisions.push({ revision, polls: 0, work, baseline });
+        state.keys.set(idempotencyKey, id);
+        return summaryOf(revision);
+      }),
+
+    closeRevision: (projectId, revisionId) =>
+      respond(async () => {
+        const state = await project(projectId);
+        const stored = find(state, revisionId);
+        if (stored.revision.status !== 'draft' || !stored.work) throw invalid('revision_not_draft', 'revision is not a draft', 409);
+        const feedback = state.feedback.filter((fb) => fb.revision_id === revisionId);
+        const result = closeDocument(stored.work, feedback, takeoff ? takeoff.total : null, stored.baseline ?? new Map());
+        stored.revision = { ...stored.revision, status: 'completed', result, error: null };
+        stored.work = undefined;
+        return stored.revision;
       }),
   };
 }

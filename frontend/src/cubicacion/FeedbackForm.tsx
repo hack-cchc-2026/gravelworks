@@ -8,12 +8,28 @@ import { useCreateFeedback } from './queries';
 const ACTIONS = ['edit_quantity', 'edit_scope', 'accept', 'reject', 'add_note'] as const;
 type Action = (typeof ACTIONS)[number];
 
+const SAVED_TEXT = 'Corrección guardada. Pide una revisión nueva para incorporarla.';
+
 type Problems = Partial<Record<'quantity' | 'unit' | 'scope' | 'rationale', string>>;
 
-export function FeedbackForm({ projectId, revisionId, item }: { projectId: string; revisionId: string; item: CubicacionItem }) {
+export function FeedbackForm({
+  projectId,
+  revisionId,
+  item,
+  actions = ACTIONS,
+  savedText = SAVED_TEXT,
+}: {
+  projectId: string;
+  revisionId: string;
+  item: CubicacionItem;
+  /** The actions offered; the first is chosen. */
+  actions?: readonly Action[];
+  /** What a saved correction says next. */
+  savedText?: string;
+}) {
   const create = useCreateFeedback(projectId, revisionId);
   const ids = { action: useId(), quantity: useId(), unit: useId(), scope: useId(), rationale: useId() };
-  const [action, setAction] = useState<Action>('edit_quantity');
+  const [action, setAction] = useState<Action>(actions[0]);
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState(item.unit ?? '');
   const [scope, setScope] = useState(item.scope ?? '');
@@ -52,7 +68,7 @@ export function FeedbackForm({ projectId, revisionId, item }: { projectId: strin
     setProblems({});
     try {
       await create.mutateAsync(input);
-      setNotice({ tone: 'ok', text: 'Corrección guardada. Pide una revisión nueva para incorporarla.' });
+      setNotice({ tone: 'ok', text: savedText });
       setQuantity('');
       setRationale('');
     } catch (error) {
@@ -77,7 +93,7 @@ export function FeedbackForm({ projectId, revisionId, item }: { projectId: strin
           Acción
         </label>
         <select id={ids.action} className="gw-select" value={action} onChange={(event) => setAction(event.target.value as Action)}>
-          {ACTIONS.map((option) => (
+          {actions.map((option) => (
             <option key={option} value={option}>
               {ACTION_LABEL[option]}
             </option>

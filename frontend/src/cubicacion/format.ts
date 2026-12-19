@@ -71,10 +71,12 @@ export const REVISION_STATUS_TONE: Record<RevisionStatus, string> = {
   draft: 'gw-badge--outline',
 };
 
+/** The failure codes of reference contract 03 §3. Retrying is asking for another revision: none retries by itself. */
 const FAILURE_TEXT: Record<string, string> = {
-  worker_failed: 'El agente no pudo terminar la cubicación.',
-  worker_timeout: 'La cubicación tardó demasiado y se detuvo.',
-  source_unavailable: 'Una de las fuentes elegidas ya no está disponible.',
+  runner_lost: 'El agente dejó de responder y la cubicación se detuvo.',
+  runner_error: 'El agente tuvo un error y no pudo terminar la cubicación.',
+  no_result: 'El agente terminó sin entregar la cubicación.',
+  budget_exceeded: 'La cubicación superó el tope de costo o de tiempo y se detuvo.',
   invalid_result: 'El resultado del agente no pasó la validación.',
 };
 

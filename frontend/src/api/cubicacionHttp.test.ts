@@ -50,4 +50,48 @@ describe('http client: cubicación', () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 409, code: 'cubicacion_busy' });
   });
+
+  it('edits with an Idempotency-Key and no body, and closes without a key (contract 03 §2)', async () => {
+    const { api, fetchFn } = client(() => json(201, {}));
+    await api.editRevision('p1', 'r1', 'key-3');
+    await api.closeRevision('p1', 'r 2');
+    expect(call(fetchFn, 0)).toMatchObject({ url: '/api/projects/p1/cubicaciones/r1/edit', method: 'POST', body: undefined });
+    expect(call(fetchFn, 0).headers['Idempotency-Key']).toBe('key-3');
+    expect(call(fetchFn, 1)).toMatchObject({ url: '/api/projects/p1/cubicaciones/r%202/close', method: 'POST' });
+    expect(call(fetchFn, 1).headers['Idempotency-Key']).toBeUndefined();
+  });
+
+  it('turns a 422 invalid_result on close into an ApiError', async () => {
+    const { api } = client(() => json(422, { code: 'invalid_result', message: 'schema', details: { errors: [] } }));
+    await expect(api.closeRevision('p1', 'r1')).rejects.toMatchObject({ status: 422, code: 'invalid_result' });
+  });
+});
+
+describe('http client: takeoff scoped to a draft revision', () => {
+  it('sends cubicacion_revision_id as a query on every condition and takeoff route, also when creating, never in the body', async () => {
+    const fetchFn = vi.fn(async (_url: string, _init?: RequestInit) => json(200, {}));
+    const api = createHttpClient({ fetchFn: fetchFn as unknown as typeof fetch });
+    const scope = { cubicacionRevisionId: 'rev 1' };
+    const input = { name: 'Muro', kind: 'linear' as const };
+    await api.listConditions('p1', scope);
+    await api.createCondition('p1', input, scope);
+    await api.updateCondition('c1', { name: 'Muro 2' }, scope);
+    await api.deleteCondition('c1', scope);
+    await api.getTakeoff('g1', scope);
+    await api.shapesBatch('g1', { upserts: [], deletes: [] }, scope);
+    const q = '?cubicacion_revision_id=rev%201';
+    expect(fetchFn.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      `GET /api/projects/p1/conditions${q}`,
+      `POST /api/projects/p1/conditions${q}`,
+      `PATCH /api/conditions/c1${q}`,
+      `DELETE /api/conditions/c1${q}`,
+      `GET /api/pages/g1/takeoff${q}`,
+      `POST /api/pages/g1/shapes:batch${q}`,
+    ]);
+    expect(JSON.parse(fetchFn.mock.calls[1][1]?.body as string)).toEqual(input);
+
+    await api.listConditions('p1');
+    await api.getTakeoff('g1');
+    expect(fetchFn.mock.calls.slice(-2).map(([url]) => url)).toEqual(['/api/projects/p1/conditions', '/api/pages/g1/takeoff']);
+  });
 });

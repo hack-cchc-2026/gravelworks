@@ -5,6 +5,8 @@ import type { Revision } from '../api/cubicacion';
 import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
 import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
 import { paths } from '../app/paths';
+import { resetEditorLayoutStore } from '../screens/editorLayout';
+import { resetConditionsStore } from '../conditions/store';
 import { renderApp } from '../test/utils';
 
 const PROJECT = MOCK_SEED.projectId;
@@ -105,14 +107,14 @@ describe('Cubicación', () => {
 
   it('shows a failed revision with the message of its code, never the text of the server', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
-    open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 1, fail: () => ({ code: 'worker_failed', message: 'secret stack' }) } });
+    open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 1, fail: () => ({ code: 'runner_lost', message: 'secret stack' }) } });
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
     await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
     await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
 
     await waitFor(() => expect(status()).toHaveTextContent('Fallida'), LONG);
-    expect(screen.getByRole('alert')).toHaveTextContent('El agente no pudo terminar la cubicación.');
+    expect(screen.getByRole('alert')).toHaveTextContent('El agente dejó de responder y la cubicación se detuvo.');
     expect(screen.queryByText(/secret stack/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table', { name: 'Partidas' })).not.toBeInTheDocument();
     errorLog.mockRestore();
@@ -165,4 +167,68 @@ describe('Cubicación', () => {
     await table();
     expect(within(await openItem('1.2')).getByText('164 ml')).toBeInTheDocument();
   }, 20000);
+  it('HU-22: edits a manual draft, isolates takeoff geometry, corrects 1.2 and closes with both changes', async () => {
+    resetEditorLayoutStore();
+    resetConditionsStore();
+    const client = createMockClient({ seed: true });
+    const manualBefore = await client.listConditions(PROJECT);
+    const pageId = MOCK_SEED.pageIds[0];
+    const manualShapes = (await client.getTakeoff(pageId)).shapes;
+    const { router } = renderApp(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID), { client });
+    const user = userEvent.setup();
+    await table();
+    await act(() => user.click(screen.getByRole('button', { name: 'Editar' })));
+    const bar = await screen.findByRole('region', { name: 'Edición de la cubicación' }, LONG);
+    const revision = new URLSearchParams(router.state.location.search).get('cubicacion');
+    if (!revision) throw new Error('not editing a draft');
+    const scope = { cubicacionRevisionId: revision };
+    expect(bar).toHaveTextContent('Borrador');
+    expect(screen.queryByRole('button', { name: 'Preguntar' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Escala:/ })).not.toBeInTheDocument();
+    const selector = await within(bar).findByRole('combobox', { name: 'Hoja de la revisión' }, LONG);
+    expect(selector).toHaveValue(pageId);
+    await act(() => user.selectOptions(selector, MOCK_SEED.pageIds[1]));
+    expect(router.state.location.pathname).toBe(paths.page(PROJECT, MOCK_SEED.pageIds[1]));
+    expect(new URLSearchParams(router.state.location.search).get('cubicacion')).toBe(revision);
+    await act(() => user.selectOptions(selector, pageId));
+
+    const scopedConditions = await client.listConditions(PROJECT, scope);
+    const copy = scopedConditions.find((condition) => condition.name === 'Luminarias')!;
+    expect(manualBefore.some((condition) => condition.id === copy.id)).toBe(false);
+    const editorList = await screen.findByRole('list', { name: 'Partidas del proyecto' }, LONG);
+    expect(within(editorList).getByText('Luminarias')).toBeInTheDocument();
+    // The editor uses this same scoped batch endpoint for the measuring gestures.
+    await client.shapesBatch(pageId, { upserts: [{ id: crypto.randomUUID(), page_id: pageId, condition_id: copy.id, type: 'countItem', points: [{ x: 0.5, y: 0.5 }], meta: {}, z_index: 0 }], deletes: [] }, scope);
+    expect(await client.listConditions(PROJECT)).toEqual(manualBefore);
+    expect((await client.getTakeoff(pageId)).shapes).toEqual(manualShapes);
+
+    await act(() => user.click(within(bar).getByRole('link', { name: 'Volver a la cubicación' })));
+    await table();
+    expect(status()).toHaveTextContent('Borrador');
+    const measured = await openItem('7.1');
+    expect(within(measured).queryByRole('form')).not.toBeInTheDocument();
+    expect(within(measured).getByRole('link', { name: 'Abrir el editor de planos' })).toHaveAttribute('href', paths.pageEdicion(PROJECT, pageId, revision));
+
+    const panel = await openItem('1.2');
+    const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
+    await act(() => user.type(within(form).getByLabelText('Cantidad corregida'), '166'));
+    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
+    expect(within(form).getByText('Escribe el motivo.')).toBeInTheDocument();
+    await act(() => user.type(within(form).getByLabelText('Motivo'), 'Predio medido por el estimador'));
+    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
+    expect(await within(form).findByRole('status')).toHaveTextContent('Se aplica al cerrar');
+    const draftCard = screen.getByRole('region', { name: 'Edición en borrador' });
+    await act(() => user.click(within(draftCard).getByRole('button', { name: 'Cerrar revisión' })));
+    await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);
+
+    const compare = await screen.findByRole('region', { name: 'Comparación con la revisión madre' }, LONG);
+    expect(within(compare).getByText('164 ml → 166 ml')).toBeInTheDocument();
+    expect(within(compare).getByText('2 un → 3 un')).toBeInTheDocument();
+    expect(within(compare).getByText('Aplicada')).toBeInTheDocument();
+    const mother = await client.cubicacion.getRevision(PROJECT, SEEDED_REVISION_ID);
+    if (mother.status !== 'completed') throw new Error('parent no longer complete');
+    expect(mother.result.items.find((entry) => entry.id === '1.2')?.quantity).toBe(164);
+    expect(mother.result.items.find((entry) => entry.id === '7.1')?.quantity).toBe(2);
+  }, 20000);
+
 });

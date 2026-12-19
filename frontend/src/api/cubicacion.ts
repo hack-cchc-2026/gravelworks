@@ -135,13 +135,10 @@ export type ReviewFeedback = CreateFeedbackInput & {
   created_at: string;
 };
 
-/**
- * `running` reads as pending in the interface. `draft` is a manual edition still open (the edition by hand,
- * INI-047): this view lists it but does not open or close one.
- */
+/** `running` reads as pending in the interface. `draft` is a manual edition still open (contract 03 §3). */
 export type RevisionStatus = 'pending' | 'running' | 'completed' | 'failed' | 'draft';
 
-/** Who made the revision: the worker, or a person editing by hand (INI-047). */
+/** Who made the revision: the worker, or a person editing by hand («Editar», contract 03 §3). */
 export type RevisionOrigin = 'agent' | 'manual';
 
 type RevisionIdentity = {
@@ -157,11 +154,11 @@ export type RevisionFailure = { code: string; message: string };
 
 export type RevisionSummary = RevisionIdentity & { status: RevisionStatus };
 
-export type Revision = RevisionIdentity & { input: CreateRevisionInput } & (
-    | { status: 'pending' | 'running'; result: null; error: null }
+/** `input` is null in a manual revision: it inherits the sources of its parent. A draft shows no result until closed. */
+export type Revision = RevisionIdentity & { input: CreateRevisionInput | null } & (
+    | { status: 'pending' | 'running' | 'draft'; result: null; error: null }
     | { status: 'failed'; result: null; error: RevisionFailure }
     | { status: 'completed'; result: CubicacionRevisionDocument; error: null }
-    | { status: 'draft'; result: CubicacionRevisionDocument | null; error: null }
   );
 
 export interface CubicacionApi {
@@ -172,8 +169,29 @@ export interface CubicacionApi {
   createRevision(projectId: string, input: CreateRevisionInput, idempotencyKey: string): Promise<RevisionSummary>;
   getRevision(projectId: string, revisionId: string): Promise<Revision>;
   listFeedback(projectId: string, revisionId: string): Promise<ReviewFeedback[]>;
+  /** On a completed revision, or on a draft (409 `revision_not_completed` otherwise). Same key on a retry. */
   createFeedback(projectId: string, revisionId: string, input: CreateFeedbackInput, idempotencyKey: string): Promise<ReviewFeedback>;
+  /**
+   * From a completed revision, a `manual` child in `draft` with a copy of its conditions and shapes. 409
+   * `revision_not_completed` from anything else. Same key on a retry.
+   */
+  editRevision(projectId: string, revisionId: string, idempotencyKey: string): Promise<RevisionSummary>;
+  /**
+   * Closes a draft: the document is recalculated without the model and the revision is completed. 409
+   * `revision_not_draft` if it is not a draft; 422 `invalid_result` (still a draft) if the document fails the schema.
+   */
+  closeRevision(projectId: string, revisionId: string): Promise<Revision>;
 }
 
 /** Whether the worker is still on it: the view keeps asking. */
 export const isRunning = (status: RevisionStatus): boolean => status === 'pending' || status === 'running';
+
+/** The takeoff reference that measures an item directly (contract 03 §3): the item is «medido» and only the plan changes it. */
+export function measuredRef(doc: CubicacionRevisionDocument, item: CubicacionItem): TakeoffRef | null {
+  if (item.status !== 'measured' && item.status !== 'partial' && item.status !== 'pending') return null;
+  for (const id of item.evidence_ids) {
+    const evidence = doc.evidence.find((candidate) => candidate.id === id);
+    if (evidence?.kind === 'direct_measurement' && evidence.takeoff_ref) return evidence.takeoff_ref;
+  }
+  return null;
+}

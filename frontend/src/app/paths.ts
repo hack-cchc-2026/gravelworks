@@ -48,6 +48,9 @@ export const paths = {
   cubicacionNueva: (projectId: string) => `/projects/${projectId}/cubicacion/nueva`,
   /** One revision of the cubicación, linkable. */
   cubicacionRevision: (projectId: string, revisionId: string) => `/projects/${projectId}/cubicacion/${encodeURIComponent(revisionId)}`,
+  /** The editor of a sheet working on a draft cubicación revision (its own partidas, not the manual takeoff). */
+  pageEdicion: (projectId: string, pageId: string, revisionId: string) =>
+    `/projects/${projectId}/pages/${pageId}?cubicacion=${encodeURIComponent(revisionId)}`,
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>

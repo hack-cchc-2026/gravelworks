@@ -1,11 +1,15 @@
 import { X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import type { CubicacionItem, CubicacionRevisionDocument, Evidence, ReviewFeedback } from '../api/cubicacion';
+import { measuredRef, type CubicacionItem, type CubicacionRevisionDocument, type Evidence, type ReviewFeedback } from '../api/cubicacion';
 import { FeedbackForm } from './FeedbackForm';
+import { paths } from '../app/paths';
 import { EVIDENCE_KIND_LABEL, evidenceHref, feedbackSummary, formatAmount, formatItemQuantity, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, unitLabel } from './format';
 
-function EvidenceRow({ projectId, evidence, sourceName }: { projectId: string; evidence: Evidence; sourceName: string | null }) {
-  const href = evidenceHref(projectId, evidence);
+/** By hand, on a draft, only the quantity or the scope change (contract 03 §3). */
+const DRAFT_ACTIONS = ['edit_quantity', 'edit_scope'] as const;
+
+function EvidenceRow({ projectId, evidence, sourceName, draftId }: { projectId: string; evidence: Evidence; sourceName: string | null; draftId?: string }) {
+  const href = draftId && evidence.page_id ? paths.pageEdicion(projectId, evidence.page_id, draftId) : evidenceHref(projectId, evidence);
   return (
     <li className="gw-cub__evidence">
       <div className="gw-cub__evidence-head">
@@ -48,14 +52,21 @@ function TextList({ title, items, empty }: { title: string; items: readonly stri
   );
 }
 
-/** HU-20: where the quantity of one partida comes from, and (HU-21) what the estimator says about it. */
+/**
+ * What the panel lets the estimator do: say something for a child revision of the agent (HU-21), correct a draft
+ * edition by hand (HU-22: quantity or scope of a partida that is not measured; a measured one changes in the plan),
+ * or only read.
+ */
+export type ItemPanelMode = { kind: 'review' } | { kind: 'draft'; editorHref: string | null } | { kind: 'read' };
+
+/** HU-20: where the quantity of one partida comes from, and (HU-21, HU-22) what the estimator says about it. */
 export function ItemPanel({
   projectId,
   revisionId,
   doc,
   item,
   feedback,
-  canReview,
+  mode,
   onClose,
 }: {
   projectId: string;
@@ -63,11 +74,13 @@ export function ItemPanel({
   doc: CubicacionRevisionDocument;
   item: CubicacionItem;
   feedback: readonly ReviewFeedback[];
-  canReview: boolean;
+  mode: ItemPanelMode;
   onClose: () => void;
 }) {
   const evidence = item.evidence_ids.map((id) => doc.evidence.find((candidate) => candidate.id === id)).filter((found): found is Evidence => found !== undefined);
   const sourceName = (sourceId: string | null) => (sourceId === null ? null : (doc.sources.find((source) => source.source_id === sourceId)?.path ?? sourceId));
+  const measuredPage = evidence.find((entry) => entry.kind === 'direct_measurement' && entry.takeoff_ref && entry.page_id)?.page_id;
+  const draftEditorHref = mode.kind === 'draft' ? measuredPage ? paths.pageEdicion(projectId, measuredPage, revisionId) : mode.editorHref : null;
   const mine = feedback.filter((fb) => fb.target.type === 'item' && fb.target.id === item.id);
   return (
     <section className="gw-panel gw-cub__panel" aria-label={`Partida ${itemCode(item)}`}>
@@ -109,7 +122,7 @@ export function ItemPanel({
           ) : (
             <ul className="gw-cub__evidence-list" aria-label="Evidencia">
               {evidence.map((entry) => (
-                <EvidenceRow key={entry.id} projectId={projectId} evidence={entry} sourceName={sourceName(entry.source_id)} />
+                <EvidenceRow key={entry.id} projectId={projectId} evidence={entry} sourceName={sourceName(entry.source_id)} draftId={mode.kind === 'draft' ? revisionId : undefined} />
               ))}
             </ul>
           )}
@@ -126,7 +139,21 @@ export function ItemPanel({
             </ul>
           </section>
         )}
-        {canReview && <FeedbackForm key={item.id} projectId={projectId} revisionId={revisionId} item={item} />}
+        {mode.kind === 'review' && <FeedbackForm key={item.id} projectId={projectId} revisionId={revisionId} item={item} />}
+        {mode.kind === 'draft' &&
+          (measuredRef(doc, item) ? (
+            <section className="gw-cub__block">
+              <h3>Corregir</h3>
+              <p className="gw-muted gw-wrap">Esta partida se mide en el plano: corrige sus formas en el editor y se recalcula al cerrar la revisión.</p>
+              {draftEditorHref && (
+                <Link className="gw-btn gw-btn--sm" to={draftEditorHref}>
+                  Abrir el editor de planos
+                </Link>
+              )}
+            </section>
+          ) : (
+            <FeedbackForm key={item.id} projectId={projectId} revisionId={revisionId} item={item} actions={DRAFT_ACTIONS} savedText="Corrección guardada. Se aplica al cerrar la revisión." />
+          ))}
       </div>
     </section>
   );

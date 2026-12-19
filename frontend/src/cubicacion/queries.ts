@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useApi } from '../api/context';
 import { ApiError } from '../api/errors';
-import { isRunning, type CreateFeedbackInput, type CreateRevisionInput, type RevisionSummary } from '../api/cubicacion';
+import { isRunning, type CreateFeedbackInput, type CreateRevisionInput, type Revision, type RevisionSummary } from '../api/cubicacion';
 import { queryKeys } from '../api/queries';
 
 export const POLL_MIN_MS = 1000;
@@ -110,5 +110,40 @@ export function useCreateFeedback(projectId: string, revisionId: string) {
       return queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionFeedback(projectId, revisionId) });
     },
     onError: key.afterError,
+  });
+}
+
+/** «Editar»: a manual child in draft of a completed revision (contract 03 §3). One key per intent, like creating. */
+export function useEditCubicacion(projectId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  const key = useIdempotencyKey();
+  return useMutation({
+    mutationFn: (revisionId: string): Promise<RevisionSummary> => api.cubicacion.editRevision(projectId, revisionId, key.current()),
+    onSuccess: () => {
+      key.renew();
+      return queryClient.invalidateQueries({ queryKey: queryKeys.cubicaciones(projectId), exact: true });
+    },
+    onError: key.afterError,
+  });
+}
+
+/**
+ * «Cerrar revisión»: the draft is recalculated without the model and comes back completed. The query client is
+ * passed in because the editor of planos works on its own, scoped one.
+ */
+export function useCloseCubicacion(projectId: string, revisionId: string, outer?: QueryClient) {
+  const api = useApi();
+  const local = useQueryClient();
+  const queryClient = outer ?? local;
+  return useMutation({
+    mutationFn: (): Promise<Revision> => api.cubicacion.closeRevision(projectId, revisionId),
+    onSuccess: (revision) => {
+      queryClient.setQueryData(queryKeys.cubicacion(projectId, revisionId), revision);
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.cubicaciones(projectId), exact: true }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionFeedback(projectId, revisionId) }),
+      ]);
+    },
   });
 }
