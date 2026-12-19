@@ -1,4 +1,4 @@
-import { Bird, Box, Focus, PenLine, Video, X } from 'lucide-react';
+import { Bird, Box, Columns2, File, Focus, Layers, PenLine, Trees, Video, X } from 'lucide-react';
 import { useCallback, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -6,9 +6,11 @@ import { useApi } from '../api/context';
 import { useProject } from '../api/queries';
 import type { Condition, Measurement, Page } from '../api/types';
 import { paths } from '../app/paths';
+import { useCompactBar } from '../app/useMediaQuery';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { plural } from '../lib/format';
 import { NOT_MEASURED, formatQuantityValue } from '../lib/quantities';
+import type { OverflowMenuItem } from '../ui/OverflowMenu';
 import { COMPARE_BIRD_REASON, COMPARE_RECORD_REASON, compareBlocker, type PixelRect } from './compare';
 import { DEFAULT_THICKNESS_M, SHEET_REASONS, type Pending, type PendingReason, type Solid, type SolidFlag } from './geometry';
 import { canRecordCanvas, downloadBlob, recordingFileName, RECORD_SECONDS } from './recording';
@@ -66,6 +68,7 @@ export function Vista3DScreen() {
   const project = useProject(projectId);
   const api = useApi();
   const view = useVista3D(projectId);
+  const compact = useCompactBar();
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [showFloor, setShowFloor] = useState(true);
   const [recenter, setRecenter] = useState(0);
@@ -130,6 +133,48 @@ export function Vista3DScreen() {
     });
   }
 
+  const centre = () => {
+    setBird(false);
+    setRecenter((count) => count + 1);
+  };
+  const recordTitle = comparing
+    ? COMPARE_RECORD_REASON
+    : canRecord
+    ? `Gira la cámara alrededor del modelo durante ${RECORD_SECONDS} segundos y descarga el video`
+    : 'Este navegador no puede grabar video del lienzo. Prueba con Chrome, Edge o Firefox.';
+  // On a phone the floating bar keeps one row of icons; the rest of its controls go into the ⋮ of the project head.
+  const barItems: OverflowMenuItem[] =
+    page && lift && lift.solids.length > 0
+      ? [
+          ...view.pages.map((sheet) => ({
+            key: sheet.id,
+            label: `Hoja ${sheet.name}`,
+            icon: <File aria-hidden="true" />,
+            title: sheet.id === page.id ? 'Es la hoja que estás viendo' : `Ver la hoja ${sheet.name} en 3D`,
+            disabled: sheet.id === page.id,
+            onSelect: () => selectPage(sheet.id),
+          })),
+          { label: 'Abrir en el editor', icon: <PenLine aria-hidden="true" />, title: `Medir ${page.name} en el editor`, to: paths.page(projectId, page.id) },
+          {
+            label: showFloor ? 'Ocultar el plano de piso' : 'Mostrar el plano de piso',
+            icon: <Layers aria-hidden="true" />,
+            title: diorama ? 'En el modo maqueta el terreno reemplaza al plano de piso' : undefined,
+            disabled: diorama,
+            onSelect: () => setShowFloor((on) => !on),
+          },
+          {
+            label: diorama ? 'Apagar el modo maqueta' : 'Activar el modo maqueta',
+            icon: <Trees aria-hidden="true" />,
+            title: 'Agrega terreno, veredas, calle, árboles y sombras de sol, con colores de maqueta',
+            disabled: isRecording,
+            onSelect: () => setDiorama((on) => !on),
+          },
+          ...(isRecording
+            ? []
+            : [{ label: 'Grabar recorrido', icon: <Video aria-hidden="true" />, title: recordTitle, disabled: !canRecord || comparing, onSelect: startRecording }]),
+        ]
+      : [];
+
   if (project.isError) {
     return (
       <div className="gw-page">
@@ -145,7 +190,7 @@ export function Vista3DScreen() {
 
   return (
     <div className="gw-vista3d">
-      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} />}
+      {page && <MaquetaActions lift={lift} hidden={hidden} projectName={projectName} sheetName={page.name} barItems={barItems} />}
       {view.error !== null && (
         <div className="gw-alert" role="alert">
           <span>{errorMessage(view.error)}</span>
@@ -211,6 +256,57 @@ export function Vista3DScreen() {
                 {comparing && planImage && <PlanCompare image={planImage} rect={planRect} onImageError={() => setFailedImage(planImage)} />}
                 </div>
                 <div className="gw-vista3d__float">
+                  {compact ? (
+                  <div className="gw-vista3d__float-row gw-vista3d__float-row--compact">
+                    <button type="button" className="gw-icon-btn gw-icon-btn--sm" onClick={centre} aria-label="Centrar" title="Volver al encuadre inicial">
+                      <Focus aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="gw-icon-btn gw-icon-btn--sm"
+                      aria-label="Vista de pájaro"
+                      aria-pressed={bird}
+                      disabled={isRecording || comparing}
+                      onClick={() => setBird((on) => !on)}
+                      title={comparing ? COMPARE_BIRD_REASON : 'Vista aérea en tres cuartos, con fondo liso, para tomar la captura'}
+                    >
+                      <Bird aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="gw-icon-btn gw-icon-btn--sm"
+                      aria-label="Comparar con el plano"
+                      aria-pressed={comparing}
+                      disabled={compareReason !== null || isRecording}
+                      onClick={() => setCompare((on) => !on)}
+                      title={compareReason ?? (isRecording ? 'No se puede comparar mientras se graba el recorrido' : 'Pone la cámara sobre la hoja y superpone el plano al modelo, con un divisor que arrastras')}
+                    >
+                      <Columns2 aria-hidden="true" />
+                    </button>
+                    {isRecording && (
+                      <>
+                        <span className="gw-vista3d__sep" aria-hidden="true" />
+                        <span className="gw-vista3d__rec" role="status">
+                          <span className="gw-vista3d__rec-dot" aria-hidden="true" />
+                          <span className="gw-sr-only">Grabando, {RECORD_SECONDS} s</span>
+                          <span className="gw-vista3d__rec-count">
+                            {elapsed} / {RECORD_SECONDS} s
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          className="gw-icon-btn gw-icon-btn--sm"
+                          onClick={() => setRecording(false)}
+                          aria-label="Cancelar"
+                          title="Cortar la grabación y no descargar nada"
+                        >
+                          <X aria-hidden="true" />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  ) : (
+                  <>
                   <div className="gw-vista3d__float-row">
                     <SheetSelect pages={view.pages} pageId={page.id} onSelect={selectPage} />
                     <Link to={paths.page(projectId, page.id)} className="gw-btn gw-btn--sm" title={`Medir ${page.name} en el editor`}>
@@ -312,6 +408,8 @@ export function Vista3DScreen() {
                       </button>
                     )}
                   </div>
+                  </>
+                  )}
                 </div>
                 {comparing && (
                   <p className="gw-hint gw-vista3d__help" role="status">
@@ -343,7 +441,7 @@ export function Vista3DScreen() {
                     const solids = solidsByCondition.get(condition.id) ?? [];
                     return (
                       <li key={condition.id}>
-                        <label className="gw-list__row gw-vista3d__row">
+                        <label className="gw-list__row gw-vista3d__row gw-vista3d__item">
                           <input
                             type="checkbox"
                             checked={!hidden.has(condition.id)}
@@ -358,8 +456,8 @@ export function Vista3DScreen() {
                               {total.unit && <span className="gw-chip__unit">{total.unit}</span>}
                             </span>
                           )}
+                          <span className="gw-hint gw-vista3d__detail">{describeSolids(solids)}</span>
                         </label>
-                        <p className="gw-hint gw-vista3d__detail">{describeSolids(solids)}</p>
                       </li>
                     );
                   })}
@@ -406,11 +504,11 @@ function PendingList({
       <ul className="gw-list gw-list--dense">
         {pending.map((item) => (
           <li key={`${item.conditionId}|${item.reason}`}>
-            <div className="gw-list__row gw-vista3d__row">
+            <div className="gw-list__row gw-vista3d__row gw-vista3d__item gw-vista3d__item--pending">
               <span className="gw-swatch" style={{ '--swatch': conditionById.get(item.conditionId)?.color } as CSSProperties} />
               <span className="gw-list__title">{item.name}</span>
+              <p className="gw-hint gw-vista3d__detail">{REASON_TEXT[item.reason]}</p>
             </div>
-            <p className="gw-hint gw-vista3d__detail">{REASON_TEXT[item.reason]}</p>
           </li>
         ))}
       </ul>
