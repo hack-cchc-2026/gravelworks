@@ -127,10 +127,8 @@
 
 .gw-cond-row__name {
   min-width: 0;
-  overflow: hidden;
   font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .gw-cond-row--active .gw-cond-row__name {
@@ -454,7 +452,6 @@
 .gw-cond-qty .gw-input {
   min-width: 0;
   padding: 0 var(--space-1) 0 var(--space-2);
-  text-overflow: ellipsis;
 }
 
 .gw-cond-qty__error {
