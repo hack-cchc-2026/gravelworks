@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { IS_MOCK } from '../../api';
 import { paths } from '../../app/paths';
 import { chooseFromMenu } from '../../test/menus';
 import { renderApp } from '../../test/utils';
@@ -152,9 +153,12 @@ describe('LicitacionScreen', () => {
     expect(await screen.findByText('OBRA GRUESA')).toBeInTheDocument();
   });
 
-  it('offers no example outside the simulated app', async () => {
+  // The example is only offered in the simulated app (VITE_API_MOCK=1, as in CI); the check follows the build.
+  it('offers the example only in the simulated app', async () => {
     await open();
-    expect(screen.queryByRole('button', { name: 'Cargar ejemplo' })).not.toBeInTheDocument();
+    const example = screen.queryByRole('button', { name: 'Cargar ejemplo' });
+    if (IS_MOCK) expect(example).toBeInTheDocument();
+    else expect(example).not.toBeInTheDocument();
   });
 });
 
