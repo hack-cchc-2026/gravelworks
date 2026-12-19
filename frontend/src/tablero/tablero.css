@@ -146,24 +146,7 @@
   color: var(--color-on-danger-soft);
 }
 
-.gw-tablero__controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
 
-.gw-tablero__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.gw-tablero__filters .gw-field {
-  flex: 1 1 11rem;
-  max-width: 16rem;
-}
 
 .gw-tablero__notice {
   display: flex;
@@ -232,7 +215,7 @@
 }
 
 .gw-por-hacer__link:hover {
-  text-decoration: underline;
+  color: var(--color-ink);
 }
 
 .gw-por-hacer__sub {
@@ -254,10 +237,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .gw-tablero__filters .gw-field {
-    flex-basis: calc(50% - var(--space-3));
-    max-width: none;
-  }
 
   .gw-add {
     grid-template-columns: minmax(0, 1fr);

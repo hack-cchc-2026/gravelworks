@@ -25,7 +25,7 @@
 
 .gw-pend__list {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--gap-section);
   margin: 0;
   padding: 0;
   list-style: none;

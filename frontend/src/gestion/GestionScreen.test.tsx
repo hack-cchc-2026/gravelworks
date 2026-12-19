@@ -344,7 +344,7 @@ describe('GestionScreen: alertas y resumen', () => {
   it('lists what is late, about to expire, the boleta and the receipt without progress', async () => {
     withExample();
     await open();
-    const alertas = within(screen.getByRole('region', { name: 'Alertas' }));
+    const alertas = within(within(screen.getByRole('region', { name: 'Alertas' })).getByRole('list'));
     expect(alertas.getByText('Vencida ayer (17-12-2026): Cotizar subcontratos de instalaciones, a cargo de Responsable de adquisiciones.')).toBeInTheDocument();
     expect(alertas.getByText('Vence en 2 días (20-12-2026): Tener la boleta de garantía, a cargo de Responsable de contabilidad.')).toBeInTheDocument();
     expect(alertas.getByText('Responsable de contabilidad acusó recibo hace 3 días y no hay avance: Balance y estado de resultados.')).toBeInTheDocument();
@@ -365,18 +365,20 @@ describe('GestionScreen: alertas y resumen', () => {
       tareas: state.tareas.map((t) => (t.clave === 'boleta-pedir' ? { ...t, estado: 'pendiente' as const, entregado: '' } : t)),
     }));
     await open();
-    expect(within(screen.getByRole('region', { name: 'Alertas' })).getByText(/Faltan 7 días para el cierre y la boleta de garantía sigue sin pedirse al banco/)).toBeInTheDocument();
+    expect(within(within(screen.getByRole('region', { name: 'Alertas' })).getByRole('list')).getByText(/Faltan 7 días para el cierre y la boleta de garantía sigue sin pedirse al banco/)).toBeInTheDocument();
   });
 
-  it('collapses a long list of alerts', async () => {
+  it('folds the alerts into one line with their count, and opens them all on demand', async () => {
     withExample((state) => ({ ...state, tareas: state.tareas.map((t) => (t.estado === 'entregada' ? t : { ...t, fecha: '2026-12-10' })) }));
     const { user } = await open();
-    const alertas = within(screen.getByRole('region', { name: 'Alertas' }));
-    expect(alertas.getAllByRole('listitem')).toHaveLength(5);
-    await user.click(alertas.getByRole('button', { name: /Ver todas/ }));
-    expect(alertas.getAllByRole('listitem').length).toBeGreaterThan(5);
-    await user.click(alertas.getByRole('button', { name: 'Ver menos' }));
-    expect(alertas.getAllByRole('listitem')).toHaveLength(5);
+    const region = screen.getByRole('region', { name: 'Alertas' });
+    const details = region.querySelector('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    const total = within(region).getAllByRole('listitem').length;
+    expect(total).toBeGreaterThan(5);
+    expect(within(region).getByText(`${total} alertas`)).toBeInTheDocument();
+    await user.click(region.querySelector('summary') as HTMLElement);
+    expect(details.open).toBe(true);
   });
 
   it('draws nothing when everything is in order', async () => {
@@ -444,16 +446,16 @@ describe('GestionScreen: vistas', () => {
   it('filters the list by area and by responsable', async () => {
     withExample();
     const { user } = await open();
-    await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Oficina técnica');
+    await user.selectOptions(screen.getByLabelText('Área'), 'Oficina técnica');
     expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();
     expect(screen.queryByText('Flujo de caja', { selector: '.gw-clamp' })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Todas las áreas');
-    await user.selectOptions(screen.getByLabelText('Filtrar por responsable'), 'Responsable de contabilidad');
+    await user.selectOptions(screen.getByLabelText('Área'), 'Todas las áreas');
+    await user.selectOptions(screen.getByLabelText('Responsable'), 'Responsable de contabilidad');
     expect(screen.getAllByRole('listitem').filter((li) => li.matches('.gw-gest__row'))).toHaveLength(4);
     expect(screen.queryByText('Programa de obra', { selector: '.gw-clamp' })).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Filtrar por área'), 'Legal');
+    await user.selectOptions(screen.getByLabelText('Área'), 'Legal');
     expect(screen.getByText('Ninguna tarea cumple el filtro.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(screen.getByText('Programa de obra', { selector: '.gw-clamp' })).toBeInTheDocument();

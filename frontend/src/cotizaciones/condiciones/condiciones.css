@@ -185,7 +185,7 @@
 .gw-cond__detalle summary {
   cursor: pointer;
   font-size: var(--text-xs);
-  text-decoration: underline;
+  font-weight: var(--weight-medium);
 }
 
 @media (max-width: 560px) {

@@ -2,7 +2,7 @@
 
 .gw-licitacion {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--gap-section);
   min-width: 0;
 }
 
@@ -149,13 +149,9 @@
 /* A chapter title: its text runs over the row and has no numbers. */
 .gw-licitacion__title-row > th {
   padding-top: var(--space-4);
-  background: var(--color-surface-sunken);
+  box-shadow: 0 -1px 0 var(--color-border);
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
-}
-
-.gw-licitacion__title-row:hover > * {
-  background: var(--color-surface-sunken);
 }
 
 .gw-licitacion__link-cell {
@@ -192,9 +188,9 @@
 
 .gw-licitacion__table tfoot th,
 .gw-licitacion__table tfoot td {
-  padding-top: var(--space-4);
-  padding-bottom: var(--space-4);
-  background: var(--color-surface-sunken);
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
+  box-shadow: 0 -1px 0 var(--color-border);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   text-align: right;

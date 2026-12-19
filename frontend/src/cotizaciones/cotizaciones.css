@@ -3,7 +3,7 @@
 .gw-cot {
   display: grid;
   grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-  gap: var(--space-5);
+  gap: var(--gap-section);
   align-items: start;
 }
 
