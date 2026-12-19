@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Condition, Page, Shape } from '../api/types';
-import { aciColor, buildDxf, COUNT_RADIUS_M, dxfProblem, layerName } from './dxf';
+import { ACI_RGB, aciColor, buildDxf, COUNT_RADIUS_M, dxfProblem, layerName } from './dxf';
 
 /** The sample sheet: 7200×4800 px at 200 dpi, 1:100. It is 91.44 × 60.96 m on the ground. */
 function sheet(overrides: Partial<Page> = {}): Page {
@@ -263,6 +263,21 @@ describe('layerName', () => {
 describe('aciColor', () => {
   it('maps the primaries to their index', () => {
     expect(['#FF0000', '#FFFF00', '#00FF00', '#00FFFF', '#0000FF', '#FF00FF'].map(aciColor)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('uses the 256 colours of the AutoCAD table and picks an exact match', () => {
+    expect(ACI_RGB).toHaveLength(256);
+    expect(ACI_RGB[11]).toBe(0xff7f7f);
+    expect(ACI_RGB[32]).toBe(0xa55200);
+    expect(ACI_RGB[147]).toBe(0x26424c);
+    expect(aciColor('#A55200')).toBe(32);
+    expect(aciColor('#5291A5')).toBe(143);
+    expect(aciColor('#808080')).toBe(8);
+  });
+
+  it('never picks 0 nor 7, even for black and white', () => {
+    expect(aciColor('#000000')).not.toBe(0);
+    expect(aciColor('#FFFFFF')).not.toBe(7);
   });
 
   it('falls back to 7 when the colour cannot be read', () => {
