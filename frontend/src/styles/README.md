@@ -6,11 +6,12 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 
 | Archivo | Qué contiene |
 | --- | --- |
-| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. |
+| `tokens.css` | Todos los valores: colores, tipografía, espacios, radios, sombras, movimiento, capas (`z-index`) y medidas del editor. Medidas de pantallas: `--size-project-bar` (la fila del encabezado del proyecto), `--size-title-skeleton` (título que carga), `--width-table-min` y `--width-col-*` (columnas del itemizado), `--ring-bottom` (línea fina bajo una fila). |
 | `base.css` | Reinicio, tipografía de `h1`/`h2`/`p`, foco, selección, barras de scroll y utilidades (`gw-muted`, `gw-num`, `gw-truncate`, `gw-sr-only`). |
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
-| `../app/shell.css` | Barra superior y `gw-page` (la columna centrada de cada pantalla). La barra es la misma en todas las vistas: `--header-height` (56 px) y márgenes `--header-gutter`; no se cambia por pantalla. |
+| `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. «Preguntar» va a la izquierda del buscador y, donde no se ofrece, deja su lugar vacío (`AskButtonSpace`) para que el buscador y la ayuda no se muevan. |
+| `../project/project.css` | El encabezado del proyecto (`ProjectLayout`): volver, nombre, pestañas, nota y acciones en una sola fila de alto fijo (`--size-project-bar`). Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. |
 | `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
 Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla no importa CSS de estilos compartidos; si necesita CSS propio, lo pone junto a su componente y **solo con variables de `tokens.css`**.
@@ -92,6 +93,7 @@ El estado de error sale de `aria-invalid="true"`. Para cifras, agrega `gw-input-
 </div>
 
 <span class="gw-skeleton gw-skeleton--text" style="width: 40%"></span>      <!-- carga; del alto y forma del contenido final -->
+<span class="gw-skeleton gw-skeleton--title" style="width: 260px"></span> <!-- el título de una pantalla que carga: alto `--size-title-skeleton`, solo el ancho va en línea -->
 <div class="gw-alert" role="alert"><span>No pudimos cargar.</span><button class="gw-btn gw-btn--sm">Reintentar</button></div>
 ```
 
