@@ -13,7 +13,7 @@ import '../itemizado/itemizado.css';
 import { CURRENCY_LABEL } from '../itemizado/money';
 import { usePrices } from '../itemizado/prices';
 import { plural } from '../lib/format';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { formatQuantityValue } from '../lib/quantities';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import './comparar.css';
@@ -141,10 +141,12 @@ export function CompararScreen() {
         </ProjectNote>
       )}
 
-      <div className="gw-compare__bar">
-        <SheetSelect label="Antes" pages={ready} value={before?.id ?? ''} onChange={(id) => setChoice((c) => ({ ...c, before: id }))} />
-        <SheetSelect label="Después" pages={ready} value={after?.id ?? ''} onChange={(id) => setChoice((c) => ({ ...c, after: id }))} />
-      </div>
+      <ProjectFilters>
+        <div className="gw-filters">
+          <SheetSelect label="Antes" pages={ready} value={before?.id ?? ''} onChange={(id) => setChoice((c) => ({ ...c, before: id }))} />
+          <SheetSelect label="Después" pages={ready} value={after?.id ?? ''} onChange={(id) => setChoice((c) => ({ ...c, after: id }))} />
+        </div>
+      </ProjectFilters>
 
       {failure && (
         <div className="gw-alert" role="alert">
@@ -264,7 +266,7 @@ export function CompararScreen() {
 function SheetSelect({ label, pages, value, onChange }: { label: string; pages: readonly Page[]; value: string; onChange: (id: string) => void }) {
   const id = `compare-${label}`;
   return (
-    <div className="gw-field gw-compare__select">
+    <div className="gw-field">
       <label className="gw-label" htmlFor={id}>
         {label}
       </label>
