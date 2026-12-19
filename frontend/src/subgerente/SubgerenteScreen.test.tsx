@@ -162,9 +162,23 @@ describe('Portada del agente', () => {
   it('dice que Revit y AutoCAD se trabajan por el MCP y no inventa que esté conectado', async () => {
     seed();
     await abrir();
-    const mcp = screen.getByRole('region', { name: /Revit y AutoCAD, por el MCP de GravelWorks/ });
-    expect(mcp).toHaveTextContent('No replicamos lo que hacen Revit o AutoCAD');
-    expect(within(mcp).getByRole('button', { name: /Ayuda/ })).toBeInTheDocument();
+    const mcp = screen.getByRole('region', { name: 'Revit y AutoCAD' });
+    expect(mcp).toHaveTextContent('Por el MCP de GravelWorks');
+    // The explanation is in the help, which the widget opens.
+    expect(within(mcp).getByRole('button', { name: 'Cómo conectarlo' })).toBeInTheDocument();
+  });
+
+  it('abre con las cifras del día y cada sección como un widget, sin párrafos largos', async () => {
+    seed();
+    await abrir();
+    const cifras = screen.getByRole('list', { name: 'Cifras del día' });
+    const textos = within(cifras).getAllByRole('listitem').map((item) => item.textContent);
+    expect(textos).toEqual([expect.stringMatching(/^\d+urgentes?$/), expect.stringMatching(/^\d+por aprobar$/), expect.stringMatching(/^\d+vencimientos? en 7 días$/), expect.stringMatching(/^\d+hecho hoy$/)]);
+    for (const name of ['Proyectos en riesgo', 'Lo que viene', 'Mientras no estabas hice esto', 'Ya hecho hoy', 'Revit y AutoCAD']) {
+      expect(screen.getByRole('region', { name })).toHaveClass('gw-card');
+    }
+    expect(screen.queryByText(/Lo de bajo riesgo que ocurre dentro de la app/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Solo hago lo de bajo riesgo/)).not.toBeInTheDocument();
   });
 });
 

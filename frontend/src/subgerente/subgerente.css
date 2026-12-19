@@ -81,9 +81,7 @@
 .gw-sub {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-5);
-  max-width: 62rem;
-  margin: 0 auto;
+  gap: var(--gap-section);
 }
 
 .gw-sub__kicker {
@@ -96,27 +94,16 @@
   font-weight: var(--weight-medium);
 }
 
-.gw-sub__kicker svg,
-.gw-sub__section h2 svg,
-.gw-sub__mcp h2 svg {
+.gw-sub__kicker svg {
   width: 1rem;
   height: 1rem;
   flex: none;
 }
 
 .gw-sub__title {
-  margin: var(--space-1) 0 var(--space-2);
+  margin: var(--space-1) 0 0;
   font-size: var(--text-xl);
   line-height: 1.3;
-}
-
-.gw-sub__risk {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--color-text-soft);
 }
 
 .gw-sub__toolbar {
@@ -160,7 +147,8 @@
 
 .gw-sub__share .gw-btn svg,
 .gw-sub-card__actions .gw-btn svg,
-.gw-sub__done-row .gw-btn svg {
+.gw-sub__row .gw-btn svg,
+.gw-sub__widget-link svg {
   width: 1rem;
   height: 1rem;
   flex: none;
@@ -181,15 +169,48 @@
   margin-right: auto;
 }
 
-.gw-sub__section {
+/*
+ * The widgets: on a computer, the proposals to approve on the left and the rest in a column on the right; on a phone,
+ * one column. Each widget has its head (title and count), its rows, and an empty state of one line.
+ */
+.gw-sub__widgets {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap-section);
+  align-items: start;
+}
+
+@media (width >= 1024px) {
+  .gw-sub__widgets {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.gw-sub__side {
+  display: grid;
+  gap: var(--gap-section);
   align-content: start;
 }
 
-.gw-sub__section h2 {
+.gw-sub__widget {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.gw-sub__widget-head {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.gw-sub__widget-head h2 {
   margin: 0;
   font-size: var(--text-lg);
+}
+
+.gw-sub__widget-link {
+  justify-self: start;
 }
 
 .gw-sub__list {
@@ -197,49 +218,53 @@
   gap: var(--space-3);
 }
 
-.gw-sub__done,
-.gw-sub__soon {
+/* The rows of a widget: what it is on the left, its date, count or undo on the right; a line between rows. */
+.gw-sub__rows {
   display: grid;
-  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.gw-sub__done-row {
+.gw-sub__row {
   display: flex;
   gap: var(--space-3);
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: var(--space-2) 0;
+  box-shadow: var(--ring-bottom);
 }
 
-.gw-sub__done-row p {
-  margin: var(--space-0-5) 0 0;
+.gw-sub__row:last-child {
+  box-shadow: none;
+}
+
+.gw-sub__row-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.gw-sub__row-text > .gw-muted {
   font-size: var(--text-sm);
 }
 
-.gw-sub__soon li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: baseline;
-}
-
-.gw-sub__soon svg {
-  width: 1rem;
-  height: 1rem;
+.gw-sub__row > :not(.gw-sub__row-text) {
   flex: none;
-  align-self: center;
-  color: var(--color-text-muted);
 }
 
 .gw-sub__soon-day {
-  min-width: 11rem;
-  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.gw-sub__soon-day svg {
+  width: 1rem;
+  height: 1rem;
 }
 
 .gw-sub__auto summary {
@@ -268,19 +293,6 @@
   display: inline-flex;
   gap: var(--space-1-5);
   align-items: center;
-}
-
-.gw-sub__mcp h2 {
-  display: flex;
-  gap: var(--space-1-5);
-  align-items: center;
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-lg);
-}
-
-.gw-sub__mcp p {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text-soft);
 }
 
 /* ---------------------------------------------------------------- Tarjeta de una acción */
@@ -474,17 +486,6 @@
 
 .gw-sub-mini__row svg:last-child {
   flex: none;
-}
-
-@media (width < 720px) {
-  .gw-sub__done-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .gw-sub__soon-day {
-    min-width: 0;
-  }
 }
 
 /* With the entry of the agent the bar has one more icon: on a phone the gaps get tighter so the last button is not pushed out. */
