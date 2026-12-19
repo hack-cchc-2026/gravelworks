@@ -13,6 +13,11 @@
   color: var(--color-text-muted);
 }
 
+/* Only on the compact bar (shell.css), where it stands for the name. */
+.gw-switcher__button .gw-switcher__icon {
+  display: none;
+}
+
 .gw-switcher__button[aria-expanded='true'] {
   background: var(--color-surface-sunken);
 }
@@ -32,8 +37,11 @@
   overflow-y: auto;
 }
 
-.gw-switcher__option .gw-truncate {
+/* Every name whole: a long one wraps instead of ending in an ellipsis. */
+.gw-switcher__option .gw-switcher__name {
   flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .gw-switcher__option .gw-badge,

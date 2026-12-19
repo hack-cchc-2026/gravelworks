@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, FolderOpen } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { errorMessage, IS_MOCK } from '../api';
@@ -17,7 +17,8 @@ const SAMPLE_IDS: readonly string[] = [MOCK_SEED.projectId, MOCK_SEED.buildingPr
 
 /**
  * Project switcher of the top bar: the name of the open project («Proyectos» outside one),
- * and a popover with a search field and the list of projects, newest first.
+ * and a popover with a search field and the list of projects, newest first, each name whole.
+ * On the compact bar it keeps only its icon (the page head already shows the name); the name stays in aria-label.
  * `mock`: the app runs on the simulation, so its seeded projects carry «Ejemplo».
  */
 export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
@@ -132,14 +133,16 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
         type="button"
         className="gw-btn gw-btn--sm gw-switcher__button"
         title={TITLE}
+        aria-label={label ?? 'Cargando proyecto'}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? dialogId : undefined}
         onClick={() => (open ? close(false) : openSwitcher())}
         onKeyDown={onButtonKeyDown}
       >
+        <FolderOpen className="gw-switcher__icon" aria-hidden="true" />
         {label ? (
-          <span className="gw-truncate">{label}</span>
+          <span className="gw-truncate gw-switcher__label">{label}</span>
         ) : (
           <span className="gw-skeleton gw-skeleton--text gw-switcher__skeleton" aria-label="Cargando proyecto" />
         )}
@@ -201,7 +204,7 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
                       onMouseMove={() => setActiveIndex(index)}
                       onClick={() => choose(project)}
                     >
-                      <span className="gw-truncate">{project.name}</span>
+                      <span className="gw-switcher__name">{project.name}</span>
                       {mock && SAMPLE_IDS.includes(project.id) && (
                         <span className="gw-badge" title="Datos de ejemplo en memoria; nada se guarda.">
                           Ejemplo
