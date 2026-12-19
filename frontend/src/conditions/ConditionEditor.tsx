@@ -419,7 +419,7 @@ export function ConditionEditor({ projectId, pageId, condition, existingCount, o
           </label>
           <textarea
             id={`${id}-notes`}
-            className="gw-input gw-cond-notes"
+            className="gw-textarea gw-cond-notes"
             rows={3}
             maxLength={NOTES_MAX}
             placeholder="Lo que convenga recordar de esta partida"
