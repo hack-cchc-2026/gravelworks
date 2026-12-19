@@ -1247,22 +1247,19 @@ dialog.gw-dialog::backdrop {
 /* --------------------------------------------------------------- Phone: no box inside a box */
 
 /*
- * Below 720px (COMPACT_BAR_QUERY) the information gets the width that boxes take on a wide screen: lists, tables and
- * empty states sit on the page itself (their rows keep their lines), a card inside a card loses its box, and the
- * padding of a card goes down one step. A card that groups a few facts (a figure, a form) keeps its box.
+ * Below 720px (COMPACT_BAR_QUERY) the information gets the width that boxes take on a wide screen: no card of a page
+ * keeps its box. Lists, tables, figures, forms and empty states sit on the page itself, with no side padding of their
+ * own (their rows keep their lines); the gap of the page separates the blocks. A dialog keeps its box.
  */
 @media (width < 720px) {
-  .gw-card--pad {
-    padding: var(--space-4);
-  }
-
-  .gw-card.gw-list,
-  .gw-card.gw-empty,
-  .gw-card:has(> table, > * > table),
-  .gw-card .gw-card {
+  .gw-shell__main .gw-card:not([role='dialog'], .gw-upload-dialog) {
     border-radius: 0;
     background: transparent;
     box-shadow: none;
+  }
+
+  .gw-shell__main .gw-card--pad:not([role='dialog'], .gw-upload-dialog) {
+    padding: var(--space-2) 0;
   }
 
   /* The text of a row lines up with the page; its hover or selected background runs into the side margin. */
@@ -1273,9 +1270,5 @@ dialog.gw-dialog::backdrop {
 
   .gw-card.gw-list .gw-list__row {
     border-radius: 0;
-  }
-
-  .gw-card .gw-card.gw-card--pad {
-    padding: 0;
   }
 }
