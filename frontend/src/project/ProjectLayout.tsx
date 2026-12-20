@@ -12,6 +12,7 @@ import { actionsFit, rowWidth } from './actionsFit';
 import { SlotsContext } from './slots';
 import { spanIn, stripScrollLeft } from './stripScroll';
 import './project.css';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** The room the head promises to the name: about 28 characters, with the back button. A longer name goes on two lines. */
 const TITLE_CAP_REM = 22;
@@ -144,12 +145,7 @@ export function ProjectLayout() {
       />
 
       {project.isError ? (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(project.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => void project.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => void project.refetch()}>{errorMessage(project.error)}</ErrorAlert>
       ) : (
         <SlotsContext.Provider value={{ actions, note, inMenu }}>
           <Outlet />
