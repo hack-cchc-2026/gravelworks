@@ -250,6 +250,43 @@
   gap: var(--space-2);
 }
 
+/* CUB-02: the result by chapter, its filters and the decisions of the study. */
+.gw-cub__coverage {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-cub__coverage > p {
+  margin: 0;
+}
+
+.gw-cub__chapter > th {
+  padding-top: var(--space-3);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--ring-bottom);
+}
+
+/* Partial, estimated and pending quantities read softer than verified ones (measured or calculated). */
+.gw-cub__row--tentative > .gw-cub__num {
+  color: var(--color-text-soft);
+  font-style: italic;
+}
+
+.gw-cub__decisions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.gw-cub__tentative-hint {
+  font-style: italic;
+}
+
+.gw-cub__decision .gw-cub__actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 960px) {
   .gw-cub,
   .gw-cub__work.has-panel {

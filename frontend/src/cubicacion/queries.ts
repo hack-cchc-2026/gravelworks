@@ -4,6 +4,7 @@ import { useApi } from '../api/context';
 import { ApiError } from '../api/errors';
 import { isRunning, type CreateFeedbackInput, type CreateRevisionInput, type Revision, type RevisionSummary } from '../api/cubicacion';
 import { queryKeys } from '../api/queries';
+import type { AdoptProposalInput, ItemDecision, ItemOut } from '../api/estudio';
 import { planPackage, type PackagePlan } from './packagePlan';
 
 export const POLL_MIN_MS = 1000;
@@ -216,5 +217,59 @@ export function useCloseCubicacion(projectId: string, revisionId: string, outer?
         queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionFeedback(projectId, revisionId) }),
       ]);
     },
+  });
+}
+
+/** The study by partida (contract 04). A backend without the study routes answers 404: that reads as no study. */
+export function useStudyItems(projectId: string) {
+  const api = useApi();
+  return useQuery({ queryKey: queryKeys.studyItems(projectId), queryFn: () => orNone(api.estudio.listItems(projectId), []) });
+}
+
+/**
+ * A decision on a partida, on the version the person saw. A version conflict (409 `study_revision_changed`) or any
+ * other failure asks the study again, so the panel shows the current version before the person retries.
+ */
+export function useStudyDecision(projectId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, decision }: { itemId: string; decision: ItemDecision }) => api.estudio.decide(projectId, itemId, decision),
+    onSuccess: (item) => {
+      queryClient.setQueryData<ItemOut[]>(queryKeys.studyItems(projectId), (items) => items?.map((entry) => (entry.id === item.id ? item : entry)));
+    },
+    onError: () => queryClient.invalidateQueries({ queryKey: queryKeys.studyItems(projectId) }),
+  });
+}
+
+/** The publication of a revision into the study (TODO G06: simulation only, see `estudio.ts`). */
+export function useStudyPublication(projectId: string, revisionId: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.studyPublication(projectId, revisionId ?? ''),
+    queryFn: () => api.estudio.getPublication(projectId, revisionId ?? ''),
+    enabled: Boolean(revisionId) && api.estudio.publicationAvailable,
+  });
+}
+
+export function usePublishRevision(projectId: string, revisionId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.estudio.publishRevision(projectId, revisionId),
+    onSuccess: (publication) => {
+      queryClient.setQueryData(queryKeys.studyPublication(projectId, revisionId), publication);
+      return queryClient.invalidateQueries({ queryKey: queryKeys.studyItems(projectId) });
+    },
+  });
+}
+
+export function useAdoptProposal(projectId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ itemId, publicationId, input }: { itemId: string; publicationId: string; input: AdoptProposalInput }) =>
+      api.estudio.adoptProposal(projectId, itemId, publicationId, input),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.studyItems(projectId) }),
   });
 }

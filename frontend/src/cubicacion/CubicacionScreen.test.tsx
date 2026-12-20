@@ -77,10 +77,11 @@ describe('Cubicación', () => {
       },
     };
     renderApp(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID), { client });
-    const rows = within(await table()).getAllByRole('row');
-    expect(within(rows[1]).getByText('pendiente')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Pendiente')).toBeInTheDocument();
-    expect(within(rows[1]).queryByText('0')).not.toBeInTheDocument();
+    // The first partida, under its chapter row.
+    const row = within(await table()).getByRole('button', { name: 'Ver la partida 1.1' }).closest('tr') as HTMLElement;
+    expect(within(row).getByText('pendiente')).toBeInTheDocument();
+    expect(within(row).getByText('Pendiente')).toBeInTheDocument();
+    expect(within(row).queryByText('0')).not.toBeInTheDocument();
   });
 
   it('HU-19: asks for a revision with every ready source, says what stays out and why; it runs and then completes', async () => {

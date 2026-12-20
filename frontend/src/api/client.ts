@@ -1,5 +1,6 @@
 import type { AssistantApi } from './assistant';
 import type { CubicacionApi } from './cubicacion';
+import type { EstudioApi } from './estudio';
 import type { ExpedienteApi } from './expediente';
 import type {
   CompleteUploadResponse,
@@ -102,4 +103,7 @@ export interface ApiClient {
 
   /** The project package (ZIP) and its prepared members, for the cubicación (`expediente.ts`). */
   expediente: ExpedienteApi;
+
+  /** The study by partida: current revision, approval and inclusion of each one (contract 04, `estudio.ts`). */
+  estudio: EstudioApi;
 }
