@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useId, type CSSProperties, type ReactNode } from 'react';
 import type { CubicacionItemStatus } from '../api/cubicacion';
 import type { StudyApproval, StudyInclusion } from '../api/estudio';
 import { formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, unitLabel } from './format';
@@ -69,7 +69,20 @@ function Decisions({ row }: { row: StudyRow }) {
  * (approval and inclusion). Partial, estimated and pending quantities read apart from verified ones (measured or
  * calculated): softer and in italics, besides their status.
  */
-export function StudyTable({ groups, selected, onSelect, hasStudy }: { groups: readonly ChapterGroup[]; selected: string | null; onSelect: (code: string) => void; hasStudy: boolean }) {
+export function StudyTable({
+  groups,
+  selected,
+  onSelect,
+  hasStudy,
+  detail,
+}: {
+  groups: readonly ChapterGroup[];
+  selected: string | null;
+  onSelect: (code: string) => void;
+  hasStudy: boolean;
+  /** The open partida's detail, shown as an expanded row right under it. */
+  detail?: (code: string) => ReactNode;
+}) {
   const columns = hasStudy ? 6 : 5;
   return (
     <div className="gw-card gw-cub__table-card">
@@ -98,9 +111,15 @@ export function StudyTable({ groups, selected, onSelect, hasStudy }: { groups: r
               const quantity = row.item?.quantity ?? null;
               const unit = row.item?.unit ?? row.study?.unit ?? null;
               return (
-                <tr key={row.code} aria-selected={row.code === selected} className={isVerified(status) ? undefined : 'gw-cub__row--tentative'}>
+                <Fragment key={row.code}>
+                <tr
+                  aria-selected={row.code === selected}
+                  className={`gw-cub__row${isVerified(status) ? '' : ' gw-cub__row--tentative'}`}
+                  onClick={() => onSelect(row.code)}
+                >
                   <th scope="row">
-                    <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Ver la partida ${row.code}`} onClick={() => onSelect(row.code)}>
+                    {/* The whole row opens the partida; the button stays for the keyboard and the screen reader. */}
+                    <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Ver la partida ${row.code}`}>
                       {row.code}
                     </button>
                   </th>
@@ -116,6 +135,12 @@ export function StudyTable({ groups, selected, onSelect, hasStudy }: { groups: r
                     </td>
                   )}
                 </tr>
+                {detail && row.code === selected && (
+                  <tr className="gw-cub__detail">
+                    <td colSpan={columns}>{detail(row.code)}</td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
           </tbody>
