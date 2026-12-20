@@ -18,6 +18,7 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   cubicacion: { id: 'cubicacion', name: 'Cubicación' },
   itemizado: { id: 'itemizado', name: 'Itemizado' },
   presupuesto: { id: 'presupuesto', name: 'Presupuesto' },
+  propuesta: { id: 'propuesta', name: 'Propuesta' },
   materiales: { id: 'materiales', name: 'Materiales' },
   flujo: { id: 'flujo', name: 'Flujo de caja' },
   gastos: { id: 'gastos', name: 'Gastos generales' },

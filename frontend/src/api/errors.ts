@@ -62,6 +62,11 @@ const MESSAGES: Record<string, string> = {
   invalid_scope: 'El alcance parcial incluye documentos que ya no lo necesitan. Cargamos el estado actual de los antecedentes: revísalo y vuelve a intentarlo.',
   manifest_empty: 'El proyecto no tiene antecedentes para cubicar.',
   document_not_failed: 'Ese documento ya no está con error. Cargamos su estado actual.',
+  // Working budget and offers of the study.
+  budget_version_changed: 'El presupuesto cambió mientras lo editabas. Cargamos la versión actual: revisa y vuelve a guardar.',
+  offer_incomplete: 'La oferta todavía tiene partidas sin decidir o sin valorizar. Resuélvelas antes de cerrarla.',
+  offer_request_reused: 'Ese cierre choca con uno anterior. Vuelve a intentarlo.',
+  price_catalog_changed: 'El catálogo de precios cambió mientras guardabas. Vuelve a intentarlo.',
   assistant_unconfigured: 'El asistente no está configurado en este ambiente.',
   UNDO_NOT_LATEST: 'Solo se puede deshacer el último mensaje que cambió la cubicación.',
   UNDO_ATTEMPTED: 'Ya se intentó deshacer este mensaje. Revisa la cubicación.',

@@ -27,6 +27,8 @@ export const paths = {
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
+  /** The working budget of the study (backend): unit prices, Excel, the mandante template and the offer. */
+  propuesta: (projectId: string) => `/projects/${projectId}/propuesta`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   estructura: (projectId: string) => `/projects/${projectId}/estructura`,
   /** The detail of the gastos generales of the offer. */
