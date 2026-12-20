@@ -18,6 +18,7 @@ import { templateNotas } from './template';
 import './notas.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useNotasView } from '../assistant/views/notas';
+import { EmptyState } from '../ui/EmptyState';
 
 const makeId = () => crypto.randomUUID();
 
@@ -134,18 +135,16 @@ export function NotasScreen() {
       )}
 
       {state.items.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay notas</h2>
-            <p className="gw-muted">
-              Carga la plantilla para partir de las notas tipo de un presupuesto, o escribe las tuyas. Cada nota puede enlazar una aclaración de Pendientes o una partida.
-            </p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={askForTemplate}>
-            Cargar plantilla
-          </button>
-        </div>
+        <EmptyState
+          icon={<ClipboardList aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={askForTemplate}>
+              Cargar plantilla
+            </button>
+          }
+        >
+          Todavía no hay notas.
+        </EmptyState>
       )}
 
       {NOTA_SECTIONS.map((section) => {
