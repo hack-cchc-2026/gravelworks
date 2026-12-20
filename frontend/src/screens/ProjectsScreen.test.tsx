@@ -38,7 +38,7 @@ describe('projects screen', () => {
 
     expect(await screen.findByRole('heading', { name: 'Liceo Maipú' })).toBeInTheDocument();
     expect(router.state.location.pathname).toMatch(/^\/projects\/.+/);
-    expect(screen.getByRole('heading', { name: 'Este proyecto no tiene planos' })).toBeInTheDocument();
+    expect(screen.getByText(/^Este proyecto no tiene planos/)).toBeInTheDocument();
   });
 
   it('lists the project just created, first, when going back to the projects', async () => {

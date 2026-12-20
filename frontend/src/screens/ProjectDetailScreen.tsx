@@ -17,6 +17,7 @@ import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useHojasView } from '../assistant/views/hojas';
+import { EmptyState } from '../ui/EmptyState';
 
 const STATUS_LABEL: Record<Page['status'], string> = {
   pending: 'Procesando',
@@ -114,13 +115,7 @@ export function ProjectDetailScreen() {
       )}
 
       {pages.isSuccess && pages.data.length === 0 && (
-        <div className="gw-card gw-empty">
-          <FileStack aria-hidden="true" />
-          <div>
-            <h2>Este proyecto no tiene planos</h2>
-            <p className="gw-muted">Sube un PDF, JPG, PNG o DWG para ver sus hojas aquí.</p>
-          </div>
-        </div>
+        <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG.</EmptyState>
       )}
 
       {pages.isSuccess && pages.data.length > 0 && (
