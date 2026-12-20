@@ -122,7 +122,8 @@ export function EntregablesScreen() {
         </button>
         <OverflowMenu items={[{ label: 'Cargar desde las bases', icon: <Wand2 aria-hidden="true" />, title: AVISO_SIMULADO, onSelect: pedirCarga }]} />
       </ProjectActions>
-      <ProjectNote>{resumenCorto(items, today)}</ProjectNote>
+      {/* Empty, the view already says so: the head does not repeat it. */}
+      {items.length > 0 && <ProjectNote>{resumenCorto(items, today)}</ProjectNote>}
 
       {notice && (
         <p role="status" className="gw-ent__notice">

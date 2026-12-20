@@ -65,12 +65,12 @@ describe('EntregablesScreen: encaje', () => {
     expect(headerActions().getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
     expect(headerActions().getByRole('button', { name: 'Más acciones' })).toBeVisible();
     expect(headerActions().queryByRole('button', { name: 'Cargar desde las bases' })).toBeNull();
-    expect(note()).toHaveTextContent('Sin entregables todavía.');
+    expect(note()).not.toHaveTextContent('Sin entregables');
   });
 });
 
 describe('EntregablesScreen: sin entregables', () => {
-  it('says so in one line that the reading is simulated, offers to load from the bases, and the head adds one by hand', async () => {
+  it('says so in one line, offers to load from the bases, and the head adds one by hand', async () => {
     await open();
     const line = screen.getByText('Todavía no hay entregables.');
     expect(line).toBeVisible();
