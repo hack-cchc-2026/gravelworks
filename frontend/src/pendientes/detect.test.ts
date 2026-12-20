@@ -30,6 +30,13 @@ describe('detectPendientes', () => {
     expect(sheet.targets).toEqual([{ pageId: null, pageName: 'A-103', conditionId: null }]);
   });
 
+  it('does not ask for the scale of a sheet with nothing drawn, such as a page of the memoria', () => {
+    const memoria = { ...PAGES[1], id: 'pg-m', name: 'Memoria-page-2', status: 'ready' as const, scale: null };
+    const empty: TakeoffResponse = { ...PENDING_TAKEOFFS['pg-102'], shapes: [], measurements: [] };
+    expect(detectPendientes({ pages: [memoria], conditions: [], totals: [], takeoffs: new Map() })).toEqual([]);
+    expect(detectPendientes({ pages: [memoria], conditions: [], totals: [], takeoffs: takeoffs({ 'pg-m': empty }) })).toEqual([]);
+  });
+
   it('does not list a sheet that is still processing', () => {
     const pending = { ...PAGES[1], id: 'pg-9', name: 'A-9', status: 'pending' as const, scale: null };
     const found = detectPendientes({ pages: [pending], conditions: [], totals: [], takeoffs: new Map() });
