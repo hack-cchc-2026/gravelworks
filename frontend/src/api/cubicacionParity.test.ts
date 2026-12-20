@@ -6,7 +6,7 @@
  * - the manifest 1.2: the TS interfaces inside `docs/contratos/03_cubicacion.md` §2 and its `DocState` union;
  * - the request models `PartialScope` (`routers/manifiesto.py`) and `CreateRevisionIn` (`routers/cubicacion.py`).
  *
- * `TAKEOFF_REF` (default `0663362`, tip of `claude/project-thread-73e7ox`) and `TAKEOFF_DIR` (default
+ * `TAKEOFF_REF` (default `2558641`, the `dev` head of 2026-12-20, same as the pin in `CLAUDE.md`) and `TAKEOFF_DIR` (default
  * `../gravelworks-takeoff`) pick the reference. Without the clone (CI) the comparison is skipped and says so.
  */
 import { execFileSync } from 'node:child_process';
@@ -15,7 +15,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOC_STATE_VALUES, MANIFEST_PYDANTIC_FIELDS, MANIFEST_TS_FIELDS, RESULT_FIELDS } from './cubicacion';
 
-const REF = process.env.TAKEOFF_REF ?? '0663362';
+const REF = process.env.TAKEOFF_REF ?? '2558641';
 const DIR = process.env.TAKEOFF_DIR ?? resolve(__dirname, '../../../../gravelworks-takeoff');
 
 function show(path: string): string | null {
