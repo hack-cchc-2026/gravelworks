@@ -49,6 +49,13 @@ describe('PropuestaScreen', () => {
     renderApp(paths.propuesta(PROJECT), { client });
     await table();
     await act(() => user.selectOptions(screen.getByLabelText('Moneda'), 'UF'));
+    // In UF the value of the UF is required.
+    await act(() => user.click(screen.getByRole('button', { name: 'Crear presupuesto' })));
+    expect(screen.getByRole('alert')).toHaveTextContent('Un presupuesto en UF necesita el valor de la UF en pesos.');
+    // The percentages start from the Presupuesto tab of the project (15 % and 10 % by default), not from a default of their own.
+    expect(screen.getByLabelText('Gastos generales (%)')).toHaveValue('15');
+    expect(screen.getByLabelText('Utilidad (%)')).toHaveValue('10');
+    await act(() => user.type(screen.getByLabelText('Valor UF en pesos'), '39000'));
     await act(() => user.click(screen.getByRole('button', { name: 'Crear presupuesto' })));
     const input = await screen.findByLabelText('Nuevo PU para 1.2 en UF');
     expect(rowOf('1.3')).toHaveTextContent('Falta decidir la inclusión');
@@ -57,7 +64,7 @@ describe('PropuestaScreen', () => {
     await waitFor(() => expect(rowOf('1.2')).toHaveTextContent('75,00 UF'));
     const totals = screen.getByLabelText('Totales del presupuesto');
     expect(totals).toHaveTextContent('Costo directo75,00 UF');
-    expect(totals).toHaveTextContent('Gastos generales (20 %)15,00 UF');
+    expect(totals).toHaveTextContent('Gastos generales (15 %)11,25 UF');
     expect(screen.getByText(/Quedan \d+ pendientes para cerrar la oferta/)).toBeInTheDocument();
   });
 
