@@ -263,7 +263,7 @@ export function CopilotoPanel({ projectId, revisionId, status }: { projectId: st
             <li className="gw-cub-copiloto__turn">
               <p className="gw-cub-copiloto__user gw-wrap gw-cub-copiloto__text">{send.variables.content}</p>
               <p className="gw-cub-copiloto__answer gw-muted" role="status">
-                <span className="gw-spinner" aria-hidden="true" /> Pensando…
+                <span className="gw-spinner" aria-hidden="true" /> Pensando
               </p>
             </li>
           )}
@@ -297,7 +297,7 @@ export function CopilotoPanel({ projectId, revisionId, status }: { projectId: st
         />
         <button type="submit" className="gw-btn gw-btn--primary" disabled={thinking || draft.trim() === ''} aria-busy={thinking}>
           {thinking ? (
-            'Pensando…'
+            'Pensando'
           ) : (
             <>
               <Send aria-hidden="true" /> Enviar
