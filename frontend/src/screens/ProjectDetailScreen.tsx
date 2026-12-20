@@ -10,6 +10,7 @@ import { quantitiesFileName } from '../export/filenames';
 import { ProjectActions } from '../project/ProjectLayout';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { UploadDialog } from '../upload/UploadDialog';
+import { DxfDialog } from '../dxf/DxfDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
@@ -53,6 +54,7 @@ export function ProjectDetailScreen() {
   const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
+  const [viewingDxf, setViewingDxf] = useState(false);
   const prepare = usePrepareArchive(projectId);
   const [preparing, setPreparing] = useState<PreparingState>({ pending: [], last: null, error: null });
 
@@ -90,6 +92,12 @@ export function ProjectDetailScreen() {
       to: firstReady ? paths.page(projectId, firstReady.id) : undefined,
       disabled: !firstReady,
       title: firstReady ? undefined : 'Todavía no hay hojas listas para abrir',
+    },
+    {
+      label: 'Ver archivo local',
+      icon: <FileImage aria-hidden="true" />,
+      onSelect: () => setViewingDxf(true),
+      title: 'Abrir un DXF de tu computador para verlo (no se sube)',
     },
     {
       label: 'Exportar a Excel',
@@ -147,6 +155,7 @@ export function ProjectDetailScreen() {
       )}
 
       {choosingFiles && <UploadDialog onClose={() => setChoosingFiles(false)} onUpload={startUpload} />}
+      {viewingDxf && <DxfDialog onClose={() => setViewingDxf(false)} />}
     </>
   );
 }

@@ -420,11 +420,27 @@ describe('project detail: sheets', () => {
     expect(router.state.location.pathname).toBe(`/projects/${project.id}/pages/${first.id}`);
   });
 
+  it('opens the viewer from the ⋮ and draws a DXF chosen on this computer', async () => {
+    const user = userEvent.setup();
+    await openSeededProject();
+    const menu = await openMenu(user, 'Más acciones');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Ver archivo local' }));
+    const dialog = screen.getByRole('dialog', { name: /Ver DXF/ });
+    const dxf = new File(
+      [['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '4', '21', '3', '0', 'ENDSEC', '0', 'EOF'].join('\n')],
+      'planta.dxf',
+    );
+    await user.upload(dialog.querySelector('input[type="file"]') as HTMLInputElement, dxf);
+    expect(await within(dialog).findByRole('img', { name: 'Dibujo DXF' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog', { name: /Ver DXF/ })).not.toBeInTheDocument();
+  });
+
   it('exports the quantities of the project to Excel or CSV from the ⋮ of the head', async () => {
     const user = userEvent.setup();
     const { client, project } = await openSeededProject();
     const menu = await openMenu(user, 'Más acciones');
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Abrir plano', 'Exportar a Excel', 'Exportar a CSV']);
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Abrir plano', 'Ver archivo local', 'Exportar a Excel', 'Exportar a CSV']);
     const excel = within(menu).getByRole('menuitem', { name: 'Exportar a Excel' });
     expect(excel).toHaveAttribute('href', client.exportXlsxUrl(project.id));
     expect(excel.getAttribute('download')).toMatch(/\.xlsx$/);
