@@ -135,5 +135,26 @@ class TerraformInputTest(unittest.TestCase):
                         takeoff_openai_price_cached_input=0)
         self.assertNotEqual(self.run_validation().returncode, 0)
 
+    def test_accepts_job_with_its_own_model_and_rates(self):
+        self.enable_takeoff(enable_takeoff_cubicacion_job=True, enable_database=True,
+                            takeoff_image='us-central1-docker.pkg.dev/example-project/gravelworks-takeoff/api@sha256:' + 'a' * 64,
+                            enable_openai=True, takeoff_assistant_backend='openai',
+                            takeoff_cubicacion_job_openai_model='gpt-6-luna',
+                            takeoff_cubicacion_job_openai_price_input=0.1,
+                            takeoff_cubicacion_job_openai_price_output=0.5,
+                            takeoff_cubicacion_job_openai_price_cached_input=0.01)
+        self.assertEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_invalid_job_model_id(self):
+        self.app.update(takeoff_cubicacion_job_openai_model='gpt 6/luna')
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
+    def test_rejects_incomplete_or_invalid_job_rates(self):
+        self.app.update(takeoff_cubicacion_job_openai_price_input=0.1)
+        self.assertNotEqual(self.run_validation().returncode, 0)
+        self.app.update(takeoff_cubicacion_job_openai_price_input=0.1, takeoff_cubicacion_job_openai_price_output=-1,
+                        takeoff_cubicacion_job_openai_price_cached_input=0)
+        self.assertNotEqual(self.run_validation().returncode, 0)
+
 if __name__ == '__main__':
     unittest.main()

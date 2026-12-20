@@ -13,7 +13,7 @@ locals {
   takeoff_job_name     = "gravelworks-cubicacion"
   takeoff_job_enabled  = var.enable_takeoff && var.enable_takeoff_cubicacion_job
 
-  # Model choice and prices are non-secret and identical in the API and Job.
+  # Model choice and prices are non-secret. The API and the Job share them unless the Job has its own model (below).
   # Unknown prices are omitted: backend refuses unpriced OpenAI batch runs before spending.
   takeoff_openai_prices = {
     GW_OPENAI_PRICE_INPUT        = var.takeoff_openai_price_input
@@ -27,6 +27,22 @@ locals {
       GW_OPENAI_MODEL      = var.takeoff_openai_model
     },
     { for key, price in local.takeoff_openai_prices : key => tostring(price) if price != null }
+  )) : tomap({})
+  # The batch Job may run its own (cheaper) model: its rates then come from the Job variables, never from the API's.
+  # The copilot and the chat assistant stay on takeoff_openai_model.
+  takeoff_job_own_model = var.takeoff_cubicacion_job_openai_model != null
+  takeoff_job_openai_prices = local.takeoff_job_own_model ? {
+    GW_OPENAI_PRICE_INPUT        = var.takeoff_cubicacion_job_openai_price_input
+    GW_OPENAI_PRICE_OUTPUT       = var.takeoff_cubicacion_job_openai_price_output
+    GW_OPENAI_PRICE_CACHED_INPUT = var.takeoff_cubicacion_job_openai_price_cached_input
+  } : local.takeoff_openai_prices
+  takeoff_job_openai_prices_set = [for price in values(local.takeoff_job_openai_prices) : price if price != null]
+  takeoff_job_model_env = var.takeoff_assistant_backend == "openai" ? tomap(merge(
+    {
+      GW_ASSISTANT_BACKEND = "openai"
+      GW_OPENAI_MODEL      = coalesce(var.takeoff_cubicacion_job_openai_model, var.takeoff_openai_model)
+    },
+    { for key, price in local.takeoff_job_openai_prices : key => tostring(price) if price != null }
   )) : tomap({})
   takeoff_job_env = {
     GW_CUBICACION_RUNNER  = local.takeoff_job_enabled ? "cloud_run_job" : "disabled"
@@ -287,6 +303,10 @@ resource "google_cloud_run_v2_service" "takeoff" {
       condition     = length(local.takeoff_openai_prices_set) == 0 || length(local.takeoff_openai_prices_set) == 3
       error_message = "Configure all three verified OpenAI token rates (USD per million) or leave all unset."
     }
+    precondition {
+      condition     = length(local.takeoff_job_openai_prices_set) == 0 || length(local.takeoff_job_openai_prices_set) == 3
+      error_message = "Configure all three verified OpenAI token rates of the Job model (USD per million) or leave all unset."
+    }
   }
 
   depends_on = [
@@ -358,7 +378,7 @@ resource "google_cloud_run_v2_job" "takeoff_cubicacion" {
           }
         }
         dynamic "env" {
-          for_each = merge(local.takeoff_model_env, local.takeoff_job_env, local.takeoff_budget_env, {
+          for_each = merge(local.takeoff_job_model_env, local.takeoff_job_env, local.takeoff_budget_env, {
             STORAGE        = "gcs"
             GCS_BUCKET     = google_storage_bucket.files.name
             SERVE_FRONTEND = "0"
