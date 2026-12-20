@@ -1,7 +1,7 @@
 import { ApiError, networkError } from './errors';
 import { asDecimal, type ItemOut } from './estudio';
 import { toApiError } from './http';
-import type { BudgetOut, OfferOut, PriceOut, PropuestaApi, ValuedItem, Workbook } from './propuesta';
+import type { AssignSummary, BudgetOut, OfferOut, PriceOut, PropuestaApi, ValuedItem, Workbook } from './propuesta';
 
 export type HttpPropuestaOptions = {
   /** Prefix of the API on the same origin. */
@@ -115,6 +115,14 @@ export function createHttpPropuesta(options: HttpPropuestaOptions = {}): Propues
       form.append('file', file, file.name);
       form.append('sheet', sheet);
       return workbook(`${study(projectId)}/budget:fill-template`, 'plantilla-completada.xlsx', { method: 'POST', form });
+    },
+    assignPrices: async (projectId) => {
+      try {
+        return await json<AssignSummary>(`${study(projectId)}/budget:assign-prices`, { method: 'POST' });
+      } catch (error) {
+        if (error instanceof ApiError && (error.status === 404 || error.status === 405)) return null;
+        throw error;
+      }
     },
     freezeOffer: async (projectId, input) => offer(await json<OfferOut>(`${study(projectId)}/offers`, { method: 'POST', json: input })),
     getOffer: async (projectId, offerId) => offer(await json<OfferOut>(`${study(projectId)}/offers/${encodeURIComponent(offerId)}`)),

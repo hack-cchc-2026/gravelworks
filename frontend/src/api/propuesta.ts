@@ -28,6 +28,15 @@ export type PriceOut = {
   created_at: string;
 };
 
+/** What `budget:assign-prices` did: the itemizado it read and the codes it could not price, by reason. */
+export type AssignSummary = {
+  itemizado: string | null;
+  asignadas: number;
+  sin_precio: string[];
+  sin_cantidad: string[];
+  unidad_distinta: string[];
+};
+
 /** A record to import (`PriceDefinition`). Same reference and content as the latest gives the same version back. */
 export type PriceDefinition = Omit<PriceOut, 'id' | 'version' | 'created_at' | 'observed_on' | 'specification' | 'inclusions' | 'cost_basis'> & {
   observed_on?: string | null;
@@ -115,6 +124,11 @@ export interface PropuestaApi {
   fillTemplate(projectId: string, file: File, sheet?: string): Promise<Workbook>;
   /** Freezes the budget. 409 `offer_incomplete` (`details.blockers`), `budget_version_changed` or `offer_request_reused`. */
   freezeOffer(projectId: string, input: OfferInput): Promise<OfferOut>;
+  /**
+   * Gives each partida the unit price of its same code and unit in the tender of the project
+   * (`POST /study/budget:assign-prices`). `null` when the backend does not offer it yet (404).
+   */
+  assignPrices(projectId: string): Promise<AssignSummary | null>;
   getOffer(projectId: string, offerId: string): Promise<OfferOut>;
   offerXlsx(projectId: string, offerId: string): Promise<Workbook>;
 }
