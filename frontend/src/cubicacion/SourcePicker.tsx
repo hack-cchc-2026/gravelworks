@@ -5,6 +5,7 @@ import type { CreateRevisionInput, SelectedSource, SourceRole } from '../api/cub
 import { paths } from '../app/paths';
 import { ROLE_LABEL, unavailableText } from './format';
 import { useCreateCubicacion, useCubicacionSources } from './queries';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** HU-19: choose the sources (only ready ones) and the scope, and ask for a cubicación. */
 export function SourcePicker({ projectId }: { projectId: string }) {
@@ -18,12 +19,7 @@ export function SourcePicker({ projectId }: { projectId: string }) {
 
   if (sources.error) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(sources.error)}</span>
-        <button type="button" className="gw-btn gw-btn--sm" onClick={() => void sources.refetch()}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={() => void sources.refetch()} small>{errorMessage(sources.error)}</ErrorAlert>
     );
   }
   if (!sources.data) {

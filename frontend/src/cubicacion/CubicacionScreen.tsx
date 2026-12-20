@@ -13,6 +13,7 @@ import { RevisionView } from './RevisionView';
 import { SourcePicker } from './SourcePicker';
 import './cubicacion.css';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 function History({ projectId, revisions, current }: { projectId: string; revisions: readonly RevisionSummary[]; current: string | undefined }) {
   const numberOf = (id: string | null) => revisions.find((revision) => revision.id === id)?.revision_number;
@@ -59,12 +60,7 @@ export function CubicacionScreen() {
 
   if (history.error) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(history.error)}</span>
-        <button type="button" className="gw-btn gw-btn--sm" onClick={() => void history.refetch()}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={() => void history.refetch()} small>{errorMessage(history.error)}</ErrorAlert>
     );
   }
   if (!history.data) {
