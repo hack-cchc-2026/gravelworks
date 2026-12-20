@@ -385,3 +385,99 @@
 .gw-cub__trace code + code {
   margin-left: var(--space-1);
 }
+
+/* Copiloto of the revision (spec 012). */
+.gw-cub-copiloto {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gw-cub-copiloto__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gw-cub-copiloto__title svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+/* The text of the model and of the person is plain: keep its line breaks. */
+.gw-cub-copiloto__text {
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+.gw-cub-copiloto__log {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.gw-cub-copiloto__turn {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-cub-copiloto__user {
+  justify-self: end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.gw-cub-copiloto__answer {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.gw-cub-copiloto__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gw-cub-copiloto__proposal {
+  display: grid;
+  gap: var(--space-2);
+  border-left: var(--stroke) solid var(--color-accent);
+}
+
+.gw-cub-copiloto__proposal.is-closed {
+  border-left-color: var(--color-border);
+}
+
+.gw-cub-copiloto__proposal[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+}
+
+.gw-cub-copiloto__afinar {
+  display: grid;
+  gap: var(--space-1-5);
+}
+
+.gw-cub-copiloto__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-cub-copiloto__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-2);
+}

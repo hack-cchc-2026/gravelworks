@@ -14,6 +14,7 @@ import { DOC_STATE_LABEL, plural, shortSha } from './manifestFormat';
 import { usePages } from '../api/queries';
 import { paths } from '../app/paths';
 import { ComparePanel } from './ComparePanel';
+import { CopilotoPanel } from './CopilotoPanel';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
@@ -553,12 +554,18 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
           </Link>
         </div>
       )}
-      {revision.status === 'draft' && <DraftView projectId={projectId} revision={revision} feedback={feedback.data ?? []} />}
+      {revision.status === 'draft' && (
+        <>
+          <DraftView projectId={projectId} revision={revision} feedback={feedback.data ?? []} />
+          <CopilotoPanel key={revision.id} projectId={projectId} revisionId={revision.id} status={revision.status} />
+        </>
+      )}
 
       {doc && revision.status === 'completed' && (
         <>
           <CompareWithParent projectId={projectId} revision={revision} />
           {feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
+          <CopilotoPanel key={revision.id} projectId={projectId} revisionId={revision.id} status={revision.status} />
           <StudyWork
             projectId={projectId}
             revision={revision}
