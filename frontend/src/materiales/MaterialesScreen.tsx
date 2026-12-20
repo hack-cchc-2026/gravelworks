@@ -24,6 +24,7 @@ import { baseChange, buildMateriales, defaultUnit, formatAmount } from './rows';
 import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useMaterialesView } from '../assistant/views/materiales';
+import { EmptyState } from '../ui/EmptyState';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
 
@@ -126,16 +127,16 @@ export function MaterialesScreen() {
       {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
 
       {loaded && !costs && partidas.length === 0 && lines.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay partidas</h2>
-            <p className="gw-muted">Crea partidas y mide en el plano: aquí declaras sus materiales.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<ListChecks aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver las hojas
+            </Link>
+          }
+        >
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {loaded && !costs && (partidas.length > 0 || lines.length > 0) && (

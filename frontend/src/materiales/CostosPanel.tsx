@@ -27,6 +27,7 @@ import {
 import { useCostos, type UseCostos } from './costsStore';
 import type { MaterialListLine } from './materialLines';
 import { formatAmount } from './rows';
+import { EmptyState } from '../ui/EmptyState';
 
 const machineQuantity = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
 const percentFormat = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
@@ -100,12 +101,7 @@ function CostSection({ title, noun, costs, currency, costos, today, emptyText }:
     <section className="gw-mat__cost-section" aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
       {costs.length === 0 ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <div>
-            <h3>Sin {noun.many} para seguir</h3>
-            <p className="gw-muted">{emptyText}</p>
-          </div>
-        </div>
+        <EmptyState>{emptyText}</EmptyState>
       ) : (
         <>
           <Figures title={title} summary={summary} currency={currency} noun={noun} />
