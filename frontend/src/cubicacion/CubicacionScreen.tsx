@@ -87,11 +87,6 @@ export function CubicacionScreen() {
       ) : (
         <EmptyState
           icon={<Calculator aria-hidden="true" />}
-          action={
-            <Link className="gw-btn gw-btn--primary" to={paths.cubicacionNueva(projectId)}>
-              Nueva cubicación
-            </Link>
-          }
         >
           Todavía no hay cubicaciones.
         </EmptyState>

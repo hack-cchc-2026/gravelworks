@@ -60,4 +60,21 @@
   .gw-stat {
     padding-inline: 0;
   }
+
+  /*
+   * A figure that filters keeps a little padding, taken back by its margin, so its text lines up with the page and its
+   * pressed background runs into the gap. That background has to win over the rule that drops the boxes of cards
+   * (components.css), whatever the order of the bundle.
+   */
+  .gw-stat--button {
+    width: calc(100% + 2 * var(--space-1));
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
+  }
+
+  .gw-shell__main .gw-card.gw-stat--button[aria-pressed='true'] {
+    border-radius: var(--radius-md);
+    background: var(--color-selected);
+    box-shadow: var(--ring-selected);
+  }
 }

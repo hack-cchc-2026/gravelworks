@@ -178,11 +178,6 @@ export function EquipoScreen() {
       {state.personas.length === 0 ? (
         <EmptyState
           icon={<Users aria-hidden="true" />}
-          action={
-            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
-              Nueva persona
-            </button>
-          }
         >
           Todavía no hay personas.
         </EmptyState>

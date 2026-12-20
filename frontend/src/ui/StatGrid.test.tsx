@@ -37,6 +37,12 @@ describe('StatGrid', () => {
     expect(clicks).toEqual(['alertas']);
   });
 
+  it('shows the pressed figure on a phone too, over the rule that drops the boxes of cards', () => {
+    // `.gw-shell__main .gw-card:not(…)` (0,3,0) makes cards transparent on a phone; the pressed figure has to outrank it.
+    const phone = css.slice(css.indexOf('@media (width < 720px)'));
+    expect(phone).toMatch(/\.gw-shell__main \.gw-card\.gw-stat--button\[aria-pressed='true'\] \{[^}]*background: var\(--color-selected\)/);
+  });
+
   it('never cuts a label: it wraps beside the number', () => {
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
     expect(rule('.gw-stat__label')).not.toMatch(/ellipsis|nowrap|line-clamp/);
