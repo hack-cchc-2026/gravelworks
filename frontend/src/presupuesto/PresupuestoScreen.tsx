@@ -35,6 +35,7 @@ import { useApus, usePresupuestoSettings } from './stores';
 import './presupuesto.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePresupuestoView } from '../assistant/views/presupuesto';
+import { EmptyState } from '../ui/EmptyState';
 
 const makeId = () => crypto.randomUUID();
 
@@ -250,16 +251,16 @@ export function PresupuestoScreen() {
       )}
 
       {!itemizado.isLoading && itemizado.error === null && rows.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay partidas</h2>
-            <p className="gw-muted">Crea partidas y mide en el plano: aquí aparecen para armar su precio y el presupuesto.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<ListChecks aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver las hojas
+            </Link>
+          }
+        >
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {comparing && rows.length > 0 && <CompararPanel projectId={projectId} projectName={project.data?.name} area={area} onClose={() => setComparing(false)} />}
