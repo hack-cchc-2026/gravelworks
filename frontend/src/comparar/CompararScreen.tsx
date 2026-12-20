@@ -5,6 +5,7 @@ import { errorMessage } from '../api';
 import { usePages, useProject } from '../api/queries';
 import type { Condition, Page, Shape } from '../api/types';
 import { paths } from '../app/paths';
+import { useCompactBar } from '../app/useMediaQuery';
 import { useConditions } from '../conditions/queries';
 import { UOM_LABEL } from '../domain/quantityMatrix';
 import { contentBox, type NormRect } from '../editor/contentBox';
@@ -22,6 +23,7 @@ import { buildChangesCsv, changesFileName } from './csv';
 import { diffTakeoffs, hasChange, summarizeDiff, type DiffRow } from './diff';
 import { formatPercent, formatSignedMoney, formatSignedQuantity, STATUS_LABEL } from './format';
 import { proposePair } from './pairs';
+import { shortSheetName } from './sheetLabel';
 import { useSupersededPages } from './superseded';
 import { changedShapes, NO_CHANGES, type SheetChanges } from './changes';
 import { useTakeoffOf } from './useTakeoffOf';
@@ -265,15 +267,19 @@ export function CompararScreen() {
 
 function SheetSelect({ label, pages, value, onChange }: { label: string; pages: readonly Page[]; value: string; onChange: (id: string) => void }) {
   const id = `compare-${label}`;
+  // On a phone the closed select shows the code and a short name of the chosen sheet, so nothing of it is cut; the
+  // list keeps the whole names, and the whole name of the chosen one is the tip of the select.
+  const compact = useCompactBar();
+  const chosen = pages.find((page) => page.id === value);
   return (
     <div className="gw-field">
       <label className="gw-label" htmlFor={id}>
         {label}
       </label>
-      <select id={id} className="gw-select gw-compare__sheet" value={value} onChange={(event) => onChange(event.target.value)}>
+      <select id={id} className="gw-select gw-compare__sheet" value={value} title={chosen?.name} onChange={(event) => onChange(event.target.value)}>
         {pages.map((page) => (
           <option key={page.id} value={page.id}>
-            {page.name}
+            {compact && page.id === value ? shortSheetName(page.name) : page.name}
           </option>
         ))}
       </select>
