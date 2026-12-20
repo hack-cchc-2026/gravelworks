@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { leerCondiciones } from './leer';
 import { addBusinessDays, formatNumero, leerFecha, leerNumero } from './numeros';

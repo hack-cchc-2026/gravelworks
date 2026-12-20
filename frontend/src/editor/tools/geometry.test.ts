@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Condition, Shape } from '../../api/types';
 import type { FitRect } from '../fit';

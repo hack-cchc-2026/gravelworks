@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v4
       - name: Check for frontend
@@ -61,7 +61,51 @@ jobs:
         if: steps.fe.outputs.exists == 'true'
         working-directory: frontend
         run: npm ci
-      - name: Pruebas (shard ${{ matrix.shard }} de 3)
+      # vitest guarda la duración de cada archivo en node_modules/.vite/vitest/results.json.
+      # Ese archivo llega desde la última corrida completa (job «tiempos») y reparte los shards por tiempo.
+      - name: Restaurar duraciones de vitest
+        uses: actions/cache/restore@v4
+        with:
+          path: frontend/node_modules/.vite/vitest
+          key: vitest-timing-none
+          restore-keys: |
+            vitest-timing-
+      - name: Pruebas (shard ${{ matrix.shard }} de 5)
         env:
           VITE_API_MOCK: "1"
-        run: bash scripts/qa.sh pruebas --shard=${{ matrix.shard }}/3
+        run: bash scripts/qa.sh pruebas --shard=${{ matrix.shard }}/5
+      - name: Subir duraciones del shard
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-timing-${{ matrix.shard }}
+          path: frontend/node_modules/.vite/vitest/results.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  tiempos:
+    needs: pruebas
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vitest-timing-*
+          path: timing
+          merge-multiple: true
+      - name: Unir duraciones en un solo archivo
+        run: |
+          out=frontend/node_modules/.vite/vitest
+          mkdir -p "$out"
+          files=$(find timing -name results.json)
+          if [ -n "$files" ]; then
+            jq -s '{version: (.[0].version // "1"), results: (map(.results // {}) | add)}' $files > "$out/results.json"
+          fi
+          ls -l "$out" || true
+      - name: Guardar duraciones para la próxima corrida
+        if: hashFiles('frontend/node_modules/.vite/vitest/results.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: frontend/node_modules/.vite/vitest
+          key: vitest-timing-${{ github.run_id }}

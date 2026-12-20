@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { eventosDe, eventosDelMes, eventosPorDia, primeroDelMes, semanasDelMes, sumarMeses, tituloDelDia, tituloDelMes } from './eventos';
 import { ANA, entregable, gestionDePrueba, HOY, sampleRequest, snapshotDePrueba } from './testData';

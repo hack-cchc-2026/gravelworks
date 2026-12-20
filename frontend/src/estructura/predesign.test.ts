@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { estimateLines } from './estimates';
 import { predesign, type StructureInputs } from './predesign';

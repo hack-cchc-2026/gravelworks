@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../cotizaciones/dates';
 import { exampleState } from '../cotizaciones/example';

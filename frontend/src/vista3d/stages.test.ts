@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { ConditionKind } from '../api/types';
 import { classifyStages, LAST_STAGE, stageByRules, stageIndex, STAGE_LABEL, STAGES, type Stage } from './stages';

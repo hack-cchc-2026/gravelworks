@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CONDITIONS, TOTALS } from '../itemizado/testData';
 import { buildOptions, itemsFromOptions } from './fromProject';

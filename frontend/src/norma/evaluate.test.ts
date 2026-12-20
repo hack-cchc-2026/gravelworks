@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Condition, Measurement } from '../api/types';
 import { makeCondition } from '../vista3d/fixtures';

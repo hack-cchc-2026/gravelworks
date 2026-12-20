@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { TakeoffResponse } from '../api/types';
 import { CONDITIONS, PAGES, TAKEOFFS, TOTALS } from '../itemizado/testData';

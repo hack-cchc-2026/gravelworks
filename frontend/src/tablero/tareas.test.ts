@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { agruparTareas, cifrasDe, cierreProximo, diaDeSemana, domingoDe, filtrarPorEstado, filtrarTareas, grupoDe, lunesDe, personasDe, tareasDe } from './tareas';
 import { SIN_RESPONSABLE, type Filtro } from './types';

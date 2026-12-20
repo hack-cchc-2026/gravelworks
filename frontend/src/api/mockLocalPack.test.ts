@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { createMockClient, MOCK_SEED } from './mock';
 import { fetchLocalPack, localPackImageUrl, parseLocalPack, type LocalPack } from './mockLocalPack';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { GestionData, GestionTarea } from '../resumen/sources/gestion';
 import { buildTeam, personKey } from './team';

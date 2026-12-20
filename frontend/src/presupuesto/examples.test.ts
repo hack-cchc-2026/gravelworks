@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { buildRows } from '../itemizado/rows';

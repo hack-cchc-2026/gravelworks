@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { lookupTender, parseTender, stageFromTender, tidy, tenderUrl, withTender, type Fetcher } from './mercadoPublico';
 import { type PublicProject } from './model';

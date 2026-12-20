@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { ItemRow } from '../itemizado/rows';
 import { buildMaterialLines, buildPartidaUses, MISSING_SPEC, specificationOf, tidy, type MaterialLinesInput } from './materialLines';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { boleta } from '../boleta/testData';
 import { boletaPedida, calcularAlertas, resumenCorto } from './alertas';

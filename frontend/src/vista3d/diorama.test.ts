@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { levelsFor, MAQUETA_PALETTE, MIN_SIDE_M, mulberry32, roadDashes, sceneryBounds, shadowReach, sunPosition, terrainFor, TREE_SEED, treeBaseScale, treePositions, type Rect } from './diorama';
 import type { Bounds } from './geometry';

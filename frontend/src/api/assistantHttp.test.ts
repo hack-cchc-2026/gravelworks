@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import type { AssistantEvent } from './assistant';
 import { createHttpAssistant } from './assistantHttp';

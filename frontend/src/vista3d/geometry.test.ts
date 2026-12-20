@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { simulateMeasurements } from '../api/mockQuantities';
 import type { Measurement } from '../api/types';

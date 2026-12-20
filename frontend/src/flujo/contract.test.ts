@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { flujoContract, flujoContractOf } from './contract';
 import { DEFAULT_PARAMS } from './model';

@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Condition } from '../../api/types';
 import { useToolStore } from '../toolStore';

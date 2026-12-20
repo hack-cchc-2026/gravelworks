@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Condition, Page, Project } from '../api/types';
 import { MAX_PER_GROUP, normalize, search } from './search';
