@@ -301,7 +301,7 @@ function LineDetail({ cost, currency, costos, today }: { cost: LineCost; currenc
     <div className="gw-mat__detail">
       <h3>Historial de precios de {line.name}</h3>
       {shown.length === 0 ? (
-        <p className="gw-muted">Todavía no hay precios. Llegan con las cotizaciones recibidas o los que escribas aquí.</p>
+        <EmptyState plain>Todavía no hay precios: llegan con las cotizaciones o los que escribas aquí.</EmptyState>
       ) : (
         <div className="gw-mat__scroll" role="region" aria-label={`Historial de ${line.name}, ${line.specification}`} tabIndex={0}>
           <table className="gw-mat__table gw-mat__table--dense gw-mat__table--history">
