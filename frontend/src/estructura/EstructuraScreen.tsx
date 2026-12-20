@@ -33,6 +33,7 @@ import { buildingStoreys, DEFAULT_FLOOR_HEIGHT, measuredTotals } from './measure
 import { NumberField } from './NumberField';
 import { predesign, SEISMIC_ZONES, SOIL_TYPES, type SeismicZone, type SoilType } from './predesign';
 import { useStructure } from './store';
+import { EmptyState } from '../ui/EmptyState';
 
 
 const ORIGIN_BADGE: Record<Origin, string> = { Norma: 'gw-badge gw-badge--success', 'Regla práctica': 'gw-badge gw-badge--info', Supuesto: 'gw-badge gw-badge--warning' };
@@ -274,12 +275,7 @@ export function EstructuraScreen() {
           </p>
         )}
         {empty ? (
-          <div className="gw-empty gw-empty--compact">
-            <div>
-              <h3>Faltan los metros</h3>
-              <p className="gw-muted">Escribe los m² de losa o los metros de muro para estimar las cantidades.</p>
-            </div>
-          </div>
+          <EmptyState plain>Escribe los m² de losa o los metros de muro para estimar las cantidades.</EmptyState>
         ) : (
           <div className="gw-est__scroll" role="region" aria-label="Tabla de cantidades" tabIndex={0}>
             <table className="gw-est__table">
