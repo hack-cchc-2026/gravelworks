@@ -14,7 +14,7 @@ import { useCubicacion, useCubicacionFeedback } from '../cubicacion/queries';
 import { savedReviewer, saveReviewer } from '../cubicacion/studyFormat';
 import { chipLabel, contextOf, useCopilotoUiStore, type CopilotoRoute } from './context';
 import './copiloto.css';
-import { SAFE_ID } from './format';
+import { plainReply, SAFE_ID } from './format';
 import { ProposalCard } from './ProposalCard';
 import { useConfirmProposal, useCopilotoHistory, useDismissProposal, useResetCopiloto, useSendCopiloto } from './queries';
 
@@ -78,8 +78,8 @@ function Turn({
         <span className="gw-sr-only">Copiloto: </span>
         {turn.status === 'capped' && <span className="gw-badge gw-badge--warning">Sin IA: se alcanzó el límite de uso del copiloto</span>}
         {turn.status === 'failed' && <span className="gw-badge gw-badge--danger">No pudo responder</span>}
-        {/* The text of the model is plain text: no markdown, links or images. */}
-        <p className="gw-copiloto__plain">{turn.text}</p>
+        {/* The text of the model is plain text: no markdown, links or images (stray marks are removed). */}
+        <p className="gw-copiloto__plain">{plainReply(turn.text)}</p>
         {turn.evidence_links.length > 0 && (
           <ul className="gw-copiloto__links" aria-label="Evidencia citada">
             {turn.evidence_links.map((link) => {

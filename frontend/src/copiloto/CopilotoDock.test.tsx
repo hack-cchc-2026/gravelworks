@@ -215,10 +215,10 @@ describe('Copiloto in the side panel', () => {
     await waitFor(() => expect(box(panel)).toHaveValue('Hola'));
   });
 
-  it('renders the text of the model as plain text', async () => {
+  it('renders the text of the model as plain text, without the bold marks', async () => {
     const client = withHistory(spied(), [turn({ text: '**negrita** [enlace](https://example.com) ![x](https://example.com/x.png)' })]);
     const { panel } = await openDock(client, paths.propuesta(PROJECT));
-    expect(await within(panel).findByText('**negrita** [enlace](https://example.com) ![x](https://example.com/x.png)', {}, LONG)).toBeInTheDocument();
+    expect(await within(panel).findByText('negrita [enlace](https://example.com) ![x](https://example.com/x.png)', {}, LONG)).toBeInTheDocument();
     expect(within(panel).queryByRole('img')).toBeNull();
     expect(within(panel).queryByRole('link', { name: 'enlace' })).toBeNull();
   });

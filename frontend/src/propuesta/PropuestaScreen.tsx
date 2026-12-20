@@ -94,14 +94,16 @@ function SettingsForm({ budget, defaults, pending, onSave }: {
     taxable: budget ? Number(budget.vat_pct) > 0 : true,
   }));
   const [invalid, setInvalid] = useState(false);
+  // The value of the UF is needed only to convert a chosen PU of the other currency: a budget in UF whose PU are all
+  // in UF is saved without it, as the server allows.
+  const needsRate = (budget?.items ?? []).some((row) => row.price !== null && row.price.currency !== values.currency);
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const gg = decimalText(values.gg);
     const profit = decimalText(values.profit);
     const uf = values.clpPerUf.trim() === '' ? '' : decimalText(values.clpPerUf);
-    // A budget in UF needs the value of the UF: without it the pesos of the catalog cannot be valued.
-    if (gg === null || profit === null || uf === null || (uf !== '' && Number(uf) === 0) || (values.currency === 'UF' && uf === '')) {
+    if (gg === null || profit === null || uf === null || (uf !== '' && Number(uf) === 0) || (needsRate && uf === '')) {
       setInvalid(true);
       return;
     }
@@ -120,7 +122,7 @@ function SettingsForm({ budget, defaults, pending, onSave }: {
       </div>
       <div className="gw-field">
         <label className="gw-label" htmlFor={ids.uf}>Valor UF en pesos</label>
-        <input id={ids.uf} className="gw-input" inputMode="decimal" placeholder={values.currency === 'UF' ? 'Obligatorio en UF' : 'Opcional'} value={values.clpPerUf} onChange={(e) => setValues({ ...values, clpPerUf: e.target.value })} />
+        <input id={ids.uf} className="gw-input" inputMode="decimal" placeholder={needsRate ? 'Obligatorio: hay PU en otra moneda' : 'Opcional'} value={values.clpPerUf} onChange={(e) => setValues({ ...values, clpPerUf: e.target.value })} />
       </div>
       <div className="gw-field">
         <label className="gw-label" htmlFor={ids.gg}>Gastos generales (%)</label>
@@ -137,7 +139,7 @@ function SettingsForm({ budget, defaults, pending, onSave }: {
       <button type="submit" className="gw-btn gw-btn--primary" disabled={pending}>
         {budget ? 'Guardar parámetros' : 'Crear presupuesto'}
       </button>
-      {invalid && <p className="gw-prop__error" role="alert">{values.currency === 'UF' && values.clpPerUf.trim() === '' ? 'Un presupuesto en UF necesita el valor de la UF en pesos.' : 'Revisa los porcentajes y el valor de la UF: deben ser números positivos.'}</p>}
+      {invalid && <p className="gw-prop__error" role="alert">{needsRate && values.clpPerUf.trim() === '' ? 'Hay PU en otra moneda: registra el valor de la UF en pesos para convertirlos.' : 'Revisa los porcentajes y el valor de la UF: deben ser números positivos.'}</p>}
     </form>
   );
 }
