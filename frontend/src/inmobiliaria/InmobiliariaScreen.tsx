@@ -23,6 +23,7 @@ import { useCadena } from './store';
 import { isVista, VISTAS, type Vista } from './vistas';
 import { VentasView } from './VentasView';
 import './inmobiliaria.css';
+import { EmptyState } from '../ui/EmptyState';
 
 /**
  * The project in «modo inmobiliaria»: the value chain of the mandante from the award of the construction to the after-sale.
@@ -147,19 +148,15 @@ function SinCadena({ projectId, onCrear }: { projectId: string; onCrear: () => v
   const { projects } = useCartera();
   const estado = projects[projectId]?.estado;
   return (
-    <div className="gw-card gw-empty">
-      <Building2 aria-hidden="true" />
-      <div>
-        <h2>Esta obra aún no tiene cadena de valor</h2>
-        <p className="gw-muted">
-          La cadena sigue el proyecto desde que se adjudica la construcción hasta la postventa: contrato y garantías, inicio de obra, estados de pago, ventas, recepción, escrituras y garantías legales. Parte con el presupuesto y el
-          plazo que ya estudió la constructora.
-        </p>
-        <p className="gw-muted">{estado === 'adjudicada' ? 'El estudio figura como Adjudicada.' : `El estudio figura como ${ESTADO_LABEL[estado ?? 'estudio']}.`}</p>
-      </div>
-      <button type="button" className="gw-btn gw-btn--primary" onClick={onCrear}>
-        Crear cadena desde la adjudicación
-      </button>
-    </div>
+    <EmptyState
+      icon={<Building2 aria-hidden="true" />}
+      action={
+        <button type="button" className="gw-btn gw-btn--primary" onClick={onCrear}>
+          Crear cadena desde la adjudicación
+        </button>
+      }
+    >
+      Esta obra aún no tiene cadena de valor. {estado === 'adjudicada' ? 'El estudio figura como Adjudicada.' : `El estudio figura como ${ESTADO_LABEL[estado ?? 'estudio']}.`}
+    </EmptyState>
   );
 }
