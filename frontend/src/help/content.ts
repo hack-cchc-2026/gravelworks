@@ -97,6 +97,13 @@ const NORMA: HelpSection[] = [
   { title: 'Qué datos usa', text: 'Las dimensiones de las partidas con formas en la hoja: muros, puertas, pasillos, escaleras y rampas. La partida dice su alto o su ancho, que no siempre es lo que mide el artículo (la altura de piso a cielo, el ancho libre con su carga de ocupación): en ese caso se muestra lo que dice la partida y la regla queda No verificable con este plano.' },
 ];
 
+/** Help of the review tab. Exported for its test. */
+export const REVISION: HelpSection[] = [
+  { title: 'Inconsistencias', text: 'Lo que no cuadra entre los datos del proyecto, de la más grave a la menos. Cada una enlaza a la pestaña donde se corrige.' },
+  { title: 'Supuestos y preguntas', text: 'Lo que la aplicación da por cierto y no está respaldado. Cada supuesto trae la pregunta para el mandante: agrégala a Pendientes o márcalo como ya sabido.' },
+  { title: 'Meta', text: 'Bajar los supuestos abiertos antes del cierre que anotaste en Gestión.' },
+];
+
 const ITEMIZADO: HelpSection[] = [
   { title: 'Itemizado', text: 'Cantidad por precio unitario de cada partida. La suma es el costo directo.' },
   { title: 'Precios', text: 'Escribe el precio unitario de cada fila. Una fila sin precio no suma al costo directo.' },
@@ -226,6 +233,8 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return ENTREGABLES;
     case 'norma':
       return NORMA;
+    case 'revision':
+      return REVISION;
     case 'resumen':
       return RESUMEN;
     case 'itemizado':
