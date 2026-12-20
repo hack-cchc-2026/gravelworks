@@ -13,6 +13,7 @@ import {
   type KnownDistance,
   knownFeet,
 } from './calibration';
+import { paperOf } from './paper';
 import { findPreset, PRESET_GROUP_LABEL, PRESET_GROUPS, PRESETS, ratioLabel } from './presets';
 import { useSaveScale } from './queries';
 import { type ScaleTab, useScaleStore } from './store';
@@ -117,10 +118,14 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
 
   const cancel = () => closeKeepingFocus(focusInside());
 
+  // A plan exported cropped (not A0–A4, Carta, …): «1:100» on that paper gives wrong lengths.
+  const paper = paperOf(page);
+  const riskyPaper = paper !== null && paper.standard === null;
+
   function apply() {
     if (tab === 'known') {
       const preset = PRESETS.find((p) => p.id === presetId);
-      if (preset) submit({ value: preset.value, custom_value: null, source: 'preset' }, 'Escala aplicada');
+      if (preset) submit({ value: preset.value, custom_value: null, source: 'preset' }, riskyPaper ? 'Escala aplicada. Compruébala midiendo una cota' : 'Escala aplicada');
     } else if (calibrated !== null) {
       submit(calibratedRequest(calibrated), 'Escala aplicada');
     }
@@ -183,6 +188,17 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
       <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab}`} className="gw-scale__panel">
         {tab === 'known' ? (
           <div className="gw-scale__presets">
+            {riskyPaper && paper && (
+              <div className="gw-alert gw-alert--warning gw-scale__paper" role="note">
+                <span>
+                  Este plano mide {paper.widthMm} × {paper.heightMm} mm, que no es un formato de papel estándar. Una escala como 1:100 solo
+                  sirve si el PDF está a tamaño real: es más seguro calibrar con una cota del plano.
+                </span>
+                <button type="button" className="gw-btn gw-btn--sm" onClick={() => setTab('calibrate')}>
+                  Calibrar con una cota
+                </button>
+              </div>
+            )}
             {PRESET_GROUPS.map((group) => (
               <fieldset key={group} className="gw-scale__group">
                 <legend className="gw-menu__label">{PRESET_GROUP_LABEL[group]}</legend>
