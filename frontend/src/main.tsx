@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createApiClient } from './api';
 import { App } from './app/App';
 import { listenForStaleChunks } from './app/chunkReload';
+import { listenForBrowserErrors } from './app/browserErrors';
 import { listenForInstallPrompt } from './pwa/install';
 import { registerServiceWorker } from './pwa/register';
 import './styles/base.css';
@@ -21,6 +22,8 @@ async function start() {
   );
 }
 
+// Capture runtime errors before starting the application.
+listenForBrowserErrors();
 // The install offer arrives early and once, so it is caught before the first screen. The worker only registers in a
 // production build (never in vite dev).
 listenForInstallPrompt();
