@@ -69,7 +69,7 @@ describe('Cotizaciones: maquinaria', () => {
     await user.clear(form.getByRole('textbox', { name: 'Cantidad de equipos' }));
     await user.type(form.getByRole('textbox', { name: 'Cantidad de equipos' }), '2');
     await user.type(form.getByRole('textbox', { name: /Plazo de uso/ }), '30');
-    await user.click(form.getByRole('button', { name: 'Agregar equipo' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar equipo' }));
 
     const row = within(screen.getByRole('region', { name: 'Tabla de ítems' })).getByRole('row', { name: /Betonera/ });
     expect(row).toHaveTextContent('Por día, sin operador. 2 equipos por 30 días');
@@ -97,7 +97,7 @@ describe('Cotizaciones: maquinaria', () => {
     const form = within(screen.getByRole('form', { name: 'Nuevo equipo' }));
     await user.clear(form.getByRole('textbox', { name: 'Cantidad de equipos' }));
     await user.type(form.getByRole('textbox', { name: 'Cantidad de equipos' }), '0');
-    await user.click(form.getByRole('button', { name: 'Agregar equipo' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar equipo' }));
     expect(form.getByText('Falta el equipo.')).toBeInTheDocument();
     expect(form.getByText('Escribe un número mayor que 0, o déjalo vacío.')).toBeInTheDocument();
     expect(store().get(PROJECT_ID).requests[0]?.items).toEqual([]);

@@ -1,4 +1,5 @@
-import { CalendarDays, CalendarPlus, ChevronDown, Copy, Mail, Plug, Settings2, Sparkles, Undo2 } from 'lucide-react';
+import { Bot, CalendarClock, CalendarDays, CalendarPlus, CheckCheck, ChevronDown, CircleCheck, ClipboardCheck, Copy, Flame, Inbox, Mail, Plug, Settings2, TriangleAlert, Undo2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OPEN_HELP_EVENT } from '../help/HelpButton';
@@ -59,7 +60,10 @@ export function SubgerenteScreen() {
   }, [sub, sub.cargando]);
 
   const enRiesgo = useMemo(() => proyectosEnRiesgo(portada.pendientes), [portada.pendientes]);
-  const visibles = todas ? portada.pendientes : portada.delDia;
+  const lista = todas ? portada.pendientes : portada.delDia;
+  const accionId = params.get('accion');
+  const elegida = lista.find((accion) => accion.id === accionId);
+  const visibles = elegida ? [elegida, ...lista.filter((accion) => accion !== elegida)] : lista;
   const hechoHoy = portada.hechasHoy.length + portada.hechasSolo.filter((hecha) => hecha.dia === hoy).length;
   const textoResumen = textoResumenDelDia({ hoy, pendientes: portada.pendientes, hechasSolo: portada.hechasSolo, venideros: sub.venideros });
 
@@ -83,10 +87,6 @@ export function SubgerenteScreen() {
   return (
     <div className="gw-sub">
       <header className="gw-sub__head">
-        <p className="gw-sub__kicker">
-          <Sparkles aria-hidden="true" />
-          Agente
-        </p>
         <h1 className="gw-sub__title">
           {saludo(ahora)}.{' '}
           {portada.delDia.length === 0
@@ -95,13 +95,14 @@ export function SubgerenteScreen() {
               ? `Hoy te propongo ${portada.delDia.length} de ${portada.pendientes.length}.`
               : `Hoy te propongo ${portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.`}
         </h1>
+
       </header>
 
       <StatGrid label="Cifras del día">
-        <StatCard label={portada.porPrioridad[1] === 1 ? 'urgente' : 'urgentes'} value={portada.porPrioridad[1]} tone={portada.porPrioridad[1] > 0 ? 'danger' : undefined} />
-        <StatCard label="por aprobar" value={portada.pendientes.length} />
-        <StatCard label={sub.venideros.length === 1 ? 'vence en 7 días' : 'vencen en 7 días'} value={sub.venideros.length} />
-        <StatCard label="hecho hoy" value={hechoHoy} />
+        <StatCard icon={<Flame />} label={portada.porPrioridad[1] === 1 ? 'urgente' : 'urgentes'} value={portada.porPrioridad[1]} tone={portada.porPrioridad[1] > 0 ? 'danger' : undefined} />
+        <StatCard icon={<Inbox />} label="por aprobar" value={portada.pendientes.length} />
+        <StatCard icon={<CalendarClock />} label={sub.venideros.length === 1 ? 'vence en 7 días' : 'vencen en 7 días'} value={sub.venideros.length} />
+        <StatCard icon={<CircleCheck />} label="hecho hoy" value={hechoHoy} />
       </StatGrid>
 
       <div className="gw-sub__toolbar" role="group" aria-label="Filtros y resumen">
@@ -172,17 +173,23 @@ export function SubgerenteScreen() {
 
       <div className="gw-sub__widgets">
         <section className="gw-sub__widget gw-sub__widget--main" aria-labelledby="sub-aprobacion">
-          <WidgetHead id="sub-aprobacion" title="Necesito tu aprobación" count={visibles.length} of={portada.pendientes.length} />
+          <WidgetHead icon={<ClipboardCheck />} id="sub-aprobacion" title="Necesito tu aprobación" count={visibles.length} of={portada.pendientes.length} />
           {visibles.length === 0 ? (
-            <p className="gw-muted">{sub.cargando ? 'Cargando.' : 'Nada pendiente con estos filtros.'}</p>
+            sub.cargando ? (
+              <div className="gw-sub__loading" aria-busy="true" aria-label="Cargando">
+                <span className="gw-skeleton gw-skeleton--text" />
+                <span className="gw-skeleton gw-skeleton--text" />
+              </div>
+            ) : (
+              <p className="gw-muted">Nada pendiente con estos filtros.</p>
+            )
           ) : (
             <div className="gw-sub__list">
-              {visibles.map((accion, index) => (
+              {visibles.map((accion) => (
                 <AccionCard
                   key={accion.id}
                   accion={accion}
                   hoy={hoy}
-                  abierta={index === 0}
                   alAprobar={aprobar}
                   alPosponer={(item) => {
                     sub.posponer(item);
@@ -206,9 +213,16 @@ export function SubgerenteScreen() {
 
         <div className="gw-sub__side">
           <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-riesgo">
-            <WidgetHead id="sub-riesgo" title="Proyectos en riesgo" count={enRiesgo.length} />
+            <WidgetHead icon={<TriangleAlert />} id="sub-riesgo" title="Proyectos en riesgo" count={enRiesgo.length} />
             {enRiesgo.length === 0 ? (
-              <p className="gw-muted">{sub.cargando ? 'Cargando.' : 'Ninguno con urgentes hoy.'}</p>
+              sub.cargando ? (
+              <div className="gw-sub__loading" aria-busy="true" aria-label="Cargando">
+                <span className="gw-skeleton gw-skeleton--text" />
+                <span className="gw-skeleton gw-skeleton--text" />
+              </div>
+            ) : (
+              <p className="gw-muted">Ninguno con urgentes hoy.</p>
+            )
             ) : (
               <ul className="gw-sub__rows" aria-label="Proyectos en riesgo">
                 {enRiesgo.map(({ proyecto, urgentes, primera }) => (
@@ -225,7 +239,7 @@ export function SubgerenteScreen() {
           </section>
 
           <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-viene">
-            <WidgetHead id="sub-viene" title="Lo que viene" count={sub.venideros.length} />
+            <WidgetHead icon={<CalendarClock />} id="sub-viene" title="Lo que viene" count={sub.venideros.length} />
             {sub.venideros.length === 0 ? (
               <EmptyState plain>Sin vencimientos en 7 días.</EmptyState>
             ) : (
@@ -253,7 +267,7 @@ export function SubgerenteScreen() {
           </section>
 
           <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-hice">
-            <WidgetHead id="sub-hice" title="Mientras no estabas hice esto" count={portada.hechasSolo.length} />
+            <WidgetHead icon={<Bot />} id="sub-hice" title="Mientras no estabas hice esto" count={portada.hechasSolo.length} />
             {portada.hechasSolo.length === 0 ? (
               <p className="gw-muted">Nada todavía.</p>
             ) : (
@@ -267,7 +281,7 @@ export function SubgerenteScreen() {
           </section>
 
           <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-hecho">
-            <WidgetHead id="sub-hecho" title="Ya hecho hoy" count={portada.hechasHoy.length} />
+            <WidgetHead icon={<CheckCheck />} id="sub-hecho" title="Ya hecho hoy" count={portada.hechasHoy.length} />
             {portada.hechasHoy.length === 0 ? (
               <EmptyState plain>Todavía no apruebas nada hoy.</EmptyState>
             ) : (
@@ -287,9 +301,10 @@ export function SubgerenteScreen() {
 }
 
 /** The head of a widget: its title and how many items it has. */
-function WidgetHead({ id, title, count, of }: { id: string; title: string; count: number; of?: number }) {
+function WidgetHead({ id, title, count, of, icon }: { id: string; title: string; count: number; of?: number; icon?: ReactNode }) {
   return (
     <div className="gw-sub__widget-head">
+      {icon && <span className="gw-sub__widget-icon" aria-hidden="true">{icon}</span>}
       <h2 id={id}>{title}</h2>
       {/* «9 de 52» when the widget shows part of what it has: the same figure as the title of the page. */}
       {count > 0 && <span className="gw-badge gw-num">{of !== undefined && of > count ? `${count} de ${of}` : count}</span>}

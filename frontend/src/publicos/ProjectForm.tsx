@@ -11,6 +11,7 @@ import {
   type PublicProject,
   type Stage,
 } from './model';
+import { Modal } from '../gestion/Modal';
 
 type Props = {
   title: string;
@@ -23,12 +24,16 @@ type Props = {
   onCancel: () => void;
 };
 
-/** The fields of a public project. The stage and the progress of the work are always written here, by hand. */
+/**
+ * The fields of a public project, in a dialog. The stage and the progress of the work are always written here, by hand.
+ * Esc, «Cerrar» and «Cancelar» call `onCancel`; the caller closes it on save.
+ */
 export function ProjectForm({ title, initial, base, notice, submitLabel = 'Guardar', onSave, onCancel }: Props) {
   const uid = useId();
   const [values, setValues] = useState<FormValues>(initial);
   const [errors, setErrors] = useState<FormErrors>({});
   const id = (field: keyof FormValues) => `${uid}-${field}`;
+  const formId = `${uid}-form`;
 
   function set<K extends keyof FormValues>(field: K, value: FormValues[K]) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -85,46 +90,52 @@ export function ProjectForm({ title, initial, base, notice, submitLabel = 'Guard
   };
 
   return (
-    <form className="gw-card gw-inline-form gw-pub__form" onSubmit={submit} aria-label={title} noValidate>
-      <h2 className="gw-pub__form-title">{title}</h2>
-      {notice && <div className="gw-alert gw-alert--info gw-pub__notice">{notice}</div>}
+    <Modal
+      title={title}
+      wide
+      onClose={onCancel}
+      foot={
+        <>
+          <button type="button" className="gw-btn gw-btn--ghost" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button type="submit" form={formId} className="gw-btn gw-btn--primary">
+            {submitLabel}
+          </button>
+        </>
+      }
+    >
+      <form id={formId} className="gw-pub__form" onSubmit={submit} aria-label={title} noValidate>
+        {notice && <div className="gw-alert gw-alert--info gw-pub__notice">{notice}</div>}
 
-      <div className="gw-pub__grid">
-        <div className="gw-pub__wide">{field('name', 'Nombre del proyecto')}</div>
-        {field('code', 'Código de licitación', { placeholder: 'Ej.: 2405-109-LP26' })}
-        {field('organismo', 'Organismo')}
-        {field('region', 'Región')}
+        <div className="gw-pub__grid">
+          <div className="gw-pub__wide">{field('name', 'Nombre del proyecto')}</div>
+          {field('code', 'Código de licitación', { placeholder: 'Ej.: 2405-109-LP26' })}
+          {field('organismo', 'Organismo')}
+          {field('region', 'Región')}
 
-        <div className="gw-field">
-          <label className="gw-label" htmlFor={id('stage')}>
-            Etapa
-          </label>
-          <select id={id('stage')} className="gw-select" value={values.stage} onChange={(event) => changeStage(event.target.value as Stage)}>
-            {STAGES.map((stage) => (
-              <option key={stage.id} value={stage.id}>
-                {stage.label}
-              </option>
-            ))}
-          </select>
+          <div className="gw-field">
+            <label className="gw-label" htmlFor={id('stage')}>
+              Etapa
+            </label>
+            <select id={id('stage')} className="gw-select" value={values.stage} onChange={(event) => changeStage(event.target.value as Stage)}>
+              {STAGES.map((stage) => (
+                <option key={stage.id} value={stage.id}>
+                  {stage.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {hasProgress(values.stage) && field('progress', 'Avance de obra (%)', { inputMode: 'numeric', placeholder: 'Ej.: 40', hint: 'Lo escribes tú: Mercado Público no informa el avance de la obra.' })}
+
+          {field('closesAt', 'Fecha de cierre', { type: 'date' })}
+          {field('awardedAt', 'Fecha de adjudicación', { type: 'date' })}
+          {field('estimatedAmount', 'Monto estimado ($)', { inputMode: 'numeric', placeholder: 'Ej.: 150000000' })}
+          {field('awardedAmount', 'Monto adjudicado ($)', { inputMode: 'numeric' })}
+          {field('supplier', 'Proveedor adjudicado')}
         </div>
-
-        {hasProgress(values.stage) && field('progress', 'Avance de obra (%)', { inputMode: 'numeric', placeholder: 'Ej.: 40', hint: 'Lo escribes tú: Mercado Público no informa el avance de la obra.' })}
-
-        {field('closesAt', 'Fecha de cierre', { type: 'date' })}
-        {field('awardedAt', 'Fecha de adjudicación', { type: 'date' })}
-        {field('estimatedAmount', 'Monto estimado ($)', { inputMode: 'numeric', placeholder: 'Ej.: 150000000' })}
-        {field('awardedAmount', 'Monto adjudicado ($)', { inputMode: 'numeric' })}
-        {field('supplier', 'Proveedor adjudicado')}
-      </div>
-
-      <div className="gw-inline-form__actions">
-        <button type="button" className="gw-btn gw-btn--ghost" onClick={onCancel}>
-          Cancelar
-        </button>
-        <button type="submit" className="gw-btn gw-btn--primary">
-          {submitLabel}
-        </button>
-      </div>
-    </form>
+      </form>
+    </Modal>
   );
 }

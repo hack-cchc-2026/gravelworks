@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { parsePrice } from '../../itemizado/money';
+import { Modal } from '../../gestion/Modal';
 import { ConfirmAction } from '../ConfirmAction';
 import { isDay, type Day } from '../dates';
 import type { Invitee } from '../model';
@@ -33,6 +34,7 @@ export function CondicionesNotas({ projectId, invitee, today, disabled = false, 
   const ajustes = useAjustes(projectId);
   const [activa, setActiva] = useState<string | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
+  const [dialogo, setDialogo] = useState(false);
 
   const notas = notasDe(invitee);
   const contexto = { hoy: today, recibidoEl: invitee.receivedAt };
@@ -54,89 +56,118 @@ export function CondicionesNotas({ projectId, invitee, today, disabled = false, 
     });
   }
 
+  const resumen = notas.trim() === '' ? 'Sin condiciones' : condiciones.length === 0 ? 'No se leyó ninguna condición' : condiciones.length === 1 ? '1 condición leída' : `${condiciones.length} condiciones leídas`;
+
+  function cerrar() {
+    setDialogo(false);
+    setEditando(null);
+    setActiva(null);
+  }
+
   return (
     <section className="gw-cond" aria-label={`Condiciones de ${invitee.name}`}>
-      <div className="gw-field">
-        <label className="gw-label" htmlFor={areaId}>
-          Notas y condiciones de la cotización
-        </label>
-        <textarea
-          id={areaId}
-          className="gw-textarea gw-cond__area"
-          rows={5}
-          maxLength={NOTAS_MAXIMO}
-          disabled={disabled}
-          aria-describedby={ayudaId}
-          value={notas}
-          onChange={(event) => onNotes(event.target.value.normalize('NFC'))}
-        />
-        <p id={ayudaId} className="gw-hint">
-          Pega el texto o las condiciones que vienen en la cotización de {invitee.name || 'este invitado'}: validez, tipo de cambio, IVA, lo que no incluye. Se leen
-          aquí mismo y no cambian ningún precio.
-        </p>
+      <div className="gw-cond__summary">
+        <span className={notas.trim() === '' ? 'gw-muted' : undefined}>{resumen}</span>
+        <button type="button" className="gw-btn gw-btn--sm" aria-haspopup="dialog" onClick={() => setDialogo(true)}>
+          Condiciones
+        </button>
       </div>
+      {dialogo && (
+        <Modal
+          title={`Condiciones de ${invitee.name || 'este invitado'}`}
+          wide
+          onClose={cerrar}
+          foot={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={cerrar}>
+              Listo
+            </button>
+          }
+        >
+          <div className="gw-cond">
+            <div className="gw-field">
+              <label className="gw-label" htmlFor={areaId}>
+                Notas y condiciones de la cotización
+              </label>
+              <textarea
+                id={areaId}
+                className="gw-textarea gw-cond__area"
+                rows={5}
+                maxLength={NOTAS_MAXIMO}
+                disabled={disabled}
+                aria-describedby={ayudaId}
+                value={notas}
+                onChange={(event) => onNotes(event.target.value.normalize('NFC'))}
+              />
+              <p id={ayudaId} className="gw-hint">
+                Pega el texto o las condiciones que vienen en la cotización de {invitee.name || 'este invitado'}: validez, tipo de cambio, IVA, lo que no incluye. Se leen
+                aquí mismo y no cambian ningún precio.
+              </p>
+            </div>
 
-      {notas.trim() !== '' && (
-        <div className="gw-cond__read">
-          <h3 className="gw-cond__title">
-            Lo que se leyó <span className="gw-badge">{condiciones.length}</span>
-          </h3>
-          {condiciones.length === 0 ? (
-            <p className="gw-muted">No se leyó ninguna condición en este texto.</p>
-          ) : (
-            <ul className="gw-cond__tags" aria-label="Condiciones leídas">
-              {condiciones.map((condicion) => (
-                <li key={condicion.id}>
-                  <button
-                    type="button"
-                    className={`gw-cond__tag${editando === condicion.id ? ' is-open' : ''}${condicion.confianza === 'media' ? ' is-media' : ''}`}
-                    aria-expanded={editando === condicion.id}
-                    aria-label={`${conTipo(condicion) ? `${TIPO_LABEL[condicion.tipo]}: ` : ''}${condicion.etiqueta}${condicion.confianza === 'media' ? ', confianza media' : ''}. Corregir`}
-                    onMouseEnter={() => setActiva(condicion.id)}
-                    onMouseLeave={() => setActiva((actual) => (actual === condicion.id ? null : actual))}
-                    onFocus={() => setActiva(condicion.id)}
-                    onBlur={() => setActiva((actual) => (actual === condicion.id ? null : actual))}
-                    onClick={() => setEditando((actual) => (actual === condicion.id ? null : condicion.id))}
-                  >
-                    {conTipo(condicion) && <span className="gw-cond__tag-type">{TIPO_LABEL[condicion.tipo]}</span>}
-                    <span>{condicion.etiqueta}</span>
-                    {condicion.confianza === 'media' && <span className="gw-cond__tag-note">revisa</span>}
-                    {condicion.corregida && <span className="gw-cond__tag-note">corregida</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+            {notas.trim() !== '' && (
+              <div className="gw-cond__read">
+                <h3 className="gw-cond__title">
+                  Lo que se leyó <span className="gw-badge">{condiciones.length}</span>
+                </h3>
+                {condiciones.length === 0 ? (
+                  <p className="gw-muted">No se leyó ninguna condición en este texto.</p>
+                ) : (
+                  <ul className="gw-cond__tags" aria-label="Condiciones leídas">
+                    {condiciones.map((condicion) => (
+                      <li key={condicion.id}>
+                        <button
+                          type="button"
+                          className={`gw-cond__tag${editando === condicion.id ? ' is-open' : ''}${condicion.confianza === 'media' ? ' is-media' : ''}`}
+                          aria-expanded={editando === condicion.id}
+                          aria-label={`${conTipo(condicion) ? `${TIPO_LABEL[condicion.tipo]}: ` : ''}${condicion.etiqueta}${condicion.confianza === 'media' ? ', confianza media' : ''}. Corregir`}
+                          onMouseEnter={() => setActiva(condicion.id)}
+                          onMouseLeave={() => setActiva((actual) => (actual === condicion.id ? null : actual))}
+                          onFocus={() => setActiva(condicion.id)}
+                          onBlur={() => setActiva((actual) => (actual === condicion.id ? null : actual))}
+                          onClick={() => setEditando((actual) => (actual === condicion.id ? null : condicion.id))}
+                        >
+                          {conTipo(condicion) && <span className="gw-cond__tag-type">{TIPO_LABEL[condicion.tipo]}</span>}
+                          <span>{condicion.etiqueta}</span>
+                          {condicion.confianza === 'media' && <span className="gw-cond__tag-note">revisa</span>}
+                          {condicion.corregida && <span className="gw-cond__tag-note">corregida</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-          {abierta && (
-            <EditorDeCondicion
-              key={abierta.id}
-              condicion={abierta}
-              onSave={(correccion) => guardar(abierta, correccion)}
-              onClose={() => setEditando(null)}
-              onNotACondition={() => {
-                ajustes.update((actual) => setCorreccion(actual, invitee.id, abierta.clave, { ignorar: true }));
-                setEditando(null);
-                setActiva(null);
-              }}
-              onReset={() => {
-                ajustes.update((actual) => setCorreccion(actual, invitee.id, abierta.clave, null));
-                setEditando(null);
-              }}
-            />
-          )}
+                {abierta && (
+                  <EditorDeCondicion
+                    key={abierta.id}
+                    condicion={abierta}
+                    onSave={(correccion) => guardar(abierta, correccion)}
+                    onClose={() => setEditando(null)}
+                    onNotACondition={() => {
+                      ajustes.update((actual) => setCorreccion(actual, invitee.id, abierta.clave, { ignorar: true }));
+                      setEditando(null);
+                      setActiva(null);
+                    }}
+                    onReset={() => {
+                      ajustes.update((actual) => setCorreccion(actual, invitee.id, abierta.clave, null));
+                      setEditando(null);
+                    }}
+                  />
+                )}
 
-          {condiciones.length > 0 && <TextoLeido texto={notas} condiciones={condiciones} activa={activa} />}
+                {condiciones.length > 0 && <TextoLeido texto={notas} condiciones={condiciones} activa={activa} />}
 
-          {ignoradas.length > 0 && (
-            <p className="gw-hint">
-              {ignoradas.length === 1 ? 'Marcaste 1 frase como «No es una condición».' : `Marcaste ${ignoradas.length} frases como «No es una condición».`}{' '}
-              <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={restaurar}>
-                Volver a leerlas
-              </button>
-            </p>
-          )}
-        </div>
+                {ignoradas.length > 0 && (
+                  <p className="gw-hint">
+                    {ignoradas.length === 1 ? 'Marcaste 1 frase como «No es una condición».' : `Marcaste ${ignoradas.length} frases como «No es una condición».`}{' '}
+                    <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={restaurar}>
+                      Volver a leerlas
+                    </button>
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        </Modal>
       )}
     </section>
   );
