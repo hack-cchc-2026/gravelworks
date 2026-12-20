@@ -53,6 +53,8 @@ Las personas definen y revisan; los agentes toman una iniciativa lista, la ejecu
 - **Tomar:** cambia la fila a «En curso — <persona o sesión>» con un commit chico en `dev` (`docs(board): take FE-04`), y escribe en la iniciativa un plan de 10 líneas como mucho antes de la primera edición.
 - **Entregar:** deja la iniciativa «Por revisar» con el commit de `dev`, los criterios marcados y, en «Registro», qué se hizo, qué falta y qué no se pudo ver en pantalla.
 - **Trabado:** estado «Bloqueada» con la pregunta concreta, y te detienes. No adivines.
+- **Un solo tablero para los dos repos.** El plan vive en el `backlog/` de maramir6/gravelworks-takeoff (`backlog/TABLERO.md`, iniciativas `INI-NNN`). Todo trabajo nuevo en este repo cita una INI de ese tablero en la rama y en el commit (`feat(cartera): server-side store (INI-165)`); si no existe, se crea allá primero. Las FE y CUB de este `backlog/` que ya están abiertas se terminan aquí, pero no se crean nuevas.
+- Un módulo nuevo de `frontend/src/` o de `integrations/` se anota en `docs/inventario-frontend.md` del repo del backend. Ningún dato del negocio se guarda solo en el navegador (`localStorage`): va al servidor (F-16 de ese tablero).
 
 ## Referencia
 
