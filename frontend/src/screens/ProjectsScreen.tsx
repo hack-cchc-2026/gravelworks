@@ -18,6 +18,7 @@ import '../cartera/cartera.css';
 import './projects.css';
 import './screens.css';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 export function ProjectsScreen() {
   const { projects, cartera, rows, today } = useCarteraRows();
@@ -84,12 +85,7 @@ export function ProjectsScreen() {
       )}
 
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
 
       {projects.isSuccess && projects.data.length === 0 && !creating && (

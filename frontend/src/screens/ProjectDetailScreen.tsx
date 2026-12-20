@@ -18,6 +18,7 @@ import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useHojasView } from '../assistant/views/hojas';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const STATUS_LABEL: Record<Page['status'], string> = {
   pending: 'Procesando',
@@ -96,12 +97,7 @@ export function ProjectDetailScreen() {
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
 
       {pages.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(pages.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => pages.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => pages.refetch()}>{errorMessage(pages.error)}</ErrorAlert>
       )}
 
       {pages.isPending && (
