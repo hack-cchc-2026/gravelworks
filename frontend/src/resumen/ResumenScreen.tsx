@@ -17,6 +17,7 @@ import './resumen.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useResumenView } from '../assistant/views/resumen';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /**
  * The first view of a project: progress by stage, the nearest dates and tasks, the alerts, the plans and the 3D model.
@@ -42,12 +43,7 @@ function ResumenAvance({ projectId }: { projectId: string }) {
 
   if (error !== null) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(error)}</span>
-        <button type="button" className="gw-btn" onClick={refetch}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={refetch}>{errorMessage(error)}</ErrorAlert>
     );
   }
 
