@@ -14,7 +14,8 @@ import { DOC_STATE_LABEL, plural, shortSha } from './manifestFormat';
 import { usePages } from '../api/queries';
 import { paths } from '../app/paths';
 import { ComparePanel } from './ComparePanel';
-import { CopilotoPanel } from './CopilotoPanel';
+import { openCopiloto } from '../copiloto/context';
+import { Sparkles } from 'lucide-react';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
@@ -324,6 +325,9 @@ function PublishCard({
             {PUBLICATION_STATUS_LABEL[publication.status]}
           </span>
         )}
+        <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => openCopiloto('estudio')}>
+          <Sparkles aria-hidden="true" /> Preguntar sobre el estudio
+        </button>
         {(!publication || retry) && (
           <button type="button" className="gw-btn gw-btn--sm" disabled={publish.isPending} aria-busy={publish.isPending} onClick={() => publish.mutate()}>
             {retry ? 'Reintentar la publicación' : 'Publicar en el estudio'}
@@ -536,6 +540,11 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
         </span>
         {revision.origin === 'manual' && <span className="gw-badge gw-badge--outline">Editada a mano</span>}
         {doc?.item_list_origin === 'proposed' && <span className="gw-badge gw-badge--outline">Partidas propuestas</span>}
+        {(revision.status === 'completed' || revision.status === 'draft') && (
+          <button type="button" className="gw-btn gw-btn--sm gw-cub__ask" onClick={() => openCopiloto('cubicacion')}>
+            <Sparkles aria-hidden="true" /> Preguntar al copiloto
+          </button>
+        )}
         {revision.status === 'completed' && <EditButton projectId={projectId} revision={revision} />}
       </header>
       {revision.input?.manifest && <FrozenManifestNote manifest={revision.input.manifest} />}
@@ -554,18 +563,12 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
           </Link>
         </div>
       )}
-      {revision.status === 'draft' && (
-        <>
-          <DraftView projectId={projectId} revision={revision} feedback={feedback.data ?? []} />
-          <CopilotoPanel key={revision.id} projectId={projectId} revisionId={revision.id} status={revision.status} />
-        </>
-      )}
+      {revision.status === 'draft' && <DraftView projectId={projectId} revision={revision} feedback={feedback.data ?? []} />}
 
       {doc && revision.status === 'completed' && (
         <>
           <CompareWithParent projectId={projectId} revision={revision} />
           {feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
-          <CopilotoPanel key={revision.id} projectId={projectId} revisionId={revision.id} status={revision.status} />
           <StudyWork
             projectId={projectId}
             revision={revision}
