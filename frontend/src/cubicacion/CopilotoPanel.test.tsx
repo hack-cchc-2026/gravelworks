@@ -258,4 +258,120 @@ describe('Copiloto de cubicación', () => {
     expect(within(panel).queryByRole('article', { name: 'Propuesta: Edición a mano' })).not.toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Abrir hoja: ARQ-01 p. 1' })).toHaveAttribute('href', paths.pageEdicion(PROJECT, 'pg1', draft.id));
   });
+
+  describe('before writing', () => {
+    const feedback = { target: { type: 'item' as const, id: '1.2' }, action: 'edit_quantity' as const, corrected_quantity: 166, corrected_unit: 'ml', rationale: 'Predio 35 × 48' };
+
+    /** A history the test can change between the render and the click on «Confirmar». */
+    function live(client: ReturnType<typeof spied>, turns: CopilotoTurn[]) {
+      const state = { turns };
+      client.copiloto.history.mockImplementation(async () => structuredClone({ conversation_id: 'c1', turns: state.turns }));
+      return state;
+    }
+
+    it('the card shows what is sent, read from the payload and not from the summary', async () => {
+      const client = withHistory(spied(), [
+        turn({
+          proposals: [
+            proposal({ proposal_id: 'p1', summary: 'Título del servidor', feedback }),
+            proposal({ proposal_id: 'p2', kind: 'refine', summary: 'Otro título', refine: { based_on_revision_id: SEEDED_REVISION_ID, feedback_ids: ['f1', 'f2'] } }),
+            proposal({ proposal_id: 'p3', kind: 'edit', summary: 'Tercer título' }),
+          ],
+        }),
+      ]);
+      const { panel } = await openPanel(client);
+      const fb = (await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG)).querySelector('dl')!;
+      expect(fb).toHaveTextContent('Partida1.2');
+      expect(fb).toHaveTextContent('AcciónCorregir cantidad');
+      expect(fb).toHaveTextContent('Cantidad corregida166 ml');
+      expect(within(panel).getByRole('article', { name: 'Propuesta: Revisión nueva' })).toHaveTextContent('Incluye 2 correcciones');
+      expect(within(panel).getByRole('article', { name: 'Propuesta: Edición a mano' })).toHaveTextContent('Crear revisión editable');
+    });
+
+    it('a proposal without its payload cannot be confirmed', async () => {
+      const client = withHistory(spied(), [turn({ proposals: [proposal({ feedback: null })] })]);
+      const { panel } = await openPanel(client);
+      const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+      expect(within(card).getByRole('button', { name: 'Confirmar' })).toBeDisabled();
+    });
+
+    it('asks the conversation again and writes nothing if the proposal is no longer pending', async () => {
+      const client = spied();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const state = live(client, [turn({ proposals: [proposal({ feedback })] })]);
+      const { panel } = await openPanel(client);
+      const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+      state.turns = [turn({ proposals: [proposal({ feedback, status: 'dismissed' })] })];
+      await click(within(card).getByRole('button', { name: 'Confirmar' }));
+
+      expect(await within(panel).findByText('Esta propuesta ya no aplica; pídele al copiloto una nueva.', {}, LONG)).toBeInTheDocument();
+      expect(client.cubicacion.createFeedback).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing if the proposal is not in the conversation of the open revision, or its payload changed', async () => {
+      const client = spied();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const state = live(client, [turn({ proposals: [proposal({ feedback })] })]);
+      const { panel } = await openPanel(client);
+      const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+      state.turns = [];
+      await click(within(card).getByRole('button', { name: 'Confirmar' }));
+      expect(await within(panel).findByRole('alert', {}, LONG)).toHaveTextContent('Esta propuesta no corresponde a la revisión abierta. No se guardó nada.');
+      expect(client.cubicacion.createFeedback).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing if the payload changed since it was shown, and then shows the current one', async () => {
+      const client = spied();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const state = live(client, [turn({ proposals: [proposal({ feedback })] })]);
+      const { panel } = await openPanel(client);
+      const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+      state.turns = [turn({ proposals: [proposal({ feedback: { ...feedback, corrected_quantity: 999 } })] })];
+      await click(within(card).getByRole('button', { name: 'Confirmar' }));
+      expect(await within(panel).findByRole('alert', {}, LONG)).toHaveTextContent('Esta propuesta ya no aplica; pídele al copiloto una nueva.');
+      expect(within(panel).getByRole('article', { name: 'Propuesta: Corrección' })).toHaveTextContent('Cantidad corregida999 ml');
+      expect(client.cubicacion.createFeedback).not.toHaveBeenCalled();
+    });
+
+    it('rejects a refinement based on another revision', async () => {
+      const client = spied();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      live(client, [turn({ proposals: [proposal({ kind: 'refine', refine: { based_on_revision_id: 'other-revision', feedback_ids: ['f1'] } })] })]);
+      const { panel } = await openPanel(client);
+      const card = await within(panel).findByRole('article', { name: 'Propuesta: Revisión nueva' }, LONG);
+      await click(within(card).getByRole('button', { name: 'Confirmar' }));
+      expect(await within(card).findByRole('alert', {}, LONG)).toHaveTextContent('Esta propuesta no corresponde a la revisión abierta.');
+      expect(client.cubicacion.createRevision).not.toHaveBeenCalled();
+    });
+
+    it('shows its own message when the server answers proposal_not_pending', async () => {
+      const client = spied();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      live(client, [turn({ proposals: [proposal({ feedback })] })]);
+      client.cubicacion.createFeedback.mockRejectedValue(new ApiError(409, 'proposal_not_pending', 'raw server text'));
+      const { panel } = await openPanel(client);
+      const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+      await click(within(card).getByRole('button', { name: 'Confirmar' }));
+      expect(await within(card).findByRole('alert', {}, LONG)).toHaveTextContent('Esta propuesta ya no aplica; pídele al copiloto una nueva.');
+      expect(client.cubicacion.createFeedback).toHaveBeenCalledWith(PROJECT, SEEDED_REVISION_ID, feedback, 'p1');
+    });
+
+    it('links an evidence only when its page id is safe', async () => {
+      const client = withHistory(spied(), [
+        turn({
+          evidence_links: [
+            { evidence_id: 'e1', page_id: 'pg_1-A', label: 'Hoja segura' },
+            { evidence_id: 'e2', page_id: '../../admin?x=1', label: 'Hoja rara' },
+            { evidence_id: 'e3', page_id: 'a'.repeat(65), label: 'Hoja larga' },
+          ],
+        }),
+      ]);
+      const { panel } = await openPanel(client);
+      await within(panel).findByText('Hoja rara', {}, LONG);
+      const links = within(panel).getAllByRole('link');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', paths.page(PROJECT, 'pg_1-A'));
+      expect(within(panel).getByText('Hoja larga')).toBeInTheDocument();
+    });
+  });
 });

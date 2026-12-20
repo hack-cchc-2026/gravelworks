@@ -80,7 +80,23 @@ export function useConfirmProposal(projectId: string, revisionId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (proposal: CopilotoProposal): Promise<ConfirmResult> => {
+    mutationFn: async (shown: CopilotoProposal): Promise<ConfirmResult> => {
+      // Read the conversation again before writing: only a proposal of this revision, still pending and with the
+      // payload the person saw, is written.
+      const history = await queryClient.fetchQuery({
+        queryKey: queryKeys.copiloto(projectId, revisionId),
+        queryFn: () => api.copiloto.history(projectId, revisionId),
+        staleTime: 0,
+      });
+      const proposal = history.turns.flatMap((turn) => turn.proposals).find((candidate) => candidate.proposal_id === shown.proposal_id);
+      if (!proposal) throw new ApiError(409, 'proposal_mismatch', 'proposal is not of the open revision');
+      if (proposal.status !== 'pending') throw new ApiError(409, 'proposal_not_pending', `proposal is ${proposal.status}`);
+      if (proposal.kind !== shown.kind || JSON.stringify(proposal.feedback) !== JSON.stringify(shown.feedback) || JSON.stringify(proposal.refine) !== JSON.stringify(shown.refine)) {
+        throw new ApiError(409, 'proposal_not_pending', 'proposal changed since it was shown');
+      }
+      if (proposal.kind === 'refine' && proposal.refine && proposal.refine.based_on_revision_id !== revisionId) {
+        throw new ApiError(409, 'proposal_mismatch', 'refine is based on another revision');
+      }
       const key = proposal.proposal_id;
       switch (proposal.kind) {
         case 'feedback': {

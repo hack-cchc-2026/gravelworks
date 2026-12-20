@@ -5,6 +5,7 @@ import { errorMessage } from '../api';
 import type { CopilotoEvidenceLink, CopilotoProposal, CopilotoTurn, CopilotoVia, ProposalKind, ProposalStatus } from '../api/copiloto';
 import type { RevisionStatus } from '../api/cubicacion';
 import { paths } from '../app/paths';
+import { ACTION_LABEL, formatAmount, unitLabel } from './format';
 import { useConfirmProposal, useCopilotoHistory, useDismissProposal, useResetCopiloto, useSendCopiloto } from './copilotoQueries';
 
 const KIND_LABEL: Record<ProposalKind, string> = { feedback: 'Corrección', refine: 'Revisión nueva', edit: 'Edición a mano' };
@@ -19,9 +20,45 @@ const STARTERS = ['¿Cómo va la revisión?', '¿Qué falta por confirmar?'];
  * on a completed revision, the sheet itself (the editor of a draft would refuse a closed revision).
  */
 function evidenceHref(projectId: string, revisionId: string, status: RevisionStatus, link: CopilotoEvidenceLink): string | null {
-  if (!link.page_id) return null;
-  return status === 'draft' ? paths.pageEdicion(projectId, link.page_id, revisionId) : paths.page(projectId, link.page_id);
+  if (!link.page_id || !SAFE_ID.test(link.page_id)) return null;
+  const page = encodeURIComponent(link.page_id);
+  return status === 'draft' ? paths.pageEdicion(projectId, page, revisionId) : paths.page(projectId, page);
 }
+
+/** A page id the panel accepts in a route; anything else is shown as a citation, not a link. */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** What «Confirmar» really sends, read from the payload (the summary of the server is only a title). */
+function ProposalPayload({ proposal }: { proposal: CopilotoProposal }) {
+  const rows: [string, string][] = [];
+  if (proposal.kind === 'feedback' && proposal.feedback) {
+    const fb = proposal.feedback;
+    rows.push([fb.target.type === 'item' ? 'Partida' : 'Objetivo', fb.target.type === 'item' ? fb.target.id : `${fb.target.type} ${fb.target.id}`]);
+    rows.push(['Acción', ACTION_LABEL[fb.action]]);
+    if (fb.action === 'edit_quantity') rows.push(['Cantidad corregida', `${formatAmount(fb.corrected_quantity)} ${unitLabel(fb.corrected_unit)}`]);
+    if (fb.action === 'edit_scope') rows.push(['Alcance corregido', fb.corrected_scope]);
+  } else if (proposal.kind === 'refine' && proposal.refine) {
+    const count = proposal.refine.feedback_ids.length;
+    rows.push(['Revisión nueva', count === 1 ? 'Incluye 1 corrección' : `Incluye ${count} correcciones`]);
+  } else if (proposal.kind === 'edit') {
+    rows.push(['Acción', 'Crear revisión editable']);
+  }
+  if (rows.length === 0) return <p className="gw-field-error">La propuesta llegó incompleta y no se puede confirmar.</p>;
+  return (
+    <dl className="gw-cub-copiloto__payload" aria-label="Lo que se guarda">
+      {rows.map(([term, value]) => (
+        <div key={term}>
+          <dt>{term}</dt>
+          <dd className="gw-wrap gw-cub-copiloto__text">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A proposal whose payload is missing cannot be confirmed. */
+const isComplete = (proposal: CopilotoProposal) =>
+  proposal.kind === 'edit' || (proposal.kind === 'feedback' && proposal.feedback !== null) || (proposal.kind === 'refine' && proposal.refine !== null);
 
 function ProposalCard({
   proposal,
@@ -48,7 +85,8 @@ function ProposalCard({
         <span className="gw-badge gw-badge--info">{KIND_LABEL[proposal.kind]}</span>
         {proposal.status !== 'pending' && <span className={`gw-badge ${STATUS_TONE[proposal.status]}`}>{STATUS_LABEL[proposal.status]}</span>}
       </div>
-      <p className="gw-wrap gw-cub-copiloto__text">{proposal.summary}</p>
+      <p className="gw-wrap gw-cub-copiloto__text gw-cub-copiloto__summary">{proposal.summary}</p>
+      <ProposalPayload proposal={proposal} />
       {rationale && (
         <p className="gw-wrap gw-cub-copiloto__text gw-muted">
           <strong>Motivo que se guarda a tu nombre:</strong> {rationale}
@@ -56,7 +94,7 @@ function ProposalCard({
       )}
       {pending && (
         <div className="gw-cub-copiloto__actions">
-          <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" disabled={busy} aria-busy={busy} onClick={onConfirm}>
+          <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" disabled={busy || !isComplete(proposal)} aria-busy={busy} onClick={onConfirm}>
             Confirmar
           </button>
           <button type="button" className="gw-btn gw-btn--sm" disabled={busy} onClick={onDismiss}>
@@ -277,6 +315,12 @@ export function CopilotoPanel({ projectId, revisionId, status }: { projectId: st
         </ol>
       )}
 
+      {confirm.error && !turns.some((turn) => turn.proposals.some((candidate) => candidate.proposal_id === confirm.variables?.proposal_id)) && (
+        // The proposal left the conversation when it was read again (another conversation, or it was replaced).
+        <p className="gw-field-error" role="alert">
+          {errorMessage(confirm.error)}
+        </p>
+      )}
       {send.error && (
         <p className="gw-field-error" role="alert">
           {errorMessage(send.error)}

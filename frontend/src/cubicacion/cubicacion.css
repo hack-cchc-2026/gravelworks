@@ -481,3 +481,27 @@
   align-items: end;
   gap: var(--space-2);
 }
+
+.gw-cub-copiloto__summary {
+  font-weight: var(--weight-medium);
+}
+
+.gw-cub-copiloto__payload {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.gw-cub-copiloto__payload > div {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.gw-cub-copiloto__payload dt {
+  color: var(--color-text-muted);
+}
+
+.gw-cub-copiloto__payload dd {
+  margin: 0;
+}

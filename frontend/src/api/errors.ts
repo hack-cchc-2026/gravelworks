@@ -70,6 +70,8 @@ const MESSAGES: Record<string, string> = {
   assistant_unconfigured: 'El asistente no está configurado en este ambiente.',
   // Copiloto of a cubicación revision (spec 012).
   copilot_busy: 'El copiloto todavía está respondiendo en esta revisión. Espera un momento y vuelve a enviar.',
+  proposal_not_pending: 'Esta propuesta ya no aplica; pídele al copiloto una nueva.',
+  proposal_mismatch: 'Esta propuesta no corresponde a la revisión abierta. No se guardó nada.',
   copiloto_unavailable: 'El copiloto no está disponible en este ambiente. Puedes seguir revisando la tabla y corregir a mano.',
   UNDO_NOT_LATEST: 'Solo se puede deshacer el último mensaje que cambió la cubicación.',
   UNDO_ATTEMPTED: 'Ya se intentó deshacer este mensaje. Revisa la cubicación.',
