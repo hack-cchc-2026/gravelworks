@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './errors';
+import { isRunning } from './cubicacion';
 import { createHttpClient, type PutTransport } from './http';
 import { minimalPdf } from './mockDwgPdf';
 import { scopedClient } from './scope';
@@ -235,7 +236,12 @@ describe.skipIf(!/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(ORIGIN) |
     expect(status.status).toBe('done');
     const source = (await api.cubicacion.listSources(pid)).find((candidate) => candidate.status === 'ready')!;
     const motherSummary = await api.cubicacion.createRevision(pid, { sources: [{ version_id: source.version_id, role: 'drawing' }] }, crypto.randomUUID());
-    const mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    // The backend runs the revision in the background: poll until it leaves pending/running.
+    let mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    for (let i = 0; i < 80 && isRunning(mother.status); i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    }
     expect(mother.status).toBe('completed');
     if (mother.status !== 'completed') throw new Error('Expected the immediate fixture result; do not run this test with an agent backend');
     expect(mother.result.items.find((item) => item.id === '1.2')?.quantity).toBe(164);
