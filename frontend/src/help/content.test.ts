@@ -18,7 +18,7 @@ describe('helpFor', () => {
 
   it('changes with the screen', () => {
     expect(titles(helpFor('projects'))).toEqual(['Proyectos', 'Nuevo proyecto', 'Buscar', 'Trabaja desde Revit o AutoCAD con tu agente']);
-    expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
+    expect(titles(helpFor('project'))).toEqual(['Hojas', 'Subir archivos', 'Escala', 'Exportar']);
     expect(titles(helpFor('gestion'))).toEqual(['Gestión', 'Estados', 'Tareas típicas', 'Copiar solicitud']);
     expect(titles(helpFor('entregables'))).toEqual(['Entregables', 'Cargar desde las bases', 'Responsables y fechas', 'Vencidos']);
     expect(titles(helpFor('norma'))).toEqual(['Revisión de norma', 'Los cuatro estados', 'Tipo de edificación', 'Qué datos usa']);
@@ -29,7 +29,7 @@ describe('helpFor', () => {
   });
 
   it('explains what used to sit inline: staying while uploading, and a volume without its dimensions', () => {
-    expect(textOf(helpFor('project'), 'Subir planos')).toContain('hasta que termine la transferencia');
+    expect(textOf(helpFor('project'), 'Subir archivos')).toContain('hasta que termine la transferencia');
     expect(textOf(helpFor('editor', { hasScale: true, activeKind: null }), 'Partidas')).toContain('El volumen sale de sus dimensiones');
     expect(textOf(helpFor('editor', { hasScale: true, activeKind: 'linear' }), 'Partidas')).toContain('Si no le das dimensiones');
   });

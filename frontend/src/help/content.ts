@@ -66,7 +66,7 @@ const PROJECT: HelpSection[] = [
     text: 'Cada página de un plano es una hoja. Abre una lista para medir sobre ella; para cambiarle el nombre, usa «Más acciones» (⋮) de su fila.',
   },
   {
-    title: 'Subir planos',
+    title: 'Subir archivos',
     text: 'PDF, JPG, PNG o DWG de AutoCAD; un DWG se convierte a PDF antes de subirse. Quédate en la pantalla hasta que termine la transferencia; cada hoja aparece cuando queda lista.',
   },
   {

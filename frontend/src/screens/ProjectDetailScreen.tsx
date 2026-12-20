@@ -117,10 +117,10 @@ export function ProjectDetailScreen() {
 
   return (
     <>
-      <ProjectActions compactItems={[{ label: 'Subir planos', icon: <Upload aria-hidden="true" />, onSelect: () => setChoosingFiles(true) }, ...more]}>
+      <ProjectActions compactItems={[{ label: 'Subir archivos', icon: <Upload aria-hidden="true" />, onSelect: () => setChoosingFiles(true) }, ...more]}>
         <button type="button" className="gw-btn gw-btn--primary" onClick={() => setChoosingFiles(true)}>
           <Upload aria-hidden="true" />
-          Subir planos
+          Subir archivos
         </button>
         <OverflowMenu items={more} />
       </ProjectActions>

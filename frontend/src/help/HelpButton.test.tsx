@@ -73,7 +73,7 @@ describe('help of the top bar', () => {
   it('follows the screen: the project shows the help of its sheets', async () => {
     renderApp(paths.project(MOCK_SEED.projectId));
     await openHelp();
-    expect(sectionTitles()).toEqual(['Hojas', 'Subir planos', 'Escala', 'Exportar']);
+    expect(sectionTitles()).toEqual(['Hojas', 'Subir archivos', 'Escala', 'Exportar']);
   });
 
   it('follows the screen: the summary of the project explains itself', async () => {

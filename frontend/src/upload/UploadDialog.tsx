@@ -120,7 +120,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
         tabIndex={-1}
       >
         <div className="gw-upload-dialog__head">
-          <h2 id={titleId}>Subir planos</h2>
+          <h2 id={titleId}>Subir archivos</h2>
           <button type="button" className="gw-icon-btn gw-icon-btn--sm" aria-label="Cerrar" onClick={onClose}>
             <X aria-hidden="true" />
           </button>

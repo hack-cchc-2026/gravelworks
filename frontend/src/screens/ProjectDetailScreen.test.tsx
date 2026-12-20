@@ -46,8 +46,8 @@ describe('project detail: upload', () => {
     const { client } = await openSeededProject();
     const listPages = vi.spyOn(client, 'listPages');
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
     expect(within(dialog).getByRole('button', { name: 'Subir' })).toBeDisabled();
 
     await user.upload(fileInput(), pdf());
@@ -86,8 +86,8 @@ describe('project detail: upload', () => {
     const { client, project } = await openEmptyProject();
     const createUpload = vi.spyOn(client, 'createUpload');
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
 
     const huge = pdf('enorme.pdf');
     Object.defineProperty(huge, 'size', { value: 200 * 1024 * 1024 + 1 });
@@ -125,8 +125,8 @@ describe('project detail: upload', () => {
   it('accepts files dropped on the zone', async () => {
     const user = userEvent.setup();
     await openEmptyProject();
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
     const zone = within(dialog).getByText('Arrastra tus planos o un paquete ZIP hasta aquí').parentElement as HTMLElement;
 
     fireEvent.drop(zone, { dataTransfer: { files: [pdf('uno.pdf'), pdf('dos.pdf')] } });
@@ -139,7 +139,7 @@ describe('project detail: upload', () => {
     const user = userEvent.setup();
     const { client } = await openEmptyProject();
     const createUpload = vi.spyOn(client, 'createUpload');
-    const trigger = screen.getByRole('button', { name: 'Subir planos' });
+    const trigger = screen.getByRole('button', { name: 'Subir archivos' });
 
     await user.click(trigger);
     expect(screen.getByRole('button', { name: 'Elegir archivos' })).toHaveFocus();
@@ -160,8 +160,8 @@ describe('project detail: upload', () => {
   it('ignores a click on the backdrop while there are files chosen, and closes with it when there are none', async () => {
     const user = userEvent.setup();
     await openEmptyProject();
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    let dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    let dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
 
     await user.upload(fileInput(), pdf());
     await user.click(dialog.parentElement as HTMLElement);
@@ -173,8 +173,8 @@ describe('project detail: upload', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     // A click inside the dialog never closes it.
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
     await user.click(within(dialog).getByText('PDF, JPG, PNG, DWG o ZIP con antecedentes, de hasta 200 MB cada uno.'));
     expect(dialog).toBeInTheDocument();
   });
@@ -182,8 +182,8 @@ describe('project detail: upload', () => {
   it('keeps the focus inside the dialog when tabbing', async () => {
     const user = userEvent.setup();
     await openEmptyProject();
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
 
     for (let i = 0; i < 6; i += 1) {
       await user.tab();
@@ -196,8 +196,8 @@ describe('project detail: upload', () => {
   it('keeps Escape and the focus working after removing a file or losing the focus', async () => {
     const user = userEvent.setup();
     await openEmptyProject();
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
 
     await user.upload(fileInput(), [pdf('uno.pdf'), pdf('dos.pdf')]);
     await user.click(within(dialog).getByRole('button', { name: 'Quitar uno.pdf' }));
@@ -221,7 +221,7 @@ describe('project detail: upload', () => {
     const { client } = await openEmptyProject();
     vi.spyOn(client, 'createUpload').mockRejectedValueOnce(new ApiError(500, 'internal', 'Traceback (most recent call last)'));
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), pdf());
     await user.click(screen.getByRole('button', { name: 'Subir' }));
 
@@ -253,9 +253,9 @@ describe('project detail: upload', () => {
       return realConvert(file, signal);
     });
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), new File([new Uint8Array(4096)], 'Planta baja.dwg'));
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
     expect(within(dialog).getByText('1 archivo elegido')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Subir' }));
 
@@ -272,7 +272,7 @@ describe('project detail: upload', () => {
     expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
   });
 
-  it('CUB-01: prepares a ZIP from «Subir planos» with no question per file and lists every member, also after a reload', async () => {
+  it('CUB-01: prepares a ZIP from «Subir archivos» with no question per file and lists every member, also after a reload', async () => {
     const info = vi.spyOn(console, 'info').mockImplementation(() => {});
     const user = userEvent.setup();
     const { client, project, unmount } = await openEmptyProject();
@@ -284,9 +284,9 @@ describe('project detail: upload', () => {
       { type: 'application/zip' },
     );
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), zip);
-    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    const dialog = screen.getByRole('dialog', { name: 'Subir archivos' });
     expect(within(dialog).getByText('Los Aromos.zip')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Subir' }));
 
@@ -329,9 +329,9 @@ describe('project detail: upload', () => {
     const { client } = await openEmptyProject();
     vi.spyOn(client.expediente, 'prepareArchive').mockRejectedValue(new ApiError(422, 'invalid_study', 'El ZIP contiene rutas de archivo repetidas.'));
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), new File([new Uint8Array(64)], 'roto.zip', { type: 'application/zip' }));
-    await user.click(within(screen.getByRole('dialog', { name: 'Subir planos' })).getByRole('button', { name: 'Subir' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Subir archivos' })).getByRole('button', { name: 'Subir' }));
 
     expect(await screen.findByText('El paquete no se pudo preparar. Revisa que sea un ZIP válido, sin contraseña ni rutas repetidas.')).toBeInTheDocument();
     expect(screen.queryByText(/rutas de archivo repetidas/)).not.toBeInTheDocument();
@@ -344,7 +344,7 @@ describe('project detail: upload', () => {
     const { client } = await openEmptyProject();
     vi.spyOn(client, 'convertDwg').mockRejectedValueOnce(new ApiError(503, 'dwg_conversion_failed', 'DWG conversion failed'));
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), new File([new Uint8Array(4096)], 'plano.dwg'));
     await user.click(screen.getByRole('button', { name: 'Subir' }));
 
@@ -362,7 +362,7 @@ describe('project detail: upload', () => {
     const { client } = await openEmptyProject();
     vi.spyOn(client, 'getUpload').mockRejectedValueOnce(networkError());
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), pdf());
     await user.click(screen.getByRole('button', { name: 'Subir' }));
     const panel = await screen.findByRole('region', { name: 'Subida de planos' });
@@ -384,7 +384,7 @@ describe('project detail: upload', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.spyOn(client, 'getUpload').mockResolvedValue({ status: 'failed', page_count: null, pages_ready: 0, error: 'encrypted pdf' });
 
-    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.click(screen.getByRole('button', { name: 'Subir archivos' }));
     await user.upload(fileInput(), pdf());
     await user.click(screen.getByRole('button', { name: 'Subir' }));
     const panel = await screen.findByRole('region', { name: 'Subida de planos' });
@@ -407,9 +407,9 @@ describe('project detail: sheets', () => {
     const { client, project, router } = await openSeededProject();
     const [first] = await client.listPages(project.id);
 
-    // «Subir planos» is the one visible action of the head; the rest is in its ⋮.
+    // «Subir archivos» is the one visible action of the head; the rest is in its ⋮.
     expect(within(screen.getByTestId('project-actions')).getAllByRole('button').map((button) => button.textContent || button.getAttribute('aria-label'))).toEqual([
-      'Subir planos',
+      'Subir archivos',
       'Más acciones',
     ]);
     const menu = await openMenu(user, 'Más acciones');

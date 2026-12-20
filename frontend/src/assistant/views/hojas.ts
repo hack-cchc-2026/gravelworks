@@ -39,7 +39,7 @@ export function buildHojasView({ projectId, pages }: HojasData): ViewAgentContex
         match: [['estado', 'hojas'], ['cuantas', 'hojas'], ['hojas', 'listas'], ['procesando'], ['subidas']],
         answer: () => {
           if (!pages) return LOADING;
-          if (pages.length === 0) return say('Todavía no hay hojas: sube los planos desde «Subir planos».');
+          if (pages.length === 0) return say('Todavía no hay hojas: sube los planos desde «Subir archivos».');
           const count = (status: Page['status']) => pages.filter((page) => page.status === status).length;
           return say(`Hay **${plural(pages.length, 'hoja', 'hojas')}**: ${count('ready')} listas, ${count('pending')} procesando y ${count('failed')} con error.`);
         },

@@ -48,7 +48,7 @@ describe('ProjectLayout', () => {
     renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
     await title();
     // One visible action per head; the rest is in its ⋮ («Más acciones»).
-    expect(await within(actions()).findByRole('button', { name: 'Subir planos' })).toBeInTheDocument();
+    expect(await within(actions()).findByRole('button', { name: 'Subir archivos' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toHaveAttribute('aria-haspopup', 'menu');
     expect(within(actions()).queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument();
 
@@ -57,7 +57,7 @@ describe('ProjectLayout', () => {
     expect(within(actions()).getByRole('group', { name: 'Moneda' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
     expect(within(actions()).getByRole('button', { name: 'Más acciones' })).toBeInTheDocument();
-    expect(within(actions()).queryByRole('button', { name: 'Subir planos' })).not.toBeInTheDocument();
+    expect(within(actions()).queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
 
     await goToStage('Licitar');
     // Licitar opens on Gestión, its first tab; Pendientes is one tab away.
@@ -154,7 +154,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     });
   }
 
-  it('puts every action of Hojas in one ⋮, and «Subir planos» there opens the upload', async () => {
+  it('puts every action of Hojas in one ⋮, and «Subir archivos» there opens the upload', async () => {
     stubViewport(true);
     const user = userEvent.setup();
     renderApp(paths.project(PROJECT_ID), { client: fixtureClient() });
@@ -163,19 +163,19 @@ describe('ProjectLayout on a phone-wide viewport', () => {
 
     // The head keeps only the ⋮: no visible button that pushes the name out.
     expect(within(actions()).getAllByRole('button')).toHaveLength(1);
-    expect(within(actions()).queryByRole('button', { name: 'Subir planos' })).not.toBeInTheDocument();
+    expect(within(actions()).queryByRole('button', { name: 'Subir archivos' })).not.toBeInTheDocument();
 
     const menu = await openMenu(user, 'Más acciones', actions());
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
-      'Subir planos',
+      'Subir archivos',
       'Abrir plano',
       'Ver archivo local',
       'Exportar a Excel',
       'Exportar a CSV',
     ]);
     expect(within(menu).getByRole('menuitem', { name: 'Exportar a Excel' })).toHaveAttribute('download');
-    await user.click(within(menu).getByRole('menuitem', { name: 'Subir planos' }));
-    expect(await screen.findByRole('dialog', { name: 'Subir planos' })).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Subir archivos' }));
+    expect(await screen.findByRole('dialog', { name: 'Subir archivos' })).toBeInTheDocument();
   });
 
   it('keeps Resumen and the stages beside the tabs, and scrolls only the line of tabs to show the current one', async () => {

@@ -1,5 +1,5 @@
 /**
- * The project package («expediente»): the ZIP with every antecedent of a tender, uploaded once through «Subir planos».
+ * The project package («expediente»): the ZIP with every antecedent of a tender, uploaded once through «Subir archivos».
  * The backend inventories it, classifies each member and prepares what the agent can read (Takeoff, study routes of
  * `origin/codex/local-cubicacion`, being integrated in `feat/049-integracion-v7`). These shapes are not in the pinned
  * contract yet: they are isolated here, in `expedienteHttp.ts` and `expedienteMock.ts`, so they can be adjusted in one place.
