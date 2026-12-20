@@ -18,83 +18,13 @@ import { AgentNotes } from './AgentNotes';
 import { ApproveRevision } from './ApproveRevision';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
+import { RefineCard } from './RefineCard';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
 import type { PublicationOut } from '../api/estudio';
 import { CoverageSummary, FilteredStudy, StudyFiltersBar, StudyTable } from './StudyResult';
 import { publicationCounts, publicationErrorMessage, PUBLICATION_STATUS_LABEL, PUBLICATION_STATUS_TONE, rejectionLabel, studyErrorMessage } from './studyFormat';
 import { joinStudy, NO_FILTERS, type StudyFilters, type StudyRow } from './studyJoin';
-
-/** HU-21: ask for a child revision that incorporates the chosen corrections. */
-function RefineCard({ projectId, revision, feedback }: { projectId: string; revision: Revision; feedback: readonly ReviewFeedback[] }) {
-  const create = useCreateCubicacion(projectId);
-  const navigate = useNavigate();
-  const [excluded, setExcluded] = useState<Set<string>>(new Set());
-  const [problem, setProblem] = useState<string | null>(null);
-  if (!revision.input) return null;
-  const chosen = feedback.filter((fb) => !excluded.has(fb.id));
-
-  async function refine() {
-    if (!revision.input) return;
-    setProblem(null);
-    const input: CreateRevisionInput = {
-      sources: revision.input.sources,
-      ...(revision.input.document_ids?.length ? { document_ids: revision.input.document_ids } : {}),
-      ...(revision.input.scope ? { scope: revision.input.scope } : {}),
-      based_on_revision_id: revision.id,
-      feedback_ids: chosen.map((fb) => fb.id),
-    };
-    try {
-      const child = await create.mutateAsync(input);
-      navigate(paths.cubicacionRevision(projectId, child.id));
-    } catch (error) {
-      setProblem(errorMessage(error));
-    }
-  }
-
-  return (
-    <section className="gw-card gw-card--pad gw-cub__refine" aria-label="Correcciones de la revisión">
-      <div className="gw-cub__head">
-        <h2>Correcciones ({feedback.length})</h2>
-        <button type="button" className="gw-btn gw-btn--primary" disabled={chosen.length === 0 || create.isPending} aria-busy={create.isPending} onClick={() => void refine()}>
-          Pedir revisión nueva
-        </button>
-      </div>
-      {feedback.length === 0 && (
-        <p className="gw-muted gw-wrap">Todavía no hay correcciones. Abre una partida y deja feedback para pedir una revisión nueva con ellas.</p>
-      )}
-      <ul className="gw-cub__changes">
-        {feedback.map((fb) => (
-          <li key={fb.id}>
-            <label className="gw-cub__source">
-              <input
-                type="checkbox"
-                checked={!excluded.has(fb.id)}
-                onChange={(event) =>
-                  setExcluded((current) => {
-                    const next = new Set(current);
-                    if (event.target.checked) next.delete(fb.id);
-                    else next.add(fb.id);
-                    return next;
-                  })
-                }
-              />
-              <span className="gw-wrap">
-                {fb.target.type === 'item' && <strong>{fb.target.id} </strong>}
-                {feedbackSummary(fb)}
-              </span>
-            </label>
-          </li>
-        ))}
-      </ul>
-      {problem && (
-        <p className="gw-field-error" role="alert">
-          {problem}
-        </p>
-      )}
-    </section>
-  );
-}
 
 function CompareWithParent({ projectId, revision }: { projectId: string; revision: Revision }) {
   const parentId = revision.based_on_revision_id ?? undefined;

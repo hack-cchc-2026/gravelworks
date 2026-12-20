@@ -16,23 +16,23 @@ beforeEach(() => {
   mutateAsync.mockResolvedValue({});
 });
 
-describe('FeedbackForm › pedir evidencia (nudge)', () => {
-  it('offers request-evidence and sends it as an item feedback with the text', async () => {
+describe('FeedbackForm › falta un dato para calcular', () => {
+  it('asks what data is missing and sends it as a request-evidence with where to look', async () => {
     const user = userEvent.setup();
     render(<FeedbackForm projectId="p" revisionId="r" item={ITEM} />);
-    await user.selectOptions(screen.getByLabelText('Acción'), 'request_evidence');
-    expect(screen.getByLabelText('Evidencia que hace falta')).toBeInTheDocument();
+    await act(() => user.click(screen.getByRole('radio', { name: /Falta un dato para calcular/ })));
 
-    await act(() => user.click(screen.getByRole('button', { name: 'Guardar' })));
-    expect(screen.getByText('Escribe qué evidencia pedir y dónde buscarla.')).toBeInTheDocument();
+    await act(() => user.click(screen.getByRole('button', { name: 'Guardar corrección' })));
+    expect(screen.getByText('Escribe qué dato falta para calcular.')).toBeInTheDocument();
     expect(mutateAsync).not.toHaveBeenCalled();
 
-    await user.type(screen.getByLabelText('Evidencia que hace falta'), 'Busca el espesor en la sección de fundaciones');
-    await act(() => user.click(screen.getByRole('button', { name: 'Guardar' })));
+    await user.type(screen.getByLabelText('¿Qué dato falta?'), 'espesor de la losa');
+    await user.type(screen.getByLabelText(/¿Dónde podría estar/), 'planta tipo');
+    await act(() => user.click(screen.getByRole('button', { name: 'Guardar corrección' })));
     expect(mutateAsync).toHaveBeenCalledWith({
       target: { type: 'item', id: '4.16' },
       action: 'request_evidence',
-      rationale: 'Busca el espesor en la sección de fundaciones',
+      rationale: 'Falta: espesor de la losa. Podría estar en: planta tipo.',
     });
   });
 });

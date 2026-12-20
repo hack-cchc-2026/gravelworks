@@ -425,3 +425,68 @@
 .gw-cub__trace code + code {
   margin-left: var(--space-1);
 }
+
+/* Corrections: the form's intents, the per-partida history and the grouped send list. */
+.gw-cub__intents {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.gw-cub__intents legend {
+  margin-bottom: 0.5rem;
+}
+.gw-cub__intent {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--gw-border, #d9d6cf);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.gw-cub__intent--on {
+  border-color: var(--gw-accent, #3b6fd6);
+}
+.gw-cub__intent > span {
+  display: grid;
+  gap: 0.2rem;
+}
+.gw-cub__history {
+  margin-top: 0.75rem;
+}
+.gw-cub__history > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.gw-cub__history-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.gw-cub__history-meta {
+  display: block;
+  font-size: 0.85em;
+}
+.gw-cub__groups {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.gw-cub__group > summary {
+  cursor: pointer;
+}
+.gw-cub__group .gw-cub__bullets {
+  margin: 0.4rem 0 0 1rem;
+}
+.gw-cub__sent {
+  margin-top: 1rem;
+}
+.gw-cub__sent > summary {
+  cursor: pointer;
+}

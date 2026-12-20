@@ -1,4 +1,4 @@
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useApi } from '../api/context';
 import { ApiError } from '../api/errors';
@@ -137,6 +137,20 @@ export function useCubicaciones(projectId: string) {
 }
 
 /** One revision. It keeps asking while it runs; when it ends, the history is asked again. */
+/** The revisions made from this one. The list does not carry their input, so each child is read once (cached). */
+export function useChildRevisions(projectId: string, revisionId: string): Revision[] {
+  const api = useApi();
+  const list = useCubicaciones(projectId).data ?? [];
+  const children = list.filter((revision) => revision.based_on_revision_id === revisionId);
+  const results = useQueries({
+    queries: children.map((child) => ({
+      queryKey: queryKeys.cubicacion(projectId, child.id),
+      queryFn: () => api.cubicacion.getRevision(projectId, child.id),
+    })),
+  });
+  return results.flatMap((result) => (result.data ? [result.data] : []));
+}
+
 export function useCubicacion(projectId: string, revisionId: string | undefined) {
   const api = useApi();
   const queryClient = useQueryClient();
