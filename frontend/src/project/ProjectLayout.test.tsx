@@ -169,6 +169,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Subir planos',
       'Abrir plano',
+      'Ver archivo local',
       'Exportar a Excel',
       'Exportar a CSV',
     ]);
