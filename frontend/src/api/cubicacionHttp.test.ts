@@ -79,6 +79,10 @@ describe('http client: takeoff scoped to a draft revision', () => {
     await api.deleteCondition('c1', scope);
     await api.getTakeoff('g1', scope);
     await api.shapesBatch('g1', { upserts: [], deletes: [] }, scope);
+    await api.listPages('p1', scope);
+    await api.getPage('g1', scope);
+    await api.setPageScale('g1', { value: 0.125, source: 'preset' }, scope);
+    await api.clearPageScale('g1', scope);
     const q = '?cubicacion_revision_id=rev%201';
     expect(fetchFn.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
       `GET /api/projects/p1/conditions${q}`,
@@ -87,11 +91,18 @@ describe('http client: takeoff scoped to a draft revision', () => {
       `DELETE /api/conditions/c1${q}`,
       `GET /api/pages/g1/takeoff${q}`,
       `POST /api/pages/g1/shapes:batch${q}`,
+      `GET /api/projects/p1/pages${q}`,
+      `GET /api/pages/g1${q}`,
+      `PUT /api/pages/g1/scale${q}`,
+      `DELETE /api/pages/g1/scale${q}`,
     ]);
     expect(JSON.parse(fetchFn.mock.calls[1][1]?.body as string)).toEqual(input);
+    expect(JSON.parse(fetchFn.mock.calls[8][1]?.body as string)).toEqual({ value: 0.125, source: 'preset' });
 
     await api.listConditions('p1');
     await api.getTakeoff('g1');
-    expect(fetchFn.mock.calls.slice(-2).map(([url]) => url)).toEqual(['/api/projects/p1/conditions', '/api/pages/g1/takeoff']);
+    await api.setPageScale('g1', { value: 0.125, source: 'preset' });
+    await api.getPage('g1');
+    expect(fetchFn.mock.calls.slice(-4).map(([url]) => url)).toEqual(['/api/projects/p1/conditions', '/api/pages/g1/takeoff', '/api/pages/g1/scale', '/api/pages/g1']);
   });
 });
