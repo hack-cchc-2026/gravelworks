@@ -355,7 +355,7 @@ function EntregableRow({ item, equipo, today, projectId, tareaId, onCrearTarea, 
 
       <div className="gw-ent__date">
         {item.vencimiento !== null && <span className="gw-num">{formatDay(item.vencimiento)}</span>}
-        <span className={plazo.tone === 'late' ? 'gw-ent__late' : plazo.tone === 'soon' ? 'gw-ent__soon' : 'gw-muted'}>{plazo.text}</span>
+        {plazo.text && <span className={plazo.tone === 'late' ? 'gw-ent__late' : plazo.tone === 'soon' ? 'gw-ent__soon' : 'gw-muted'}>{plazo.text}</span>}
       </div>
 
       <select
