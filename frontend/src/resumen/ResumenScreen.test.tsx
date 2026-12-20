@@ -70,7 +70,7 @@ describe('ResumenScreen', () => {
     savePrices({ [MURO_LM]: 15_000 });
     open();
     const presupuestar = await card('Avance de Presupuestar');
-    expect(within(presupuestar).getByRole('progressbar', { name: 'Partidas con precio' })).toHaveAttribute('aria-valuetext', '1 de 4 (25 %)');
+    expect(within(presupuestar).getByRole('progressbar', { name: 'Filas del itemizado con precio' })).toHaveAttribute('aria-valuetext', '1 de 4 (25 %)');
     expect(presupuestar).toHaveTextContent('$1.500.000');
     expect(within(presupuestar).getByText('parcial')).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe('ResumenScreen', () => {
   it('alerts the partidas without price once, with no count apart from the text, and says nothing is open when every partida has one', async () => {
     const first = open();
     const alerts = await card('Alertas');
-    expect(within(alerts).getByRole('link', { name: '4 partidas sin precio' })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
+    expect(within(alerts).getByRole('link', { name: '4 filas del itemizado sin precio' })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
     first.unmount();
 
     savePrices({ [MURO_LM]: 1, [MURO_SM]: 1, [RADIER]: 1, [CIELO]: 1 });
@@ -196,7 +196,7 @@ describe('ResumenScreen', () => {
     const href = (name: RegExp) => within(alerts).getByRole('link', { name }).getAttribute('href');
     expect(href(/1 tarea vencida/)).toBe(`/projects/${PROJECT_ID}/gestion`);
     expect(href(/1 tarea vence en 3 días o menos/)).toBe(`/projects/${PROJECT_ID}/gestion`);
-    expect(href(/4 partidas sin precio/)).toBe(paths.itemizado(PROJECT_ID));
+    expect(href(/4 filas del itemizado sin precio/)).toBe(paths.itemizado(PROJECT_ID));
     expect(href(/1 invitado sin respuesta/)).toBe(`/projects/${PROJECT_ID}/cotizaciones`);
   });
 

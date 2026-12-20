@@ -61,7 +61,7 @@ export function buildAlerts({ projectId, gestion, cotizaciones, entregables = nu
     alerts.push({ kind: 'entregables-vencidos', tone: 'danger', count: sinEntregar, text: n(sinEntregar, 'entregable vencido', 'entregables vencidos'), to: resumenLinks.entregables(projectId) });
   }
   if (sinPrecio !== null && sinPrecio > 0) {
-    alerts.push({ kind: 'sin-precio', tone: 'warning', count: sinPrecio, text: `${n(sinPrecio, 'partida sin precio', 'partidas sin precio')}`, to: resumenLinks.itemizado(projectId) });
+    alerts.push({ kind: 'sin-precio', tone: 'warning', count: sinPrecio, text: `${n(sinPrecio, 'fila del itemizado sin precio', 'filas del itemizado sin precio')}`, to: resumenLinks.itemizado(projectId) });
   }
   const waiting = cotizaciones ? inviteesSinRespuesta(cotizaciones, today) : 0;
   if (waiting > 0) {

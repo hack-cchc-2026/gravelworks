@@ -221,16 +221,16 @@ function frenteCubicaciones({ cubicaciones }: AvanceInput): Omit<AvanceFrente, '
 
 function frentePrecios({ precios }: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
   if (!precios) return conteo(null, 'Todavía no hay partidas en el itemizado.');
-  const detail = precios.done === 0 ? `Ninguna de las ${plural(precios.total, 'partida', 'partidas')} tiene precio ni APU.` : `${precios.done} de ${plural(precios.total, 'partida', 'partidas')} con precio o con APU.`;
+  const detail = precios.done === 0 ? `Ninguna de las ${plural(precios.total, 'fila', 'filas')} del itemizado tiene precio ni APU.` : `${precios.done} de ${plural(precios.total, 'fila', 'filas')} del itemizado con precio o con APU.`;
   return conteo(precios, detail);
 }
 
 function frenteEstudioDePrecios({ respaldadas, precios }: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
-  if (!respaldadas) return conteo(null, precios ? `Ninguna de las ${plural(precios.total, 'partida', 'partidas')} tiene precio respaldado.` : 'Todavía no hay partidas en el itemizado.');
+  if (!respaldadas) return conteo(null, precios ? `Ninguna de las ${plural(precios.total, 'fila', 'filas')} del itemizado tiene precio respaldado.` : 'Todavía no hay partidas en el itemizado.');
   const detail =
     respaldadas.done === 0
-      ? `Ninguna de las ${plural(respaldadas.total, 'partida', 'partidas')} tiene precio respaldado por una cotización, un APU o proyectos similares.`
-      : `${respaldadas.done} de ${plural(respaldadas.total, 'partida respaldada', 'partidas respaldadas')} (cotización, APU o proyectos similares).`;
+      ? `Ninguna de las ${plural(respaldadas.total, 'fila', 'filas')} del itemizado tiene precio respaldado por una cotización, un APU o proyectos similares.`
+      : `${respaldadas.done} de ${plural(respaldadas.total, 'fila respaldada', 'filas respaldadas')} (cotización, APU o proyectos similares).`;
   return conteo(respaldadas, detail);
 }
 
