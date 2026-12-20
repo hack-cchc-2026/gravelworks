@@ -8,7 +8,7 @@ import { useCompactBar } from '../app/useMediaQuery';
 import { ProjectStages, ProjectTabs } from '../screens/ProjectTabs';
 import { OverflowMenu, type OverflowMenuProps } from '../ui/OverflowMenu';
 import { PageHeader } from '../ui/PageHeader';
-import { actionsFit, rowWidth } from './actionsFit';
+import { actionsFit, filtersGoUp, rowWidth } from './actionsFit';
 import { SlotsContext } from './slots';
 import { spanIn, stripScrollLeft } from './stripScroll';
 import './project.css';
@@ -24,6 +24,24 @@ const HEAD_PARTS = {
   aside: { testId: 'project-filters-up' },
   actions: { className: 'gw-project__actions', testId: 'project-actions' },
 };
+
+/** The width of the text of an element on one line, in its own font, whatever room it has now. */
+function textWidth(element: HTMLElement): number {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return element.getBoundingClientRect().width;
+  // The shorthand is empty when a part of it cannot be written back, so the font is built from its parts.
+  const look = getComputedStyle(element);
+  context.font = `${look.fontStyle} ${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
+  return context.measureText(element.textContent ?? '').width;
+}
+
+/** What the name of the project needs on one line, with the back button beside it. */
+function titleNeed(head: HTMLElement): number {
+  const title = head.querySelector<HTMLElement>('.gw-project__title');
+  const heading = title?.querySelector<HTMLElement>('h1');
+  if (!title || !heading) return 0;
+  return textWidth(heading) + title.getBoundingClientRect().width - heading.getBoundingClientRect().width;
+}
 
 /**
  * Whether the actions of the tab fit on the row of the name. They are measured once, laid out on one line, and compared
@@ -46,17 +64,7 @@ function useActionsInMenu(bar: React.RefObject<HTMLDivElement | null>, actions: 
         const width = rowWidth([...actions.children].map((child) => child.getBoundingClientRect().width), parseFloat(getComputedStyle(actions).columnGap) || 0);
         if (width > 0) wide.current = { path: pathname, width };
       }
-      const title = head.querySelector<HTMLElement>('.gw-project__title');
-      const heading = title?.querySelector<HTMLElement>('h1');
-      let need = 0;
-      if (title && heading) {
-        const context = document.createElement('canvas').getContext('2d');
-        // The shorthand is empty when a part of it cannot be written back, so the font is built from its parts.
-        const look = getComputedStyle(heading);
-        if (context) context.font = `${look.fontStyle} ${look.fontWeight} ${look.fontSize} ${look.fontFamily}`;
-        const text = context ? context.measureText(heading.textContent ?? '').width : heading.getBoundingClientRect().width;
-        need = text + title.getBoundingClientRect().width - heading.getBoundingClientRect().width;
-      }
+      const need = titleNeed(head);
       const fit = actionsFit({
         bar: head.clientWidth,
         actions: wide.current.path === pathname ? wide.current.width : 0,
@@ -83,10 +91,11 @@ function useActionsInMenu(bar: React.RefObject<HTMLDivElement | null>, actions: 
 
 /**
  * Whether the filters of the tab go up to the first row, beside the note: when the stages, the tabs and the filters do
- * not fit on the row of the tabs. On a phone the row of the tabs wraps anyway, so they stay in it. The width of the
+ * not fit on the row of the tabs, and the name still fits on one line beside them (filtersGoUp). Otherwise they stay at
+ * the end of the row of the tabs, on a line of their own if need be. On a phone they always stay there. The width of the
  * filters is kept, so the answer does not swing while they move from one slot to the other.
  */
-function useFiltersUp(nav: React.RefObject<HTMLDivElement | null>, down: HTMLElement | null, up: HTMLElement | null, pathname: string, compact: boolean): boolean {
+function useFiltersUp(bar: React.RefObject<HTMLDivElement | null>, nav: React.RefObject<HTMLDivElement | null>, down: HTMLElement | null, up: HTMLElement | null, pathname: string, compact: boolean): boolean {
   const [state, setState] = useState({ path: '', up: false });
   const wide = useRef({ path: '', width: 0 });
   const isUp = !compact && state.path === pathname && state.up;
@@ -104,8 +113,19 @@ function useFiltersUp(nav: React.RefObject<HTMLDivElement | null>, down: HTMLEle
       const stages = row.querySelector<HTMLElement>('.gw-project-stages');
       const strip = row.querySelector<HTMLElement>('.gw-project-tabs');
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      const need = (stages?.getBoundingClientRect().width ?? 0) + gap + (strip?.scrollWidth ?? 0) + gap + width;
-      const goUp = width > 0 && need > row.clientWidth;
+      const head = bar.current;
+      const note = head?.querySelector<HTMLElement>('.gw-project__note');
+      const actions = head?.querySelector<HTMLElement>('.gw-project__actions');
+      const goUp = filtersGoUp({
+        navRow: row.clientWidth,
+        navUsed: (stages?.getBoundingClientRect().width ?? 0) + gap + (strip?.scrollWidth ?? 0),
+        bar: head?.clientWidth ?? 0,
+        title: head ? titleNeed(head) : 0,
+        note: note && note.textContent ? textWidth(note) : 0,
+        actions: actions?.getBoundingClientRect().width ?? 0,
+        filters: width,
+        gap: head ? parseFloat(getComputedStyle(head).columnGap) || 0 : gap,
+      });
       setState((before) => (before.path === pathname && before.up === goUp ? before : { path: pathname, up: goUp }));
     };
     evaluate();
@@ -120,7 +140,7 @@ function useFiltersUp(nav: React.RefObject<HTMLDivElement | null>, down: HTMLEle
       resized?.disconnect();
       changed?.disconnect();
     };
-  }, [nav, down, up, pathname, isUp, compact]);
+  }, [bar, nav, down, up, pathname, isUp, compact]);
 
   return isUp;
 }
@@ -143,7 +163,7 @@ export function ProjectLayout() {
   const bar = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const inMenu = useActionsInMenu(bar, actions, pathname, project.data?.name);
-  const filtersGoUp = useFiltersUp(nav, filtersDown, filtersUp, pathname, useCompactBar());
+  const filtersGoUp = useFiltersUp(bar, nav, filtersDown, filtersUp, pathname, useCompactBar());
   const filters = filtersGoUp ? filtersUp : filtersDown;
 
   // When the tabs do not fit (a phone, or the agent docked beside the page) their line scrolls sideways instead of
