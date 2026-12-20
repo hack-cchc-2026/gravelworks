@@ -34,6 +34,8 @@ locals {
     GW_CUBICACION_REGION  = var.region
     GW_CUBICACION_JOB     = local.takeoff_job_name
   }
+  # Demo only, read by the budget of the study: the service values it and the Job's auto-assignment needs it too.
+  takeoff_budget_env = var.takeoff_presupuesto_sin_aprobacion ? tomap({ GW_PRESUPUESTO_SIN_APROBACION = "1" }) : tomap({})
   # GW_BACKEND_URL for the main service: this service when enabled, otherwise the manual value.
   takeoff_backend_url = var.enable_takeoff ? google_cloud_run_v2_service.takeoff[0].uri : var.takeoff_backend_url
 }
@@ -221,7 +223,7 @@ resource "google_cloud_run_v2_service" "takeoff" {
         value = "0"
       }
       dynamic "env" {
-        for_each = merge(local.takeoff_model_env, local.takeoff_job_env)
+        for_each = merge(local.takeoff_model_env, local.takeoff_job_env, local.takeoff_budget_env)
         content {
           name  = env.key
           value = env.value
@@ -356,7 +358,7 @@ resource "google_cloud_run_v2_job" "takeoff_cubicacion" {
           }
         }
         dynamic "env" {
-          for_each = merge(local.takeoff_model_env, local.takeoff_job_env, {
+          for_each = merge(local.takeoff_model_env, local.takeoff_job_env, local.takeoff_budget_env, {
             STORAGE        = "gcs"
             GCS_BUCKET     = google_storage_bucket.files.name
             SERVE_FRONTEND = "0"

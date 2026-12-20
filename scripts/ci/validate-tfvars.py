@@ -96,6 +96,9 @@ def main():
         registry = f'{region}-docker.pkg.dev/{project}/gravelworks-takeoff/api'
         if not isinstance(image, str) or not re.fullmatch(re.escape(registry) + r'@sha256:[0-9a-f]{64}', image):
             fail('Bootstrap the cubicacion Job with the immutable takeoff API image digest')
+    app.setdefault('takeoff_presupuesto_sin_aprobacion', False)
+    if type(app['takeoff_presupuesto_sin_aprobacion']) is not bool:
+        fail('The takeoff budget approval setting must be a boolean')
     takeoff_model = app.get('takeoff_openai_model', 'gpt-6.3-astra')
     if not isinstance(takeoff_model, str) or not re.fullmatch(r'[A-Za-z0-9._-]+', takeoff_model):
         fail('Invalid takeoff OpenAI model ID')
