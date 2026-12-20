@@ -35,6 +35,7 @@ export const VIEW_ROLES = {
   cubicacion: 'Cubicador',
   estructura: 'Motor de cálculo',
   presupuesto: 'Especialista en presupuestos',
+  propuesta: 'Especialista en presupuestos',
   materiales: 'Especialista en presupuestos',
   cotizaciones: 'Especialista en presupuestos',
   flujo: 'Especialista en presupuestos',

@@ -48,6 +48,7 @@ export const STAGES: readonly Stage[] = [
     tabs: [
       { segment: 'itemizado', label: 'Itemizado' },
       { segment: 'presupuesto', label: 'Presupuesto' },
+      { segment: 'propuesta', label: 'Propuesta' },
       { segment: 'materiales', label: 'Materiales' },
       { segment: 'estructura', label: 'Estructura' },
       { segment: 'flujo', label: 'Flujo de caja' },

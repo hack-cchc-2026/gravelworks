@@ -2,6 +2,7 @@ import type { AssistantApi } from './assistant';
 import type { CubicacionApi } from './cubicacion';
 import type { EstudioApi } from './estudio';
 import type { ExpedienteApi } from './expediente';
+import type { PropuestaApi } from './propuesta';
 import type {
   CompleteUploadResponse,
   Condition,
@@ -106,4 +107,7 @@ export interface ApiClient {
 
   /** The study by partida: current revision, approval and inclusion of each one (contract 04, `estudio.ts`). */
   estudio: EstudioApi;
+
+  /** The working budget of the study, its unit prices, its Excel and the frozen offers (`propuesta.ts`). */
+  propuesta: PropuestaApi;
 }
