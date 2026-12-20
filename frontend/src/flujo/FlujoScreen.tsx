@@ -36,6 +36,7 @@ import { useBudgetTotal } from './useContract';
 import './flujo.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useFlujoView } from '../assistant/views/flujo';
+import { EmptyState } from '../ui/EmptyState';
 
 const parseMonths = (text: string): ParsedNumber => parseWhole(text, 1, MAX_MONTHS);
 const parseReturnAfter = (text: string): ParsedNumber => parseWhole(text, 0, MAX_RETURN_AFTER);
@@ -121,22 +122,16 @@ export function FlujoScreen() {
           <ParamsCard params={params} update={update} hasBudget={hasBudget} manual={manual} budgetNeto={offer?.neto ?? null} currency={currency} />
 
           {!ready && (
-            <div className="gw-card gw-empty">
-              <Wallet aria-hidden="true" />
-              <div>
-                <h2>Falta el monto del contrato</h2>
-                {hasBudget ? (
-                  <p className="gw-muted">Escribe arriba un monto sin IVA mayor que 0, o apaga «Usar otro monto» para volver al del presupuesto.</p>
-                ) : (
-                  <p className="gw-muted">
-                    El presupuesto todavía no tiene un total, porque ninguna partida tiene precio. Ponles precio en Presupuesto o escribe arriba un monto sin IVA para ver el flujo.
-                  </p>
-                )}
-              </div>
-              <Link to={paths.presupuesto(projectId)} className="gw-btn">
-                Ir a Presupuesto
-              </Link>
-            </div>
+            <EmptyState
+              icon={<Wallet aria-hidden="true" />}
+              action={
+                <Link to={paths.presupuesto(projectId)} className="gw-btn">
+                  Ir a Presupuesto
+                </Link>
+              }
+            >
+              {hasBudget ? 'Falta el monto del contrato: escribe arriba un monto sin IVA mayor que 0.' : 'Falta el monto del contrato: ninguna partida tiene precio todavía.'}
+            </EmptyState>
           )}
 
           {ready && (
