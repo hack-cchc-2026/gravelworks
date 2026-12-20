@@ -534,6 +534,28 @@
   cursor: pointer;
 }
 
+/* Send dialog: the checkbox sits beside its text, the text wraps under nothing, and the list is spaced. */
+.gw-cub__send .gw-cub__groups {
+  margin: 0.75rem 0 0;
+  gap: var(--space-2);
+}
+.gw-cub__send .gw-cub__source {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+.gw-cub__send .gw-cub__source > input {
+  flex: none;
+  margin: 0.25rem 0 0;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-primary, currentColor);
+}
+.gw-cub__send .gw-cub__source > .gw-wrap {
+  min-width: 0;
+}
+
 /*
  * The partidas as a clean table: one box with its head inside, a gray head row that stays in sight, a fine line
  * between rows and none between columns, the chapters as gray group rows, and fixed narrow columns for the code,

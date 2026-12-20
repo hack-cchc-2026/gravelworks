@@ -106,69 +106,78 @@ function SendRevisionDialog({ projectId, revision, pending, onClose }: { project
 
   return (
     <div className="gw-dialog-backdrop">
-      <div className="gw-dialog" role="dialog" aria-modal="true" aria-labelledby="send-revision-title">
-        <h2 id="send-revision-title">{step === 'choose' ? 'Elige qué enviar' : 'Confirmar el envío'}</h2>
-        {step === 'choose' ? (
-          <>
-            <p className="gw-muted gw-wrap">Desmarca lo que no quieres enviar todavía. Quedará pendiente para la próxima revisión.</p>
-            <ul className="gw-cub__groups" aria-label="Correcciones a enviar">
-              {pending.map((fb) => (
-                <li key={fb.id}>
-                  <label className="gw-cub__source">
-                    <input
-                      type="checkbox"
-                      checked={chosen.has(fb.id)}
-                      onChange={(event) =>
-                        setChosen((current) => {
-                          const next = new Set(current);
-                          if (event.target.checked) next.add(fb.id);
-                          else next.delete(fb.id);
-                          return next;
-                        })
-                      }
-                    />
-                    <span className="gw-wrap">
-                      {fb.target.type === 'item' && <strong>{fb.target.id} </strong>}
-                      {feedbackSummary(fb)}
-                    </span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <div className="gw-cub__actions">
+      <div className="gw-dialog gw-cub__send" role="dialog" aria-modal="true" aria-labelledby="send-revision-title">
+        <div className="gw-dialog__head">
+          <h2 id="send-revision-title">{step === 'choose' ? 'Elige qué enviar' : 'Confirmar el envío'}</h2>
+        </div>
+        <div className="gw-dialog__body">
+          {step === 'choose' ? (
+            <>
+              <p className="gw-muted gw-wrap">Desmarca lo que no quieres enviar todavía. Quedará pendiente para la próxima revisión.</p>
+              <ul className="gw-cub__groups" aria-label="Correcciones a enviar">
+                {pending.map((fb) => (
+                  <li key={fb.id}>
+                    <label className="gw-cub__source">
+                      <input
+                        type="checkbox"
+                        checked={chosen.has(fb.id)}
+                        onChange={(event) =>
+                          setChosen((current) => {
+                            const next = new Set(current);
+                            if (event.target.checked) next.add(fb.id);
+                            else next.delete(fb.id);
+                            return next;
+                          })
+                        }
+                      />
+                      <span className="gw-wrap">
+                        {fb.target.type === 'item' && <strong>{fb.target.id} </strong>}
+                        {feedbackSummary(fb)}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <p className="gw-wrap">
+                Se crea una revisión nueva a partir de la {revision.revision_number}, con {selected.length} {selected.length === 1 ? 'corrección' : 'correcciones'} en {items}{' '}
+                {items === 1 ? 'partida' : 'partidas'}. El agente vuelve a calcular con el modelo, lo que tarda varios minutos y tiene costo.
+              </p>
+              <label className="gw-cub__source">
+                <input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} />
+                <span className="gw-wrap">Entiendo que estas correcciones quedan enviadas y que se crea una revisión nueva.</span>
+              </label>
+              {problem && (
+                <p className="gw-field-error" role="alert">
+                  {problem}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        <div className="gw-dialog__foot">
+          {step === 'choose' ? (
+            <>
               <button type="button" className="gw-btn" onClick={onClose}>
                 Cancelar
               </button>
               <button type="button" className="gw-btn gw-btn--primary" disabled={selected.length === 0} onClick={() => setStep('confirm')}>
                 Continuar ({selected.length})
               </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="gw-wrap">
-              Se crea una revisión nueva a partir de la {revision.revision_number}, con {selected.length} {selected.length === 1 ? 'corrección' : 'correcciones'} en {items}{' '}
-              {items === 1 ? 'partida' : 'partidas'}. El agente vuelve a calcular con el modelo, lo que tarda varios minutos y tiene costo.
-            </p>
-            <label className="gw-cub__source">
-              <input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} />
-              <span className="gw-wrap">Entiendo que estas correcciones quedan enviadas y que se crea una revisión nueva.</span>
-            </label>
-            {problem && (
-              <p className="gw-field-error" role="alert">
-                {problem}
-              </p>
-            )}
-            <div className="gw-cub__actions">
+            </>
+          ) : (
+            <>
               <button type="button" className="gw-btn" onClick={() => setStep('choose')} disabled={create.isPending}>
                 Atrás
               </button>
               <button type="button" className="gw-btn gw-btn--primary" disabled={!understood || create.isPending} aria-busy={create.isPending} onClick={() => void send()}>
                 Enviar revisión
               </button>
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
