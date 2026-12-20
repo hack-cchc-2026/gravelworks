@@ -12,7 +12,7 @@ import { renderApp } from '../test/utils';
 import headCss from '../ui/page-header.css?raw';
 import css from './project.css?raw';
 import { ProjectLayout } from './ProjectLayout';
-import { availableStages, DESARROLLAR_STAGE, projectRouteHandle, STAGES, stageOfPath, tabOfPath, tabPath } from './stages';
+import { availableStages, DESARROLLAR_STAGE, projectRouteHandle, STAGES, stageOfPath, tabGroups, tabOfPath, tabPath } from './stages';
 
 beforeEach(() => {
   localStorage.clear();
@@ -46,9 +46,28 @@ describe('stages data', () => {
   it('lists the three stages with the tabs of each, in order', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
       ['Medir', ['Hojas', 'Cubicación']],
-      ['Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Supuestos', 'Flujo de caja', 'Gastos generales', 'Notas']],
+      ['Presupuestar', ['Itemizado', 'Precios unitarios', 'Materiales', 'Gastos generales', 'Presupuesto', 'Flujo de caja', 'Supuestos', 'Propuesta', 'Notas']],
       ['Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     ]);
+  });
+
+  it('groups the nine tabs of Presupuestar in four, without losing any (INI-108)', () => {
+    const presupuestar = STAGES.find((stage) => stage.id === 'presupuestar')!;
+    expect(tabGroups(presupuestar).map((group) => [group.label, group.tabs.map((tab) => tab.label)])).toEqual([
+      ['Itemizado', ['Itemizado']],
+      ['Costos', ['Precios unitarios', 'Materiales', 'Gastos generales']],
+      ['Presupuesto', ['Presupuesto', 'Flujo de caja', 'Supuestos']],
+      ['Propuesta', ['Propuesta', 'Notas']],
+    ]);
+    // Every tab of the stage is in exactly one group, and a group drops the tabs without a route.
+    expect(tabGroups(presupuestar).flatMap((group) => group.tabs)).toHaveLength(presupuestar.tabs.length);
+    const [onlySome] = availableStages(['itemizado', 'flujo'], [presupuestar]);
+    expect(tabGroups(onlySome!).map((group) => [group.label, group.tabs.map((tab) => tab.label)])).toEqual([
+      ['Itemizado', ['Itemizado']],
+      ['Presupuesto', ['Flujo de caja']],
+    ]);
+    // A stage without groups keeps one tab per group.
+    expect(tabGroups(STAGES[0]!).map((group) => group.label)).toEqual(['Hojas', 'Cubicación']);
   });
 
   it('points each tab to the same path as the paths of the app', () => {
@@ -112,11 +131,11 @@ describe('the stages in the head of the project', () => {
   it.each([
     [paths.project(PROJECT_ID), 'Medir', ['Hojas', 'Cubicación']],
     [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', 'Cubicación']],
-    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Supuestos', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Supuestos', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Supuestos', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Supuestos', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Supuestos', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Costos', 'Presupuesto', 'Propuesta']],
+    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Costos', 'Presupuesto', 'Propuesta']],
+    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Costos', 'Presupuesto', 'Propuesta']],
+    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Costos', 'Presupuesto', 'Propuesta']],
+    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Costos', 'Presupuesto', 'Propuesta']],
     [paths.norma(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],

@@ -22,7 +22,14 @@ export type Stage<Id extends string = StageId> = {
   tabs: readonly StageTab[];
   /** Other routes of the project that belong to the stage without being a tab (the editor of a sheet). */
   alsoSegments?: readonly string[];
+  /**
+   * Tabs shown together under one name (INI-108): the row of the stage lists the groups, and the group open lists its
+   * tabs. A tab in no group is a group of its own.
+   */
+  groups?: readonly StageGroup[];
 };
+
+export type StageGroup = { label: string; segments: readonly string[] };
 
 /**
  * The summary of the project: before the stages and outside of them. It shows only if its route exists.
@@ -50,14 +57,20 @@ export const STAGES: readonly Stage[] = [
     tabs: [
       { segment: 'itemizado', label: 'Itemizado' },
       { segment: 'precios', label: 'Precios unitarios' },
-      { segment: 'presupuesto', label: 'Presupuesto' },
-      { segment: 'propuesta', label: 'Propuesta' },
       { segment: 'materiales', label: 'Materiales' },
+      { segment: 'gastos', label: 'Gastos generales' },
+      { segment: 'presupuesto', label: 'Presupuesto' },
+      { segment: 'flujo', label: 'Flujo de caja' },
       // Supuestos replaces Estructura (structural pre-design): its route stays, its tab is hidden.
       { segment: 'supuestos', label: 'Supuestos' },
-      { segment: 'flujo', label: 'Flujo de caja' },
-      { segment: 'gastos', label: 'Gastos generales' },
+      { segment: 'propuesta', label: 'Propuesta' },
       { segment: 'notas', label: 'Notas' },
+    ],
+    // Nine tabs read as nine places; four groups read as the order of the work (INI-108).
+    groups: [
+      { label: 'Costos', segments: ['precios', 'materiales', 'gastos'] },
+      { label: 'Presupuesto', segments: ['presupuesto', 'flujo', 'supuestos'] },
+      { label: 'Propuesta', segments: ['propuesta', 'notas'] },
     ],
     alsoSegments: ['estructura'],
   },
@@ -96,6 +109,30 @@ export function availableStages<Id extends string = StageId>(segments: readonly 
   return stages
     .map((stage) => ({ ...stage, tabs: stage.tabs.filter((tab) => available.has(tab.segment)) }))
     .filter((stage) => stage.tabs.length > 0);
+}
+
+/** A group of tabs of a stage, as the head shows it: its name and the tabs of it that have a route. */
+export type TabGroup = { label: string; tabs: readonly StageTab[] };
+
+/** The groups of the available tabs, in the order of their first tab; a tab in no group is a group of its own. */
+export function tabGroups(stage: Pick<Stage<string>, 'tabs' | 'groups'>): TabGroup[] {
+  const out: { label: string; tabs: StageTab[] }[] = [];
+  const byGroup = new Map<StageGroup, { label: string; tabs: StageTab[] }>();
+  for (const tab of stage.tabs) {
+    const group = stage.groups?.find((candidate) => candidate.segments.includes(tab.segment));
+    if (!group) {
+      out.push({ label: tab.label, tabs: [tab] });
+      continue;
+    }
+    let entry = byGroup.get(group);
+    if (!entry) {
+      entry = { label: group.label, tabs: [] };
+      byGroup.set(group, entry);
+      out.push(entry);
+    }
+    entry.tabs.push(tab);
+  }
+  return out;
 }
 
 /** The summary, if its route exists. */
