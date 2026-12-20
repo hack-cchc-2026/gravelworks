@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Revision } from '../api/cubicacion';
 import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
 import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
@@ -14,7 +14,9 @@ const LONG = { timeout: 8000 };
 
 beforeEach(() => {
   localStorage.clear();
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })));
 });
+afterEach(() => vi.unstubAllGlobals());
 
 const status = () => screen.getByTestId('revision-status');
 const table = () => screen.findByRole('table', { name: 'Partidas' }, LONG);
@@ -86,15 +88,8 @@ describe('Cubicación', () => {
     const { router } = open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 4 } });
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
-    const sources = within(form).getByRole('list', { name: 'Fuentes' });
-    expect(within(sources).getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).disabled)).toHaveLength(2);
-    expect(within(sources).getByText('Procesando')).toBeInTheDocument();
-
-    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (0)' })));
-    expect(within(form).getByRole('alert')).toHaveTextContent('Elige al menos una fuente.');
-
-    await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
+    expect(await within(form).findByText(/revisará en conjunto 16 documentos/)).toBeInTheDocument();
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación' })));
     await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.cubicacionNueva(PROJECT)), LONG);
     expect(await screen.findByText(/El agente está cubicando/, {}, LONG)).toBeInTheDocument();
     expect(status()).toHaveTextContent('En curso');
@@ -110,8 +105,8 @@ describe('Cubicación', () => {
     open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 1, fail: () => ({ code: 'runner_lost', message: 'secret stack' }) } });
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
-    await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
+    await within(form).findByText(/revisará en conjunto 16 documentos/);
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación' })));
 
     await waitFor(() => expect(status()).toHaveTextContent('Fallida'), LONG);
     expect(screen.getByRole('alert')).toHaveTextContent('El agente dejó de responder y la cubicación se detuvo.');

@@ -29,6 +29,7 @@ export type UploadEntry = {
   mime: string;
   /** An AutoCAD DWG: it is converted to PDF (phase «converting») before the usual upload. `mime` is then the PDF's. */
   dwg?: boolean;
+  zip?: boolean;
 };
 
 export type UploadQueueOptions = {

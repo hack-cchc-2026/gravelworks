@@ -99,7 +99,7 @@ describe('project detail: upload', () => {
     const chosen = within(dialog).getByRole('list', { name: 'Archivos elegidos' });
     const rows = within(chosen).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('notas.txt');
-    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.');
+    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG, DWG o ZIP.');
     expect(rows[1]).toHaveTextContent('vacio.pdf');
     expect(rows[1]).toHaveTextContent('El archivo está vacío.');
     expect(rows[2]).toHaveTextContent('enorme.pdf');
@@ -126,7 +126,7 @@ describe('project detail: upload', () => {
     await openEmptyProject();
     await user.click(screen.getByRole('button', { name: 'Subir planos' }));
     const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
-    const zone = within(dialog).getByText('Arrastra tus planos hasta aquí').parentElement as HTMLElement;
+    const zone = within(dialog).getByText('Arrastra tus planos o un paquete ZIP hasta aquí').parentElement as HTMLElement;
 
     fireEvent.drop(zone, { dataTransfer: { files: [pdf('uno.pdf'), pdf('dos.pdf')] } });
 
@@ -174,7 +174,7 @@ describe('project detail: upload', () => {
     // A click inside the dialog never closes it.
     await user.click(screen.getByRole('button', { name: 'Subir planos' }));
     dialog = screen.getByRole('dialog', { name: 'Subir planos' });
-    await user.click(within(dialog).getByText('PDF, JPG, PNG o DWG de AutoCAD, de hasta 200 MB cada uno.'));
+    await user.click(within(dialog).getByText('PDF, JPG, PNG, DWG o ZIP con antecedentes, de hasta 200 MB cada uno.'));
     expect(dialog).toBeInTheDocument();
   });
 

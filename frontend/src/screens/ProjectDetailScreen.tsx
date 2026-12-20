@@ -13,6 +13,7 @@ import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
+import { prepareArchive, type PreparedArchive } from '../upload/prepareArchive';
 import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
@@ -49,12 +50,27 @@ export function ProjectDetailScreen() {
   const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
+  const queryClient = useQueryClient();
+  const [preparingArchive, setPreparingArchive] = useState(false);
+  const [archiveResult, setArchiveResult] = useState<PreparedArchive | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
   const firstReady = pages.data?.find((page) => page.status === 'ready');
 
   function startUpload(entries: UploadEntry[]) {
-    uploads.add(entries);
+    const ordinary = entries.filter((entry) => !entry.zip);
+    const archives = entries.filter((entry) => entry.zip);
+    if (ordinary.length) uploads.add(ordinary);
+    if (archives.length) void (async () => {
+      setPreparingArchive(true); setArchiveError(null); setArchiveResult(null);
+      try {
+        for (const entry of archives) setArchiveResult(await prepareArchive(projectId, entry.file));
+        await queryClient.invalidateQueries({ queryKey: queryKeys.pages(projectId) });
+        await queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionSources(projectId) });
+      } catch (error) { setArchiveError(errorMessage(error)); }
+      finally { setPreparingArchive(false); }
+    })();
     setChoosingFiles(false);
   }
 
@@ -93,6 +109,13 @@ export function ProjectDetailScreen() {
       </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
+      {preparingArchive && <p role="status">Preparando antecedentes del paquete…</p>}
+      {archiveError && <p role="alert" className="gw-alert">{archiveError}</p>}
+      {archiveResult && <div role="status" className="gw-alert">
+        <p>{archiveResult.filename}: {archiveResult.file_count} archivos preparados; {archiveResult.item_count ?? 0} partidas importadas.</p>
+        {archiveResult.unavailable.length > 0 && <ul>{archiveResult.unavailable.map((item) => <li key={item.path}>{item.path}: {item.reason}</li>)}</ul>}
+        <Link to={paths.cubicacion(projectId)}>Ir a Cubicación</Link>
+      </div>}
 
       {pages.isError && (
         <div className="gw-alert" role="alert">
@@ -118,7 +141,7 @@ export function ProjectDetailScreen() {
           <FileStack aria-hidden="true" />
           <div>
             <h2>Este proyecto no tiene planos</h2>
-            <p className="gw-muted">Sube un PDF, JPG, PNG o DWG para ver sus hojas aquí.</p>
+            <p className="gw-muted">Sube planos o un ZIP con los antecedentes del proyecto.</p>
           </div>
         </div>
       )}

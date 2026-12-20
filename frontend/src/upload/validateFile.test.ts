@@ -57,7 +57,7 @@ describe('validateFile', () => {
     ]) {
       const result = validateFile(candidate);
       expect(result).toMatchObject({ ok: false, reason: 'unsupported_type' });
-      expect(result.ok === false && result.message).toBe('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.');
+      expect(result.ok === false && result.message).toBe('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG, DWG o ZIP.');
     }
   });
 
