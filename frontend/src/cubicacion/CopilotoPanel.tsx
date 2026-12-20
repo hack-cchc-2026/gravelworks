@@ -1,5 +1,5 @@
 import { Bot, RotateCcw, Send } from 'lucide-react';
-import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import type { CopilotoEvidenceLink, CopilotoProposal, CopilotoTurn, CopilotoVia, ProposalKind, ProposalStatus } from '../api/copiloto';
@@ -159,6 +159,13 @@ export function CopilotoPanel({ projectId, revisionId, status }: { projectId: st
   const inputId = useId();
   const thinking = send.isPending;
   const turns = history.data?.turns ?? [];
+  const log = useRef<HTMLOListElement>(null);
+
+  // A new turn, or the wait for one, scrolls the conversation to its end.
+  useEffect(() => {
+    const element = log.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [turns.length, thinking]);
 
   function submit(content: string, via: CopilotoVia) {
     const text = content.trim();
@@ -237,7 +244,7 @@ export function CopilotoPanel({ projectId, revisionId, status }: { projectId: st
       ) : null}
 
       {(turns.length > 0 || thinking) && (
-        <ol className="gw-cub-copiloto__log" aria-label="Conversación con el copiloto" aria-live="polite">
+        <ol ref={log} className="gw-cub-copiloto__log" aria-label="Conversación con el copiloto" aria-live="polite">
           {turns.map((turn, index) => (
             <Turn
               key={turn.message_id}
