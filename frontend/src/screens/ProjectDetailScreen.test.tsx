@@ -302,12 +302,15 @@ describe('project detail: upload', () => {
     const members = await screen.findByRole('list', { name: 'Documentos de Los Aromos.zip' });
     const row = (name: string) => within(members).getByText(name).closest('li') as HTMLElement;
     expect(within(members).getAllByRole('listitem')).toHaveLength(4);
+    // CUB-03: the states are the live manifest's (the plan is being prepared; the rest is decided).
     expect(row('ARQ-01.pdf')).toHaveTextContent('Arquitectura');
-    expect(row('ARQ-01.pdf')).toHaveTextContent('Sin versión procesada');
+    expect(row('ARQ-01.pdf')).toHaveTextContent(/En cola|Preparando|Listo/);
     expect(row('fundaciones.dxf')).toHaveTextContent('Referencia CAD');
     expect(row('fundaciones.dxf')).toHaveTextContent('Listo');
-    expect(row('Itemizado oficial.xlsx')).toHaveTextContent('Se usa como itemizado del mandante.');
-    expect(row('fotos.rar')).toHaveTextContent('No legible por el agente');
+    expect(row('Itemizado oficial.xlsx')).toHaveTextContent('Itemizado');
+    expect(row('Itemizado oficial.xlsx')).toHaveTextContent('Listo');
+    expect(row('fotos.rar')).toHaveTextContent('Formato no admitido');
+    expect(row('fotos.rar')).toHaveTextContent('El agente no admite este formato.');
     expect(row('fotos.rar')).not.toHaveTextContent(/Paquete del/);
     expect(members.closest('section')).toHaveTextContent(/Los Aromos\.zip · Paquete del/);
 

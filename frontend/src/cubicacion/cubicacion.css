@@ -79,6 +79,29 @@
   font-size: var(--text-sm);
 }
 
+/* The documents that cannot be read and the explicit decision to leave them out (CUB-03). */
+.gw-cub__partial {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-width: 0;
+}
+
+.gw-cub__partial > legend {
+  font-weight: 600;
+  padding-inline: var(--space-1);
+}
+
+.gw-cub__manifest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
 .gw-cub__plan > summary {
   cursor: pointer;
   font-weight: 600;
@@ -339,4 +362,26 @@
 .gw-cub__draft > p {
   flex: 1 1 20rem;
   margin: 0;
+}
+
+/* 1.1: the references that make an evidence reproducible (CUB-03). */
+.gw-cub__trace {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-cub__trace dt {
+  color: var(--color-text-muted);
+}
+
+.gw-cub__trace dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.gw-cub__trace code + code {
+  margin-left: var(--space-1);
 }

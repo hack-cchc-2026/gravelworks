@@ -7,7 +7,22 @@ import { DecisionPanel } from './DecisionPanel';
 import { FeedbackForm } from './FeedbackForm';
 import { VariableFeedback } from './VariableFeedback';
 import { paths } from '../app/paths';
-import { EVIDENCE_KIND_LABEL, evidenceHref, feedbackSummary, formatAmount, formatItemQuantity, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, unitLabel } from './format';
+import {
+  CONTRIBUTION_KIND_LABEL,
+  EVIDENCE_KIND_LABEL,
+  evidenceHref,
+  feedbackSummary,
+  formatAmount,
+  formatItemQuantity,
+  ITEM_STATUS_LABEL,
+  ITEM_STATUS_TONE,
+  itemCode,
+  itemQualityChecks,
+  METHOD_ENGINE_LABEL,
+  QUALITY_SEVERITY_LABEL,
+  QUALITY_SEVERITY_TONE,
+  unitLabel,
+} from './format';
 
 /** By hand, on a draft, only the quantity or the scope change (contract 03 §3). */
 const DRAFT_ACTIONS = ['edit_quantity', 'edit_scope'] as const;
@@ -33,7 +48,47 @@ function EvidenceRow({ projectId, evidence, sourceName, draftId }: { projectId: 
           {typeof evidence.value === 'number' ? formatAmount(evidence.value) : evidence.value} {evidence.unit ? unitLabel(evidence.unit) : ''}
         </p>
       )}
+      <EvidenceTrace evidence={evidence} />
     </li>
+  );
+}
+
+/** 1.1: the references that make the evidence reproducible: CAD entity, V7 calculation, version, measurement and read. */
+function EvidenceTrace({ evidence }: { evidence: Evidence }) {
+  const { cad_ref: cad, calculo_ref: calculo, document_version: version, measurement_id: measurement, read_event_id: read } = evidence;
+  if (!cad && !calculo && !version?.revision && !measurement && !read) return null;
+  return (
+    <dl className="gw-cub__trace">
+      {cad && (
+        <>
+          <dt>CAD</dt>
+          <dd className="gw-wrap">
+            Entidad <code>{cad.handle}</code>
+            {cad.measure ? ` · ${cad.measure}` : ''}
+          </dd>
+        </>
+      )}
+      {calculo && (
+        <>
+          <dt>Cálculo</dt>
+          <dd>
+            <code>{calculo}</code>
+          </dd>
+        </>
+      )}
+      {version?.revision && (
+        <>
+          <dt>Versión</dt>
+          <dd>Rev. {version.revision}</dd>
+        </>
+      )}
+      {(measurement || read) && (
+        <>
+          <dt>Traza</dt>
+          <dd className="gw-wrap">{[measurement, read].filter(Boolean).map((id) => <code key={id}>{id}</code>)}</dd>
+        </>
+      )}
+    </dl>
   );
 }
 
@@ -95,6 +150,11 @@ function FormulaInputs({
                 {formatAmount(input.value)} {unitLabel(input.unit)}
               </span>
             </div>
+            {input.calculo_ref && (
+              <p className="gw-muted gw-wrap">
+                Cálculo: <code>{input.calculo_ref}</code>
+              </p>
+            )}
             {sources.length === 0 ? (
               <p className="gw-muted">Sin fuente.</p>
             ) : (
@@ -176,6 +236,7 @@ export function ItemPanel({
   const measuredPage = evidence.find((entry) => entry.kind === 'direct_measurement' && entry.takeoff_ref && entry.page_id)?.page_id;
   const draftEditorHref = mode.kind === 'draft' ? measuredPage ? paths.pageEdicion(projectId, measuredPage, revisionId) : mode.editorHref : null;
   const mine = feedback.filter((fb) => fb.target.type === 'item' && fb.target.id === item.id);
+  const quality = itemQualityChecks(doc, item);
   return (
     <section className="gw-panel gw-cub__panel" aria-label={`Partida ${itemCode(item)}`}>
       <header className="gw-panel__head">
@@ -194,6 +255,27 @@ export function ItemPanel({
           <span className={`gw-badge ${ITEM_STATUS_TONE[item.status]}`}>{ITEM_STATUS_LABEL[item.status]}</span>
         </div>
         {TENTATIVE_HINT[item.status] && <p className="gw-muted gw-wrap gw-cub__tentative-hint">{TENTATIVE_HINT[item.status]}</p>}
+        {quality.length > 0 && (
+          <section className="gw-cub__block" aria-label="Control de calidad">
+            <h3>Control de calidad</h3>
+            <ul className="gw-cub__evidence-list">
+              {quality.map((check, index) => (
+                <li key={`${check.rule}-${index}`} className="gw-cub__evidence">
+                  <div className="gw-cub__evidence-head">
+                    <span className={`gw-badge ${QUALITY_SEVERITY_TONE[check.severity]}`}>{QUALITY_SEVERITY_LABEL[check.severity]}</span>
+                    {check.from && check.to && (
+                      <span className="gw-muted">
+                        {ITEM_STATUS_LABEL[check.from]} → {ITEM_STATUS_LABEL[check.to]}
+                      </span>
+                    )}
+                    <code className="gw-muted">{check.rule}</code>
+                  </div>
+                  <p className="gw-wrap">{check.message}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {item.scope && (
           <section className="gw-cub__block">
             <h3>Alcance</h3>
@@ -203,6 +285,16 @@ export function ItemPanel({
         <section className="gw-cub__block">
           <h3>Fórmula</h3>
           {item.formula ? <code className="gw-cub__formula">{item.formula}</code> : <p className="gw-muted">Sin fórmula.</p>}
+          {item.formula_expression && item.formula_expression !== item.formula && (
+            <p className="gw-muted gw-wrap">
+              Expresión: <code>{item.formula_expression}</code>
+            </p>
+          )}
+          {(item.method?.engine || item.decimals !== undefined) && (
+            <p className="gw-muted gw-wrap">
+              {[item.method?.engine ? METHOD_ENGINE_LABEL[item.method.engine] : null, item.decimals !== undefined ? `${item.decimals} decimales` : null].filter(Boolean).join(' · ')}
+            </p>
+          )}
           {item.formula_inputs && item.formula_inputs.length > 0 && (
             <FormulaInputs
               projectId={projectId}
@@ -215,6 +307,19 @@ export function ItemPanel({
             />
           )}
         </section>
+        {item.contributions && item.contributions.length > 0 && (
+          <section className="gw-cub__block">
+            <h3>Desglose</h3>
+            <ul className="gw-cub__bullets" aria-label="Desglose por medida">
+              {item.contributions.map((part, index) => (
+                <li key={`${part.name}-${index}`} className="gw-wrap">
+                  <code>{part.name}</code> · <span className="gw-num">{formatAmount(part.value)} {unitLabel(part.unit)}</span> · {CONTRIBUTION_KIND_LABEL[part.kind]}
+                  {part.scope ? ` · ${part.scope}` : ''}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <TextList title="Supuestos" items={item.assumptions} empty="Sin supuestos." />
         <TextList title="Información faltante" items={item.missing_information} empty="No falta información." />
         <TextList title="Dependencias" items={item.dependencies} empty="Sin dependencias." />

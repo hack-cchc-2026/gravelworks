@@ -4,7 +4,7 @@ import { useApi } from '../api/context';
 import { ApiError } from '../api/errors';
 import { isRunning, type CreateFeedbackInput, type CreateRevisionInput, type Revision, type RevisionSummary } from '../api/cubicacion';
 import { queryKeys } from '../api/queries';
-import type { AdoptProposalInput, ItemDecision, ItemOut } from '../api/estudio';
+import type { ItemDecision, ItemOut, ProposalAdoption, PublicationOut } from '../api/estudio';
 import { planPackage, type PackagePlan } from './packagePlan';
 
 export const POLL_MIN_MS = 1000;
@@ -78,6 +78,34 @@ export function usePackagePlan(projectId: string) {
   };
 }
 
+export const MANIFEST_REFRESH_MS = 3000;
+
+/**
+ * The live manifest of the study's antecedents (contract 03 v1.2). It is asked again every 3 s while something is
+ * queued or preparing. `null` = a backend before 1.2 (404): the client-side plan of CUB-01 stays in charge.
+ */
+export function useManifest(projectId: string) {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.cubicacionManifest(projectId),
+    queryFn: () => orNone(api.cubicacion.getManifest(projectId), null),
+    refetchInterval: (query) => (query.state.data?.state === 'preparing' ? MANIFEST_REFRESH_MS : false),
+  });
+}
+
+/** «Reintentar» on a failed document: it goes back to the queue, and the manifest is asked again (and keeps polling). */
+export function useRetryDocument(projectId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (documentId: string) => api.cubicacion.retryDocument(projectId, documentId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionManifest(projectId) }),
+  });
+}
+
+/** Codes of `POST /cubicaciones` that mean the manifest the person saw is no longer the live one. */
+export const MANIFEST_CODES = new Set(['manifest_preparing', 'partial_scope_required', 'manifest_stale', 'invalid_scope', 'manifest_empty']);
+
 /** Uploads a ZIP and prepares it; the packages, partidas, sources and sheets are asked again afterwards. */
 export function usePrepareArchive(projectId: string) {
   const api = useApi();
@@ -90,6 +118,7 @@ export function usePrepareArchive(projectId: string) {
         queryClient.invalidateQueries({ queryKey: queryKeys.expedienteItems(projectId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionSources(projectId) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.pages(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionManifest(projectId) }),
       ]),
   });
 }
@@ -167,7 +196,11 @@ export function useCreateCubicacion(projectId: string) {
       key.renew();
       return queryClient.invalidateQueries({ queryKey: queryKeys.cubicaciones(projectId), exact: true });
     },
-    onError: key.afterError,
+    onError: (error) => {
+      key.afterError(error);
+      // The antecedents moved under the person: show them as they are now before the next try.
+      if (error instanceof ApiError && MANIFEST_CODES.has(error.code)) void queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionManifest(projectId) });
+    },
   });
 }
 
@@ -242,13 +275,20 @@ export function useStudyDecision(projectId: string) {
   });
 }
 
-/** The publication of a revision into the study (TODO G06: simulation only, see `estudio.ts`). */
+/**
+ * The publication of a revision into the study (contract 04): the newest publication of that run, in detail, or null
+ * when it was not published. A backend without the routes (404) reads as not published.
+ */
 export function useStudyPublication(projectId: string, revisionId: string | undefined) {
   const api = useApi();
   return useQuery({
     queryKey: queryKeys.studyPublication(projectId, revisionId ?? ''),
-    queryFn: () => api.estudio.getPublication(projectId, revisionId ?? ''),
-    enabled: Boolean(revisionId) && api.estudio.publicationAvailable,
+    queryFn: async (): Promise<PublicationOut | null> => {
+      const list = await orNone(api.estudio.listPublications(projectId), []);
+      const found = list.find((publication) => publication.revision_id === revisionId);
+      return found ? api.estudio.getPublication(projectId, found.id) : null;
+    },
+    enabled: Boolean(revisionId),
   });
 }
 
@@ -264,12 +304,17 @@ export function usePublishRevision(projectId: string, revisionId: string) {
   });
 }
 
-export function useAdoptProposal(projectId: string) {
+/** Adopts a held proposal; the study and the publication (its `adopted_version`) are asked again either way. */
+export function useAdoptProposal(projectId: string, revisionId: string | undefined) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ itemId, publicationId, input }: { itemId: string; publicationId: string; input: AdoptProposalInput }) =>
-      api.estudio.adoptProposal(projectId, itemId, publicationId, input),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.studyItems(projectId) }),
+    mutationFn: ({ publicationId, code, input }: { publicationId: string; code: string; input: ProposalAdoption }) =>
+      api.estudio.adoptProposal(projectId, publicationId, code, input),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.studyItems(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.studyPublication(projectId, revisionId ?? '') }),
+      ]),
   });
 }

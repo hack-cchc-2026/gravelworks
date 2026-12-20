@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
-import { isRunning, type CreateRevisionInput, type CubicacionItem, type CubicacionRevisionDocument, type Revision, type ReviewFeedback } from '../api/cubicacion';
+import {
+  isRunning,
+  type CreateRevisionInput,
+  type CubicacionItem,
+  type CubicacionRevisionDocument,
+  type Revision,
+  type RevisionManifest,
+  type ReviewFeedback,
+} from '../api/cubicacion';
+import { DOC_STATE_LABEL, plural, shortSha } from './manifestFormat';
 import { usePages } from '../api/queries';
 import { paths } from '../app/paths';
 import { ComparePanel } from './ComparePanel';
@@ -9,10 +18,9 @@ import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCod
 import { ItemPanel } from './ItemPanel';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
-import { useApi } from '../api/context';
 import type { PublicationOut } from '../api/estudio';
 import { CoverageSummary, FilteredStudy, StudyFiltersBar, StudyTable } from './StudyResult';
-import { PUBLICATION_OUTCOME_LABEL, studyErrorMessage } from './studyFormat';
+import { publicationCounts, publicationErrorMessage, PUBLICATION_STATUS_LABEL, PUBLICATION_STATUS_TONE, rejectionLabel, studyErrorMessage } from './studyFormat';
 import { joinStudy, NO_FILTERS, type StudyFilters, type StudyRow } from './studyJoin';
 
 /** HU-21: ask for a child revision that incorporates the chosen corrections. */
@@ -285,37 +293,106 @@ function placeholderItem(row: StudyRow): CubicacionItem {
   };
 }
 
+const TRIGGER_LABEL = { auto: 'automática', manual: 'manual' } as const;
+
 /**
- * TODO(CUB-02, G06): publish the revision into the study as proposals. Only the simulation has the routes; the card
- * does not show against the real backend until `publicationAvailable` turns true.
+ * Publication of the revision into the study (contract 04): its state, the counts by outcome, the rejected partidas
+ * with their reason, and the proposals held over a person's review, each opening its partida to adopt it there.
+ * A failed or quality-blocked publication can be retried with the same action.
  */
-function PublishCard({ projectId, revisionId, publication }: { projectId: string; revisionId: string; publication: PublicationOut | null | undefined }) {
+function PublishCard({
+  projectId,
+  revisionId,
+  publication,
+  onOpen,
+}: {
+  projectId: string;
+  revisionId: string;
+  publication: PublicationOut | null | undefined;
+  onOpen: (code: string) => void;
+}) {
   const publish = usePublishRevision(projectId, revisionId);
-  const counts = publication ? (Object.entries(publication.counts) as [keyof typeof PUBLICATION_OUTCOME_LABEL, number][]).filter(([, count]) => count > 0) : [];
+  const retry = publication && publication.status !== 'published';
+  const held = publication?.entries.filter((entry) => entry.outcome === 'held_human_revision') ?? [];
   return (
     <section className="gw-card gw-card--pad gw-cub__publish" aria-label="Publicación en el estudio">
       <div className="gw-cub__head">
         <h2>Estudio</h2>
-        {!publication && (
+        {publication && (
+          <span className={`gw-badge ${PUBLICATION_STATUS_TONE[publication.status]}`} data-testid="publication-status">
+            {PUBLICATION_STATUS_LABEL[publication.status]}
+          </span>
+        )}
+        {(!publication || retry) && (
           <button type="button" className="gw-btn gw-btn--sm" disabled={publish.isPending} aria-busy={publish.isPending} onClick={() => publish.mutate()}>
-            Publicar en el estudio
+            {retry ? 'Reintentar la publicación' : 'Publicar en el estudio'}
           </button>
         )}
       </div>
       {publication ? (
-        <ul className="gw-cub__counts" aria-label="Resultado de la publicación">
-          {counts.map(([outcome, count]) => (
-            <li key={outcome}>
-              {PUBLICATION_OUTCOME_LABEL[outcome]} <span className="gw-num">{count}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <p className="gw-muted gw-wrap">
+            Corrida {publication.revision_number} · publicación {TRIGGER_LABEL[publication.trigger]}
+            {publication.attempts > 1 ? ` · ${publication.attempts} intentos` : ''}
+          </p>
+          {publication.status === 'failed' && (
+            <p className="gw-alert gw-wrap" role="alert">
+              La publicación falló y no escribió ninguna partida. Puedes reintentarla.
+            </p>
+          )}
+          {publication.status === 'blocked_quality' && (
+            <p className="gw-alert gw-alert--warning gw-wrap" role="alert">
+              El resultado no pasó el control de calidad del contrato: no se escribió ninguna partida.
+            </p>
+          )}
+          <ul className="gw-cub__counts" aria-label="Resultado de la publicación">
+            {publicationCounts(publication.counts).map((row) => (
+              <li key={row.key}>
+                {row.label} <span className="gw-num">{row.count}</span>
+              </li>
+            ))}
+          </ul>
+          {publication.rejected.length > 0 && (
+            <details className="gw-cub__plan">
+              <summary>Rechazadas ({publication.rejected.length})</summary>
+              <ul className="gw-cub__bullets" aria-label="Partidas rechazadas">
+                {publication.rejected.map((entry, index) => (
+                  <li key={`${entry.code}-${index}`} className="gw-wrap">
+                    <strong>{entry.code}</strong> · {rejectionLabel(entry.reason)}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {held.length > 0 && (
+            <details className="gw-cub__plan" open>
+              <summary>Retenidas por una revisión profesional ({held.length})</summary>
+              <ul className="gw-list gw-list--dense" aria-label="Propuestas retenidas">
+                {held.map((entry) => (
+                  <li key={entry.code} className="gw-list__row">
+                    <span className="gw-list__title">{entry.code}</span>
+                    {entry.adopted_version !== null ? (
+                      <span className="gw-muted">
+                        Adoptada en la versión {entry.adopted_version}
+                        {entry.adopted_by ? ` por ${entry.adopted_by}` : ''}
+                      </span>
+                    ) : (
+                      <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Revisar y adoptar ${entry.code}`} onClick={() => onOpen(entry.code)}>
+                        Revisar y adoptar
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
       ) : (
         <p className="gw-muted gw-wrap">Las cantidades de esta revisión entran al estudio como propuestas pendientes de aprobación.</p>
       )}
       {publish.error && (
         <p className="gw-field-error" role="alert">
-          {studyErrorMessage(publish.error)}
+          {publicationErrorMessage(publish.error)}
         </p>
       )}
     </section>
@@ -336,7 +413,6 @@ function StudyWork({
   feedback: readonly ReviewFeedback[];
   mode: { kind: 'review' } | { kind: 'read' };
 }) {
-  const api = useApi();
   const study = useStudyItems(projectId);
   const publication = useStudyPublication(projectId, revision.id);
   const [selected, setSelected] = useState<string | null>(null);
@@ -358,7 +434,7 @@ function StudyWork({
   return (
     <>
       <CoverageSummary groups={groups} />
-      {hasStudy && api.estudio.publicationAvailable && <PublishCard projectId={projectId} revisionId={revision.id} publication={publication.data} />}
+      {hasStudy && <PublishCard projectId={projectId} revisionId={revision.id} publication={publication.data} onOpen={setSelected} />}
       {study.error && (
         <ErrorAlert onRetry={() => void study.refetch()} small>
           {studyErrorMessage(study.error)}
@@ -384,6 +460,44 @@ function StudyWork({
         )}
       </div>
     </>
+  );
+}
+
+/**
+ * The frozen manifest the revision used (contract 03 v1.2): its number, a short hash, and the partial scope a person
+ * decided, with who and why. It does not change if the antecedents change later.
+ */
+function FrozenManifestNote({ manifest }: { manifest: RevisionManifest }) {
+  const partial = manifest.partial_scope;
+  return (
+    <section className="gw-cub__manifest" aria-label="Manifiesto de antecedentes">
+      <span>
+        Antecedentes: manifiesto n.º {manifest.number} ·{' '}
+        <code title={manifest.sha256} data-testid="manifest-sha">
+          {shortSha(manifest.sha256)}
+        </code>
+      </span>
+      {partial.length === 0 ? (
+        <span className="gw-badge gw-badge--outline">Alcance completo</span>
+      ) : (
+        <>
+          <span className="gw-badge gw-badge--warning">Alcance parcial</span>
+          <details className="gw-cub__plan">
+            <summary>
+              {plural(partial.length, 'documento quedó fuera', 'documentos quedaron fuera')}
+              {manifest.decided_by ? ` · decidió ${manifest.decided_by}` : ''}
+            </summary>
+            <ul className="gw-cub__bullets" aria-label="Fuera del alcance">
+              {partial.map((entry) => (
+                <li key={entry.document_id} className="gw-wrap">
+                  <strong title={entry.path}>{entry.path.split('/').pop() ?? entry.path}</strong> · {DOC_STATE_LABEL[entry.state] ?? entry.state} · {entry.reason}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -423,6 +537,7 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
         {doc?.item_list_origin === 'proposed' && <span className="gw-badge gw-badge--outline">Partidas propuestas</span>}
         {revision.status === 'completed' && <EditButton projectId={projectId} revision={revision} />}
       </header>
+      {revision.input?.manifest && <FrozenManifestNote manifest={revision.input.manifest} />}
 
       {isRunning(revision.status) && (
         <div className="gw-alert gw-alert--info" role="status">

@@ -2,8 +2,10 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Revision } from '../api/cubicacion';
-import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
-import type { ItemOut } from '../api/estudio';
+import { LOS_AROMOS, SEEDED_REVISION_ID } from '../api/cubicacionMock';
+import { ApiError } from '../api/errors';
+import type { ItemOut, PublicationOut } from '../api/estudio';
+import { definitionsFrom } from '../api/estudioMock';
 import { createMockClient, MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { renderApp } from '../test/utils';
@@ -142,7 +144,7 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     expect(within(rowOf('1.2')).getByText('Excluida')).toBeInTheDocument();
   }, 20000);
 
-  it('cannot approve a partida with no quantity in the study, and publishes from the card (simulation)', async () => {
+  it('cannot approve a partida with no quantity in the study, and publishes from the card', async () => {
     renderApp(PATH, { client: createMockClient({ seed: true }) });
     await table();
     const user = userEvent.setup();
@@ -154,6 +156,128 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     await act(() => user.click(within(card).getByRole('button', { name: 'Publicar en el estudio' })));
     expect(await within(card).findByRole('list', { name: 'Resultado de la publicación' })).toHaveTextContent('Propuestas 71');
     await waitFor(() => expect(within(decisions).getByRole('button', { name: 'Aprobar' })).toBeEnabled());
+  });
+
+  it('CUB-03: publication with status, rejected partidas with their reason, and a held proposal adopted from its panel', async () => {
+    // The study lacks 1.1 (rejected as an unknown code) and a person already reviewed 1.2 (its proposal is held).
+    const client = createMockClient({ seed: true, estudio: { items: { [PROJECT]: definitionsFrom(LOS_AROMOS).filter((definition) => definition.code !== '1.1') } } });
+    const fence = (await client.estudio.listItems(PROJECT)).find((entry) => entry.code === '1.2') as ItemOut;
+    await client.estudio.reviewQuantity(PROJECT, fence.id, { version: 1, reason: 'Medido en terreno', reviewer: 'Luis', status: 'cubicado', scope: 'Todo', quantity: '150' });
+    renderApp(PATH, { client });
+    await table();
+    const user = userEvent.setup();
+    const card = screen.getByRole('region', { name: 'Publicación en el estudio' });
+    await act(() => user.click(within(card).getByRole('button', { name: 'Publicar en el estudio' })));
+
+    expect(await within(card).findByTestId('publication-status')).toHaveTextContent('Publicada');
+    const counts = within(card).getByRole('list', { name: 'Resultado de la publicación' });
+    expect(counts).toHaveTextContent('Retenidas por una revisión profesional 1');
+    expect(counts).toHaveTextContent('Rechazadas: código fuera del itemizado 1');
+    expect(within(card).getByRole('list', { name: 'Partidas rechazadas' })).toHaveTextContent('1.1 · Código fuera del itemizado');
+    expect(within(card).queryByRole('button', { name: 'Publicar en el estudio' })).not.toBeInTheDocument();
+
+    await act(() => user.click(within(card).getByRole('button', { name: 'Revisar y adoptar 1.2' })));
+    const decisions = within(screen.getByRole('region', { name: /^Partida 1\.2$/ })).getByRole('region', { name: 'Decisiones del estudio' });
+    expect(within(decisions).getByRole('note')).toHaveTextContent('propuesta nueva del agente retenida');
+    await act(() => user.type(within(decisions).getByLabelText('Revisor'), 'Ana'));
+    await act(() => user.type(within(decisions).getByLabelText('Motivo'), 'La propuesta del agente corrige el deslinde'));
+    await act(() => user.click(within(decisions).getByRole('button', { name: 'Adoptar la propuesta' })));
+    expect(await within(decisions).findByRole('status')).toHaveTextContent('Propuesta adoptada en la versión 3');
+    expect(await within(card).findByText('Adoptada en la versión 3 por Ana')).toBeInTheDocument();
+    await waitFor(() => expect(within(decisions).queryByRole('button', { name: 'Adoptar la propuesta' })).not.toBeInTheDocument());
+  }, 20000);
+
+  it.each([
+    ['publication_superseded', 'Ya se publicó en el estudio una revisión más nueva'],
+    ['study_not_imported', 'El estudio todavía no tiene el itemizado importado'],
+    ['revision_not_completed', 'Solo se puede publicar una revisión completa.'],
+    ['study_revision_changed', 'Las partidas del estudio cambiaron mientras se publicaba'],
+  ])('CUB-03: a 409 %s on publishing reads in plain words', async (code, text) => {
+    const client = createMockClient({ seed: true });
+    vi.spyOn(client.estudio, 'publishRevision').mockRejectedValue(new ApiError(409, code, 'server text', {}));
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    renderApp(PATH, { client });
+    await table();
+    const card = screen.getByRole('region', { name: 'Publicación en el estudio' });
+    await act(() => userEvent.setup().click(within(card).getByRole('button', { name: 'Publicar en el estudio' })));
+    expect(await within(card).findByRole('alert')).toHaveTextContent(text);
+    expect(card).not.toHaveTextContent('server text');
+    info.mockRestore();
+  });
+
+  it('CUB-03: a failed or quality-blocked publication can be retried', async () => {
+    const client = createMockClient({ seed: true });
+    const publication: PublicationOut = {
+      id: 'pub-1', project_id: PROJECT, revision_id: SEEDED_REVISION_ID, revision_number: 1, adapter_version: '1', status: 'blocked_quality',
+      trigger: 'auto', attempts: 2, result_sha256: null, plan_sha256: null, counts: {}, error: { code: 'invalid_result', message: 'server text' },
+      created_at: '2026-12-19T00:00:00Z', finished_at: null, origin_run: null, rejected: [], entries: [],
+    };
+    vi.spyOn(client.estudio, 'listPublications').mockResolvedValue([publication]);
+    vi.spyOn(client.estudio, 'getPublication').mockResolvedValue(publication);
+    const publish = vi.spyOn(client.estudio, 'publishRevision').mockResolvedValue({ ...publication, status: 'published', counts: { proposed: 71 }, attempts: 3 });
+    renderApp(PATH, { client });
+    await table();
+    const card = screen.getByRole('region', { name: 'Publicación en el estudio' });
+    expect(await within(card).findByTestId('publication-status')).toHaveTextContent('Bloqueada por calidad');
+    expect(card).toHaveTextContent('publicación automática · 2 intentos');
+    expect(within(card).getByRole('alert')).toHaveTextContent('no pasó el control de calidad');
+    expect(card).not.toHaveTextContent('server text');
+    await act(() => userEvent.setup().click(within(card).getByRole('button', { name: 'Reintentar la publicación' })));
+    expect(publish).toHaveBeenCalledWith(PROJECT, SEEDED_REVISION_ID);
+    expect(await within(card).findByTestId('publication-status')).toHaveTextContent('Publicada');
+  });
+
+  it('CUB-03: the panel shows the 1.1 quality downgrades, the breakdown and the CAD and V7 references', async () => {
+    const base = createMockClient({ seed: true });
+    const client = {
+      ...base,
+      cubicacion: {
+        ...base.cubicacion,
+        getRevision: async (projectId: string, revisionId: string): Promise<Revision> => {
+          const revision = await base.cubicacion.getRevision(projectId, revisionId);
+          if (revision.status === 'completed') {
+            const doc = revision.result;
+            doc.schema_version = '1.1';
+            const index = doc.items.findIndex((entry) => entry.id === '1.2');
+            const item = doc.items[index];
+            doc.items[index] = {
+              ...item,
+              formula_expression: '2*(frente+fondo)',
+              decimals: 2,
+              method: { engine: 'v7' },
+              contributions: [{ name: 'frente', value: 40, unit: 'ml', kind: 'read' }],
+              formula_inputs: [{ name: 'frente', value: 40, unit: 'ml', evidence_ids: [], calculo_ref: 'calc-77' }],
+            };
+            const evidence = doc.evidence.find((entry) => entry.id === item.evidence_ids[0]);
+            if (evidence) Object.assign(evidence, { cad_ref: { document_id: 'dxf', handle: '2A4F', measure: 'length' }, calculo_ref: 'calc-77', measurement_id: 'med-9', read_event_id: 'lec-3' });
+            doc.quality = {
+              checks: [
+                { rule: 'R2', severity: 'demoted', message: 'La medición no resuelve contra el takeoff.', item_id: '1.2', from: 'measured', to: 'estimated' },
+                { rule: 'R5', severity: 'aviso', message: 'Otra partida.', item_id: '9.9' },
+              ],
+            };
+          }
+          return revision;
+        },
+      },
+    };
+    renderApp(PATH, { client });
+    await table();
+    const panel = await openItem('1.2');
+    const quality = within(panel).getByRole('region', { name: 'Control de calidad' });
+    expect(quality).toHaveTextContent('Degradada');
+    expect(quality).toHaveTextContent('Medida → Estimada');
+    expect(quality).toHaveTextContent('La medición no resuelve contra el takeoff.');
+    expect(quality).not.toHaveTextContent('Otra partida.');
+    expect(panel).toHaveTextContent('Expresión: 2*(frente+fondo)');
+    expect(panel).toHaveTextContent('Motor V7 · 2 decimales');
+    expect(within(panel).getByRole('list', { name: 'Desglose por medida' })).toHaveTextContent('frente · 40 ml · Leída');
+    expect(within(panel).getByRole('list', { name: 'Variables de la fórmula' })).toHaveTextContent('Cálculo: calc-77');
+    const evidence = within(panel).getByRole('list', { name: 'Evidencia' });
+    expect(evidence).toHaveTextContent('CADEntidad 2A4F · length');
+    expect(evidence).toHaveTextContent('Cálculocalc-77');
+    expect(evidence).toHaveTextContent('med-9');
+    expect(evidence).toHaveTextContent('lec-3');
   });
 
   it('G08: corrects one variable of the formula with a reason, for the next child revision', async () => {
