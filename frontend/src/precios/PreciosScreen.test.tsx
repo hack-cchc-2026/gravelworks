@@ -82,6 +82,21 @@ describe('Unit prices from a CSV', () => {
     expect(screen.getByText(/toman su precio solas cuando termine la cubicación/)).toBeInTheDocument();
   });
 
+  it('shows the prices already loaded for the tender when it opens again', async () => {
+    const client = clientWithTender();
+    await client.propuesta.importPrices([
+      { reference: '01_Presupuesto_B|1.2', description: 'Cierro', unit: 'ml', currency: 'UF', amount: '0.5', source: { document: 'pu.csv', locator: 'línea 2', detail: 'x' } },
+      { reference: 'otra|1.2', description: 'De otro', unit: 'ml', currency: 'UF', amount: '9', source: { document: 'otro.csv', locator: 'línea 2', detail: 'x' } },
+    ]);
+    renderApp(paths.precios(PROJECT), { client });
+    const table = await screen.findByRole('table', { name: 'Precios cargados de la licitación' });
+    expect(table).toHaveTextContent('Cierro');
+    expect(table).toHaveTextContent('0,50 UF');
+    expect(table).toHaveTextContent('pu.csv');
+    expect(table).not.toHaveTextContent('De otro');
+    expect(screen.getByText('1 precio')).toBeInTheDocument();
+  });
+
   it('asks for the itemizado first when the tender has none', async () => {
     const client = createMockClient({ seed: true, delayMs: 0 });
     client.expediente.listArchives = async () => [];

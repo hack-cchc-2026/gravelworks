@@ -68,6 +68,28 @@ describe('PropuestaScreen', () => {
     expect(screen.getByText(/Quedan \d+ pendientes para cerrar la oferta/)).toBeInTheDocument();
   });
 
+  it.each([
+    ['Utilidad (%)', '7.0', '7,0', 'profit_pct', /^7(\.0+)?$/],
+    ['Gastos generales (%)', '15.5', '15,5', 'general_expenses_pct', /^15\.50*$/],
+    ['Gastos generales (%)', '20.0', '20,0', 'general_expenses_pct', /^20(\.0+)?$/],
+  ] as const)('keeps %s typed as %s across consecutive saves, never ×10', async (label, typed, shown, field, stored) => {
+    const client = createMockClient({ seed: true, delayMs: 0 });
+    const user = userEvent.setup();
+    renderApp(paths.propuesta(PROJECT), { client });
+    await table();
+    const input = () => screen.getByLabelText(label);
+    await act(() => user.clear(input()));
+    await act(() => user.type(input(), typed));
+    await act(() => user.click(screen.getByRole('button', { name: 'Crear presupuesto' })));
+    await screen.findByRole('button', { name: 'Guardar parámetros' });
+    expect(input()).toHaveValue(shown);
+    for (let i = 0; i < 3; i += 1) {
+      await act(() => user.click(screen.getByRole('button', { name: 'Guardar parámetros' })));
+      await waitFor(() => expect(input()).toHaveValue(shown));
+    }
+    expect((await client.propuesta.getBudget(PROJECT))?.[field]).toMatch(stored);
+  });
+
   it('a blocked offer and a refused template read in plain words; the server text goes to the console only', async () => {
     const client = await clientWithMeasuredFence();
     await client.propuesta.saveBudget(PROJECT, { version: 0, currency: 'CLP', selections: [], notes: [] });

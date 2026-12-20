@@ -24,7 +24,7 @@ import { formatDate } from '../lib/format';
 import { usePresupuestoSettings } from '../presupuesto/stores';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorAlert } from '../ui/ErrorAlert';
-import { evidenceLines, formatMoney, formatPct, formatQuantity, formatUnitPrice, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from './format';
+import { decimalText, evidenceLines, formatMoney, formatPct, formatQuantity, formatUnitPrice, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from './format';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePropuestaView } from '../assistant/views/propuesta';
 import { useBudget, useFreezeOffer, useImportPrice, useItems, usePrices, useSaveBudget } from './queries';
@@ -72,10 +72,8 @@ function storedOffer(projectId: string): string | null {
 
 type SettingsValues = { currency: Currency; clpPerUf: string; gg: string; profit: string; taxable: boolean };
 
-const decimalText = (text: string): string | null => {
-  const normalized = text.trim().replace(/\./g, '').replace(',', '.');
-  return normalized !== '' && Number.isFinite(Number(normalized)) && Number(normalized) >= 0 ? normalized : null;
-};
+/** A decimal of the server («7.0», «38500.00») as the form shows it, with decimal comma: «7,0», «38500,00». */
+const fieldText = (value: string | null | undefined, fallback: string): string => (value ?? fallback).replace('.', ',');
 
 /**
  * A new budget starts from the percentages of the Presupuesto tab of the same project, so both screens of the study
@@ -90,9 +88,9 @@ function SettingsForm({ budget, defaults, pending, onSave }: {
   const ids = { currency: useId(), uf: useId(), gg: useId(), profit: useId(), vat: useId() };
   const [values, setValues] = useState<SettingsValues>(() => ({
     currency: budget?.currency ?? 'CLP',
-    clpPerUf: budget?.clp_per_uf ?? '',
-    gg: budget?.general_expenses_pct ?? String(defaults.gg),
-    profit: budget?.profit_pct ?? String(defaults.profit),
+    clpPerUf: fieldText(budget?.clp_per_uf, ''),
+    gg: fieldText(budget?.general_expenses_pct, String(defaults.gg)),
+    profit: fieldText(budget?.profit_pct, String(defaults.profit)),
     taxable: budget ? Number(budget.vat_pct) > 0 : true,
   }));
   const [invalid, setInvalid] = useState(false);

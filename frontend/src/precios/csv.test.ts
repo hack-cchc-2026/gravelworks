@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAmount, parsePriceCsv, toDefinitions } from './csv';
+import { parseAmount, parsePriceCsv, savedPrices, toDefinitions } from './csv';
 
 describe('parseAmount', () => {
   it.each([
@@ -51,4 +51,33 @@ it('ties each price to the itemizado and to its line of the CSV', () => {
       source: { document: 'pu.csv', locator: 'línea 2', detail: 'Precio unitario cargado desde un CSV en la app.' },
     },
   ]);
+});
+
+describe('savedPrices', () => {
+  const price = (reference: string, version: number, amount: string) => ({
+    id: `${reference}v${version}`,
+    version,
+    reference,
+    description: 'd',
+    unit: 'm2',
+    currency: 'UF' as const,
+    amount,
+    source: { document: 'pu.csv', locator: 'línea 2', detail: 'x' },
+    observed_on: null,
+    specification: null,
+    inclusions: null,
+    cost_basis: null,
+    created_at: '2026-12-20T00:00:00Z',
+  });
+
+  it('keeps the latest version of each code of this itemizado only, in code order', () => {
+    const out = savedPrices(
+      [price('B|1.10', 1, '3'), price('B|1.2', 1, '1'), price('B|1.2', 2, '2'), price('A|1.1', 1, '9')],
+      'B',
+    );
+    expect(out.map((p) => [p.code, p.amount, p.source])).toEqual([
+      ['1.2', '2', 'pu.csv'],
+      ['1.10', '3', 'pu.csv'],
+    ]);
+  });
 });

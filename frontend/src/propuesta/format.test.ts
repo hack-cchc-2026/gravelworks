@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ItemOut } from '../api/estudio';
-import { evidenceLines, formatMoney, formatQuantity, formatUnitPrice } from './format';
+import { decimalText, evidenceLines, formatMoney, formatQuantity, formatUnitPrice } from './format';
 
 const item = (review: Partial<ItemOut['review']>): ItemOut => ({ id: 'i', code: '1.2', description: 'd', unit: 'ml', position: 1, review: { contributions: [], formula: null, ...review } as ItemOut['review'] });
 
@@ -35,5 +35,19 @@ describe('propuesta format', () => {
     );
     expect(lines).toEqual(['Fórmula: largo * 2', 'largo = 75 m — ARQ-01.dxf · Deslinde', 'sin_evidencia = 2']);
     expect(evidenceLines(item({}))).toEqual([]);
+  });
+
+  it('reads a number typed in the form with either decimal mark, and never 7.0 as 70', () => {
+    expect(decimalText('7.0')).toBe('7.0');
+    expect(decimalText('7,0')).toBe('7.0');
+    expect(decimalText('7,5')).toBe('7.5');
+    expect(decimalText('20')).toBe('20');
+    expect(decimalText('38.500')).toBe('38500');
+    expect(decimalText('38.500,25')).toBe('38500.25');
+    expect(decimalText('38,500.25')).toBe('38500.25');
+    expect(decimalText('38500.00')).toBe('38500.00');
+    expect(decimalText('')).toBeNull();
+    expect(decimalText('-3')).toBeNull();
+    expect(decimalText('abc')).toBeNull();
   });
 });
