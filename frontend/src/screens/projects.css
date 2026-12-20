@@ -38,7 +38,3 @@
   flex-basis: 100%;
 }
 
-.gw-project-row__delete {
-  flex: none;
-  margin-right: var(--space-2);
-}

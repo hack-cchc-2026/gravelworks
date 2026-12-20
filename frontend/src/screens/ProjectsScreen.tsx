@@ -1,4 +1,4 @@
-import { ChevronRight, FolderOpen, Plus, Trash2 } from 'lucide-react';
+import { ChevronRight, FolderOpen, Plus } from 'lucide-react';
 import { ProjectLogo } from '../ui/ProjectLogo';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -220,15 +220,15 @@ function ProjectRow({
         <span className="gw-muted gw-num gw-project-row__date">{formatDate(project.created_at)}</span>
         <ChevronRight aria-hidden="true" />
       </Link>
-      <button
-        type="button"
-        className="gw-icon-btn gw-icon-btn--sm gw-project-row__delete"
-        aria-label={`Borrar ${project.name}`}
-        onClick={() => setConfirming(true)}
-      >
-        <Trash2 aria-hidden="true" />
-      </button>
-      <RowMenu projectName={project.name} estado={estado} responsable={responsable} suggestions={suggestions} onEstado={onEstado} onResponsable={onResponsable} />
+      <RowMenu
+        projectName={project.name}
+        estado={estado}
+        responsable={responsable}
+        suggestions={suggestions}
+        onEstado={onEstado}
+        onResponsable={onResponsable}
+        onDelete={() => setConfirming(true)}
+      />
       {confirming && (
         <ConfirmDelete
           title="Borrar proyecto"
