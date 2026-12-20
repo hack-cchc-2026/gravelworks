@@ -143,11 +143,6 @@ export function GastosScreen() {
       {state.rows.length === 0 && (
         <EmptyState
           icon={<ClipboardList aria-hidden="true" />}
-          action={
-            <button type="button" className="gw-btn gw-btn--primary" onClick={askForTemplate}>
-              Cargar plantilla
-            </button>
-          }
         >
           Todavía no hay gastos generales.
         </EmptyState>
