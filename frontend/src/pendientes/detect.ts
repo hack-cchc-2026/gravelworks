@@ -91,6 +91,18 @@ export function missingDimensions(condition: Condition, types: readonly string[]
     .map((field) => WITH_ARTICLE[field.label] ?? field.label.toLowerCase());
 }
 
+const INTERNAL_NAME = /^(.+)-page-(\d+)$/i;
+
+/**
+ * How a question to the mandante names a sheet (INI-108). The app names the pages of a PDF «planos-page-3» (the file and
+ * the page): the mandante never saw that name, so it reads «la página 3 de «planos»». A sheet with a name of its own
+ * («A-102») is «la lámina A-102».
+ */
+export function sheetForMandante(name: string): string {
+  const internal = INTERNAL_NAME.exec(name.trim());
+  return internal ? `la página ${internal[2]} de «${internal[1]}»` : `la lámina ${name.trim()}`;
+}
+
 function questionFor(reason: string, name: string, sheets: string, dimensions: readonly string[]): string {
   const where = `en ${sheets}`;
   switch (reason) {
@@ -101,7 +113,7 @@ function questionFor(reason: string, name: string, sheets: string, dimensions: r
     case 'invalid_scale':
     case 'invalid_dpi':
     case 'missing_scale':
-      return `La escala de ${sheets} no sirve para medir «${name}». ¿Pueden confirmar la escala o una cota de referencia?`;
+      return `Para medir «${name}» ${where} necesitamos confirmar su escala. ¿Pueden indicar la escala de impresión y el tamaño de papel, o una cota de referencia?`;
     case 'invalid_geometry':
       return `La forma dibujada para «${name}» ${where} no es válida y no se pudo medir. ¿Pueden aclarar a qué parte del plano corresponde?`;
     default:
@@ -127,7 +139,8 @@ function sheetPendientes(pages: readonly Page[], takeoffs: DetectInput['takeoffs
         title: `Hoja ${page.name}`,
         reason: measurementReasonText('missing_scale'),
         detail: '',
-        question: `La hoja ${page.name} no indica escala. ¿Pueden confirmar la escala o una cota de referencia?`,
+        // Asks for the scale without saying the sheet has none: most sheets print it, it just is not set in the app yet.
+        question: `¿Pueden confirmar la escala de ${sheetForMandante(page.name)}, con el tamaño de papel en que se imprime, o indicar una cota de referencia?`,
         targets: [{ pageId: page.id, pageName: page.name, conditionId: null }],
       });
     } else if (page.status === 'failed') {
@@ -137,7 +150,7 @@ function sheetPendientes(pages: readonly Page[], takeoffs: DetectInput['takeoffs
         title: `Hoja ${page.name}`,
         reason: 'No se pudo procesar la hoja',
         detail: '',
-        question: `La hoja ${page.name} no se pudo procesar. ¿Pueden enviar el plano de nuevo, en PDF o con mejor calidad?`,
+        question: `No pudimos abrir ${sheetForMandante(page.name)}. ¿Pueden enviar el plano de nuevo, en PDF o con mejor calidad?`,
         targets: [{ pageId: null, pageName: page.name, conditionId: null }],
       });
     }
@@ -159,7 +172,7 @@ function unmeasuredPendientes(input: DetectInput): Pendiente[] {
       for (const measurement of takeoff.measurements) {
         if (measurement.condition_id !== condition.id || measurement.value !== null) continue;
         const reason = measurement.reason ?? '';
-        // Already asked as «La hoja no indica escala»: one question, not one per partida.
+        // Already asked as «¿Pueden confirmar la escala de la lámina …?»: one question, not one per partida.
         if (reason === 'missing_scale' && page.scale === null) continue;
         const group = byReason.get(reason) ?? { pages: [], qkeys: new Set<string>() };
         if (!group.pages.includes(page)) group.pages.push(page);
@@ -180,7 +193,7 @@ function unmeasuredPendientes(input: DetectInput): Pendiente[] {
         title: condition.name,
         reason: reasonText,
         detail: `${joinList(specs.map((spec) => quantityLabel(spec.type)))} en ${joinList(sheetNames)}`,
-        question: questionFor(reason, condition.name, joinList(sheetNames), dimensions),
+        question: questionFor(reason, condition.name, joinList(group.pages.map((page) => sheetForMandante(page.name))), dimensions),
         targets: group.pages.map((page) => ({ pageId: page.id, pageName: page.name, conditionId: condition.id })),
       });
     }

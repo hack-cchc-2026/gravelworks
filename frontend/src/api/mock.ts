@@ -11,6 +11,7 @@ import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMo
 import { createMockEstudio, type MockEstudioOptions } from './estudioMock';
 import { createMockPropuesta } from './propuestaMock';
 import { createMockSupuestos } from './supuestosMock';
+import { createMockOrg, type MockOrgOptions } from './orgMock';
 import { createMockExpediente, type MockExpedienteOptions } from './expedienteMock';
 import type { ApiClient, TakeoffScope } from './client';
 import { ApiError } from './errors';
@@ -61,6 +62,8 @@ export type MockOptions = {
   expediente?: MockExpedienteOptions;
   /** The simulated study by partida; with `seed`, every project starts with the Los Aromos item list. */
   estudio?: MockEstudioOptions;
+  /** The simulated person and companies (spec 014); one company where the person is owner by default. */
+  org?: MockOrgOptions;
 };
 
 type Upload = {
@@ -603,7 +606,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     return totals;
   }
 
-  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'copiloto' | 'copilotoProyecto' | 'expediente' | 'estudio' | 'propuesta' | 'supuestos'> = {
+  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'copiloto' | 'copilotoProyecto' | 'expediente' | 'estudio' | 'propuesta' | 'supuestos' | 'org'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -876,6 +879,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     estudio,
     propuesta: createMockPropuesta({ estudio, delayMs, uuid, now }),
     supuestos: createMockSupuestos({ estudio, delayMs }),
+    org: createMockOrg({ delayMs, uuid, now, ...options.org }),
   };
   return { client: { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) }, bridge };
 }

@@ -1,5 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { usePages } from '../api/queries';
+import { ApiError } from '../api/errors';
+import { useApi } from '../api/context';
+import { decimalToNumber } from '../api/estudio';
+import { queryKeys, usePages } from '../api/queries';
 import { useSupersededPages } from '../comparar/superseded';
 import { flujoContractOf } from '../flujo/contract';
 import { useFlujoParams } from '../flujo/store';
@@ -9,12 +13,14 @@ import { getAjustesStore, resumenDeCondiciones } from '../cotizaciones/condicion
 import { getCotizacionesStore } from '../cotizaciones/store';
 import { usePrices } from '../itemizado/prices';
 import { useItemizado } from '../itemizado/useItemizado';
+import { budgetKey } from '../propuesta/queries';
 import { useRevision } from '../revision/useRevision';
 import { buildMaterialLines } from '../materiales/materialLines';
 import { useMateriales } from '../materiales/store';
 import { respaldosDe } from './avance';
 import { todayDay } from './days';
 import { buildOverview, type Overview } from './overview';
+import { activeBudgetRows } from './progress';
 import { saveSnapshot } from './snapshot';
 import { aclaracionesSource } from './sources/aclaraciones';
 import { consultasSource } from './sources/consultas';
@@ -23,6 +29,16 @@ import { cotizacionesSource } from './sources/cotizaciones';
 import { entregablesCifras, entregablesSource } from './sources/entregables';
 import { gestionSource } from './sources/gestion';
 import { presupuestoSource } from './sources/presupuesto';
+
+/** A backend without the study routes answers 404: that reads as no study data yet. */
+const orNone = async <T,>(call: Promise<T>, none: T): Promise<T> => {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return none;
+    throw error;
+  }
+};
 
 export type UseOverview = {
   /** `null` until the sheets, the partidas and the takeoffs are in. */
@@ -34,17 +50,39 @@ export type UseOverview = {
 
 /** The summary of a project: what each module counts, read through the module's own hooks and sources. */
 export function useOverview(projectId: string): UseOverview {
+  const api = useApi();
   const itemizado = useItemizado(projectId);
   const pages = usePages(projectId);
+  const studyItems = useQuery({
+    queryKey: queryKeys.studyItems(projectId),
+    queryFn: () => orNone(api.estudio.listItems(projectId), []),
+  });
+  const revisions = useQuery({
+    queryKey: queryKeys.cubicaciones(projectId),
+    queryFn: () => orNone(api.cubicacion.listRevisions(projectId), []),
+  });
+  const studyBudget = useQuery({
+    queryKey: budgetKey(projectId),
+    queryFn: () => orNone(api.propuesta.getBudget(projectId), null),
+  });
+  const manifest = useQuery({
+    queryKey: queryKeys.cubicacionManifest(projectId),
+    queryFn: () => orNone(api.cubicacion.getManifest(projectId), null),
+  });
   const { prices, currency } = usePrices(projectId);
   const superseded = useSupersededPages(projectId).ids;
   const { state: licitacion } = useLicitacion(projectId);
   const review = useRevision(projectId);
   const materiales = useMateriales(projectId);
-  // The contract of the cash flow, built as the Flujo de caja tab builds it.
+  // The contract of the cash flow: manual Presupuesto offer when valued, otherwise the server working budget's net.
   const budget = useBudgetTotal(projectId);
   const { params: flujoParams } = useFlujoParams(projectId);
-  const contract = flujoContractOf(budget.offer, flujoParams);
+  const serverBudget = studyBudget.data ?? null;
+  const serverNet = serverBudget ? decimalToNumber(serverBudget.net ?? serverBudget.direct_cost) : null;
+  const useServerOffer = budget.offer === null && serverBudget !== null && serverNet !== null && serverNet > 0;
+  const contract = flujoContractOf(useServerOffer ? { neto: serverNet } : budget.offer, flujoParams);
+  const serverActive = serverBudget ? activeBudgetRows(studyItems.data ?? [], serverBudget) : [];
+  const serverPartial = serverActive.some((row) => row.subtotal === null);
 
   // The modules saved in the browser change in other tabs and in other screens: read them again when the window comes back.
   const [version, setVersion] = useState(0);
@@ -59,7 +97,8 @@ export function useOverview(projectId: string): UseOverview {
   }, []);
 
   const error = itemizado.error ?? (pages.isError ? pages.error : null);
-  const ready = itemizado.isReady && pages.isSuccess;
+  const studyPending = studyItems.isPending || revisions.isPending || studyBudget.isPending || manifest.isPending;
+  const ready = itemizado.isReady && pages.isSuccess && !studyPending;
 
   // `version` only forces this to be computed again: the saved modules are read here, at each render.
   void version;
@@ -77,6 +116,10 @@ export function useOverview(projectId: string): UseOverview {
           prices,
           currency,
           superseded,
+          studyItems: studyItems.data ?? [],
+          revisions: revisions.data ?? [],
+          studyBudget: serverBudget,
+          manifest: manifest.data ?? null,
           gestion: gestionSource.read(projectId),
           cotizaciones: cotizacionesSource.read(projectId),
           entregables: entregablesSource.read(projectId),
@@ -84,9 +127,9 @@ export function useOverview(projectId: string): UseOverview {
           flujo: {
             contract: contract.amount,
             fromBudget: contract.fromBudget,
-            partial: contract.fromBudget && budget.missing > 0,
+            partial: contract.fromBudget && (useServerOffer ? serverPartial : budget.missing > 0),
             params: flujoParams,
-            currency: budget.currency,
+            currency: useServerOffer && serverBudget ? serverBudget.currency : budget.currency,
           },
           aclaraciones: aclaracionesSource.read(projectId),
           presupuesto: presupuestoSource.read(projectId),
@@ -119,6 +162,10 @@ export function useOverview(projectId: string): UseOverview {
     refetch: () => {
       itemizado.refetch();
       if (pages.isError) void pages.refetch();
+      void studyItems.refetch();
+      void revisions.refetch();
+      void studyBudget.refetch();
+      void manifest.refetch();
     },
   };
 }

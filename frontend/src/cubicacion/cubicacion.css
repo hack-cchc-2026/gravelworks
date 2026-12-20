@@ -399,6 +399,19 @@
   margin: 0;
 }
 
+.gw-cub__coverage-head {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-cub__backing {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .gw-cub__chapter > th {
   padding-top: var(--space-3);
   font-weight: var(--weight-semibold);

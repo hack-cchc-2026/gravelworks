@@ -430,6 +430,18 @@ describe('a known scale on a cropped plan', () => {
     expect(within(dialog()).getByRole('tab', { name: 'Calibrar' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('applies 1:100 only on purpose, and then says it is not verified (INI-108)', async () => {
+    const user = await renderCropped(null);
+    await user.click(screen.getByRole('button', { name: 'Fija la escala' }));
+    await user.click(within(dialog()).getByText('1:100'));
+    const applyButton = within(dialog()).getByRole('button', { name: 'Aplicar escala' });
+    expect(applyButton).toBeDisabled();
+    await user.click(within(dialog()).getByRole('checkbox', { name: 'Aplicarla igual, sin verificar: la compruebo midiendo una cota' }));
+    expect(applyButton).toBeEnabled();
+    await user.click(applyButton);
+    expect(await screen.findByRole('status')).toHaveTextContent('Escala aplicada sin verificar. Compruébala midiendo una cota');
+  });
+
   it('marks a scale picked from the list as not verified', async () => {
     await renderCropped({ value: 0.12, custom_value: null, source: 'preset' });
     expect(screen.getByRole('button', { name: 'Escala: 1:100, sin verificar' })).toHaveAttribute('data-unverified', 'true');

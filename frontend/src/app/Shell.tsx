@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { Link, Outlet, useMatches } from 'react-router-dom';
 import { AskButton } from '../assistant/AskButton';
+import { AccessGate } from '../empresa/AccessGate';
+import { OrgNav } from '../empresa/OrgNav';
 import { useEdicionRevisionId } from '../cubicacion/useEdicionRevisionId';
 import { EquipoNav } from '../equipo/EquipoNav';
 import { HelpButton } from '../help/HelpButton';
@@ -49,11 +51,14 @@ export function Shell() {
             {assistant && <AskButton />}
             <SearchBox compact={compact} />
             <EquipoNav />
+            <OrgNav />
             <HelpButton />
           </div>
         </header>
         <main className={fullBleed ? 'gw-shell__main gw-shell__main--bleed' : 'gw-shell__main'}>
-          <Outlet />
+          <AccessGate>
+            <Outlet />
+          </AccessGate>
         </main>
         <PwaNotices />
       </div>

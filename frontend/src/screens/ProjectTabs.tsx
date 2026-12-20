@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Building2, Calculator, Gavel, LayoutDashboard, Ruler } from 'lucide-react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { tabPath } from '../project/stages';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { tabGroups, tabOfPath, tabPath } from '../project/stages';
 import { useProjectNav } from '../project/useProjectNav';
 import './screens.css';
 
@@ -48,20 +48,42 @@ export function ProjectStages({ projectId }: { projectId: string }) {
 
 /**
  * Tabs of the current stage. The stages and their tabs come from project/stages.ts; a tab shows only when its
- * route exists. NavLink marks the current one with aria-current="page".
+ * route exists. Tabs that go together show as one group (INI-108): the row lists the groups, and a second, smaller
+ * row lists the tabs of the group open. The current one is marked with aria-current="page".
  */
 export function ProjectTabs({ projectId }: { projectId: string }) {
   const { current } = useProjectNav();
+  const { pathname } = useLocation();
   // On the summary, or outside any stage, there are no tabs: no empty pill either.
   if (!current) return null;
+  const groups = tabGroups(current);
+  const tab = tabOfPath(pathname, current);
+  const open = groups.find((group) => tab !== null && group.tabs.includes(tab));
   return (
-    <nav className="gw-tabs gw-project-tabs" aria-label="Secciones del proyecto">
-      {current.tabs.map((tab) => (
-        // A deeper route (the licitación, inside the itemizado) keeps its tab marked; the index only matches itself.
-        <NavLink key={tab.segment} to={tabPath(projectId, tab)} end={tab.segment === ''}>
-          {tab.label}
-        </NavLink>
-      ))}
-    </nav>
+    <>
+      <nav className="gw-tabs gw-project-tabs" aria-label="Secciones del proyecto">
+        {groups.map((group) =>
+          group.tabs.length === 1 ? (
+            // A deeper route (the licitación, inside the itemizado) keeps its tab marked; the index only matches itself.
+            <NavLink key={group.tabs[0]!.segment} to={tabPath(projectId, group.tabs[0]!)} end={group.tabs[0]!.segment === ''}>
+              {group.label}
+            </NavLink>
+          ) : (
+            <Link key={group.label} to={tabPath(projectId, group.tabs[0]!)} aria-current={group === open ? 'page' : undefined}>
+              {group.label}
+            </Link>
+          ),
+        )}
+      </nav>
+      {open && open.tabs.length > 1 && (
+        <nav className="gw-tabs gw-project-tabs gw-project-subtabs" aria-label={`Vistas de ${open.label}`}>
+          {open.tabs.map((item) => (
+            <NavLink key={item.segment} to={tabPath(projectId, item)}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </>
   );
 }

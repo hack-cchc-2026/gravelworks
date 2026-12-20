@@ -10,6 +10,7 @@ import { ConfirmDelete } from '../gestion/Modal';
 import { MiniProgress } from '../cartera/MiniProgress';
 import { filterRows, NO_FILTERS, portfolioFigures, responsables, type Filters, type PortfolioRow } from '../cartera/portfolio';
 import { PortfolioFigures } from '../cartera/PortfolioFigures';
+import { useEmpresa } from '../empresa/useEmpresa';
 import { RowMenu } from '../cartera/RowMenu';
 import { ESTADO_LABEL, ESTADOS, isEstado, type Estado } from '../cartera/store';
 import { useCarteraRows } from '../cartera/useCarteraRows';
@@ -25,6 +26,8 @@ import { ErrorAlert } from '../ui/ErrorAlert';
 export function ProjectsScreen() {
   const { projects, cartera, rows, today } = useCarteraRows();
   const [creating, setCreating] = useState(false);
+  // A viewer cannot create (the backend answers 403 `role_required`); the button waits until the role is known.
+  const { canEdit } = useEmpresa();
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   // The study that was just marked «Adjudicada» and has no chain yet: the screen offers to create it.
   const [awarded, setAwarded] = useState<{ id: string; name: string } | null>(null);
@@ -37,7 +40,7 @@ export function ProjectsScreen() {
   return (
     <div className="gw-page">
       <PageActions>
-        {!creating && (
+        {!creating && canEdit && (
           <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
             <Plus aria-hidden="true" />
             Nuevo proyecto
@@ -57,7 +60,7 @@ export function ProjectsScreen() {
         </div>
       )}
 
-      {creating && <NewProjectForm onClose={() => setCreating(false)} />}
+      {creating && canEdit && <NewProjectForm onClose={() => setCreating(false)} />}
 
       {projects.isSuccess && projects.data.length > 0 && (
         <>
@@ -190,6 +193,8 @@ function ProjectRow({
   const id = useId();
   const [confirming, setConfirming] = useState(false);
   const deleteProject = useDeleteProject();
+  // Deleting a project is for an admin or an owner of the company (spec 014).
+  const { canAdmin } = useEmpresa();
   const second = meta([
     <span key="estado" className={estado === 'adjudicada' ? 'gw-badge gw-badge--success' : 'gw-badge'}>
       {ESTADO_LABEL[estado]}
@@ -227,7 +232,7 @@ function ProjectRow({
         suggestions={suggestions}
         onEstado={onEstado}
         onResponsable={onResponsable}
-        onDelete={() => setConfirming(true)}
+        onDelete={canAdmin ? () => setConfirming(true) : undefined}
       />
       {confirming && (
         <ConfirmDelete

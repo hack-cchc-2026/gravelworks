@@ -237,3 +237,26 @@ describe('Dentro de un proyecto', () => {
     expect(within(tarjeta).getByRole('link', { name: 'Ver todo' })).toHaveAttribute('href', paths.subgerente(PROJECT_ID));
   });
 });
+
+describe('Proyectos de prueba', () => {
+  it('la portada no muestra ni cuenta los proyectos de prueba', async () => {
+    const QA_ID = 'p-qa';
+    const conPrueba = () =>
+      fixtureClient({
+        listProjects: async () => [
+          { id: PROJECT_ID, name: 'Sede vecinal Pudahuel', created_at: '2026-12-10T15:00:00Z' },
+          { id: QA_ID, name: 'QA Claude 2026-12-20 <b>test</b>', created_at: '2026-12-19T15:00:00Z' },
+        ],
+      });
+    seed();
+    localStorage.setItem(`gw:gestion:${QA_ID}`, JSON.stringify(gestionDePrueba()));
+    renderApp(paths.subgerente(), { client: conPrueba() });
+    await screen.findByRole('article', { name: /Avisar a Ana Rojas/ });
+    expect(screen.queryByText(/QA Claude/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /QA Claude/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Sede vecinal Pudahuel' })).toBeInTheDocument();
+    // Las mismas propuestas que con solo el proyecto real: ninguna repetida por el de prueba.
+    const tarjetas = screen.getAllByRole('article').map((tarjeta) => tarjeta.getAttribute('aria-label') ?? tarjeta.textContent);
+    expect(new Set(tarjetas).size).toBe(tarjetas.length);
+  });
+});
