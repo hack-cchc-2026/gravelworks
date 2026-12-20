@@ -7,8 +7,13 @@ import { paths } from '../app/paths';
 import { ComparePanel } from './ComparePanel';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
-import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion } from './queries';
+import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
+import { useApi } from '../api/context';
+import type { PublicationOut } from '../api/estudio';
+import { CoverageSummary, FilteredStudy, StudyFiltersBar, StudyTable } from './StudyResult';
+import { PUBLICATION_OUTCOME_LABEL, studyErrorMessage } from './studyFormat';
+import { joinStudy, NO_FILTERS, type StudyFilters, type StudyRow } from './studyJoin';
 
 /** HU-21: ask for a child revision that incorporates the chosen corrections. */
 function RefineCard({ projectId, revision, feedback }: { projectId: string; revision: Revision; feedback: readonly ReviewFeedback[] }) {
@@ -266,12 +271,127 @@ function ItemsTable({
   );
 }
 
+/** A study partida the revision did not deliver, shown as pending in the panel. */
+function placeholderItem(row: StudyRow): CubicacionItem {
+  return {
+    id: row.code,
+    source_item_id: row.code,
+    description: row.study?.description ?? row.code,
+    unit: row.study?.unit ?? null,
+    quantity: null,
+    status: 'pending',
+    evidence_ids: [],
+    missing_information: ['Esta revisión no entregó la partida.'],
+  };
+}
+
+/**
+ * TODO(CUB-02, G06): publish the revision into the study as proposals. Only the simulation has the routes; the card
+ * does not show against the real backend until `publicationAvailable` turns true.
+ */
+function PublishCard({ projectId, revisionId, publication }: { projectId: string; revisionId: string; publication: PublicationOut | null | undefined }) {
+  const publish = usePublishRevision(projectId, revisionId);
+  const counts = publication ? (Object.entries(publication.counts) as [keyof typeof PUBLICATION_OUTCOME_LABEL, number][]).filter(([, count]) => count > 0) : [];
+  return (
+    <section className="gw-card gw-card--pad gw-cub__publish" aria-label="Publicación en el estudio">
+      <div className="gw-cub__head">
+        <h2>Estudio</h2>
+        {!publication && (
+          <button type="button" className="gw-btn gw-btn--sm" disabled={publish.isPending} aria-busy={publish.isPending} onClick={() => publish.mutate()}>
+            Publicar en el estudio
+          </button>
+        )}
+      </div>
+      {publication ? (
+        <ul className="gw-cub__counts" aria-label="Resultado de la publicación">
+          {counts.map(([outcome, count]) => (
+            <li key={outcome}>
+              {PUBLICATION_OUTCOME_LABEL[outcome]} <span className="gw-num">{count}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="gw-muted gw-wrap">Las cantidades de esta revisión entran al estudio como propuestas pendientes de aprobación.</p>
+      )}
+      {publish.error && (
+        <p className="gw-field-error" role="alert">
+          {studyErrorMessage(publish.error)}
+        </p>
+      )}
+    </section>
+  );
+}
+
+/** G07: the result by chapter with filters, and the traceability and decisions of the partida that is open. */
+function StudyWork({
+  projectId,
+  revision,
+  doc,
+  feedback,
+  mode,
+}: {
+  projectId: string;
+  revision: Revision;
+  doc: CubicacionRevisionDocument;
+  feedback: readonly ReviewFeedback[];
+  mode: { kind: 'review' } | { kind: 'read' };
+}) {
+  const api = useApi();
+  const study = useStudyItems(projectId);
+  const publication = useStudyPublication(projectId, revision.id);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [filters, setFilters] = useState<StudyFilters>(NO_FILTERS);
+  const hasStudy = (study.data?.length ?? 0) > 0;
+  const groups = joinStudy(doc.items, study.data);
+  const row = selected ? groups.flatMap((group) => group.rows).find((candidate) => candidate.code === selected) : undefined;
+  const item = row ? (row.item ?? placeholderItem(row)) : undefined;
+
+  // The table waits for the study, so its chapters do not reshuffle under the person's pointer.
+  if (study.isPending) {
+    return (
+      <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando el estudio">
+        <span className="gw-skeleton gw-skeleton--text" style={{ width: '40%' }} />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <CoverageSummary groups={groups} />
+      {hasStudy && api.estudio.publicationAvailable && <PublishCard projectId={projectId} revisionId={revision.id} publication={publication.data} />}
+      {study.error && (
+        <ErrorAlert onRetry={() => void study.refetch()} small>
+          {studyErrorMessage(study.error)}
+        </ErrorAlert>
+      )}
+      <StudyFiltersBar filters={filters} hasStudy={hasStudy} onChange={setFilters} />
+      <div className={item ? 'gw-cub__work has-panel' : 'gw-cub__work'}>
+        <FilteredStudy groups={groups} filters={filters}>
+          {(shown) => <StudyTable groups={shown} selected={selected} onSelect={setSelected} hasStudy={hasStudy} />}
+        </FilteredStudy>
+        {item && row && (
+          <ItemPanel
+            projectId={projectId}
+            revisionId={revision.id}
+            doc={doc}
+            item={item}
+            feedback={feedback}
+            mode={row.item ? mode : { kind: 'read' }}
+            onClose={() => setSelected(null)}
+            study={hasStudy ? row.study : undefined}
+            publication={publication.data}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
 /** One revision: its state while it runs or when it fails, and its partidas when it is complete (HU-19 to HU-22). */
 export function RevisionView({ projectId, revisionId }: { projectId: string; revisionId: string }) {
   const query = useCubicacion(projectId, revisionId);
   const revision = query.data;
   const feedback = useCubicacionFeedback(projectId, revision?.status === 'completed' || revision?.status === 'draft' ? revisionId : undefined);
-  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     if (revision?.status === 'failed') console.error('cubicacion failed', revision.error.code, revision.error.message);
@@ -291,7 +411,6 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
   }
 
   const doc = revision.result;
-  const item = doc && selected ? doc.items.find((candidate) => candidate.id === selected) : undefined;
 
   return (
     <div className="gw-cub__main">
@@ -321,32 +440,18 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
       )}
       {revision.status === 'draft' && <DraftView projectId={projectId} revision={revision} feedback={feedback.data ?? []} />}
 
-      {doc && (
+      {doc && revision.status === 'completed' && (
         <>
-          <ul className="gw-cub__counts" aria-label="Partidas por status">
-            {(Object.keys(ITEM_STATUS_LABEL) as (keyof typeof ITEM_STATUS_LABEL)[]).map((status) => (
-              <li key={status}>
-                <span className={`gw-badge ${ITEM_STATUS_TONE[status]}`}>{ITEM_STATUS_LABEL[status]}</span> <span className="gw-num">{doc.items.filter((entry) => entry.status === status).length}</span>
-              </li>
-            ))}
-          </ul>
           <CompareWithParent projectId={projectId} revision={revision} />
-          {revision.status === 'completed' && feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
-          <div className={item ? 'gw-cub__work has-panel' : 'gw-cub__work'}>
-            <ItemsTable items={doc.items} selected={selected} onSelect={setSelected} />
-            {item && (
-              <ItemPanel
-                projectId={projectId}
-                revisionId={revision.id}
-                doc={doc}
-                item={item}
-                feedback={feedback.data ?? []}
-                // A manual edition does not ask the agent for a child: its corrections were applied when it closed.
-                mode={revision.status === 'completed' && revision.input ? { kind: 'review' } : { kind: 'read' }}
-                onClose={() => setSelected(null)}
-              />
-            )}
-          </div>
+          {feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
+          <StudyWork
+            projectId={projectId}
+            revision={revision}
+            doc={doc}
+            feedback={feedback.data ?? []}
+            // A manual edition does not ask the agent for a child: its corrections were applied when it closed.
+            mode={revision.input ? { kind: 'review' } : { kind: 'read' }}
+          />
         </>
       )}
     </div>
