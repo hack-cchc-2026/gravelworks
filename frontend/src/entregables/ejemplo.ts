@@ -27,7 +27,7 @@ const REPARTO: { responsableId: string; dias: number; estado: EstadoEntregable }
 /**
  * The 13 items of the simulated reading of the bases, spread over the three envelopes with the people of the sample
  * team of Gestión: three are ready or delivered and two are overdue. They are marked as coming from the simulated
- * reading, so the tab keeps saying «Lectura de bases simulada para la demo».
+ * reading, so the tab keeps saying «Lista típica de licitación de obra: revisa cada fuente con tus bases».
  */
 export function ejemploEntregables(today: Day): EntregablesState {
   return {

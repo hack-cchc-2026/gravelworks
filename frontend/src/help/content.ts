@@ -85,7 +85,7 @@ const GESTION: HelpSection[] = [
 
 const ENTREGABLES: HelpSection[] = [
   { title: 'Entregables', text: 'Lo que las bases piden entregar en cada sobre: administrativo, técnico y económico. Cada uno tiene responsable, vencimiento y estado.' },
-  { title: 'Cargar desde las bases', text: 'Arma una lista típica de licitación de obra. Es una lectura simulada para la demo: no lee tus bases, así que revisa cada fuente. Si ya hay entregables, pide confirmación antes de reemplazarlos.' },
+  { title: 'Cargar desde las bases', text: 'Arma una lista típica de licitación de obra. No lee tus bases: revisa cada fuente contra ellas. Si ya hay entregables, pide confirmación antes de reemplazarlos.' },
   { title: 'Responsables y fechas', text: 'Los responsables son el equipo de Gestión. Cada entregable vence, por defecto, dos días antes del cierre que anotaste en Gestión.' },
   { title: 'Vencidos', text: 'Un entregable vence cuando pasa su fecha y no está Listo ni Entregado. Los vencidos también salen como alerta en el Resumen.' },
 ];

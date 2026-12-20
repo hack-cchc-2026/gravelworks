@@ -146,7 +146,7 @@ export function EntregablesScreen() {
             </button>
           }
         >
-          Todavía no hay entregables. {AVISO_SIMULADO}.
+          Todavía no hay entregables.
         </EmptyState>
       ) : (
         <>
@@ -172,7 +172,7 @@ export function EntregablesScreen() {
             <p className="gw-ent__sim gw-ent__sim--bar">
               <Wand2 aria-hidden="true" />
               <span>
-                {AVISO_SIMULADO}. Las fuentes de la lista son de ejemplo: contrástalas con las bases reales antes de usarla.
+                {AVISO_SIMULADO}.
               </span>
             </p>
           )}
