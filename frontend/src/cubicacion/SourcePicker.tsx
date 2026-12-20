@@ -63,7 +63,7 @@ export function SourcePicker({ projectId }: { projectId: string }) {
         </button>
       </div>
       {sources.data.length === 0 ? (
-        <p className="gw-muted">El proyecto todavía no tiene fuentes listas. Sube los planos en Hojas.</p>
+        <p className="gw-muted">La cubicación se hace con planos en PDF y este proyecto todavía no tiene ninguno. Súbelos en Hojas.</p>
       ) : (
         <ul className="gw-list gw-list--dense gw-cub__sources" aria-label="Fuentes">
           {sources.data.map((source) => {
