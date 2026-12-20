@@ -70,13 +70,13 @@ describe('EntregablesScreen: encaje', () => {
 });
 
 describe('EntregablesScreen: sin entregables', () => {
-  it('explains what to do, offers both ways to start and says the reading is simulated', async () => {
+  it('says so in one line that the reading is simulated, offers to load from the bases, and the head adds one by hand', async () => {
     await open();
-    expect(screen.getByRole('heading', { level: 2, name: 'Todavía no hay entregables' })).toBeVisible();
-    expect(screen.getByText('Lectura de bases simulada para la demo.')).toBeVisible();
-    const empty = screen.getByRole('heading', { level: 2, name: 'Todavía no hay entregables' }).closest('.gw-empty') as HTMLElement;
-    expect(within(empty).getByRole('button', { name: 'Cargar desde las bases' })).toBeVisible();
-    expect(within(empty).getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
+    const line = screen.getByText('Todavía no hay entregables. Lectura de bases simulada para la demo.');
+    expect(line).toBeVisible();
+    const empty = line.closest('.gw-empty-state') as HTMLElement;
+    expect(within(empty).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cargar desde las bases']);
+    expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
   });
 });
 
