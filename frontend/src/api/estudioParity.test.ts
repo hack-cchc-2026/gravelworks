@@ -1,4 +1,5 @@
 // @vitest-environment node
+/// <reference types="node" />
 /**
  * Parity of the contract-04 types (`estudio.ts`) with the pydantic models of the Takeoff reference
  * (`backend/app/study_schemas.py`). The reference is read with `git show`, never copied.
