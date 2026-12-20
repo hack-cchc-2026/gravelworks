@@ -96,6 +96,7 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
   return {
     listProjects: () => request('GET', '/projects'),
     createProject: (name) => request('POST', '/projects', { name }),
+    deleteProject: (projectId) => request('DELETE', `/projects/${id(projectId)}`),
     getProject: (projectId) => request('GET', `/projects/${id(projectId)}`),
 
     createUpload: (projectId, req) => request('POST', `/projects/${id(projectId)}/uploads`, req),

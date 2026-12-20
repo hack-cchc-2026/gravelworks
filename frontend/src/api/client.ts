@@ -43,6 +43,8 @@ export type UploadProgress = { loaded: number; total: number };
 export interface ApiClient {
   listProjects(): Promise<Project[]>;
   createProject(name: string): Promise<Project>;
+  /** Borrado definitivo del proyecto y de todo lo que contiene (contrato 01 §4). */
+  deleteProject(projectId: string): Promise<void>;
   getProject(projectId: string): Promise<Project>;
 
   /** Upload step 1: declare the file and get where to PUT it. */

@@ -1,11 +1,12 @@
-import { ChevronRight, FolderOpen, Plus } from 'lucide-react';
+import { ChevronRight, FolderOpen, Plus, Trash2 } from 'lucide-react';
 import { ProjectLogo } from '../ui/ProjectLogo';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
-import { useCreateProject } from '../api/queries';
+import { useCreateProject, useDeleteProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { PageActions, PageFilters } from '../app/PageActions';
+import { ConfirmDelete } from '../gestion/Modal';
 import { MiniProgress } from '../cartera/MiniProgress';
 import { filterRows, NO_FILTERS, portfolioFigures, responsables, type Filters, type PortfolioRow } from '../cartera/portfolio';
 import { PortfolioFigures } from '../cartera/PortfolioFigures';
@@ -187,6 +188,8 @@ function ProjectRow({
 }) {
   const { project, estado, responsable, figures } = row;
   const id = useId();
+  const [confirming, setConfirming] = useState(false);
+  const deleteProject = useDeleteProject();
   const second = meta([
     <span key="estado" className={estado === 'adjudicada' ? 'gw-badge gw-badge--success' : 'gw-badge'}>
       {ESTADO_LABEL[estado]}
@@ -217,7 +220,24 @@ function ProjectRow({
         <span className="gw-muted gw-num gw-project-row__date">{formatDate(project.created_at)}</span>
         <ChevronRight aria-hidden="true" />
       </Link>
+      <button
+        type="button"
+        className="gw-icon-btn gw-icon-btn--sm gw-project-row__delete"
+        aria-label={`Borrar ${project.name}`}
+        onClick={() => setConfirming(true)}
+      >
+        <Trash2 aria-hidden="true" />
+      </button>
       <RowMenu projectName={project.name} estado={estado} responsable={responsable} suggestions={suggestions} onEstado={onEstado} onResponsable={onResponsable} />
+      {confirming && (
+        <ConfirmDelete
+          title="Borrar proyecto"
+          message={`¿Borrar «${project.name}»? Se borran también sus planos, partidas, mediciones y estudio. No se puede deshacer.${deleteProject.isError ? ` ${errorMessage(deleteProject.error)}` : ''}`}
+          action={deleteProject.isPending ? 'Borrando' : 'Borrar proyecto'}
+          onClose={() => setConfirming(false)}
+          onConfirm={() => deleteProject.mutate(project.id, { onSuccess: () => setConfirming(false) })}
+        />
+      )}
     </li>
   );
 }
