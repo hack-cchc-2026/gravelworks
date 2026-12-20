@@ -127,7 +127,6 @@ export function RevisionScreen() {
       <section className="gw-rev__section" aria-labelledby="gw-rev-inconsistencias">
         <div className="gw-rev__section-head">
           <h2 id="gw-rev-inconsistencias">Inconsistencias</h2>
-          <span className="gw-muted">Lo que no cuadra entre los datos del proyecto.</span>
         </div>
         {inconsistencias.length === 0 ? (
           <Vacio titulo={revision.inconsistencias.length === 0 ? 'No hay inconsistencias: los datos del proyecto cuadran entre sí.' : 'Ninguna inconsistencia con estos filtros.'} />
@@ -143,7 +142,6 @@ export function RevisionScreen() {
       <section className="gw-rev__section" aria-labelledby="gw-rev-supuestos">
         <div className="gw-rev__section-head">
           <h2 id="gw-rev-supuestos">Supuestos y preguntas</h2>
-          <span className="gw-muted">Lo que la aplicación da por cierto y no está respaldado.</span>
         </div>
         <div className="gw-card gw-card--pad gw-rev__goal">
           <ul className="gw-rev__figures" aria-label="Estado de los supuestos">
@@ -156,12 +154,10 @@ export function RevisionScreen() {
             <li>
               <strong className="gw-num">{cuenta.resueltos}</strong> {cuenta.resueltos === 1 ? 'resuelto' : 'resueltos'}
             </li>
+            {cierre !== null && faltan !== null && (
+              <li className="gw-muted">{faltan >= 0 ? `Cierre el ${formatDay(cierre)} (${faltan === 0 ? 'hoy' : plural(faltan, 'día', 'días')})` : `El cierre fue el ${formatDay(cierre)}`}</li>
+            )}
           </ul>
-          <p className="gw-muted">
-            Meta: bajar los supuestos antes del cierre
-            {cierre !== null && faltan !== null && (faltan >= 0 ? `, el ${formatDay(cierre)} (${faltan === 0 ? 'hoy' : plural(faltan, 'día', 'días')})` : `; el cierre fue el ${formatDay(cierre)}`)}.
-            Cada supuesto trae la pregunta para el mandante.
-          </p>
           {notice && (
             <p role="status" className={notice.tone === 'error' ? 'gw-rev__notice is-error' : 'gw-rev__notice'}>
               {notice.text}{' '}

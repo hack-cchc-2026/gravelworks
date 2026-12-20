@@ -533,12 +533,12 @@ describe('GestionScreen: vistas', () => {
     expect(section.getByRole('img', { name: /^Cronograma del .*: 6 elementos/ })).toBeInTheDocument();
   });
 
-  it('cronograma: with nothing loaded it says what to load and links the other tabs', async () => {
+  it('cronograma: with nothing loaded it says so in one line, with the key dates as its one action', async () => {
     await open();
     const section = within(screen.getByRole('region', { name: 'Cronograma' }));
-    expect(section.getByRole('heading', { level: 3, name: 'Todavía no hay nada que dibujar' })).toBeInTheDocument();
-    expect(section.getByRole('link', { name: 'Ir a Entregables' })).toHaveAttribute('href', paths.entregables(PROJECT_ID));
-    expect(section.getByRole('link', { name: 'Ir a Cotizaciones' })).toHaveAttribute('href', paths.cotizaciones(PROJECT_ID));
+    expect(section.getByText('Todavía no hay nada que dibujar.')).toBeInTheDocument();
+    expect(section.getAllByRole('button', { name: 'Ver fechas clave' })).toHaveLength(1);
+    expect(section.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('the empty project offers the typical tasks once, in the head', async () => {

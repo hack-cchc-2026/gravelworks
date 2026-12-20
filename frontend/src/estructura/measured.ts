@@ -11,6 +11,12 @@ export type Measured = {
 };
 
 /**
+ * A partida whose name says losa is a slab even when its name files it under another element, like «Losa o radier»
+ * under fundaciones; unless a person moved it to another element.
+ */
+const SLAB_NAME = /\blosas?\b/i;
+
+/**
  * The totals the itemizado already has: the area (m²) of the conditions that are slabs and the length (m) of the ones
  * that are walls. A row not measured adds nothing and does not become zero; with none measured the answer is `null`.
  */
@@ -21,7 +27,7 @@ export function measuredTotals(rows: readonly ItemRow[], elements: Readonly<Reco
   for (const row of rows) {
     if (row.value === null || row.pending !== null) continue;
     const element = elementOf(row.conditionId, row.name, elements);
-    if (element === 'losas' && row.uom === 'SM' && !seen.has(`s|${row.conditionId}`)) {
+    if ((element === 'losas' || (elements[row.conditionId] === undefined && SLAB_NAME.test(row.name))) && row.uom === 'SM' && !seen.has(`s|${row.conditionId}`)) {
       // One area per condition: a condition with two area quantities is counted once.
       seen.add(`s|${row.conditionId}`);
       slab = (slab ?? 0) + row.value;

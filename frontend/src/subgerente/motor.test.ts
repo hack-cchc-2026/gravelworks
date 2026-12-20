@@ -147,7 +147,7 @@ describe('fuentes de la app, con los datos de ejemplo de Las Araucarias', () => 
     const consultas = acciones.find((accion) => accion.id.startsWith('consultas:'))!;
     expect(consultas.borrador?.cuerpo).toContain('1. ¿El radier lleva malla?');
     expect(consultas.borrador?.cuerpo).toContain('2. ¿Quién entrega el empalme eléctrico?');
-    expect(acciones.find((accion) => accion.id.includes('sin-precio'))!.porque).toContain('14 partidas');
+    expect(acciones.find((accion) => accion.id.includes('sin-precio'))!.porque).toContain('14 filas del itemizado');
     expect(acciones.find((accion) => accion.id.includes(':gastos:'))!.porque).toContain('3 de 8');
     expect(acciones.find((accion) => accion.id.includes(':notas:'))!.porque).toContain('2 de 9');
     expect(acciones.some((accion) => accion.id.includes(':comparar:'))).toBe(true);

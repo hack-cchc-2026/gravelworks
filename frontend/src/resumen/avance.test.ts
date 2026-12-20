@@ -83,7 +83,7 @@ describe('the fronts', () => {
   });
 
   it('Precios unitarios: partidas with a price or an APU', () => {
-    expect(frente({ ...NONE, precios: makeBar(4, 13) }, 'precios')).toMatchObject({ estado: 'avance', percent: 30, detail: '4 de 13 partidas con precio o con APU.', to: '/projects/p-1/presupuesto' });
+    expect(frente({ ...NONE, precios: makeBar(4, 13) }, 'precios')).toMatchObject({ estado: 'avance', percent: 30, detail: '4 de 13 filas del itemizado con precio o con APU.', to: '/projects/p-1/presupuesto' });
     expect(frente({ ...NONE, precios: makeBar(0, 13) }, 'precios').estado).toBe('sin-iniciar');
   });
 
@@ -101,7 +101,7 @@ describe('the fronts', () => {
     expect(frente({ ...NONE, precios: makeBar(5, 13), respaldadas: makeBar(2, 13) }, 'estudio-precios')).toMatchObject({
       estado: 'avance',
       percent: 15,
-      detail: '2 de 13 partidas respaldadas (cotización, APU o proyectos similares).',
+      detail: '2 de 13 filas respaldadas (cotización, APU o proyectos similares).',
     });
     expect(frente({ ...NONE, precios: makeBar(5, 13), respaldadas: makeBar(0, 13) }, 'estudio-precios')).toMatchObject({ estado: 'sin-iniciar', percent: null });
   });
