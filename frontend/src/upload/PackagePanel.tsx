@@ -4,7 +4,8 @@ import type { PreparedArchive, UnavailableKind } from '../api/expediente';
 import { paths } from '../app/paths';
 import { packageVersion } from '../cubicacion/packagePlan';
 import { PlanEntryList } from '../cubicacion/PlanEntryList';
-import { usePackagePlan } from '../cubicacion/queries';
+import { ManifestList, ManifestStatus } from '../cubicacion/ManifestList';
+import { useManifest, usePackagePlan } from '../cubicacion/queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
 import './upload.css';
 
@@ -27,12 +28,17 @@ export type PreparingState = {
 /**
  * The project packages on Hojas (CUB-01): what each ZIP brought, with its discipline, version and preparation state,
  * including doubtful, failed and unreadable members. The list comes from the backend, so it is the same after a
- * reload; only the note about the last preparation belongs to this visit.
+ * reload; only the note about the last preparation belongs to this visit. With a backend 1.2 (CUB-03) the states are
+ * the live manifest's, asked again while something is being prepared, and a failed document can be retried.
  */
 export function PackagePanel({ projectId, preparing }: { projectId: string; preparing: PreparingState }) {
   const { plan, archives, itemCount, error, refetch } = usePackagePlan(projectId);
+  const manifest = useManifest(projectId).data;
+  const live = manifest && manifest.state !== 'empty' ? manifest : null;
   const packaged = plan?.entries.filter((entry) => entry.archive !== null) ?? [];
   const last = preparing.last;
+  const sortedArchives = [...(archives ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const orphans = live ? live.documents.filter((doc) => !sortedArchives.some((archive) => archive.id === doc.archive_id)) : [];
 
   return (
     <>
@@ -64,7 +70,32 @@ export function PackagePanel({ projectId, preparing }: { projectId: string; prep
       {error != null && (archives === undefined || archives.length > 0) && (
         <ErrorAlert onRetry={() => void refetch()}>{errorMessage(error)}</ErrorAlert>
       )}
-      {plan && archives && archives.length > 0 && (
+      {live && (
+        <section className="gw-card gw-card--pad gw-package" aria-label="Antecedentes">
+          <h2 className="gw-package__title">Antecedentes</h2>
+          <ManifestStatus manifest={live} where="hojas" />
+          {itemCount > 0 && <p className="gw-muted">Itemizado del mandante: {plural(itemCount, 'partida', 'partidas')}.</p>}
+          {sortedArchives.map((archive) => {
+            const documents = live.documents.filter((doc) => doc.archive_id === archive.id);
+            if (documents.length === 0) return null;
+            return (
+              <div key={archive.id} className="gw-package__archive">
+                <h3 className="gw-package__name">
+                  {archive.filename} <span className="gw-muted">· {packageVersion(archive.created_at)}</span>
+                </h3>
+                <ManifestList projectId={projectId} documents={documents} label={`Documentos de ${archive.filename}`} />
+              </div>
+            );
+          })}
+          {orphans.length > 0 && (
+            <div className="gw-package__archive">
+              <h3 className="gw-package__name">Otros antecedentes</h3>
+              <ManifestList projectId={projectId} documents={orphans} label="Otros antecedentes" />
+            </div>
+          )}
+        </section>
+      )}
+      {!live && plan && archives && archives.length > 0 && (
         <section className="gw-card gw-card--pad gw-package" aria-label="Antecedentes">
           <h2 className="gw-package__title">Antecedentes</h2>
           {itemCount > 0 && <p className="gw-muted">Itemizado del mandante: {plural(itemCount, 'partida', 'partidas')}.</p>}

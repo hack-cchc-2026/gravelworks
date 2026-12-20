@@ -1,5 +1,9 @@
 import type {
+  Contribution,
   CubicacionItem,
+  CubicacionRevisionDocument,
+  ItemMethod,
+  QualityCheck,
   CubicacionItemStatus,
   Evidence,
   FeedbackAction,
@@ -122,6 +126,22 @@ export const OUTCOME_TONE: Record<FeedbackOutcome['status'], string> = {
   needs_review: 'gw-badge--warning',
   superseded: 'gw-badge--outline',
 };
+
+/** 1.1: the severity of a quality check, as the person reads it. */
+export const QUALITY_SEVERITY_LABEL: Record<QualityCheck['severity'], string> = { demoted: 'Degradada', error: 'Error', aviso: 'Aviso' };
+export const QUALITY_SEVERITY_TONE: Record<QualityCheck['severity'], string> = { demoted: 'gw-badge--warning', error: 'gw-badge--danger', aviso: 'gw-badge--outline' };
+
+/** 1.1: the kind of a measure in the breakdown of an item. */
+export const CONTRIBUTION_KIND_LABEL: Record<Contribution['kind'], string> = { measured: 'Medida', read: 'Leída', assumed: 'Supuesta', derived: 'Derivada' };
+
+/** 1.1: who computed the quantity. */
+export const METHOD_ENGINE_LABEL: Record<NonNullable<ItemMethod['engine']>, string> = { v7: 'Motor V7', agent: 'Agente', manual: 'A mano' };
+
+/** 1.1: the quality checks that concern an item, directly or through one of its evidences. */
+export function itemQualityChecks(doc: CubicacionRevisionDocument, item: Pick<CubicacionItem, 'id' | 'evidence_ids'>): QualityCheck[] {
+  const evidence = new Set(item.evidence_ids);
+  return (doc.quality?.checks ?? []).filter((check) => check.item_id === item.id || (check.evidence_id !== undefined && evidence.has(check.evidence_id)));
+}
 
 export const EVIDENCE_KIND_LABEL: Record<Evidence['kind'], string> = {
   direct_measurement: 'Medición directa',

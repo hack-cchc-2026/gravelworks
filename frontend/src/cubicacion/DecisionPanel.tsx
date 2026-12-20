@@ -1,9 +1,8 @@
 import { useId, useState } from 'react';
-import { useApi } from '../api/context';
 import { decimalToNumber, type ItemDecision, type ItemOut, type PublicationOut, type StudyApproval, type StudyInclusion } from '../api/estudio';
 import { formatAmount, unitLabel } from './format';
 import { useAdoptProposal, useStudyDecision } from './queries';
-import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE, METHOD_LABEL, REQUEST_INFO_PREFIX, savedReviewer, saveReviewer, studyErrorMessage } from './studyFormat';
+import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE, METHOD_LABEL, REQUEST_INFO_PREFIX, savedReviewer, saveReviewer, studyErrorMessage, publicationErrorMessage } from './studyFormat';
 
 type Choice = { label: string; approval?: StudyApproval; inclusion?: StudyInclusion; requestInfo?: boolean };
 
@@ -26,8 +25,7 @@ const INCLUSION_CHOICES: Choice[] = [
 export function DecisionPanel({ projectId, study, publication }: { projectId: string; study: ItemOut | null; publication?: PublicationOut | null }) {
   const ids = { reviewer: useId(), reason: useId() };
   const decide = useStudyDecision(projectId);
-  const adopt = useAdoptProposal(projectId);
-  const api = useApi();
+  const adopt = useAdoptProposal(projectId, publication?.revision_id);
   const [reviewer, setReviewer] = useState(savedReviewer);
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -44,7 +42,7 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
 
   const { review } = study;
   const quantity = decimalToNumber(review.quantity);
-  const held = publication?.items.find((entry) => entry.item_id === study.id && entry.outcome === 'held_human_revision');
+  const held = publication?.entries.find((entry) => entry.item_id === study.id && entry.outcome === 'held_human_revision' && entry.adopted_version === null);
   const busy = decide.isPending || adopt.isPending;
 
   function validate(): { reviewer: string; reason: string } | null {
@@ -82,16 +80,16 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
 
   async function adoptProposal() {
     const valid = validate();
-    if (!valid || !study || !publication) return;
+    if (!valid || !study || !publication || !held) return;
     setProblem(null);
     saveReviewer(valid.reviewer);
     try {
-      const out = await adopt.mutateAsync({ itemId: study.id, publicationId: publication.id, input: { version: study.review.version, ...valid } });
+      const out = await adopt.mutateAsync({ publicationId: publication.id, code: held.code, input: { version: study.review.version, ...valid } });
       setReason('');
       setNotice(`Propuesta adoptada en la versión ${out.review.version}; las decisiones quedan pendientes.`);
     } catch (error) {
       setNotice(null);
-      setProblem(studyErrorMessage(error));
+      setProblem(publicationErrorMessage(error));
     }
   }
 
@@ -144,7 +142,7 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
             {choice.label}
           </button>
         ))}
-        {held && api.estudio.publicationAvailable && (
+        {held && (
           <button type="button" className="gw-btn gw-btn--sm" disabled={busy} onClick={() => void adoptProposal()}>
             Adoptar la propuesta
           </button>

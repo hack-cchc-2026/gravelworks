@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreateRevisionInput, Revision } from '../api/cubicacion';
+import { ApiError } from '../api/errors';
 import type { PackageDocument } from '../api/expediente';
 import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
 import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
@@ -112,14 +113,15 @@ describe('Cubicación', () => {
     await waitFor(() => expect(within(history).getAllByText('Completa')).toHaveLength(2), LONG);
   }, 15000);
 
-  it('CUB-01: uses the ready package by itself, sends its text documents and lists every member that stays out', async () => {
+  it('CUB-01 (backend before 1.2, no manifest): uses the ready package by itself, sends its text documents and lists every member that stays out', async () => {
     const doc = (id: string, path: string, extra: Partial<PackageDocument> = {}): PackageDocument => ({
       id, path, byte_size: 10, suggested_category: 'otro', category: 'otro', decision: 'confirmado', reason: 'texto del servidor', source_file_id: null, ...extra,
     });
     const archive = (id: string, created_at: string, documents: PackageDocument[]) => ({ id, filename: `${id}.zip`, sha256: id, byte_size: 10, created_at, documents });
     const client = createMockClient({
       seed: true,
-      cubicacion: { pollsToComplete: 50 },
+      // Without the manifest route the client-side plan of CUB-01 decides (`listArchives` off = no manifest).
+      cubicacion: { pollsToComplete: 50, listArchives: undefined },
       expediente: {
         itemCount: { [PROJECT]: 71 },
         archives: {
@@ -288,4 +290,112 @@ describe('Cubicación', () => {
     expect(mother.result.items.find((entry) => entry.id === '7.1')?.quantity).toBe(2);
   }, 20000);
 
+});
+
+describe('Cubicación › manifiesto de antecedentes (CUB-03)', () => {
+  const doc = (id: string, path: string, extra: Partial<PackageDocument> = {}): PackageDocument => ({
+    id, path, byte_size: 10, suggested_category: 'otro', category: 'otro', decision: 'confirmado', reason: 'texto del servidor', source_file_id: null, ...extra,
+  });
+  const withPackage = (documents: PackageDocument[], cubicacion: MockOptions['cubicacion'] = {}) =>
+    createMockClient({
+      seed: true,
+      cubicacion: { pollsToComplete: 50, ...cubicacion },
+      expediente: { archives: { [PROJECT]: [{ id: 'zip', filename: 'Los Aromos.zip', sha256: 'zip', byte_size: 10, created_at: '2026-12-19T10:00:00Z', documents }] } },
+    });
+
+  it('polls the manifest while a document is being prepared, then asks with no sources and shows the frozen manifest', async () => {
+    const client = withPackage([doc('arq', 'planos/ARQ-01.pdf', { category: 'arquitectura' }), doc('dxf', 'cad/fundaciones.dxf', { category: 'referencia' })], { readsToPrepare: 1 });
+    const manifest = vi.spyOn(client.cubicacion, 'getManifest');
+    const create = vi.spyOn(client.cubicacion, 'createRevision');
+    const { router } = renderApp(paths.cubicacionNueva(PROJECT), { client });
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    expect(await within(form).findByText(/Preparando 1 documento/, {}, LONG)).toBeInTheDocument();
+    expect(within(form).getByRole('button', { name: 'Esperando la preparación' })).toBeDisabled();
+
+    // Asked again by itself every 3 s until nothing is preparing.
+    const ask = await within(form).findByRole('button', { name: 'Pedir cubicación' }, LONG);
+    expect(manifest.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(within(form).getByText('La cubicación revisará en conjunto 2 documentos listos del proyecto.')).toBeInTheDocument();
+    expect(form).not.toHaveTextContent('texto del servidor');
+    await act(() => userEvent.setup().click(ask));
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1), LONG);
+    const sent: CreateRevisionInput = create.mock.calls[0][1];
+    expect(sent.sources).toBeUndefined();
+    expect(sent.document_ids).toBeUndefined();
+    expect(sent.accept_partial).toBeUndefined();
+    await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.cubicacionNueva(PROJECT)), LONG);
+    const note = await screen.findByRole('region', { name: 'Manifiesto de antecedentes' }, LONG);
+    expect(note).toHaveTextContent('Antecedentes: manifiesto n.º 1');
+    expect(within(note).getByTestId('manifest-sha').textContent).toHaveLength(7);
+    expect(note).toHaveTextContent('Alcance completo');
+    await waitFor(() => expect(manifest.mock.calls.length).toBeLessThan(10));
+  }, 20000);
+
+  it('asks for an explicit partial scope, with reason and who decides, and shows it on the revision', async () => {
+    const client = withPackage([
+      doc('dxf', 'cad/fundaciones.dxf', { category: 'referencia' }),
+      doc('bad', 'planos/ARQ-02 dañado.pdf', { category: 'arquitectura' }),
+      doc('duda', 'anexos/plano-sin-rotulo.pdf', { decision: 'dudoso' }),
+    ]);
+    const create = vi.spyOn(client.cubicacion, 'createRevision');
+    renderApp(paths.cubicacionNueva(PROJECT), { client });
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    const scope = await within(form).findByRole('group', { name: 'Alcance parcial' }, LONG);
+    expect(form).toHaveTextContent('2 documentos no se pueden leer o falta revisarlos');
+    const blocked = within(scope).getByRole('list', { name: 'Sin leer' });
+    expect(within(blocked).getByText('ARQ-02 dañado.pdf').closest('li')).toHaveTextContent('Con error');
+    expect(within(blocked).getByText('plano-sin-rotulo.pdf').closest('li')).toHaveTextContent('Por revisar');
+    const ask = within(form).getByRole('button', { name: 'Pedir cubicación con alcance parcial' });
+    expect(ask).toBeDisabled();
+
+    await act(() => user.click(within(scope).getByRole('checkbox', { name: /Cubicar sin estos 2 documentos/ })));
+    await act(() => user.type(within(scope).getByLabelText('Motivo del alcance parcial'), 'El plano dañado no cambia el itemizado'));
+    expect(ask).toBeDisabled();
+    await act(() => user.type(within(scope).getByLabelText('Quién decide'), 'Ana'));
+    await act(() => user.click(ask));
+
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1), LONG);
+    const sent: CreateRevisionInput = create.mock.calls[0][1];
+    expect(sent.accept_partial).toEqual([
+      { document_id: 'bad', reason: 'El plano dañado no cambia el itemizado' },
+      { document_id: 'duda', reason: 'El plano dañado no cambia el itemizado' },
+    ]);
+    expect(sent.decided_by).toBe('Ana');
+    const note = await screen.findByRole('region', { name: 'Manifiesto de antecedentes' }, LONG);
+    expect(note).toHaveTextContent('Alcance parcial');
+    expect(note).toHaveTextContent('2 documentos quedaron fuera · decidió Ana');
+    expect(within(note).getByRole('list', { name: 'Fuera del alcance' })).toHaveTextContent('ARQ-02 dañado.pdf · Con error · El plano dañado no cambia el itemizado');
+  }, 20000);
+
+  it('retries a failed document, which goes back to the queue', async () => {
+    const client = withPackage([doc('dxf', 'cad/fundaciones.dxf'), doc('bad', 'planos/corrupto.pdf', { category: 'arquitectura' })]);
+    const retry = vi.spyOn(client.cubicacion, 'retryDocument');
+    renderApp(paths.cubicacionNueva(PROJECT), { client });
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    await act(() => userEvent.setup().click(within(form).getAllByRole('button', { name: 'Reintentar corrupto.pdf' })[0]));
+    expect(retry).toHaveBeenCalledWith(PROJECT, 'bad');
+    expect(await within(form).findByText(/Preparando 1 documento/, {}, LONG)).toBeInTheDocument();
+    expect(within(form).queryByRole('group', { name: 'Alcance parcial' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['manifest_preparing', 409, 'todavía se están preparando'],
+    ['partial_scope_required', 409, 'decide si cubicar sin ellos'],
+    ['manifest_stale', 409, 'Los antecedentes cambiaron mientras decidías'],
+    ['invalid_scope', 422, 'ya no lo necesitan'],
+  ])('a %s answer reads in plain words and asks the manifest again', async (code, httpStatus, text) => {
+    const client = withPackage([doc('dxf', 'cad/fundaciones.dxf')]);
+    vi.spyOn(client.cubicacion, 'createRevision').mockRejectedValueOnce(new ApiError(httpStatus, code, 'server text', { document_ids: ['dxf'] }));
+    const manifest = vi.spyOn(client.cubicacion, 'getManifest');
+    renderApp(paths.cubicacionNueva(PROJECT), { client });
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    const ask = await within(form).findByRole('button', { name: 'Pedir cubicación' }, LONG);
+    const before = manifest.mock.calls.length;
+    await act(() => userEvent.setup().click(ask));
+    expect(await within(form).findByRole('alert')).toHaveTextContent(text);
+    expect(form).not.toHaveTextContent('server text');
+    await waitFor(() => expect(manifest.mock.calls.length).toBeGreaterThan(before));
+  });
 });

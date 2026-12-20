@@ -4,8 +4,9 @@
  * Parity of the contract-04 types (`estudio.ts`) with the pydantic models of the Takeoff reference
  * (`backend/app/study_schemas.py`). The reference is read with `git show`, never copied.
  *
- * - `TAKEOFF_REF` (default: the commit of `feat/049-integracion-v7` this client was written against) picks the ref;
- *   `TAKEOFF_REF=origin/feat/049-integracion-v7` checks against the branch tip.
+ * - `TAKEOFF_REF` (default: `0663362`, the tip of `claude/project-thread-73e7ox` this client was written against, with
+ *   the publication models of INI-059) picks the ref; `TAKEOFF_REF=origin/claude/project-thread-73e7ox` checks against
+ *   the branch tip.
  * - `TAKEOFF_DIR` (default `../gravelworks-takeoff` next to this repo) picks the clone.
  * Without the clone (CI) the comparison is skipped and says so; the field-name manifest is still compiled.
  */
@@ -15,7 +16,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fieldsOf, STUDY_FIELDS, STUDY_LITERALS, type ItemDecision } from './estudio';
 
-const REF = process.env.TAKEOFF_REF ?? '3fe906d';
+const REF = process.env.TAKEOFF_REF ?? '0663362';
 const DIR = process.env.TAKEOFF_DIR ?? resolve(__dirname, '../../../../gravelworks-takeoff');
 const PATH = 'backend/app/study_schemas.py';
 
