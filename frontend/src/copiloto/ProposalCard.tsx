@@ -43,8 +43,7 @@ function ChangesTable({ changes }: { changes: readonly ProposalChange[] }) {
       <thead className="gw-sr-only">
         <tr>
           <th scope="col">Dato</th>
-          <th scope="col">Antes</th>
-          <th scope="col">Después</th>
+          <th scope="col">Antes y después</th>
         </tr>
       </thead>
       <tbody>
@@ -53,11 +52,11 @@ function ChangesTable({ changes }: { changes: readonly ProposalChange[] }) {
             <th scope="row" className="gw-copiloto__plain">
               {change.label}
             </th>
-            <td className="gw-copiloto__plain gw-num gw-copiloto-card__before">{change.before ?? NO_VALUE}</td>
-            <td className="gw-copiloto-card__arrow" aria-hidden="true">
-              <ArrowRight />
+            <td>
+              <span className="gw-copiloto__plain gw-copiloto-card__before">{change.before ?? NO_VALUE}</span>
+              <ArrowRight className="gw-copiloto-card__arrow" aria-label="pasa a" />
+              <span className="gw-copiloto__plain gw-copiloto-card__after">{change.after ?? NO_VALUE}</span>
             </td>
-            <td className="gw-copiloto__plain gw-num gw-copiloto-card__after">{change.after ?? NO_VALUE}</td>
           </tr>
         ))}
       </tbody>
@@ -137,9 +136,11 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
       {preview && (
         <div className="gw-copiloto-card__total" aria-label="Total del presupuesto">
           <span className="gw-copiloto-card__total-label">Total</span>
-          <span className="gw-num gw-copiloto-card__before">{formatMoney(preview.total_before, preview.currency)}</span>
-          <ArrowRight aria-hidden="true" className="gw-copiloto-card__arrow" />
-          <strong className="gw-num">{formatMoney(preview.total_after, preview.currency)}</strong>
+          <span className="gw-copiloto-card__total-figures">
+            <span className="gw-num gw-copiloto-card__before">{formatMoney(preview.total_before, preview.currency)}</span>
+            <ArrowRight className="gw-copiloto-card__arrow" aria-label="pasa a" />
+            <strong className="gw-num">{formatMoney(preview.total_after, preview.currency)}</strong>
+          </span>
           <span className="gw-copiloto-card__blockers">
             {preview.blockers_after.length === 0
               ? 'Sin bloqueos para cerrar la oferta'
@@ -174,8 +175,10 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
               {nameProblem && <p className="gw-field-error">Escribe tu nombre: la decisión queda registrada a tu nombre.</p>}
             </>
           ) : (
-            <p className="gw-muted">
-              Se confirma a nombre de <strong>{name}</strong> ·{' '}
+            <p className="gw-muted gw-copiloto-card__signed">
+              <span>
+                Se confirma a nombre de <strong>{name}</strong>
+              </span>
               <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setEditingName(true)}>
                 Cambiar
               </button>

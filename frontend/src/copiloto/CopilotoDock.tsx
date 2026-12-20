@@ -182,6 +182,8 @@ export function CopilotoDock({ projectId, route }: { projectId: string; route: C
     const text = content.trim();
     if (!text || thinking || !context || capReached) return;
     stick.current = true;
+    // A quick prompt or an option disappears once sent: the focus goes back to the message box, not to the page.
+    if (via === 'afinar' || document.activeElement !== inputRef.current) inputRef.current?.focus({ preventScroll: true });
     send.mutate(
       { content: text, via, context },
       {
