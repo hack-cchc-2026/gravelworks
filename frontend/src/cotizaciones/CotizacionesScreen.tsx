@@ -117,11 +117,6 @@ export function CotizacionesScreen() {
       {requests.length === 0 && mode.name === 'view' && (
         <EmptyState
           icon={<ClipboardList aria-hidden="true" />}
-          action={
-            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setMode({ name: 'new' })}>
-              Nueva solicitud
-            </button>
-          }
         >
           Todavía no pides cotizaciones.
         </EmptyState>
