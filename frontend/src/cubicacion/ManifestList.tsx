@@ -1,17 +1,23 @@
 import { RotateCw } from 'lucide-react';
+import { useState } from 'react';
 import { errorMessage } from '../api';
 import type { LiveManifest, ManifestDocument } from '../api/cubicacion';
+import { DxfPreviewDialog } from '../dxf/DxfPreviewDialog';
 import { docKind, docReason, DOC_STATE_LABEL, DOC_STATE_TONE, needsDecision, pagesText, plural, preparingDocs } from './manifestFormat';
 import { useRetryDocument } from './queries';
 
 const baseName = (path: string) => path.split('/').filter(Boolean).pop() ?? path;
 
+/** A ready DXF can be previewed; the other formats are not drawn here. */
+const isPreviewable = (doc: ManifestDocument) => doc.state === 'ready' && doc.format?.toLowerCase() === 'dxf';
+
 /**
  * The antecedents as the manifest reads them now: discipline, version, state and what happens to each one in the next
- * cubicación. A failed document can be retried from here.
+ * cubicación. A failed document can be retried from here, and a ready DXF can be previewed by pressing its name.
  */
 export function ManifestList({ projectId, documents, label }: { projectId: string; documents: ManifestDocument[]; label: string }) {
   const retry = useRetryDocument(projectId);
+  const [preview, setPreview] = useState<ManifestDocument | null>(null);
   return (
     <>
       <ul className="gw-list gw-list--dense gw-cub__sources" aria-label={label}>
@@ -19,9 +25,21 @@ export function ManifestList({ projectId, documents, label }: { projectId: strin
           const pages = pagesText(doc);
           return (
             <li key={doc.document_id} className="gw-list__row gw-cub__entry">
-              <span className="gw-list__title gw-wrap" title={doc.path}>
-                {baseName(doc.path)}
-              </span>
+              {isPreviewable(doc) ? (
+                <button
+                  type="button"
+                  className="gw-list__title gw-wrap gw-btn gw-btn--text gw-btn--sm"
+                  title={doc.path}
+                  aria-label={`Ver ${baseName(doc.path)}`}
+                  onClick={() => setPreview(doc)}
+                >
+                  {baseName(doc.path)}
+                </button>
+              ) : (
+                <span className="gw-list__title gw-wrap" title={doc.path}>
+                  {baseName(doc.path)}
+                </span>
+              )}
               <span className="gw-muted">{docKind(doc)}</span>
               {doc.version > 1 && <span className="gw-muted">Versión {doc.version}</span>}
               <span className={`gw-badge ${DOC_STATE_TONE[doc.state]}`}>{DOC_STATE_LABEL[doc.state]}</span>
@@ -46,6 +64,13 @@ export function ManifestList({ projectId, documents, label }: { projectId: strin
         <p className="gw-field-error" role="alert">
           {errorMessage(retry.error)}
         </p>
+      )}
+      {preview && (
+        <DxfPreviewDialog
+          name={baseName(preview.path)}
+          src={`/api/projects/${encodeURIComponent(projectId)}/study/documents/${encodeURIComponent(preview.document_id)}/content`}
+          onClose={() => setPreview(null)}
+        />
       )}
     </>
   );
