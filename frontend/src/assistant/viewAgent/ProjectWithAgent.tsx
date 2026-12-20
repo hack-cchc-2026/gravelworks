@@ -1,5 +1,4 @@
 import { useParams } from 'react-router-dom';
-import { CopilotoBubble } from '../../copiloto/CopilotoBubble';
 import { CopilotoDock } from '../../copiloto/CopilotoDock';
 import { useCopilotoRoute } from '../../copiloto/context';
 import { ProjectLayout } from '../../project/ProjectLayout';
@@ -15,13 +14,8 @@ export function ViewAgentPanel() {
   const { projectId = '' } = useParams();
   const route = useCopilotoRoute();
   if (route) {
-    return (
-      <>
-        <CopilotoDock key={projectId} projectId={projectId} route={route} />
-        {/* Hard to miss: a floating button opens the same panel as «Preguntar». */}
-        <CopilotoBubble projectId={projectId} />
-      </>
-    );
+    // One way in (INI-108): «Preguntar» in the top bar, which also counts the proposals waiting.
+    return <CopilotoDock key={projectId} projectId={projectId} route={route} />;
   }
   return <AssistantPanel projectId={projectId} pageId="" backend={false} placement="dock" />;
 }
