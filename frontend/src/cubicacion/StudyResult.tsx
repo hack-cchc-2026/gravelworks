@@ -3,7 +3,7 @@ import type { CubicacionItemStatus } from '../api/cubicacion';
 import type { StudyApproval, StudyInclusion } from '../api/estudio';
 import { formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, unitLabel } from './format';
 import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE } from './studyFormat';
-import { filterGroups, isFiltered, isVerified, NO_FILTERS, rowCount, technicalStatus, type ChapterGroup, type StudyFilters, type StudyRow } from './studyJoin';
+import { coverageOf, filterGroups, isFiltered, isVerified, NO_FILTERS, rowCount, technicalStatus, type ChapterGroup, type StudyFilters, type StudyRow } from './studyJoin';
 
 const STATUSES = Object.keys(ITEM_STATUS_LABEL) as CubicacionItemStatus[];
 const APPROVALS = Object.keys(APPROVAL_LABEL) as StudyApproval[];
@@ -150,28 +150,13 @@ export function StudyTable({
   );
 }
 
+const partidas = (count: number) => (count === 1 ? 'partida' : 'partidas');
+
 /**
  * What the run covered and with what backing (INI-108). In a sale «Medida 0 · Estimada 54» read as «almost all is a
  * guess»; the line now says first how many partidas got a quantity and how many cite a source, then splits them by
  * backing. Nothing is hidden: the counts by status follow, the same as before.
  */
-export function coverageOf(rows: readonly StudyRow[]) {
-  const status = (row: StudyRow) => technicalStatus(row);
-  const covered = rows.filter((row) => status(row) !== 'pending');
-  return {
-    total: rows.length,
-    covered: covered.length,
-    /** Covered partidas whose quantity cites at least one source (a sheet, the specs, the itemizado). */
-    cited: covered.filter((row) => (row.item?.evidence_ids.length ?? 0) > 0).length,
-    verified: rows.filter((row) => isVerified(status(row))).length,
-    estimated: rows.filter((row) => status(row) === 'estimated').length,
-    partial: rows.filter((row) => status(row) === 'partial').length,
-    pending: rows.length - covered.length,
-  };
-}
-
-const partidas = (count: number) => (count === 1 ? 'partida' : 'partidas');
-
 export function CoverageSummary({ groups }: { groups: readonly ChapterGroup[] }) {
   const rows = groups.flatMap((group) => group.rows);
   const coverage = coverageOf(rows);

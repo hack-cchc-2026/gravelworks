@@ -1,8 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CubicacionItem, CubicacionItemStatus } from '../api/cubicacion';
-import { CoverageSummary, coverageOf } from './StudyResult';
-import type { StudyRow } from './studyJoin';
+import { CoverageSummary } from './StudyResult';
+import { coverageOf, type StudyRow } from './studyJoin';
 
 function row(code: string, status: CubicacionItemStatus | null, evidence: string[] = []): StudyRow {
   const item: CubicacionItem | null =
