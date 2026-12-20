@@ -68,7 +68,7 @@ describe('GestionScreen: encaje', () => {
     expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(within(tabs).getByRole('link', { name: 'Gestión' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(note()).toHaveTextContent('Sin tareas');
+    expect(note()).not.toHaveTextContent('Sin tareas');
     expect(headerActions().getByRole('button', { name: 'Crear tareas típicas' })).toBeInTheDocument();
     expect(headerActions().getByRole('button', { name: 'Nueva tarea' })).toBeInTheDocument();
   });

@@ -262,7 +262,7 @@ describe('PendientesScreen', () => {
     });
     renderApp(paths.pendientes(PROJECT_ID), { client });
     expect(await screen.findByText('Todavía no hay nada que revisar.')).toBeInTheDocument();
-    expect(screen.getByText('No hay pendientes.')).toBeInTheDocument();
+    expect(screen.queryByText('No hay pendientes.')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar' })).not.toBeInTheDocument();
     const menu = await openMenu(userEvent.setup(), 'Más acciones', screen.getByTestId('project-actions'));
     expect(within(menu).getByRole('menuitem', { name: 'Descargar CSV' })).toHaveAttribute('aria-disabled', 'true');
