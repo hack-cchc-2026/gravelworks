@@ -15,7 +15,8 @@ import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
 import { PackagePanel, type PreparingState } from '../upload/PackagePanel';
-import { usePrepareArchive } from '../cubicacion/queries';
+import { useManifest, usePrepareArchive } from '../cubicacion/queries';
+import { isSupportingPage, supportingPdfStems } from './supportingSheets';
 import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
@@ -52,6 +53,9 @@ export function ProjectDetailScreen() {
   const api = useApi();
   const project = useProject(projectId);
   const pages = useSheets(projectId);
+  // Pages of a supporting PDF (memoria, ficha) are not plans: Hojas shows the sheets to measure only.
+  const manifest = useManifest(projectId).data;
+  const sheets = pages.data?.filter((page) => !isSupportingPage(page, supportingPdfStems(manifest)));
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
   const [viewingDxf, setViewingDxf] = useState(false);
@@ -59,7 +63,7 @@ export function ProjectDetailScreen() {
   const [preparing, setPreparing] = useState<PreparingState>({ pending: [], last: null, error: null });
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
-  const firstReady = pages.data?.find((page) => page.status === 'ready');
+  const firstReady = sheets?.find((page) => page.status === 'ready');
 
   /** Plans go to the usual queue; a ZIP is the project package, prepared whole by the backend (CUB-01). */
   function startUpload(entries: UploadEntry[]) {
@@ -142,13 +146,13 @@ export function ProjectDetailScreen() {
         </div>
       )}
 
-      {pages.isSuccess && pages.data.length === 0 && (
+      {pages.isSuccess && sheets?.length === 0 && (
         <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG, o el ZIP con los antecedentes.</EmptyState>
       )}
 
-      {pages.isSuccess && pages.data.length > 0 && (
+      {pages.isSuccess && sheets && sheets.length > 0 && (
         <ul className="gw-card gw-list" aria-label="Hojas">
-          {pages.data.map((page) => (
+          {sheets.map((page) => (
             <SheetRow key={page.id} projectId={projectId} page={page} />
           ))}
         </ul>
