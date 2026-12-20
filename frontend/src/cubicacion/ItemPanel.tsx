@@ -1,7 +1,11 @@
 import { X } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { measuredRef, type CubicacionItem, type CubicacionRevisionDocument, type Evidence, type ReviewFeedback } from '../api/cubicacion';
+import { measuredRef, type CubicacionItem, type CubicacionItemStatus, type CubicacionRevisionDocument, type Evidence, type FormulaInput, type ReviewFeedback } from '../api/cubicacion';
+import type { ItemOut, PublicationOut } from '../api/estudio';
+import { DecisionPanel } from './DecisionPanel';
 import { FeedbackForm } from './FeedbackForm';
+import { VariableFeedback } from './VariableFeedback';
 import { paths } from '../app/paths';
 import { EVIDENCE_KIND_LABEL, evidenceHref, feedbackSummary, formatAmount, formatItemQuantity, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, unitLabel } from './format';
 
@@ -52,6 +56,91 @@ function TextList({ title, items, empty }: { title: string; items: readonly stri
   );
 }
 
+/** One line under the figure when the quantity is not verified: what the person should keep in mind. */
+const TENTATIVE_HINT: Partial<Record<CubicacionItemStatus, string>> = {
+  estimated: 'Cantidad estimada: depende de los supuestos de abajo.',
+  partial: 'Cantidad parcial: cubre solo parte del alcance.',
+  pending: 'Sin cantidad: falta información para cubicarla.',
+};
+
+/** The variables of the formula, each with its value, unit and where it comes from; in review, each can be corrected. */
+function FormulaInputs({
+  projectId,
+  revisionId,
+  item,
+  inputs,
+  evidenceOf,
+  sourceName,
+  canCorrect,
+}: {
+  projectId: string;
+  revisionId: string;
+  item: CubicacionItem;
+  inputs: readonly FormulaInput[];
+  evidenceOf: (id: string) => Evidence | undefined;
+  sourceName: (sourceId: string | null) => string | null;
+  canCorrect: boolean;
+}) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  return (
+    <ul className="gw-cub__evidence-list" aria-label="Variables de la fórmula">
+      {inputs.map((input) => {
+        const sources = (input.evidence_ids ?? []).map(evidenceOf).filter((found): found is Evidence => found !== undefined);
+        return (
+          <li key={input.name} className="gw-cub__evidence">
+            <div className="gw-cub__evidence-head">
+              <code className="gw-cub__formula">{input.name}</code>
+              <span className="gw-num">
+                {formatAmount(input.value)} {unitLabel(input.unit)}
+              </span>
+            </div>
+            {sources.length === 0 ? (
+              <p className="gw-muted">Sin fuente.</p>
+            ) : (
+              sources.map((evidence) => {
+                const href = evidenceHref(projectId, evidence);
+                const where = [sourceName(evidence.source_id), evidence.locator].filter(Boolean).join(' · ');
+                return href ? (
+                  <Link key={evidence.id} className="gw-btn gw-btn--text gw-btn--sm" to={href}>
+                    Fuente: {where}
+                  </Link>
+                ) : (
+                  <p key={evidence.id} className="gw-muted gw-wrap">
+                    Fuente: {where}
+                  </p>
+                );
+              })
+            )}
+            {canCorrect &&
+              (editing === input.name ? (
+                <VariableFeedback
+                  projectId={projectId}
+                  revisionId={revisionId}
+                  item={item}
+                  input={input}
+                  onDone={() => {
+                    setSaved(input.name);
+                    setEditing(null);
+                  }}
+                />
+              ) : (
+                <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Corregir ${input.name}`} onClick={() => setEditing(input.name)}>
+                  Corregir
+                </button>
+              ))}
+            {saved === input.name && editing !== input.name && (
+              <p className="gw-muted" role="status">
+                Corrección guardada. Pide una revisión nueva para incorporarla.
+              </p>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /**
  * What the panel lets the estimator do: say something for a child revision of the agent (HU-21), correct a draft
  * edition by hand (HU-22: quantity or scope of a partida that is not measured; a measured one changes in the plan),
@@ -68,6 +157,8 @@ export function ItemPanel({
   feedback,
   mode,
   onClose,
+  study,
+  publication,
 }: {
   projectId: string;
   revisionId: string;
@@ -76,6 +167,9 @@ export function ItemPanel({
   feedback: readonly ReviewFeedback[];
   mode: ItemPanelMode;
   onClose: () => void;
+  /** The same partida in the study (contract 04): `undefined` hides the decisions, `null` says it is not in the item list. */
+  study?: ItemOut | null;
+  publication?: PublicationOut | null;
 }) {
   const evidence = item.evidence_ids.map((id) => doc.evidence.find((candidate) => candidate.id === id)).filter((found): found is Evidence => found !== undefined);
   const sourceName = (sourceId: string | null) => (sourceId === null ? null : (doc.sources.find((source) => source.source_id === sourceId)?.path ?? sourceId));
@@ -99,22 +193,31 @@ export function ItemPanel({
           </span>
           <span className={`gw-badge ${ITEM_STATUS_TONE[item.status]}`}>{ITEM_STATUS_LABEL[item.status]}</span>
         </div>
-        {item.scope && <p className="gw-wrap">{item.scope}</p>}
+        {TENTATIVE_HINT[item.status] && <p className="gw-muted gw-wrap gw-cub__tentative-hint">{TENTATIVE_HINT[item.status]}</p>}
+        {item.scope && (
+          <section className="gw-cub__block">
+            <h3>Alcance</h3>
+            <p className="gw-wrap">{item.scope}</p>
+          </section>
+        )}
         <section className="gw-cub__block">
           <h3>Fórmula</h3>
           {item.formula ? <code className="gw-cub__formula">{item.formula}</code> : <p className="gw-muted">Sin fórmula.</p>}
           {item.formula_inputs && item.formula_inputs.length > 0 && (
-            <ul className="gw-cub__bullets">
-              {item.formula_inputs.map((input) => (
-                <li key={input.name}>
-                  {input.name}: <span className="gw-num">{formatAmount(input.value)}</span> {unitLabel(input.unit)}
-                </li>
-              ))}
-            </ul>
+            <FormulaInputs
+              projectId={projectId}
+              revisionId={revisionId}
+              item={item}
+              inputs={item.formula_inputs}
+              evidenceOf={(id) => doc.evidence.find((candidate) => candidate.id === id)}
+              sourceName={sourceName}
+              canCorrect={mode.kind === 'review'}
+            />
           )}
         </section>
         <TextList title="Supuestos" items={item.assumptions} empty="Sin supuestos." />
         <TextList title="Información faltante" items={item.missing_information} empty="No falta información." />
+        <TextList title="Dependencias" items={item.dependencies} empty="Sin dependencias." />
         <section className="gw-cub__block">
           <h3>Evidencia</h3>
           {evidence.length === 0 ? (
@@ -139,6 +242,7 @@ export function ItemPanel({
             </ul>
           </section>
         )}
+        {study !== undefined && <DecisionPanel key={`decision-${item.id}`} projectId={projectId} study={study} publication={publication} />}
         {mode.kind === 'review' && <FeedbackForm key={item.id} projectId={projectId} revisionId={revisionId} item={item} />}
         {mode.kind === 'draft' &&
           (measuredRef(doc, item) ? (

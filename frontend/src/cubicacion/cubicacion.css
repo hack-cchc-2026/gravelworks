@@ -61,19 +61,28 @@
 }
 
 .gw-cub__sources .gw-list__row {
-  justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 
-.gw-cub__source {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+/* One antecedent: name first, then kind, version and state; the reason wraps under them. */
+.gw-cub__entry {
+  flex-wrap: wrap;
+}
+
+.gw-cub__entry > .gw-list__title {
+  flex: 1 1 12rem;
   min-width: 0;
 }
 
-.gw-cub__role.gw-select {
-  width: auto;
+.gw-cub__reason {
+  flex-basis: 100%;
+  font-size: var(--text-sm);
+}
+
+.gw-cub__plan > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: var(--space-1);
 }
 
 .gw-cub__counts {
@@ -239,6 +248,43 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+
+/* CUB-02: the result by chapter, its filters and the decisions of the study. */
+.gw-cub__coverage {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-cub__coverage > p {
+  margin: 0;
+}
+
+.gw-cub__chapter > th {
+  padding-top: var(--space-3);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--ring-bottom);
+}
+
+/* Partial, estimated and pending quantities read softer than verified ones (measured or calculated). */
+.gw-cub__row--tentative > .gw-cub__num {
+  color: var(--color-text-soft);
+  font-style: italic;
+}
+
+.gw-cub__decisions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.gw-cub__tentative-hint {
+  font-style: italic;
+}
+
+.gw-cub__decision .gw-cub__actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 960px) {

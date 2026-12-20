@@ -6,6 +6,8 @@
 import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
 import { createMockAssistant } from './assistantMock';
 import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMock';
+import { createMockEstudio, type MockEstudioOptions } from './estudioMock';
+import { createMockExpediente, type MockExpedienteOptions } from './expedienteMock';
 import type { ApiClient, TakeoffScope } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
@@ -51,6 +53,10 @@ export type MockOptions = {
   studies?: boolean;
   /** The simulated cubicación; with `seed`, every project starts with the Los Aromos revision. */
   cubicacion?: MockCubicacionOptions;
+  /** The simulated project packages (ZIP); none by default. */
+  expediente?: MockExpedienteOptions;
+  /** The simulated study by partida; with `seed`, every project starts with the Los Aromos item list. */
+  estudio?: MockEstudioOptions;
 };
 
 type Upload = {
@@ -583,7 +589,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     return totals;
   }
 
-  const client: Omit<ApiClient, 'assistant' | 'cubicacion'> = {
+  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'expediente' | 'estudio'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -836,6 +842,12 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     exportPdfUrl: (pageId) =>
       textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
-  const withCubicacion = { ...client, cubicacion: createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }, bridge) };
+  const cubicacion = createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }, bridge);
+  const withCubicacion = {
+    ...client,
+    expediente: createMockExpediente({ delayMs, uuid, now, ...options.expediente }),
+    cubicacion,
+    estudio: createMockEstudio({ seed: options.seed, cubicacion, delayMs, uuid, now, ...options.estudio }),
+  };
   return { client: { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) }, bridge };
 }

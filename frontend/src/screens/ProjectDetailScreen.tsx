@@ -13,6 +13,8 @@ import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
+import { PackagePanel, type PreparingState } from '../upload/PackagePanel';
+import { usePrepareArchive } from '../cubicacion/queries';
 import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
@@ -51,13 +53,34 @@ export function ProjectDetailScreen() {
   const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
+  const prepare = usePrepareArchive(projectId);
+  const [preparing, setPreparing] = useState<PreparingState>({ pending: [], last: null, error: null });
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
   const firstReady = pages.data?.find((page) => page.status === 'ready');
 
+  /** Plans go to the usual queue; a ZIP is the project package, prepared whole by the backend (CUB-01). */
   function startUpload(entries: UploadEntry[]) {
-    uploads.add(entries);
+    const plans = entries.filter((entry) => !entry.zip);
+    const packages = entries.filter((entry) => entry.zip);
+    if (plans.length) uploads.add(plans);
+    if (packages.length) void preparePackages(packages.map((entry) => entry.file));
     setChoosingFiles(false);
+  }
+
+  async function preparePackages(files: File[]) {
+    setPreparing((state) => ({ ...state, pending: [...state.pending, ...files.map((file) => file.name)], error: null }));
+    for (const file of files) {
+      try {
+        const last = await prepare.mutateAsync(file);
+        setPreparing((state) => ({ ...state, last }));
+      } catch (error) {
+        console.error('[expediente] prepare failed', error);
+        setPreparing((state) => ({ ...state, error }));
+      } finally {
+        setPreparing((state) => ({ ...state, pending: removeOnce(state.pending, file.name) }));
+      }
+    }
   }
 
   const more: OverflowMenuItem[] = [
@@ -95,6 +118,7 @@ export function ProjectDetailScreen() {
       </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
+      <PackagePanel projectId={projectId} preparing={preparing} />
 
       {pages.isError && (
         <ErrorAlert onRetry={() => pages.refetch()}>{errorMessage(pages.error)}</ErrorAlert>
@@ -111,7 +135,7 @@ export function ProjectDetailScreen() {
       )}
 
       {pages.isSuccess && pages.data.length === 0 && (
-        <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG.</EmptyState>
+        <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG, o el ZIP con los antecedentes.</EmptyState>
       )}
 
       {pages.isSuccess && pages.data.length > 0 && (
@@ -126,6 +150,11 @@ export function ProjectDetailScreen() {
     </>
   );
 }
+
+const removeOnce = (names: string[], name: string) => {
+  const at = names.indexOf(name);
+  return at < 0 ? names : [...names.slice(0, at), ...names.slice(at + 1)];
+};
 
 function useRenamePage(projectId: string) {
   const api = useApi();

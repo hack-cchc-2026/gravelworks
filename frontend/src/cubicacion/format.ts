@@ -4,6 +4,7 @@ import type {
   Evidence,
   FeedbackAction,
   FeedbackOutcome,
+  FormulaInput,
   ReviewFeedback,
   RevisionFailure,
   RevisionStatus,
@@ -157,4 +158,13 @@ export function parseQuantity(text: string): number | null {
   const normalized = compact.includes(',') ? compact.replace(/\./g, '').replace(',', '.') : compact;
   if (!/^\d+(\.\d+)?$/.test(normalized)) return null;
   return Number(normalized);
+}
+
+/**
+ * The text of a correction aimed at one variable of the formula. Contract 03 has no action for a variable, so it
+ * travels as a note on the partida that names the variable, the corrected value and the reason; the agent reads it
+ * when the person asks for a child revision (gap G08, see CUB-02).
+ */
+export function variableRationale(input: Pick<FormulaInput, 'name' | 'value' | 'unit'>, value: number, unit: string, reason: string): string {
+  return `Variable ${input.name}: ${formatAmount(value)} ${unitLabel(unit)} (antes ${formatAmount(input.value)} ${unitLabel(input.unit)}). ${reason.trim()}`;
 }

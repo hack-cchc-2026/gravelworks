@@ -110,7 +110,8 @@ export type SourceVersion = {
 export type SelectedSource = { version_id: string; role: SourceRole };
 
 type GenerationInputs = {
-  sources: [SelectedSource, ...SelectedSource[]];
+  sources: SelectedSource[];
+  document_ids?: string[];
   scope?: string;
 };
 

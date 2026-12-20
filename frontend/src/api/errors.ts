@@ -47,6 +47,8 @@ const MESSAGES: Record<string, string> = {
   message_conflict: 'Ese mensaje choca con uno ya guardado. Vuelve a escribirlo.',
   not_pending: 'Ese cambio ya no está esperando una decisión. No se cambió nada.',
   assistant_busy: 'El asistente está ocupado ahora. Inténtalo de nuevo en un momento.',
+  // The study routes answer it for a package they cannot read (an empty, encrypted or broken ZIP), among others.
+  invalid_study: 'El paquete no se pudo preparar. Revisa que sea un ZIP válido, sin contraseña ni rutas repetidas.',
   cubicacion_busy: 'Ya hay una cubicación en curso en este proyecto. Espera a que termine.',
   revision_not_completed: 'Solo se puede editar o refinar una revisión completa.',
   revision_not_draft: 'Esta revisión ya no está en borrador: se cerró antes. Vuelve a la cubicación para verla.',

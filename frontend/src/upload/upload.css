@@ -244,3 +244,39 @@
     animation: none;
   }
 }
+
+/* Antecedents of the project packages (CUB-01), above the sheets on Hojas. */
+.gw-package {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.gw-package__title,
+.gw-package__name {
+  margin: 0;
+}
+
+.gw-package__title {
+  font-size: var(--text-lg);
+}
+
+.gw-package__name {
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.gw-package__archive {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gw-alert.gw-package__note {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.gw-package__note > p,
+.gw-package__note > ul {
+  margin: 0;
+}
