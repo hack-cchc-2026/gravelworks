@@ -5,7 +5,7 @@ import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
 import { BoletasSection } from '../boleta/BoletasSection';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { calcularAlertas, resumenCorto } from './alertas';
+import { calcularAlertas, resumenCorto, SIN_TAREAS } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
 import { Conexiones } from './Conexiones';
 import { CronogramaSection } from './cronograma/CronogramaSection';
@@ -166,7 +166,8 @@ export function GestionScreen() {
           Nueva tarea
         </button>
       </ProjectActions>
-      <ProjectNote>{resumenCorto(state, today)}</ProjectNote>
+      {/* With no task and no close date the empty list says so: the head does not repeat it. */}
+      {resumenCorto(state, today) !== SIN_TAREAS && <ProjectNote>{resumenCorto(state, today)}</ProjectNote>}
 
       <AlertasPanel alertas={alertas} />
 

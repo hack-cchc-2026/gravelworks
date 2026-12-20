@@ -69,7 +69,7 @@ describe('Aclaraciones inside Pendientes', () => {
     const user = userEvent.setup();
     await user.click(within(selector).getByRole('button', { name: 'Aclaraciones' }));
     expect(await screen.findByRole('button', { name: 'Registrar aclaración' })).toBeInTheDocument();
-    expect(screen.getByText('No hay aclaraciones.')).toBeInTheDocument();
+    expect(screen.queryByText('No hay aclaraciones.')).not.toBeInTheDocument();
     expect(screen.getByText('Todavía no hay aclaraciones.')).toBeInTheDocument();
     // The tabs are the ones of before.
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
@@ -178,7 +178,8 @@ describe('Aclaraciones inside Pendientes', () => {
     expect(within(form).getByText('Pega el texto de la respuesta.')).toBeInTheDocument();
     expect(within(form).getByText('Elige una partida.')).toBeInTheDocument();
     expect(within(form).getByLabelText('Número o referencia')).toHaveFocus();
-    expect(screen.getByText('No hay aclaraciones.')).toBeInTheDocument();
+    // Nothing was saved: the head counts no aclaración.
+    expect(screen.queryByText(/^1 aclaración/)).not.toBeInTheDocument();
   });
 
   it('does not accept the same reference twice', async () => {
@@ -252,7 +253,7 @@ describe('the sample of the simulated building', () => {
   it('closes the own consulta as «Respondida» with the reference, and the answer links back to the aclaración', async () => {
     seedAclaracionesEjemplo(localStorage);
     const { user } = await open(paths.pendientes(PROJECT));
-    await screen.findByText('No hay pendientes.', {}, { timeout: 3000 }).catch(() => undefined);
+    await screen.findByText(/^No hay pendientes:/, {}, { timeout: 3000 }).catch(() => undefined);
     await user.click(await screen.findByRole('button', { name: /Resueltos/ }));
     const resolved = await screen.findByRole('list', { name: 'Pendientes resueltos' });
     const item = within(resolved).getByRole('listitem');
