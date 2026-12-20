@@ -180,7 +180,9 @@ describe('read-only revision', () => {
     const bar = await screen.findByRole('region', { name: 'Cubicación en solo lectura' }, LONG);
     expect(await within(bar).findByText(/Viendo la/, {}, LONG)).toHaveTextContent('Viendo la revisión 2 · solo lectura');
     expect(within(bar).queryByRole('button', { name: 'Cerrar revisión' })).not.toBeInTheDocument();
-    expect(within(bar).getByRole('link', { name: 'Volver a la cubicación' })).toHaveAttribute('href', paths.cubicacionRevision(PROJECT, revisionId));
+    // Read-only, the way back is the arrow of the sheet's pill, not a button on the strip.
+    expect(within(bar).queryByRole('link', { name: 'Volver a la cubicación' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Volver a la cubicación' })).toHaveAttribute('href', paths.cubicacionRevision(PROJECT, revisionId));
     expect(await within(bar).findByRole('combobox', { name: 'Hoja de la revisión' }, LONG)).toHaveValue(PAGE);
 
     const list = await screen.findByRole('list', { name: 'Partidas del proyecto' }, LONG);

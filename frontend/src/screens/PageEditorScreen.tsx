@@ -21,6 +21,7 @@ import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useEditorView } from '../assistant/views/editor';
 import { EdicionBar, RevisionScope } from '../cubicacion/Edicion';
+import { PlanLayerFilter } from '../cubicacion/PlanLayerFilter';
 import { useEdicionRevisionId } from '../cubicacion/useEdicionRevisionId';
 
 /**
@@ -78,6 +79,7 @@ function PageEditor({ edicion }: { edicion: string | null }) {
         >
           <SheetChip page={page.data} editScale={!edicion} />
         </BackNav>
+        <PlanLayerFilter projectId={projectId} pageId={pageId} revisionId={edicion} />
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
         <ConditionsPanel projectId={projectId} pageId={pageId} readOnly={readOnly} />

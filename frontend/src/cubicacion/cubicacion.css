@@ -391,8 +391,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-2);
-  max-width: min(40rem, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-1) var(--space-2);
+  max-width: min(24rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-2);
   border-radius: var(--radius-md);
   background: var(--color-warning-soft);
   box-shadow: var(--shadow-float);
@@ -407,10 +407,31 @@
   min-width: 0;
 }
 
+/* Read-only, the strip is only what it shows and the sheet: short, so it leaves the sheet's pill alone. */
+.gw-cub-edicion[aria-label='Cubicación en solo lectura'] {
+  max-width: min(18rem, calc(100vw - 2 * var(--space-4)));  width: min(17rem, calc(100vw - 2 * var(--space-4)));
+}
+
+.gw-cub-edicion[aria-label='Cubicación en solo lectura'] .gw-select {
+  min-width: 0;
+}
+
 .gw-cub-edicion__actions {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+/* The sheet of the revision takes the row; the buttons go beside or under it. */
+.gw-cub-edicion__actions > label {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.gw-cub-edicion__actions > label > .gw-select {
+  width: 100%;
+  height: var(--control-height-sm);
 }
 
 /* The draft in the Cubicación tab: what it edits and how to close it. */
@@ -571,4 +592,8 @@
 
 .gw-cub__dialog-form p {
   margin: 0;
+}
+
+.gw-cub-edicion[aria-label='Cubicación en solo lectura'] > span:first-of-type {
+  flex: 1 1 0;
 }
