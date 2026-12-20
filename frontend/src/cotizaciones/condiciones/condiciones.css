@@ -242,3 +242,11 @@
   width: 14px;
   height: 14px;
 }
+
+.gw-cond__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}

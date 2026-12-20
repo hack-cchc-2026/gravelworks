@@ -18,28 +18,78 @@
   min-height: var(--size-project-bar); /* the editor lines its top floats up with this row */
 }
 
-/* The navigation: one segmented control (Resumen and the stages) and, beside it, the tabs of the stage. */
+/*
+ * The navigation in two levels: Resumen and the stages as the main tabs, with an icon each and a line under the
+ * current one; below them, the tabs of the current stage as a lighter row. A stage never opens its tabs sideways.
+ */
 .gw-project__bar .gw-project__nav {
   display: flex;
-  flex-wrap: nowrap; /* one line at every width: the tabs shrink and scroll, the head never grows a row */
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
   min-height: var(--size-project-bar); /* as high with the tabs as without them (Resumen), so nothing jumps */
 }
 
-.gw-project-stages {
-  flex: none;
-  max-width: 100%;
+.gw-project__nav > .gw-project-stages {
+  flex: 1 0 100%;
+  justify-self: stretch;
+  height: auto;
+  padding: var(--space-0);
+  gap: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  box-shadow: none;
 }
 
-.gw-project-stages > :is(button, a) {
+.gw-project__nav > .gw-project-stages > :is(button, a) {
+  gap: var(--space-2);
+  height: var(--control-height);
   padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-soft);
   font-size: var(--text-md);
+  font-weight: var(--weight-medium);
 }
 
-/* The tabs of the stage, as tight as the stages beside them, so a stage of five tabs and its actions fit in one row. */
-.gw-tabs.gw-project-tabs > a {
-  padding-inline: var(--space-3);
+.gw-project__nav > .gw-project-stages > :is(button, a):hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+/* The current stage is painted in ink, the strongest mark of the head; its tabs below use the soft blue. */
+.gw-project__nav > .gw-project-stages > :is([aria-pressed='true'], [aria-current='page']) {
+  background: var(--color-primary);
+  box-shadow: none;
+  color: var(--color-on-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-project-stages svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+}
+
+/* The tabs of the stage: a second, lighter row; the current one sits on a soft gray. */
+.gw-project__nav .gw-tabs.gw-project-tabs {
+  gap: var(--space-1);
+  box-shadow: none;
+}
+
+.gw-project__nav .gw-tabs.gw-project-tabs > a {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.gw-project__nav .gw-tabs.gw-project-tabs > [aria-current='page'] {
+  background: var(--color-accent-soft);
+  box-shadow: none;
+  color: var(--color-on-accent-soft);
+  font-weight: var(--weight-semibold);
 }
 
 /*

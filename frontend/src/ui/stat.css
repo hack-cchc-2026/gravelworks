@@ -78,3 +78,26 @@
     box-shadow: var(--ring-selected);
   }
 }
+
+/* The icon of a figure: a small tile in the neutral gray, before the number. */
+.gw-stat__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: var(--size-chip);
+  height: var(--size-chip);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-stat__icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-stat--danger .gw-stat__icon {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}

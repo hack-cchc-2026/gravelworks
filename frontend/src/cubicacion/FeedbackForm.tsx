@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { errorMessage } from '../api';
 import type { CreateFeedbackInput, CubicacionItem } from '../api/cubicacion';
 import { ACTION_LABEL, parseQuantity, UNITS, unitLabel } from './format';
+import { Modal } from '../gestion/Modal';
 import { useCreateFeedback } from './queries';
 
 /** What the estimator can say about a partida in this view (HU-21). */
@@ -28,7 +29,8 @@ export function FeedbackForm({
   savedText?: string;
 }) {
   const create = useCreateFeedback(projectId, revisionId);
-  const ids = { action: useId(), quantity: useId(), unit: useId(), scope: useId(), rationale: useId() };
+  const ids = { form: useId(), action: useId(), quantity: useId(), unit: useId(), scope: useId(), rationale: useId() };
+  const [open, setOpen] = useState(false);
   const [action, setAction] = useState<Action>(actions[0]);
   const [quantity, setQuantity] = useState('');
   const [unit, setUnit] = useState(item.unit ?? '');
@@ -71,9 +73,22 @@ export function FeedbackForm({
       setNotice({ tone: 'ok', text: savedText });
       setQuantity('');
       setRationale('');
+      setOpen(false);
     } catch (error) {
       setNotice({ tone: 'error', text: errorMessage(error) });
     }
+  }
+
+  function openForm() {
+    setNotice(null);
+    setProblems({});
+    setOpen(true);
+  }
+
+  function close() {
+    setProblems({});
+    if (notice?.tone === 'error') setNotice(null);
+    setOpen(false);
   }
 
   const invalid = (field: keyof Problems) =>
@@ -86,71 +101,92 @@ export function FeedbackForm({
     ) : null;
 
   return (
-    <form className="gw-cub__block gw-cub__feedback" onSubmit={submit} aria-label="Corregir la partida" noValidate>
-      <h3>Corregir</h3>
-      <div className="gw-field">
-        <label className="gw-label" htmlFor={ids.action}>
-          Acción
-        </label>
-        <select id={ids.action} className="gw-select" value={action} onChange={(event) => setAction(event.target.value as Action)}>
-          {actions.map((option) => (
-            <option key={option} value={option}>
-              {ACTION_LABEL[option]}
-            </option>
-          ))}
-        </select>
-      </div>
-      {action === 'edit_quantity' && (
-        <div className="gw-cub__pair">
-          <div className="gw-field">
-            <label className="gw-label" htmlFor={ids.quantity}>
-              Cantidad corregida
-            </label>
-            <input id={ids.quantity} className="gw-input gw-input--num" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} {...invalid('quantity')} />
-            {error('quantity')}
-          </div>
-          <div className="gw-field">
-            <label className="gw-label" htmlFor={ids.unit}>
-              Unidad
-            </label>
-            <select id={ids.unit} className="gw-select" value={unit} onChange={(event) => setUnit(event.target.value)} {...invalid('unit')}>
-              <option value="">Elige</option>
-              {UNITS.map((option) => (
-                <option key={option} value={option}>
-                  {unitLabel(option)}
-                </option>
-              ))}
-            </select>
-            {error('unit')}
-          </div>
-        </div>
-      )}
-      {action === 'edit_scope' && (
-        <div className="gw-field">
-          <label className="gw-label" htmlFor={ids.scope}>
-            Alcance corregido
-          </label>
-          <textarea id={ids.scope} className="gw-textarea" value={scope} onChange={(event) => setScope(event.target.value)} {...invalid('scope')} />
-          {error('scope')}
-        </div>
-      )}
-      <div className="gw-field">
-        <label className="gw-label" htmlFor={ids.rationale}>
-          {action === 'add_note' ? 'Nota' : rationaleRequired ? 'Motivo' : 'Motivo (opcional)'}
-        </label>
-        <textarea id={ids.rationale} className="gw-textarea" value={rationale} onChange={(event) => setRationale(event.target.value)} {...invalid('rationale')} />
-        {error('rationale')}
-      </div>
-      {notice && (
-        <p className={notice.tone === 'ok' ? 'gw-muted' : 'gw-field-error'} role={notice.tone === 'ok' ? 'status' : 'alert'}>
+    <div className="gw-cub__block gw-cub__feedback">
+      <button type="button" className="gw-btn gw-btn--sm gw-cub__dialog-open" aria-haspopup="dialog" onClick={openForm}>
+        Corregir
+      </button>
+      {!open && notice?.tone === 'ok' && (
+        <p className="gw-muted" role="status">
           {notice.text}
         </p>
       )}
-      <div className="gw-cub__actions">
-        <button type="submit" className="gw-btn gw-btn--primary" disabled={create.isPending} aria-busy={create.isPending}>
-          Guardar
-        </button>
-      </div>
-    </form>
+      {open && (
+        <Modal
+          title="Corregir la partida"
+          onClose={close}
+          foot={
+            <>
+              <button type="button" className="gw-btn gw-btn--text" onClick={close}>
+                Cancelar
+              </button>
+              <button type="submit" form={ids.form} className="gw-btn gw-btn--primary" disabled={create.isPending} aria-busy={create.isPending}>
+                Guardar
+              </button>
+            </>
+          }
+        >
+          <form id={ids.form} className="gw-cub__dialog-form" onSubmit={submit} aria-label="Corregir la partida" noValidate>
+            <div className="gw-field">
+              <label className="gw-label" htmlFor={ids.action}>
+                Acción
+              </label>
+              <select id={ids.action} className="gw-select" value={action} onChange={(event) => setAction(event.target.value as Action)}>
+                {actions.map((option) => (
+                  <option key={option} value={option}>
+                    {ACTION_LABEL[option]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {action === 'edit_quantity' && (
+              <div className="gw-cub__pair">
+                <div className="gw-field">
+                  <label className="gw-label" htmlFor={ids.quantity}>
+                    Cantidad corregida
+                  </label>
+                  <input id={ids.quantity} className="gw-input gw-input--num" inputMode="decimal" value={quantity} onChange={(event) => setQuantity(event.target.value)} {...invalid('quantity')} />
+                  {error('quantity')}
+                </div>
+                <div className="gw-field">
+                  <label className="gw-label" htmlFor={ids.unit}>
+                    Unidad
+                  </label>
+                  <select id={ids.unit} className="gw-select" value={unit} onChange={(event) => setUnit(event.target.value)} {...invalid('unit')}>
+                    <option value="">Elige</option>
+                    {UNITS.map((option) => (
+                      <option key={option} value={option}>
+                        {unitLabel(option)}
+                      </option>
+                    ))}
+                  </select>
+                  {error('unit')}
+                </div>
+              </div>
+            )}
+            {action === 'edit_scope' && (
+              <div className="gw-field">
+                <label className="gw-label" htmlFor={ids.scope}>
+                  Alcance corregido
+                </label>
+                <textarea id={ids.scope} className="gw-textarea" value={scope} onChange={(event) => setScope(event.target.value)} {...invalid('scope')} />
+                {error('scope')}
+              </div>
+            )}
+            <div className="gw-field">
+              <label className="gw-label" htmlFor={ids.rationale}>
+                {action === 'add_note' ? 'Nota' : rationaleRequired ? 'Motivo' : 'Motivo (opcional)'}
+              </label>
+              <textarea id={ids.rationale} className="gw-textarea" value={rationale} onChange={(event) => setRationale(event.target.value)} {...invalid('rationale')} />
+              {error('rationale')}
+            </div>
+            {notice?.tone === 'error' && (
+              <p className="gw-field-error" role="alert">
+                {notice.text}
+              </p>
+            )}
+          </form>
+        </Modal>
+      )}
+    </div>
   );
 }

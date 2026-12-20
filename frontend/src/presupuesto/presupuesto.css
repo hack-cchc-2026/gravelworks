@@ -89,6 +89,9 @@
 }
 
 .gw-presupuesto__table > thead th {
+  background: var(--color-surface-sunken);
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-caption);
   padding-top: var(--space-4);
   padding-bottom: var(--space-3);
   color: var(--color-text-muted);

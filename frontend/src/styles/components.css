@@ -713,7 +713,6 @@ button.gw-chip:hover {
   overflow-x: auto;
   border-radius: var(--radius-xs);
   background: transparent;
-  box-shadow: var(--ring-bottom);
   scrollbar-width: none;
 }
 
@@ -723,7 +722,7 @@ button.gw-chip:hover {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border: 0;
-  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-soft);
   font-weight: var(--weight-medium);
@@ -736,17 +735,19 @@ button.gw-chip:hover {
 
 /* Hover only on the tabs that are not current: the current one keeps its light text. */
 .gw-tabs > :is(button, a):not([aria-selected='true'], [aria-current='page'], .is-active):hover {
+  background: var(--color-surface-sunken);
   color: var(--color-text);
 }
 
+/* The current tab is painted, not underlined: a soft blue with dark blue text. */
 .gw-tabs > :is([aria-selected='true'], [aria-current='page'], .is-active) {
-  background: var(--color-surface);
-  box-shadow: var(--ring-tab);
+  background: var(--color-accent-soft);
+  box-shadow: none;
   font-weight: var(--weight-semibold);
-  color: var(--color-text);
+  color: var(--color-on-accent-soft);
 }
 
-/* Segmented control: choose one option of a few. Selected = white. */
+/* Segmented control: choose one option of a few. Selected = ink, with light text. */
 /* Options of --control-height-sm inside a track of --control-height, like a field beside it. */
 .gw-segmented {
   display: inline-flex;
@@ -787,9 +788,9 @@ button.gw-chip:hover {
 }
 
 .gw-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [aria-current='page']) {
-  background: var(--color-surface);
-  box-shadow: var(--ring-line), var(--shadow-xs);
-  color: var(--color-text);
+  background: var(--color-primary);
+  box-shadow: none;
+  color: var(--color-on-primary);
   font-weight: var(--weight-semibold);
 }
 

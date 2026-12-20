@@ -1,5 +1,33 @@
 /* List of projects with progress (ProjectsScreen) and the team view (TeamScreen). Only tokens of styles/tokens.css and classes of styles/components.css. */
 
+/* One divided strip for the figures, instead of three separate boxes. */
+@media (width >= 720px) {
+  .gw-portfolio .gw-stats {
+    gap: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--ring-card);
+    overflow: hidden;
+  }
+
+  .gw-portfolio .gw-stats > li + li {
+    box-shadow: inset var(--hairline) 0 0 var(--color-border);
+  }
+
+  .gw-portfolio .gw-stat {
+    border-radius: 0;
+  }
+
+  .gw-portfolio .gw-stat:not([aria-pressed='true']) {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .gw-portfolio .gw-stat--button:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+}
+
 /* A row of the list: the link takes the width and the menu sits at its end, outside the link. The compound selector wins over .gw-list__row whatever the order of the bundle. */
 .gw-project-row {
   display: flex;
@@ -57,7 +85,7 @@
 
 @media (hover: hover) {
   .gw-project-row__menu .gw-icon-btn {
-    opacity: 0;
+    opacity: 1;
   }
 
   .gw-project-row:hover .gw-icon-btn,

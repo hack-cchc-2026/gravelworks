@@ -55,7 +55,10 @@ describe('Portada del agente', () => {
     expect(within(tarjeta).getByText('Urgente')).toBeInTheDocument();
     expect(within(tarjeta).getByText(/venció el 14-12-2026, hace 2 días/, { selector: 'p' })).toBeInTheDocument();
     expect(within(tarjeta).getByText('Riesgo alto: espera tu aprobación')).toBeInTheDocument();
-    const mensaje = within(tarjeta).getByLabelText('Mensaje');
+    // The draft folds to one line; it opens in a dialog to read and edit it.
+    expect(within(tarjeta).queryByLabelText('Mensaje')).not.toBeInTheDocument();
+    await userEvent.setup().click(within(tarjeta).getByRole('button', { name: 'Revisar el mensaje' }));
+    const mensaje = within(screen.getByRole('dialog', { name: 'Borrador del mensaje' })).getByLabelText('Mensaje');
     expect((mensaje as HTMLTextAreaElement).value).toContain('Balance');
   });
 
@@ -65,8 +68,11 @@ describe('Portada del agente', () => {
     const { user } = await abrir();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
-    await user.clear(within(tarjeta).getByLabelText('Mensaje'));
-    await user.type(within(tarjeta).getByLabelText('Mensaje'), 'Ana, ¿para cuándo?');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Revisar el mensaje' }));
+    const borrador = within(screen.getByRole('dialog', { name: 'Borrador del mensaje' }));
+    await user.clear(borrador.getByLabelText('Mensaje'));
+    await user.type(borrador.getByLabelText('Mensaje'), 'Ana, ¿para cuándo?');
+    await user.click(borrador.getByRole('button', { name: 'Listo' }));
     await user.click(within(tarjeta).getByRole('button', { name: 'Aprobar y hacer' }));
     const dialogo = within(tarjeta).getByRole('alertdialog');
     expect(writeText).not.toHaveBeenCalled();
@@ -209,6 +215,20 @@ describe('Portada del agente', () => {
 });
 
 describe('Dentro de un proyecto', () => {
+  it('abre primero la segunda propuesta elegida en el Resumen', async () => {
+    seed();
+    const user = userEvent.setup();
+    renderApp(paths.resumen(PROJECT_ID), { client: client() });
+    const tarjeta = await screen.findByRole('region', { name: 'El agente propone' });
+    const propuestas = await within(tarjeta).findAllByRole('listitem');
+    const enlace = within(propuestas[1]!).getByRole('link');
+    // El porcentaje del estudio se actualiza al terminar la carga del Resumen.
+    expect(enlace).toHaveTextContent(/El cierre es en/);
+    await user.click(enlace);
+    const tarjetas = await screen.findAllByRole('article');
+    expect(tarjetas[0]).toHaveAccessibleName(/El cierre es en/);
+  });
+
   it('el Resumen muestra la tarjeta «El agente propone» con lo de ese proyecto', async () => {
     seed();
     renderApp(paths.resumen(PROJECT_ID), { client: client() });

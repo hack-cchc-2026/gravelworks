@@ -20,7 +20,7 @@ import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCod
 import { ItemPanel } from './ItemPanel';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
-import type { ItemOut, PublicationOut } from '../api/estudio';
+import type { PublicationOut } from '../api/estudio';
 import { CoverageSummary, FilteredStudy, StudyFiltersBar, StudyTable } from './StudyResult';
 import { publicationCounts, publicationErrorMessage, PUBLICATION_STATUS_LABEL, PUBLICATION_STATUS_TONE, rejectionLabel, studyErrorMessage } from './studyFormat';
 import { joinStudy, NO_FILTERS, type StudyFilters, type StudyRow } from './studyJoin';

@@ -54,7 +54,7 @@ async function registerSlab(user: ReturnType<typeof userEvent.setup>, reference 
   const row = within(form).getByRole('group', { name: 'Partida afectada 1' });
   await user.selectOptions(await within(row).findByLabelText('Partida'), losa);
   await user.type(within(row).getByLabelText('Valor nuevo'), '0,18');
-  await user.click(within(form).getByRole('button', { name: 'Guardar aclaración' }));
+  await user.click(within(screen.getByRole('dialog', { name: 'Registrar aclaración' })).getByRole('button', { name: 'Guardar aclaración' }));
   return screen.findByRole('heading', { name: `Aclaración N.º ${reference}` });
 }
 
@@ -173,7 +173,7 @@ describe('Aclaraciones inside Pendientes', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar aclaración' }));
     const form = await screen.findByRole('form', { name: 'Registrar aclaración' });
     await user.click(within(form).getByRole('button', { name: 'Agregar partida' }));
-    await user.click(within(form).getByRole('button', { name: 'Guardar aclaración' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Registrar aclaración' })).getByRole('button', { name: 'Guardar aclaración' }));
     expect(within(form).getByText('Escribe el número o la referencia de la respuesta.')).toBeInTheDocument();
     expect(within(form).getByText('Pega el texto de la respuesta.')).toBeInTheDocument();
     expect(within(form).getByText('Elige una partida.')).toBeInTheDocument();
@@ -189,7 +189,7 @@ describe('Aclaraciones inside Pendientes', () => {
     const form = await screen.findByRole('form', { name: 'Registrar aclaración' });
     await user.type(within(form).getByLabelText('Número o referencia'), '14');
     await user.type(within(form).getByLabelText('Texto de la respuesta'), 'Otra vez.');
-    await user.click(within(form).getByRole('button', { name: 'Guardar aclaración' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Registrar aclaración' })).getByRole('button', { name: 'Guardar aclaración' }));
     expect(within(form).getByText('Ya registraste una aclaración con esa referencia.')).toBeInTheDocument();
   });
 
@@ -203,7 +203,7 @@ describe('Aclaraciones inside Pendientes', () => {
     const row = within(form).getByRole('group', { name: 'Partida afectada 1' });
     await user.selectOptions(await within(row).findByLabelText('Partida'), tabique);
     await user.selectOptions(within(row).getByLabelText('Qué cambia'), 'Revisar medición');
-    await user.click(within(form).getByRole('button', { name: 'Guardar aclaración' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Registrar aclaración' })).getByRole('button', { name: 'Guardar aclaración' }));
 
     const heading = await screen.findByRole('heading', { name: 'Aclaración Circular 3' });
     const card = heading.closest('li')!;
@@ -258,7 +258,7 @@ describe('the sample of the simulated building', () => {
     const resolved = await screen.findByRole('list', { name: 'Pendientes resueltos' });
     const item = within(resolved).getByRole('listitem');
     expect(within(item).getByText('Respondida', { selector: '.gw-badge' })).toBeInTheDocument();
-    expect(within(item).getByDisplayValue(EJEMPLO_CONSULTA.text)).toBeInTheDocument();
+    expect(within(item).getByText(EJEMPLO_CONSULTA.text)).toBeInTheDocument();
     const link = within(item).getByRole('link', { name: 'Respondida por la aclaración N.º 12' });
     expect(link).toHaveAttribute('href', paths.aclaracion(PROJECT, 'acl:ejemplo-12'));
     // It cannot be reopened with a click: the answer closed it.
