@@ -176,6 +176,35 @@ describe('PresupuestoScreen', () => {
     expect(screen.getByRole('columnheader', { name: 'Precio unitario (UF)' })).toBeInTheDocument();
   });
 
+  it('converts the prices and the APUs to UF with the value of the UF, so the total keeps its worth', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+    expect(getPriceStore().get(PROJECT_ID).prices[RADIER]).toBe(10000);
+    await user.click(screen.getByRole('button', { name: 'UF' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Pasar los precios a UF' });
+    // An empty or zero value is not accepted.
+    await user.click(within(dialog).getByRole('button', { name: 'Convertir precios' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('valor de la UF');
+    expect(getPriceStore().get(PROJECT_ID).currency).toBe('CLP');
+    await user.type(within(dialog).getByRole('textbox', { name: 'Valor de la UF en pesos' }), '40.000');
+    await user.click(within(dialog).getByRole('button', { name: 'Convertir precios' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const saved = getPriceStore().get(PROJECT_ID);
+    expect(saved.currency).toBe('UF');
+    expect(saved.prices[RADIER]).toBe(0.25);
+    expect(JSON.parse(localStorage.getItem(`gw:apu:${PROJECT_ID}`) ?? '{}').apus[RADIER].lines[0].price).toBe(2.5);
+    // $609.667 with GG, utilidades and IVA are about UF 15,2 at 40.000 per UF (each step rounds to two decimals), not UF 609.667.
+    expect(stat('Total parcial').getByText('UF 15,26')).toBeInTheDocument();
+  });
+
+  it('cancelling the conversion keeps the prices and the currency', async () => {
+    const { user } = await open();
+    await buildRadierApu(user);
+    await user.click(screen.getByRole('button', { name: 'UF' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(getPriceStore().get(PROJECT_ID)).toMatchObject({ currency: 'CLP', prices: { [RADIER]: 10000 } });
+  });
+
   it('downloads the presupuesto and the APUs as CSV', async () => {
     const { user } = await open();
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));

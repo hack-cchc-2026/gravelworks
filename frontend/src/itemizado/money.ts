@@ -1,4 +1,4 @@
-/** Currency in which the unit prices of a project are written. There is no conversion between them. */
+/** Currency in which the unit prices of a project are written. Switching it converts them with the value of the UF (see `CurrencyToggle`). */
 export type Currency = 'CLP' | 'UF';
 
 export const DEFAULT_CURRENCY: Currency = 'CLP';

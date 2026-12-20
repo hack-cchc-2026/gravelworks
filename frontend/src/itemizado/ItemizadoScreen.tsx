@@ -106,7 +106,7 @@ export function ItemizadoScreen() {
           ...more,
         ]}
       >
-        <CurrencyToggle currency={currency} onChange={setCurrency} />
+        <CurrencyToggle projectId={projectId} currency={currency} onChange={setCurrency} />
         <button type="button" className="gw-btn" onClick={download} disabled={rows.length === 0} title="Descargar el itemizado en CSV">
           <Download aria-hidden="true" />
           Descargar
@@ -116,7 +116,7 @@ export function ItemizadoScreen() {
 
       {sourceToggle}
 
-      {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
+      {compact && rows.length > 0 && <CurrencyToggle projectId={projectId} currency={currency} onChange={setCurrency} inBody />}
 
       {itemizado.rows.length > 0 && <DisciplineFilter options={present} value={choice === 'todas' || present.includes(choice) ? choice : 'todas'} onChange={setChoice} />}
 
