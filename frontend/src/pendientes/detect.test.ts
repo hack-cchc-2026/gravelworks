@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TakeoffResponse } from '../api/types';
 import { CONDITIONS, PAGES, TAKEOFFS, TOTALS } from '../itemizado/testData';
-import { detectPendientes, joinList, missingDimensions } from './detect';
+import { detectPendientes, joinList, missingDimensions, sheetForMandante } from './detect';
 import { PENDING_CONDITIONS, PENDING_PAGES, PENDING_TAKEOFFS, PENDING_TOTALS } from './testData';
 
 const takeoffs = (record: Record<string, TakeoffResponse>) => new Map(Object.entries(record));
@@ -19,14 +19,16 @@ describe('detectPendientes', () => {
     expect(sheet.kind).toBe('sin-escala');
     expect(sheet.title).toBe('Hoja A-102');
     expect(sheet.reason).toBe('Falta fijar la escala');
-    expect(sheet.question).toBe('La hoja A-102 no indica escala. ¿Pueden confirmar la escala o una cota de referencia?');
+    expect(sheet.question).toBe('¿Pueden confirmar la escala de la lámina A-102, con el tamaño de papel en que se imprime, o indicar una cota de referencia?');
+    // It does not say the sheet has no scale: it is only not set in the app yet (INI-108).
+    expect(sheet.question).not.toContain('no indica');
     expect(sheet.targets).toEqual([{ pageId: 'pg-102', pageName: 'A-102', conditionId: null }]);
   });
 
   it('finds a sheet with a process error, which cannot be opened', () => {
     const sheet = byId('error:pg-103');
     expect(sheet.kind).toBe('error');
-    expect(sheet.question).toContain('La hoja A-103 no se pudo procesar.');
+    expect(sheet.question).toContain('No pudimos abrir la lámina A-103.');
     expect(sheet.targets).toEqual([{ pageId: null, pageName: 'A-103', conditionId: null }]);
   });
 
@@ -48,7 +50,7 @@ describe('detectPendientes', () => {
     expect(muro.kind).toBe('no-medida');
     expect(muro.reason).toBe('Falta el alto');
     expect(muro.detail).toBe('Superficie (una cara) en A-101');
-    expect(muro.question).toBe('Para medir «Muro perimetral» en A-101 falta el alto. ¿Pueden indicar el alto?');
+    expect(muro.question).toBe('Para medir «Muro perimetral» en la lámina A-101 falta el alto. ¿Pueden indicar el alto?');
     expect(muro.targets).toEqual([{ pageId: 'pg-101', pageName: 'A-101', conditionId: 'c-muro' }]);
   });
 
@@ -146,5 +148,17 @@ describe('joinList', () => {
     expect(joinList(['A'])).toBe('A');
     expect(joinList(['A', 'B'])).toBe('A y B');
     expect(joinList(['A', 'B', 'C'])).toBe('A, B y C');
+  });
+});
+
+describe('sheetForMandante (INI-108)', () => {
+  it('names a page of a PDF by its number and file, never by the internal name', () => {
+    expect(sheetForMandante('2277-61-LP26_ARQ-page-3')).toBe('la página 3 de «2277-61-LP26_ARQ»');
+    expect(sheetForMandante('planos-PAGE-12')).toBe('la página 12 de «planos»');
+  });
+
+  it('keeps the name a sheet already has', () => {
+    expect(sheetForMandante(' A-102 ')).toBe('la lámina A-102');
+    expect(sheetForMandante('ARQ-01 Plantas (rev. B)')).toBe('la lámina ARQ-01 Plantas (rev. B)');
   });
 });

@@ -60,7 +60,7 @@ describe('PendientesScreen', () => {
     const sheet = itemOf('Hoja A-102');
     expect(within(sheet).getByText('Hoja sin escala')).toBeInTheDocument();
     expect(within(sheet).getByText('Falta fijar la escala')).toBeInTheDocument();
-    expect(shownQuestion(sheet)).toBe('La hoja A-102 no indica escala. ¿Pueden confirmar la escala o una cota de referencia?');
+    expect(shownQuestion(sheet)).toBe('¿Pueden confirmar la escala de la lámina A-102, con el tamaño de papel en que se imprime, o indicar una cota de referencia?');
 
     const muro = itemOf('Muro perimetral');
     expect(within(muro).getByText('Falta el alto')).toBeInTheDocument();
@@ -112,7 +112,7 @@ describe('PendientesScreen', () => {
 
     await chooseFromMenu(user, 'Más acciones de Hoja A-102', 'Restaurar pregunta', sheet);
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Restaurar pregunta' }));
-    expect(shownQuestion(sheet)).toContain('no indica escala');
+    expect(shownQuestion(sheet)).toContain('¿Pueden confirmar la escala de la lámina A-102');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({});
   });
 
@@ -232,7 +232,7 @@ describe('PendientesScreen', () => {
 
     const text = writeText.mock.calls[0][0];
     expect(text.split('\n\n')).toHaveLength(4);
-    expect(text.startsWith('1. Confirmen la escala de A-102.\n\n2. Para medir «Muro perimetral» en A-101 falta el alto.')).toBe(true);
+    expect(text.startsWith('1. Confirmen la escala de A-102.\n\n2. Para medir «Muro perimetral» en la lámina A-101 falta el alto.')).toBe(true);
     expect(text).not.toContain('A-103');
     expect(await screen.findByText('4 consultas copiadas.')).toBeInTheDocument();
   });
