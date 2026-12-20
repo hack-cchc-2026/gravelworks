@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_SEED } from '../api/mock';
 import { paths } from '../app/paths';
 import { setCarteraStore } from '../cartera/store';
@@ -9,6 +9,12 @@ import { createLocalStorageEntregablesStore, setEntregablesStore } from '../entr
 import { renderApp } from '../test/utils';
 import { EJEMPLO_IDS } from './ejemplo';
 import { setEstudioStore } from './store';
+
+// These suites read the sample projects, which the app seeds only against the in-memory API.
+// CI exports VITE_API_MOCK=1; a local run may not, so the file pins it before any module reads IS_MOCK.
+vi.hoisted(() => {
+  vi.stubEnv('VITE_API_MOCK', '1');
+});
 
 const render = (path: string) => renderApp(path, { mock: { studies: true } });
 
