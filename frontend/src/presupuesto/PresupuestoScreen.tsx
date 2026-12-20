@@ -36,6 +36,7 @@ import './presupuesto.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePresupuestoView } from '../assistant/views/presupuesto';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const makeId = () => crypto.randomUUID();
 
@@ -236,12 +237,7 @@ export function PresupuestoScreen() {
       )}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
