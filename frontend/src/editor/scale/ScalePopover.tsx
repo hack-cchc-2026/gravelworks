@@ -58,6 +58,8 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
   const [feet, setFeet] = useState('');
   const [inches, setInches] = useState('');
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  // On a cropped plan a scale from the list is applied only on purpose, knowing it stays unverified (INI-108).
+  const [checkedRealSize, setCheckedRealSize] = useState(false);
 
   const points = useScaleStore((state) => state.points);
   const outside = useScaleStore((state) => state.outside);
@@ -125,13 +127,13 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
   function apply() {
     if (tab === 'known') {
       const preset = PRESETS.find((p) => p.id === presetId);
-      if (preset) submit({ value: preset.value, custom_value: null, source: 'preset' }, riskyPaper ? 'Escala aplicada. Compruébala midiendo una cota' : 'Escala aplicada');
+      if (preset) submit({ value: preset.value, custom_value: null, source: 'preset' }, riskyPaper ? 'Escala aplicada sin verificar. Compruébala midiendo una cota' : 'Escala aplicada');
     } else if (calibrated !== null) {
       submit(calibratedRequest(calibrated), 'Escala aplicada');
     }
   }
 
-  const canApply = !save.isPending && (tab === 'known' ? presetId !== null : calibrated !== null);
+  const canApply = !save.isPending && (tab === 'known' ? presetId !== null && (!riskyPaper || checkedRealSize) : calibrated !== null);
   const calibratingAttr = tab === 'calibrate' && calibrating ? 'true' : undefined;
   const preset = calibrated !== null ? findPreset(calibrated) : null;
 
@@ -197,6 +199,10 @@ export function ScalePopover({ id, page, onReturnFocus }: Props) {
                 <button type="button" className="gw-btn gw-btn--sm" onClick={() => setTab('calibrate')}>
                   Calibrar con una cota
                 </button>
+                <label className="gw-scale__check">
+                  <input type="checkbox" checked={checkedRealSize} onChange={(event) => setCheckedRealSize(event.target.checked)} />
+                  Aplicarla igual, sin verificar: la compruebo midiendo una cota
+                </label>
               </div>
             )}
             {PRESET_GROUPS.map((group) => (
