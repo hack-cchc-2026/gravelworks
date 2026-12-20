@@ -25,9 +25,10 @@ import type {
 
 /**
  * Whose takeoff a condition or shape route works on (reference contract 03 §2). Omitted: the manual takeoff of the
- * project, as always. With a revision: only the conditions of that cubicación revision, which must be a `draft` of
- * the project (404 if it is not of the project, 409 `revision_not_draft` if it is not a draft). It travels as the
- * query parameter `cubicacion_revision_id`, also when creating.
+ * project, as always. With a revision: only the conditions of that cubicación revision of the project (404 if it is
+ * not of the project). Reading (`listConditions`, `getTakeoff`) works in any status, so a closed revision still shows
+ * what it measured; writing (create, update, delete, `shapesBatch`) needs a `draft` (409 `revision_not_draft`). It
+ * travels as the query parameter `cubicacion_revision_id`, also when creating.
  */
 export type TakeoffScope = { cubicacionRevisionId: string };
 

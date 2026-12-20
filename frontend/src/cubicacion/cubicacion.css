@@ -2,31 +2,93 @@
 
 .gw-cub {
   display: grid;
-  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--gap-section);
   width: 100%;
   min-width: 0;
 }
 
-/* Without history (the empty state, the first request), the work takes the whole row. */
-.gw-cub--single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.gw-cub__history {
-  position: sticky;
-  top: var(--space-3);
-}
-
-.gw-cub__history .gw-list__row {
+/*
+ * The revisions as a bar to pick one, like the view filters: a gray track with one button per revision, the
+ * current one painted. Its date goes small beside the number, so the bar stays one line high.
+ */
+.gw-cub__revbar {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
-  row-gap: var(--space-1);
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.gw-cub__history-meta {
-  flex-basis: 100%;
+.gw-cub__revbar-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.gw-cub__revs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-0-5);
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-0-5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  list-style: none;
+}
+
+.gw-cub__rev {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.gw-cub__rev:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.gw-cub__rev.is-selected {
+  background: var(--color-surface);
+  box-shadow: var(--ring-line), var(--shadow-xs);
+  color: var(--color-text);
+}
+
+.gw-cub__rev-title {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-cub__rev-meta {
+  color: var(--color-text-muted);
   font-size: var(--text-xs);
+}
+
+.gw-cub__notes-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.gw-cub__notes-body {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.gw-cub__notes-body h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
 }
 
 .gw-cub__main,
@@ -126,8 +188,12 @@
   min-width: 0;
 }
 
-.gw-cub__work.has-panel {
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
+.gw-cub__row {
+  cursor: pointer;
+}
+
+.gw-cub__row:hover > * {
+  background: var(--color-surface-hover);
 }
 
 .gw-cub__table-card {
@@ -185,9 +251,7 @@
 }
 
 .gw-cub__panel {
-  position: sticky;
-  top: var(--space-3);
-  max-height: calc(100vh - var(--header-height) - var(--space-6));
+  width: 100%;
 }
 
 .gw-cub__panel-body,
@@ -311,12 +375,10 @@
 }
 
 @media (max-width: 960px) {
-  .gw-cub,
   .gw-cub__work.has-panel {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .gw-cub__history,
   .gw-cub__panel {
     position: static;
     max-height: none;
@@ -386,12 +448,139 @@
   margin-left: var(--space-1);
 }
 
+/*
+ * The partidas as a clean table: one box with its head inside, a gray head row that stays in sight, a fine line
+ * between rows and none between columns, the chapters as gray group rows, and fixed narrow columns for the code,
+ * the quantity, the unit and the status, so the description takes the rest and the status never gets cut.
+ */
+.gw-cub__table-card {
+  border-radius: var(--radius-lg);
+  box-shadow: var(--ring-card);
+}
+
+.gw-cub__table-card .gw-cub__table {
+  min-width: var(--width-page-narrow);
+  table-layout: auto;
+}
+
+.gw-cub__table-card .gw-cub__table :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-divider);
+}
+
+.gw-cub__table-card .gw-cub__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-canvas-ui);
+  padding-block: var(--space-2-5);
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-border);
+}
+
+.gw-cub__table-card .gw-cub__table .gw-cub__chapter > th {
+  padding-block: var(--space-2);
+  background: var(--color-surface-hover);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-cub__table-card .gw-cub__table tbody tr:not(.gw-cub__chapter):hover > * {
+  background: var(--color-surface-hover);
+}
+
+.gw-cub__table-card .gw-cub__table tbody tr[aria-selected='true'] > * {
+  background: var(--color-selected);
+}
+
+/* Code: a compact link, as narrow as its text. */
+.gw-cub__table-card .gw-cub__table tbody th[scope='row'] {
+  width: 1%;
+}
+
+.gw-cub__table-card .gw-cub__table tbody th[scope='row'] .gw-btn {
+  height: auto;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+/* Quantity, unit and status: as narrow as their content, never wrapped. */
+.gw-cub__table-card .gw-cub__table :is(th, td):nth-child(n + 3):not(.gw-wrap) {
+  width: 1%;
+  white-space: nowrap;
+}
+
+/* The description takes what the narrow columns leave, never less than a readable line. */
+.gw-cub__table-card .gw-cub__table td:nth-child(2) {
+  min-width: var(--width-col-name);
+}
+
+/* The decisions of the study: their two chips, one under the other, so they do not take the description's room. */
+.gw-cub__table-card .gw-cub__decisions {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.gw-cub__table-card .gw-cub__table tbody tr:last-child > * {
+  box-shadow: none;
+}
+
+/* The counts by status: one divided strip, like the figures of the other views. */
+.gw-cub__coverage .gw-cub__counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--ring-card);
+}
+
+.gw-cub__coverage .gw-cub__counts > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.gw-cub__coverage .gw-cub__counts > li + li {
+  box-shadow: inset var(--hairline) 0 0 var(--color-border);
+}
+
+.gw-cub__coverage .gw-cub__counts > li > .gw-num {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+/* Correction forms open in a dialog from the item panel. */
+.gw-cub__dialog-open {
+  justify-self: start;
+}
+
+.gw-cub__dialog-form {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+
+.gw-cub__dialog-form p {
+  margin: 0;
+}
+
 /* Copiloto of the revision (spec 012). */
 .gw-cub-copiloto {
   display: grid;
   gap: var(--space-3);
   min-width: 0;
 }
+
 
 .gw-cub-copiloto__title {
   display: inline-flex;
@@ -429,9 +618,10 @@
   justify-self: end;
   max-width: 85%;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--color-accent-soft);
-  color: var(--color-on-accent-soft);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .gw-cub-copiloto__answer {
@@ -453,11 +643,10 @@
 .gw-cub-copiloto__proposal {
   display: grid;
   gap: var(--space-2);
-  border-left: var(--stroke) solid var(--color-accent);
 }
 
 .gw-cub-copiloto__proposal.is-closed {
-  border-left-color: var(--color-border);
+  background: var(--color-surface-sunken);
 }
 
 .gw-cub-copiloto__proposal[aria-disabled='true'] {
@@ -500,6 +689,8 @@
 
 .gw-cub-copiloto__payload dt {
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
 }
 
 .gw-cub-copiloto__payload dd {

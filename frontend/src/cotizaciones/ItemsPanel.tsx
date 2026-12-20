@@ -7,6 +7,7 @@ import { hasLine, itemsFromMaterialLines, useMaterialLines } from './fromMateria
 import { itemsFromOptions, useQuantityOptions } from './fromProject';
 import { newId, rentalText, type ItemPatch, type QuoteItem, type QuoteRequest } from './model';
 import { RentalItemForm } from './RentalItemForm';
+import { FormDialog } from './FormDialog';
 import { RowActions } from './ConfirmAction';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorAlert } from '../ui/ErrorAlert';
@@ -25,11 +26,12 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
   const adding = panel === 'item';
   const picking = panel === 'quantities';
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = request.items.find((item) => item.id === editingId) ?? null;
 
   return (
     <div className="gw-cot__stack">
       <div className="gw-cot__toolbar">
-        <button type="button" className="gw-btn" onClick={() => setPanel(adding ? null : 'item')} aria-expanded={adding}>
+        <button type="button" className="gw-btn" onClick={() => setPanel('item')} aria-haspopup="dialog">
           <Plus aria-hidden="true" />
           {request.kind === 'maquinaria' ? 'Agregar equipo' : 'Agregar ítem'}
         </button>
@@ -45,28 +47,74 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
         )}
       </div>
 
-      {adding && request.kind === 'maquinaria' && (
-        <RentalItemForm
-          title="Nuevo equipo"
-          submitLabel="Agregar equipo"
-          onSubmit={(values) => {
-            onAdd([{ id: newId('item'), ...values, link: null }]);
-            setPanel(null);
-          }}
-          onCancel={() => setPanel(null)}
-        />
+      {adding && (
+        <FormDialog
+          title={request.kind === 'maquinaria' ? 'Nuevo equipo' : 'Nuevo ítem'}
+          submitLabel={request.kind === 'maquinaria' ? 'Agregar equipo' : 'Agregar ítem'}
+          onClose={() => setPanel(null)}
+        >
+          {(formId) =>
+            request.kind === 'maquinaria' ? (
+              <RentalItemForm
+                title="Nuevo equipo"
+                submitLabel="Agregar equipo"
+                bare
+                formId={formId}
+                onSubmit={(values) => {
+                  onAdd([{ id: newId('item'), ...values, link: null }]);
+                  setPanel(null);
+                }}
+                onCancel={() => setPanel(null)}
+              />
+            ) : (
+              <ItemForm
+                title="Nuevo ítem"
+                submitLabel="Agregar ítem"
+                bare
+                formId={formId}
+                onSubmit={(values) => {
+                  onAdd([{ id: newId('item'), ...values, link: null }]);
+                  setPanel(null);
+                }}
+                onCancel={() => setPanel(null)}
+              />
+            )
+          }
+        </FormDialog>
       )}
 
-      {adding && request.kind !== 'maquinaria' && (
-        <ItemForm
-          title="Nuevo ítem"
-          submitLabel="Agregar ítem"
-          onSubmit={(values) => {
-            onAdd([{ id: newId('item'), ...values, link: null }]);
-            setPanel(null);
-          }}
-          onCancel={() => setPanel(null)}
-        />
+      {editing && (
+        <FormDialog title={editing.rental ? 'Editar equipo' : 'Editar ítem'} submitLabel="Guardar cambios" onClose={() => setEditingId(null)}>
+          {(formId) =>
+            editing.rental ? (
+              <RentalItemForm
+                title={`Editar ${editing.description}`}
+                submitLabel="Guardar cambios"
+                initial={editing}
+                bare
+                formId={formId}
+                onSubmit={(values) => {
+                  onChange(editing.id, values);
+                  setEditingId(null);
+                }}
+                onCancel={() => setEditingId(null)}
+              />
+            ) : (
+              <ItemForm
+                title={`Editar ${editing.description}`}
+                submitLabel="Guardar cambios"
+                initial={editing}
+                bare
+                formId={formId}
+                onSubmit={(values) => {
+                  onChange(editing.id, values);
+                  setEditingId(null);
+                }}
+                onCancel={() => setEditingId(null)}
+              />
+            )
+          }
+        </FormDialog>
       )}
 
       {picking && (
@@ -93,7 +141,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
         />
       )}
 
-      {request.items.length === 0 && panel === null ? (
+      {request.items.length === 0 && (panel === null || adding) ? (
         <EmptyState>La solicitud no tiene ítems.</EmptyState>
       ) : (
         request.items.length > 0 && (
@@ -115,62 +163,30 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
                   </tr>
                 </thead>
                 <tbody>
-                  {request.items.map((item) =>
-                    editingId === item.id ? (
-                      <tr key={item.id}>
-                        <td colSpan={6}>
-                          {item.rental ? (
-                            <RentalItemForm
-                              title={`Editar ${item.description}`}
-                              submitLabel="Guardar cambios"
-                              initial={item}
-                              bare
-                              onSubmit={(values) => {
-                                onChange(item.id, values);
-                                setEditingId(null);
-                              }}
-                              onCancel={() => setEditingId(null)}
-                            />
-                          ) : (
-                            <ItemForm
-                              title={`Editar ${item.description}`}
-                              submitLabel="Guardar cambios"
-                              initial={item}
-                              bare
-                              onSubmit={(values) => {
-                                onChange(item.id, values);
-                                setEditingId(null);
-                              }}
-                              onCancel={() => setEditingId(null)}
-                            />
-                          )}
-                        </td>
-                      </tr>
-                    ) : (
-                      <tr key={item.id}>
-                        <th scope="row">{item.description}</th>
-                        <td className={item.spec.trim() === '' ? 'gw-muted' : undefined}>
-                          {specText(item)}
-                          {item.rental && <span className="gw-cot__col-sub">{rentalText(item.rental)}</span>}
-                        </td>
-                        <td>{item.unit}</td>
-                        <td className="gw-cot__num">{formatItemQuantity(item.quantity)}</td>
-                        <td>{item.link ? <span>{item.link.partida}<span className="gw-muted"> · {item.link.kind}</span></span> : <span className="gw-muted">Sin enlace</span>}</td>
-                        <td>
-                          <div className="gw-cot__row-actions">
-                            <RowActions
-                              name={item.description}
-                              onEdit={() => setEditingId(item.id)}
-                              removeLabel="Quitar"
-                              removeMessage="¿Quitar este ítem? También se borran los precios que tiene."
-                              removeConfirmLabel="Quitar ítem"
-                              onRemove={() => onRemove(item.id)}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ),
-                  )}
+                  {request.items.map((item) => (
+                    <tr key={item.id}>
+                      <th scope="row">{item.description}</th>
+                      <td className={item.spec.trim() === '' ? 'gw-muted' : undefined}>
+                        {specText(item)}
+                        {item.rental && <span className="gw-cot__col-sub">{rentalText(item.rental)}</span>}
+                      </td>
+                      <td>{item.unit}</td>
+                      <td className="gw-cot__num">{formatItemQuantity(item.quantity)}</td>
+                      <td>{item.link ? <span>{item.link.partida}<span className="gw-muted"> · {item.link.kind}</span></span> : <span className="gw-muted">Sin enlace</span>}</td>
+                      <td>
+                        <div className="gw-cot__row-actions">
+                          <RowActions
+                            name={item.description}
+                            onEdit={() => setEditingId(item.id)}
+                            removeLabel="Quitar"
+                            removeMessage="¿Quitar este ítem? También se borran los precios que tiene."
+                            removeConfirmLabel="Quitar ítem"
+                            onRemove={() => onRemove(item.id)}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -183,7 +199,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
 
 type ItemValues = { description: string; spec: string; unit: string; quantity: number | null };
 
-function ItemForm({ title, submitLabel, initial, bare, onSubmit, onCancel }: { title: string; submitLabel: string; initial?: QuoteItem; bare?: boolean; onSubmit: (values: ItemValues) => void; onCancel: () => void }) {
+function ItemForm({ title, submitLabel, initial, bare, formId, onSubmit, onCancel }: { title: string; submitLabel: string; initial?: QuoteItem; bare?: boolean; formId?: string; onSubmit: (values: ItemValues) => void; onCancel: () => void }) {
   const ids = { description: useId(), spec: useId(), unit: useId(), quantity: useId() };
   const [description, setDescription] = useState(initial?.description ?? '');
   const [spec, setSpec] = useState(initial?.spec ?? '');
@@ -209,7 +225,7 @@ function ItemForm({ title, submitLabel, initial, bare, onSubmit, onCancel }: { t
   });
 
   return (
-    <form className={bare ? 'gw-cot__item-form' : 'gw-card gw-card--pad gw-cot__item-form'} onSubmit={submit} aria-label={title} noValidate>
+    <form id={formId} className={bare ? 'gw-cot__item-form' : 'gw-card gw-card--pad gw-cot__item-form'} onSubmit={submit} aria-label={title} noValidate>
       <div className="gw-field gw-cot__grow">
         <label className="gw-label" htmlFor={ids.description}>
           Descripción
@@ -250,14 +266,16 @@ function ItemForm({ title, submitLabel, initial, bare, onSubmit, onCancel }: { t
           </p>
         )}
       </div>
-      <div className="gw-cot__form-actions">
-        <button type="button" className="gw-btn" onClick={onCancel}>
-          Cancelar
-        </button>
-        <button type="submit" className="gw-btn gw-btn--primary">
-          {submitLabel}
-        </button>
-      </div>
+      {formId === undefined && (
+        <div className="gw-cot__form-actions">
+          <button type="button" className="gw-btn" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button type="submit" className="gw-btn gw-btn--primary">
+            {submitLabel}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

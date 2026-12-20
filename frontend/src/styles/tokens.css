@@ -4,38 +4,49 @@
  * Layers: palette (--gw-*) -> roles (--color-*) -> components (components.css).
  */
 :root {
-  /* Palette: warm stone neutrals */
+  /* Palette: crisp neutral grays (inspired by Attio's light UI). */
   --gw-stone-0: #ffffff;
-  --gw-stone-25: #fbfaf8;
-  --gw-stone-50: #f6f4ef;
-  --gw-stone-100: #efece6;
-  --gw-stone-150: #e8e5de;
-  --gw-stone-200: #dfdbd2;
-  --gw-stone-300: #c9c5ba;
-  --gw-stone-400: #a19d94;
-  --gw-stone-500: #6b675f;
-  --gw-stone-600: #4e4b45;
-  --gw-stone-700: #36343a;
-  --gw-stone-800: #26262a;
-  --gw-stone-900: #17191d;
+  --gw-stone-25: #fcfcfc;
+  --gw-stone-50: #f9f9fa;
+  --gw-stone-100: #f4f5f6;
+  --gw-stone-150: #eeeff1;
+  --gw-stone-200: #e6e7ea;
+  --gw-stone-300: #d3d5d9;
+  --gw-stone-400: #8a8c91;
+  --gw-stone-500: #6b6d72;
+  --gw-stone-600: #505257;
+  --gw-stone-700: #36383c;
+  --gw-stone-800: #232529;
+  --gw-stone-900: #1c1d1f;
 
-  /* Palette: signal amber. Dark text sits on top of the strong tones. */
-  --gw-amber-50: #fff8e8;
-  --gw-amber-100: #fdf0cf;
-  --gw-amber-200: #fbe0a0;
-  --gw-amber-400: #f5a524;
-  --gw-amber-500: #e8930c;
-  --gw-amber-700: #8f5400;
+  /* Palette: Carbon yellow, for warnings only. Dark text sits on top of the strong tones. */
+  --gw-amber-50: #fcf4d6;
+  --gw-amber-100: #fcf4d6;
+  --gw-amber-200: #fddc69;
+  --gw-amber-400: #f1c21b;
+  --gw-amber-500: #d2a106;
+  --gw-amber-700: #684e00;
+  --gw-brand: #f5a524; /* the mark of the logo, and nothing else */
 
   /* Palette: states */
-  --gw-red-100: #fde8e6;
-  --gw-red-200: #f6c4be;
-  --gw-red-600: #c4291c;
-  --gw-red-800: #7d1a11;
-  --gw-green-100: #e3f4e6;
-  --gw-green-700: #1b6e30;
-  --gw-blue-100: #e4eefb;
-  --gw-blue-700: #1a5aa8;
+  --gw-red-100: #fff1f1;
+  --gw-red-200: #ffd7d9;
+  --gw-red-600: #da1e28;
+  --gw-red-800: #750e13;
+  --gw-green-100: #defbe6;
+  --gw-green-700: #0e6027;
+  --gw-blue-100: #eef4fe;
+  --gw-blue-700: #1c55c7;
+  --gw-blue-600: #266df0; /* Carbon interactive blue: the one accent */
+
+  /* Project logos: six soft tiles with dark initials, only for the logo of a project (ui/ProjectLogo). */
+  --logo-1-bg: #e8f0fe; --logo-1-fg: #1c55c7; --logo-1-line: #d2e1fc;
+  --logo-2-bg: #e3f5f1; --logo-2-fg: #0b6b58; --logo-2-line: #c8ebe3;
+  --logo-3-bg: #f0ebfd; --logo-3-fg: #5b3cc4; --logo-3-line: #e0d6fa;
+  --logo-4-bg: #fdefe3; --logo-4-fg: #a1460b; --logo-4-line: #f9dcc4;
+  --logo-5-bg: #fce9f1; --logo-5-fg: #a3215c; --logo-5-line: #f8d3e3;
+  --logo-6-bg: #eef3e2; --logo-6-fg: #4d6a12; --logo-6-line: #dce7c4;
+  --gw-blue-650: #1c55c7;
 
   /* Roles: surfaces */
   --color-bg: var(--gw-stone-50);
@@ -45,10 +56,10 @@
   --color-field: var(--gw-stone-0);
   --color-field-hover: var(--gw-stone-0);
   --color-field-line: var(--gw-stone-300);
-  --color-field-line-hover: var(--gw-stone-400);
-  /* Behind the plan (editor, Versiones): a pastel of the logo's amber, so the sheet stands apart from the app's background. */
-  --color-plan-backdrop: color-mix(in srgb, var(--gw-amber-400) 18%, var(--gw-stone-0));
-  --color-scrim: rgb(23 25 29 / 38%);
+  --color-field-line-hover: var(--gw-stone-500);
+  /* Behind the plan (editor, Versiones): a mid gray, so the white sheet stands apart. */
+  --color-plan-backdrop: var(--gw-stone-150);
+  --color-scrim: rgb(22 22 22 / 50%);
 
   /* Roles: lines. Used sparingly; hierarchy comes from weight, color and shadow. */
   --color-border: var(--gw-stone-200);
@@ -60,27 +71,27 @@
   --color-text-soft: var(--gw-stone-600);
   --color-text-muted: var(--gw-stone-500);
   --color-text-disabled: var(--gw-stone-400);
-  --color-text-inverse: #f6f4ef;
+  --color-text-inverse: #ffffff;
 
   /* Roles: top bar */
-  --color-chrome: transparent;
-  --color-chrome-border: transparent;
+  --color-chrome: var(--color-surface);
+  --color-chrome-border: var(--color-border);
   --color-chrome-text: var(--gw-stone-900);
   --color-chrome-text-muted: var(--gw-stone-500);
 
-  /* Roles: actions. The main action is ink; amber marks brand, selection and highlights. */
+  /* Roles: actions. Carbon: one interactive blue for the main action, selection and focus. */
   --color-ink: var(--gw-stone-900);
   --color-primary: var(--gw-stone-900);
   --color-primary-hover: var(--gw-stone-700);
   --color-on-primary: var(--color-text-inverse);
-  --color-accent: var(--gw-amber-400);
-  --color-accent-hover: var(--gw-amber-500);
-  --color-on-accent: var(--gw-stone-900);
-  --color-accent-soft: var(--gw-amber-100);
-  --color-on-accent-soft: var(--gw-amber-700);
-  --color-selected: var(--gw-amber-50);
-  --color-focus: #2f6fe0;
-  --color-focus-soft: rgb(47 111 224 / 20%);
+  --color-accent: var(--gw-blue-600);
+  --color-accent-hover: var(--gw-blue-650);
+  --color-on-accent: var(--color-text-inverse);
+  --color-accent-soft: var(--gw-blue-100);
+  --color-on-accent-soft: var(--gw-blue-700);
+  --color-selected: var(--gw-blue-100);
+  --color-focus: var(--gw-blue-600);
+  --color-focus-soft: rgb(15 98 254 / 30%);
 
   /* Roles: status */
   --color-danger: var(--gw-red-600);
@@ -96,7 +107,7 @@
 
   /* Type */
   --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --text-3xs: 0.625rem; /* 10 px: only the scale and the zoom inside the 32 px plan rail */
   --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
@@ -105,15 +116,16 @@
   --text-lg: 1rem;
   --text-xl: 1.25rem;
   --text-2xl: 1.75rem;
-  --weight-light: 330;
-  --weight-regular: 420;
-  --weight-medium: 520;
+  --text-kpi: 2rem;
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
   --weight-semibold: 600;
-  --leading-tight: 1.15;
-  --leading-snug: 1.3;
-  --leading-body: 1.5;
-  --tracking-display: -0.025em;
-  --tracking-title: -0.012em;
+  --leading-tight: 1.25;
+  --leading-snug: 1.33;
+  --leading-body: 1.43;
+  --tracking-display: -0.02em;
+  --tracking-title: -0.01em;
 
   /* Space, 4 px grid */
   --space-1: 4px;
@@ -124,31 +136,39 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-0: 0px;
-  --gap-section: var(--space-3); /* between the blocks of a view, the same everywhere */
+  --gap-section: var(--space-4); /* between the blocks of a view, the same everywhere */
   --space-0-5: 2px;
   --space-1-5: 6px;
   --space-2-5: 10px;
   --hairline: 1px;
   --stroke: 2px;
 
-  /* Radii */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  /* Radii: Carbon is square. Only tags, avatars and the editor's floating pills keep --radius-pill. */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
   --radius-pill: 999px;
 
-  /* Shadows: soft, warm-tinted, in layers. Cards use sm/md; floating pieces use float. */
-  --shadow-xs: 0 1px 2px rgb(64 50 20 / 6%);
-  --shadow-sm: 0 1px 2px rgb(64 50 20 / 5%), 0 1px 3px rgb(64 50 20 / 7%);
-  --shadow-md: 0 1px 2px rgb(64 50 20 / 6%), 0 8px 24px rgb(64 50 20 / 8%);
-  --shadow-lg: 0 2px 6px rgb(64 50 20 / 8%), 0 18px 44px rgb(64 50 20 / 15%);
-  --shadow-float: 0 1px 2px rgb(64 50 20 / 8%), 0 6px 16px rgb(64 50 20 / 8%), 0 22px 48px rgb(64 50 20 / 12%);
+  /* Shadows: Carbon layers are flat (a white tile on the gray page); only what floats casts a shadow.
+     The flat ones stay a valid shadow (not none) because they are combined with rings in lists. */
+  --shadow-xs: 0 1px 2px rgb(16 17 19 / 4%);
+  --shadow-sm: 0 1px 2px rgb(16 17 19 / 6%);
+  --shadow-md: 0 1px 3px rgb(16 17 19 / 6%);
+  --shadow-lg: 0 1px 2px rgb(16 17 19 / 6%), 0 8px 24px rgb(16 17 19 / 10%);
+  --shadow-float: 0 1px 3px rgb(16 17 19 / 6%), 0 4px 16px rgb(16 17 19 / 8%);
   --ring-line: 0 0 0 1px var(--color-border);
+  --ring-card: inset 0 0 0 1px var(--color-border);
+  --ring-tab: inset 0 calc(-1 * var(--stroke)) 0 var(--color-text);
+  --text-heading-card: 1rem;
+  --tracking-caption: 0.32px;
+  --size-project-icon: 44px;
+  --width-workspace-readable: 1600px;
+  --width-progress-detail: 144px;
   --ring-focus: 0 0 0 3px var(--color-focus-soft);
-  --ring-selected: inset 0 0 0 1px var(--gw-amber-200);
-  --ring-inset: inset 0 0 0 1px rgb(23 25 29 / 10%);
+  --ring-selected: inset 0 0 0 var(--stroke) var(--color-accent); /* a pressed figure or chip reads apart from its background */
+  --ring-inset: inset 0 0 0 1px var(--color-border);
   --ring-danger: 0 0 0 3px var(--color-danger-soft);
   --ring-danger-line: inset 0 0 0 1px var(--color-danger-line);
   --ring-focus-inset: inset 0 0 0 2px var(--color-focus);
@@ -159,8 +179,8 @@
   --focus-offset: 2px;
   --opacity-disabled: 0.45;
   --opacity-busy: 0.8;
-  --press-scale: 0.98;
-  --press-scale-icon: 0.94;
+  --press-scale: 1;
+  --press-scale-icon: 1;
   --lift: -2px;
   --nudge: 2px;
 

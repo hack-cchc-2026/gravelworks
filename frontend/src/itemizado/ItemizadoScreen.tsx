@@ -23,6 +23,8 @@ import { usePrices } from './prices';
 import { subtotalOf, summarize, type ItemRow } from './rows';
 import { sheetChipLabel } from './sheetLabel';
 import { useItemizado } from './useItemizado';
+import { EstudioItemizado } from './EstudioItemizado';
+import { useBudget, useItems } from '../propuesta/queries';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useItemizadoView } from '../assistant/views/itemizado';
 import { EmptyState } from '../ui/EmptyState';
@@ -48,6 +50,40 @@ export function ItemizadoScreen() {
   const summary = summarize(rows, prices);
   const unit = CURRENCY_LABEL[currency];
   const compact = useActionsCollapsed();
+  const studyItems = useItems(projectId);
+  const budget = useBudget(projectId);
+  const [source, setSource] = useState<'licitacion' | 'mediciones'>('licitacion');
+  const hasStudy = (studyItems.data?.length ?? 0) > 0;
+  const sourceToggle = hasStudy && itemizado.rows.length > 0 && (
+    <div className="gw-segmented" role="group" aria-label="Qué itemizado mostrar">
+      <button type="button" aria-pressed={source === 'licitacion'} onClick={() => setSource('licitacion')}>
+        Licitación
+      </button>
+      <button type="button" aria-pressed={source === 'mediciones'} onClick={() => setSource('mediciones')}>
+        Mediciones manuales
+      </button>
+    </div>
+  );
+
+  // A project with the itemizado of a tender (imported from its package) shows that itemizado as the backend values
+  // it. The rows of the manual takeoff stay one click away when the project also has them.
+  if (hasStudy && studyItems.data && source === 'licitacion') {
+    return (
+      <>
+        {sourceToggle}
+        {budget.error !== null && <ErrorAlert onRetry={() => void budget.refetch()}>{errorMessage(budget.error)}</ErrorAlert>}
+        {budget.isLoading ? (
+          <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el presupuesto">
+            <div className="gw-list__row">
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: '60%' }} />
+            </div>
+          </div>
+        ) : (
+          <EstudioItemizado projectId={projectId} items={studyItems.data} budget={budget.data ?? null} />
+        )}
+      </>
+    );
+  }
 
   function download() {
     downloadCsv(buildCsv({ rows, prices, currency }), itemizadoFileName(project.data?.name));
@@ -77,6 +113,8 @@ export function ItemizadoScreen() {
         </button>
         <OverflowMenu items={more} />
       </ProjectActions>
+
+      {sourceToggle}
 
       {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
 

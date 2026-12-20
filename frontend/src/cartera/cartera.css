@@ -1,5 +1,33 @@
 /* List of projects with progress (ProjectsScreen) and the team view (TeamScreen). Only tokens of styles/tokens.css and classes of styles/components.css. */
 
+/* One divided strip for the figures, instead of three separate boxes. */
+@media (width >= 720px) {
+  .gw-portfolio .gw-stats {
+    gap: 0;
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    box-shadow: var(--ring-card);
+    overflow: hidden;
+  }
+
+  .gw-portfolio .gw-stats > li + li {
+    box-shadow: inset var(--hairline) 0 0 var(--color-border);
+  }
+
+  .gw-portfolio .gw-stat {
+    border-radius: 0;
+  }
+
+  .gw-portfolio .gw-stat:not([aria-pressed='true']) {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .gw-portfolio .gw-stat--button:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+}
+
 /* A row of the list: the link takes the width and the menu sits at its end, outside the link. The compound selector wins over .gw-list__row whatever the order of the bundle. */
 .gw-project-row {
   display: flex;
@@ -10,7 +38,7 @@
   display: grid;
   flex: 1;
   /* Fixed columns for the bar and the date, so they line up from row to row, also in a row without a bar. */
-  grid-template-columns: minmax(0, 1fr) var(--width-mini-meter) var(--width-list-date) var(--icon-size);
+  grid-template-columns: auto minmax(0, 1fr) var(--width-mini-meter) var(--width-list-date) var(--icon-size);
   align-items: center;
   min-width: 0;
 }
@@ -57,7 +85,7 @@
 
 @media (hover: hover) {
   .gw-project-row__menu .gw-icon-btn {
-    opacity: 0;
+    opacity: 1;
   }
 
   .gw-project-row:hover .gw-icon-btn,
@@ -70,11 +98,16 @@
 /* On narrow screens the mini bar goes down to the second line. */
 @media (max-width: 880px) {
   .gw-list__row.gw-project-row__link {
-    grid-template-columns: minmax(0, 1fr) auto var(--icon-size);
+    grid-template-columns: auto minmax(0, 1fr) auto var(--icon-size);
     grid-template-areas:
-      'main date chevron'
-      'progress progress progress';
+      'logo main date chevron'
+      'logo progress progress progress';
     row-gap: var(--space-2);
+  }
+
+  .gw-project-row__link > .gw-project-logo {
+    grid-area: logo;
+    align-self: start;
   }
 
   .gw-project-row__main {

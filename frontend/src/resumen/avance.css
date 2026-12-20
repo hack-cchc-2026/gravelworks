@@ -27,11 +27,27 @@
   background: none;
 }
 
+.gw-avance__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-icon-btn);
+  height: var(--size-icon-btn);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-avance__icon > svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
 .gw-avance__what {
   display: grid;
   flex: 1;
   min-width: 0;
-  gap: 2px;
+  gap: var(--space-0-5);
 }
 
 .gw-avance__label {
@@ -47,7 +63,7 @@
   display: grid;
   flex: none;
   gap: var(--space-1);
-  min-width: 96px;
+  min-width: var(--width-mini-meter);
   justify-items: end;
 }
 
@@ -59,13 +75,14 @@
   font-weight: var(--weight-semibold);
 }
 
-@media (max-width: 560px) {
+@media (width < 720px) {
   .gw-avance__row {
     flex-wrap: wrap;
   }
 
   .gw-avance__what {
-    flex-basis: 100%;
+    flex: 1 1 0;
+    flex-basis: calc(100% - var(--size-icon-btn) - var(--space-3));
   }
 
   .gw-avance__share {

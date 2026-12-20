@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiProvider } from '../api/ApiProvider';
 import type { Page } from '../api/types';
 import { createMockClient, MOCK_SEED } from '../api/mock';
+import { resetConditionsStore, useConditionsStore } from '../conditions/store';
 import { PlanViewer } from './PlanViewer';
+import { useToolStore } from './toolStore';
 import { RETRY_DELAYS_MS } from './useImage';
 
 /** jsdom never loads images: the test decides when each one loads or fails. */
@@ -23,13 +25,13 @@ class FakeImage {
 
 const last = () => FakeImage.created[FakeImage.created.length - 1];
 
-async function renderViewer(override: Partial<Page> = {}) {
+async function renderViewer(override: Partial<Page> = {}, props: { readOnly?: boolean } = {}) {
   const client = createMockClient({ seed: true });
   const page = { ...(await client.getPage(MOCK_SEED.pageIds[0])), ...override };
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ApiProvider client={client}>
-        <PlanViewer page={page} />
+        <PlanViewer page={page} {...props} />
       </ApiProvider>
     </QueryClientProvider>,
   );
@@ -118,5 +120,43 @@ describe('PlanViewer', () => {
     act(() => last().onload?.());
     expect(screen.getByRole('img', { name: `Plano ${page.name}` })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('read-only (a closed cubicación revision)', () => {
+    async function withActiveCondition(readOnly: boolean) {
+      resetConditionsStore();
+      const client = createMockClient({ seed: true });
+      const [condition] = await client.listConditions(MOCK_SEED.projectId);
+      useConditionsStore.getState().setActiveCondition(condition.id);
+      const view = await renderViewer({}, { readOnly });
+      act(() => last().onload?.());
+      return { ...view, condition };
+    }
+
+    afterEach(() => resetConditionsStore());
+
+    it('offers measuring and undo when it edits', async () => {
+      const { condition } = await withActiveCondition(false);
+      const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
+      expect(await within(toolbar).findByRole('button', { name: `Medir «${condition.name}»` })).toBeInTheDocument();
+      expect(within(toolbar).getByRole('button', { name: 'Deshacer' })).toBeInTheDocument();
+      expect(within(toolbar).getByRole('button', { name: /escala/i })).toBeInTheDocument();
+    });
+
+    it('shows the plan with its zoom and layers, but no measuring, undo, redo or scale', async () => {
+      useToolStore.getState().setTool('count');
+      const { page } = await withActiveCondition(true);
+      expect(screen.getByRole('img', { name: `Plano ${page.name}` })).toBeInTheDocument();
+      const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
+      expect(within(toolbar).getByRole('group', { name: 'Zoom del plano' })).toBeInTheDocument();
+      // Let the conditions load: the measure button would appear then.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(within(toolbar).queryByRole('button', { name: /^Medir/ })).not.toBeInTheDocument();
+      expect(within(toolbar).queryByRole('button', { name: 'Deshacer' })).not.toBeInTheDocument();
+      expect(within(toolbar).queryByRole('button', { name: 'Rehacer' })).not.toBeInTheDocument();
+      expect(within(toolbar).queryByRole('button', { name: /escala/i })).not.toBeInTheDocument();
+      // Nothing stays armed while only looking.
+      expect(useToolStore.getState().tool).toBe('select');
+    });
   });
 });

@@ -41,6 +41,8 @@ type Props = {
   measurements: ReadonlyMap<string, Measurement> | undefined;
   measurementsStatus: MeasurementsStatus;
   active: boolean;
+  /** Only to look (a closed cubicación revision): no «Editar», «Borrar» nor double click to edit. */
+  readOnly?: boolean;
   onActivate: () => void;
   onEdit: () => void;
   /** The person confirmed the delete; the panel decides where focus goes once the row is gone. */
@@ -55,6 +57,7 @@ export function ConditionRow({
   measurements,
   measurementsStatus,
   active,
+  readOnly = false,
   onActivate,
   onEdit,
   onDeleteStart,
@@ -138,7 +141,7 @@ export function ConditionRow({
         aria-label={accessibleName}
         aria-pressed={active}
         onClick={onActivate}
-        onDoubleClick={onEdit}
+        onDoubleClick={readOnly ? undefined : onEdit}
       >
         <span className="gw-cond-row__line">
           <span className="gw-cond-row__swatch" style={{ background: condition.color, color: readableOn(condition.color) }}>
@@ -160,27 +163,29 @@ export function ConditionRow({
         </span>
       </button>
       <CambioPorAclaracion projectId={projectId} conditionId={condition.id} />
-      <div className="gw-cond-row__actions">
-        {/* The panel brings the focus back here after the form closes (data-row-edit) or a delete is cancelled. */}
-        <OverflowMenu
-          label={`Más acciones de ${condition.name}`}
-          buttonRef={menuRef}
-          className="gw-cond-more"
-          buttonData={{ 'data-row-edit': true }}
-          items={[
-            { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEdit },
-            {
-              label: 'Borrar',
-              icon: <Trash2 aria-hidden="true" />,
-              danger: true,
-              onSelect: () => {
-                remove.reset();
-                setConfirming(true);
+      {!readOnly && (
+        <div className="gw-cond-row__actions">
+          {/* The panel brings the focus back here after the form closes (data-row-edit) or a delete is cancelled. */}
+          <OverflowMenu
+            label={`Más acciones de ${condition.name}`}
+            buttonRef={menuRef}
+            className="gw-cond-more"
+            buttonData={{ 'data-row-edit': true }}
+            items={[
+              { label: 'Editar', icon: <Pencil aria-hidden="true" />, onSelect: onEdit },
+              {
+                label: 'Borrar',
+                icon: <Trash2 aria-hidden="true" />,
+                danger: true,
+                onSelect: () => {
+                  remove.reset();
+                  setConfirming(true);
+                },
               },
-            },
-          ]}
-        />
-      </div>
+            ]}
+          />
+        </div>
+      )}
       {remove.isError && (
         <div className="gw-alert gw-cond-alert gw-cond-row__error" role="alert">
           No se pudo borrar la partida. {errorMessage(remove.error)}

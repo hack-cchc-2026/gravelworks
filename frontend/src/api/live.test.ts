@@ -269,6 +269,10 @@ describe.skipIf(!/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(ORIGIN) |
     expect(closed.result.feedback_outcomes).toContainEqual(expect.objectContaining({ feedback_id: feedback.id, status: 'applied' }));
     expect((await api.cubicacion.getRevision(pid, mother.id)).result).toEqual(mother.result);
     expect((await api.listConditions(pid)).map((x) => x.id)).toEqual([manual.id]);
-    await expect(scoped.getTakeoff(page.id)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+    // A closed revision is still read (what it measured), but no longer written.
+    const closedTakeoff = await scoped.getTakeoff(page.id);
+    expect(closedTakeoff.shapes.map((x) => x.id)).toEqual([shape.id]);
+    expect((await scoped.listConditions(pid)).map((x) => x.id)).toEqual([c.id]);
+    await expect(scoped.shapesBatch(page.id, { upserts: [], deletes: [shape.id] })).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
   }, 30000);
 });

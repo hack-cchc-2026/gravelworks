@@ -138,12 +138,16 @@
 }
 
 .gw-estudio__facts dt {
-  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: var(--tracking-caption);
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
 .gw-estudio__facts dd {
-  margin: 0;
+  margin: var(--space-1) 0 0;
+  font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
 

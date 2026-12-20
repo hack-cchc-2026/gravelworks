@@ -2,6 +2,7 @@ import { CalendarClock, Clock, Copy, ExternalLink, Mail, OctagonAlert, ShieldAle
 import { useId, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmPrompt } from '../cotizaciones/ConfirmAction';
+import { Modal } from '../gestion/Modal';
 import { diffDays, formatDay, relativeDay, type Day } from '../gestion/dates';
 import { clp } from './borradores';
 import { describirEjecucion } from './describir';
@@ -52,22 +53,23 @@ type Props = {
   accion: Accion;
   hoy: Day;
   /** Si el borrador se muestra abierto al montar. */
-  abierta?: boolean;
   alAprobar(accion: Accion, edicion: Edicion): void;
   alPosponer(accion: Accion): void;
   alDescartar(accion: Accion): void;
 };
 
 /** Una acción propuesta: el porqué con su evidencia, el impacto, el plazo, el borrador editable y los tres botones. */
-export function AccionCard({ accion, hoy, abierta = false, alAprobar, alPosponer, alDescartar }: Props) {
+export function AccionCard({ accion, hoy, alAprobar, alPosponer, alDescartar }: Props) {
   const borradorId = useId();
   const asuntoId = useId();
   const [asunto, setAsunto] = useState(accion.borrador?.asunto ?? '');
   const [cuerpo, setCuerpo] = useState(accion.borrador?.cuerpo ?? '');
   const [confirmando, setConfirmando] = useState<'aprobar' | 'descartar' | null>(null);
+  const [editando, setEditando] = useState(false);
   const { mensaje } = describirEjecucion(accion);
   const dias = accion.vence ? diffDays(hoy, accion.vence) : null;
 
+  const esPlan = accion.borrador?.tipo === 'tarea' && accion.ejecutar.tipo !== 'mailto';
   const edicion = (): Edicion => (accion.borrador ? { asunto, cuerpo } : {});
   const aprobar = () => {
     setConfirmando(null);
@@ -114,8 +116,26 @@ export function AccionCard({ accion, hoy, abierta = false, alAprobar, alPosponer
       </dl>
 
       {accion.borrador && (
-        <details className="gw-sub-card__draft" open={abierta}>
-          <summary>Borrador {accion.ejecutar.tipo === 'mailto' || accion.borrador.tipo !== 'tarea' ? 'del mensaje' : 'del plan'} (puedes editarlo)</summary>
+        <div className="gw-sub-card__draft">
+          <Mail aria-hidden="true" />
+          <span className="gw-sub-card__draft-text">{asunto || cuerpo.split('\n')[0]}</span>
+          <button type="button" className="gw-btn gw-btn--sm" onClick={() => setEditando(true)}>
+            {esPlan ? 'Revisar el plan' : 'Revisar el mensaje'}
+          </button>
+        </div>
+      )}
+
+      {accion.borrador && editando && (
+        <Modal
+          wide
+          title={esPlan ? 'Borrador del plan' : 'Borrador del mensaje'}
+          onClose={() => setEditando(false)}
+          foot={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setEditando(false)}>
+              Listo
+            </button>
+          }
+        >
           {accion.borrador.asunto !== undefined && (
             <>
               <label className="gw-sub-card__label" htmlFor={asuntoId}>
@@ -128,7 +148,7 @@ export function AccionCard({ accion, hoy, abierta = false, alAprobar, alPosponer
             Mensaje
           </label>
           <textarea id={borradorId} className="gw-input gw-sub-card__textarea" value={cuerpo} rows={Math.min(14, Math.max(5, cuerpo.split('\n').length + 1))} onChange={(event) => setCuerpo(event.target.value)} />
-        </details>
+        </Modal>
       )}
 
       {confirmando === 'aprobar' && <ConfirmPrompt tone="primary" dialogLabel={`Confirmar: ${accion.titulo}`} message={mensaje} confirmLabel="Sí, hacerlo" onConfirm={aprobar} onCancel={() => setConfirmando(null)} />}
@@ -147,9 +167,8 @@ export function AccionCard({ accion, hoy, abierta = false, alAprobar, alPosponer
 
       {confirmando === null && (
         <div className="gw-sub-card__actions">
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => (accion.riesgo === 'alto' ? setConfirmando('aprobar') : aprobar())}>
-            {ICONO_EJECUCION[accion.ejecutar.tipo]}
-            {accion.riesgo === 'alto' ? 'Aprobar y hacer' : 'Hacer ahora'}
+          <button type="button" className="gw-btn gw-btn--text" onClick={() => setConfirmando('descartar')}>
+            Descartar
           </button>
           {accion.ver && (
             <Link to={accion.ver} className="gw-btn gw-btn--text">
@@ -159,8 +178,9 @@ export function AccionCard({ accion, hoy, abierta = false, alAprobar, alPosponer
           <button type="button" className="gw-btn" onClick={() => alPosponer(accion)}>
             Posponer 1 día
           </button>
-          <button type="button" className="gw-btn gw-btn--text" onClick={() => setConfirmando('descartar')}>
-            Descartar
+          <button type="button" className="gw-btn gw-btn--primary" onClick={() => (accion.riesgo === 'alto' ? setConfirmando('aprobar') : aprobar())}>
+            {ICONO_EJECUCION[accion.ejecutar.tipo]}
+            {accion.riesgo === 'alto' ? 'Aprobar y hacer' : 'Hacer ahora'}
           </button>
         </div>
       )}

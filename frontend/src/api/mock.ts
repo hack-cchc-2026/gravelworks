@@ -225,13 +225,23 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     },
   };
 
-  /** The revision a takeoff route works on: null for the manual takeoff; 404 or 409 as contract 03 §2 says. */
-  function resolveScope(projectId: string, scope: TakeoffScope | undefined): string | null {
+  /**
+   * The revision a takeoff route reads: null for the manual takeoff; 404 if the revision is not of the project. Any
+   * status can be read (contract 03 §2): a closed revision still shows what it measured.
+   */
+  function resolveReadScope(projectId: string, scope: TakeoffScope | undefined): string | null {
     if (!scope) return null;
-    const status = bridge.revisionStatus(projectId, scope.cubicacionRevisionId);
-    if (status === null) throw notFound('revision');
-    if (status !== 'draft') throw new ApiError(409, 'revision_not_draft', 'revision is not a draft');
+    if (bridge.revisionStatus(projectId, scope.cubicacionRevisionId) === null) throw notFound('revision');
     return scope.cubicacionRevisionId;
+  }
+
+  /** The revision a takeoff route writes: as reading, and 409 `revision_not_draft` if it is not a draft. */
+  function resolveScope(projectId: string, scope: TakeoffScope | undefined): string | null {
+    const revisionId = resolveReadScope(projectId, scope);
+    if (revisionId !== null && bridge.revisionStatus(projectId, revisionId) !== 'draft') {
+      throw new ApiError(409, 'revision_not_draft', 'revision is not a draft');
+    }
+    return revisionId;
   }
 
   /** A condition by id, only in the scope asked for: any other answers 404. */
@@ -735,7 +745,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     listConditions: (projectId, scope) =>
       wait(() => {
         findProject(projectId);
-        return projectConditions(projectId, resolveScope(projectId, scope));
+        return projectConditions(projectId, resolveReadScope(projectId, scope));
       }),
     createCondition: (projectId, input, scope) =>
       wait(() => {
@@ -781,7 +791,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     getTakeoff: (pageId, scope) =>
       wait(() => {
         const page = findPage(pageId);
-        const revisionId = resolveScope(page.project_id, scope);
+        const revisionId = resolveReadScope(page.project_id, scope);
         const inScope = new Set(projectConditions(page.project_id, revisionId).map((c) => c.id));
         const measurements = revisionId === null ? (packMeasurements.get(pageId) ?? measure(page)) : measure(page, undefined, revisionId);
         return { page, shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };

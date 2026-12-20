@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
 import { MOCK_SEED, createMockClient } from '../api/mock';
 import { paths } from '../app/paths';
 import { resetAssistantStore } from '../assistant/store';
@@ -151,5 +152,90 @@ describe('bridge to the 3D view', () => {
     const link = screen.getByRole('link', { name: 'Ver en 3D' });
     expect(link).toHaveAttribute('href', paths.vista3d(project.id, page.id));
     expect(link.parentElement).toHaveClass('gw-float--top-right');
+  });
+});
+
+describe('read-only revision', () => {
+  const LONG = { timeout: 8000 };
+  const PROJECT = MOCK_SEED.projectId;
+  const PAGE = MOCK_SEED.pageIds[0];
+
+  /** A manual revision closed with the copies of the partidas (and their shapes) of the takeoff. */
+  async function closedRevision() {
+    const client = createMockClient({ seed: true });
+    const draft = await client.cubicacion.editRevision(PROJECT, SEEDED_REVISION_ID, 'edit-read');
+    const scope = { cubicacionRevisionId: draft.id };
+    const copy = (await client.listConditions(PROJECT, scope)).find((condition) => condition.name === 'Luminarias');
+    if (!copy) throw new Error('no copy of Luminarias');
+    await client.shapesBatch(PAGE, { upserts: [{ id: crypto.randomUUID(), page_id: PAGE, condition_id: copy.id, type: 'countItem', points: [{ x: 0.5, y: 0.5 }], meta: {}, z_index: 0 }], deletes: [] }, scope);
+    const closed = await client.cubicacion.closeRevision(PROJECT, draft.id);
+    if (closed.status !== 'completed') throw new Error('not closed');
+    return { client, revisionId: draft.id, copy };
+  }
+
+  it('shows the partidas of a closed revision with the one of the evidence active, and nothing to edit', async () => {
+    const { client, revisionId, copy } = await closedRevision();
+    renderApp(paths.pageMedicion(PROJECT, PAGE, revisionId, copy.id), { client });
+
+    const bar = await screen.findByRole('region', { name: 'Cubicación en solo lectura' }, LONG);
+    expect(await within(bar).findByText(/Viendo la/, {}, LONG)).toHaveTextContent('Viendo la revisión 2 · solo lectura');
+    expect(within(bar).queryByRole('button', { name: 'Cerrar revisión' })).not.toBeInTheDocument();
+    expect(within(bar).getByRole('link', { name: 'Volver a la cubicación' })).toHaveAttribute('href', paths.cubicacionRevision(PROJECT, revisionId));
+    expect(await within(bar).findByRole('combobox', { name: 'Hoja de la revisión' }, LONG)).toHaveValue(PAGE);
+
+    const list = await screen.findByRole('list', { name: 'Partidas del proyecto' }, LONG);
+    const row = within(list).getByRole('button', { name: /Luminarias/ });
+    expect(row).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Nueva partida' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Más acciones de/ })).not.toBeInTheDocument();
+    // Double click edits only a draft.
+    fireEvent.doubleClick(row);
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nombre')).not.toBeInTheDocument();
+
+    const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
+    expect(within(toolbar).queryByRole('button', { name: /^Medir/ })).not.toBeInTheDocument();
+    expect(within(toolbar).queryByRole('button', { name: 'Deshacer' })).not.toBeInTheDocument();
+    expect(within(toolbar).queryByRole('button', { name: /escala/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Escala:/ })).not.toBeInTheDocument();
+    // What acts on the manual takeoff is not offered either.
+    expect(screen.queryByRole('link', { name: 'Ver en 3D' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Preguntar' })).not.toBeInTheDocument();
+  });
+
+  it('reads the closed revision without writing it', async () => {
+    const { client, revisionId, copy } = await closedRevision();
+    const before = await client.getTakeoff(PAGE, { cubicacionRevisionId: revisionId });
+    const user = userEvent.setup();
+    renderApp(paths.pageMedicion(PROJECT, PAGE, revisionId, copy.id), { client });
+    const list = await screen.findByRole('list', { name: 'Partidas del proyecto' }, LONG);
+    await user.click(within(list).getByRole('button', { name: /Luminarias/ }));
+    await user.keyboard('{Delete}');
+    expect((await client.getTakeoff(PAGE, { cubicacionRevisionId: revisionId })).shapes).toEqual(before.shapes);
+  });
+
+  it('says so when the revision measured nothing on the plans, and links the partida of the manual takeoff', async () => {
+    const client = createMockClient({ seed: true });
+    const [manual] = await client.listConditions(PROJECT);
+    // The simulation seeds the revisions of a project the first time the cubicación is asked (as the link comes from it).
+    await client.cubicacion.getRevision(PROJECT, SEEDED_REVISION_ID);
+    renderApp(paths.pageMedicion(PROJECT, PAGE, SEEDED_REVISION_ID, manual.id), { client });
+    expect(await screen.findByText('Esta revisión no tiene mediciones en los planos.', {}, LONG)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver en el takeoff manual' })).toHaveAttribute('href', paths.pageEvidence(PROJECT, PAGE, manual.id));
+    expect(screen.getByRole('region', { name: 'Cubicación en solo lectura' })).toHaveTextContent('Viendo la revisión 1 · solo lectura');
+    expect(screen.queryByRole('button', { name: 'Nueva partida' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the tools on a draft revision', async () => {
+    const client = createMockClient({ seed: true });
+    const draft = await client.cubicacion.editRevision(PROJECT, SEEDED_REVISION_ID, 'edit-draft');
+    renderApp(paths.pageEdicion(PROJECT, PAGE, draft.id), { client });
+    const bar = await screen.findByRole('region', { name: 'Edición de la cubicación' }, LONG);
+    expect(bar).toHaveTextContent('Borrador');
+    expect(within(bar).getByRole('button', { name: 'Cerrar revisión' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Nueva partida' }, LONG)).toBeInTheDocument();
+    const toolbar = screen.getByRole('toolbar', { name: 'Herramientas del plano' });
+    expect(within(toolbar).getByRole('button', { name: 'Deshacer' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Cubicación en solo lectura' })).not.toBeInTheDocument();
   });
 });

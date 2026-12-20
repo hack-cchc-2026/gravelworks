@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Building2, Calculator, Gavel, LayoutDashboard, Ruler } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { tabPath } from '../project/stages';
 import { useProjectNav } from '../project/useProjectNav';
@@ -7,12 +9,25 @@ import './screens.css';
  * The navigation of the project as one segmented control: the summary first, when there is one (a link, marked with
  * aria-current="page" when it is the current view), then the stages (the stage of the current route is pressed).
  */
+/** One icon per stage, so the four places of a project read at a glance. */
+const STAGE_ICON: Record<string, ReactNode> = {
+  medir: <Ruler aria-hidden="true" />,
+  presupuestar: <Calculator aria-hidden="true" />,
+  licitar: <Gavel aria-hidden="true" />,
+  desarrollar: <Building2 aria-hidden="true" />,
+};
+
 export function ProjectStages({ projectId }: { projectId: string }) {
   const { overview, stages, current } = useProjectNav();
   const navigate = useNavigate();
   return (
     <div className="gw-segmented gw-project-stages" role="group" aria-label="Etapas del proyecto">
-      {overview && <NavLink to={tabPath(projectId, overview)}>{overview.label}</NavLink>}
+      {overview && (
+        <NavLink to={tabPath(projectId, overview)}>
+          <LayoutDashboard aria-hidden="true" />
+          {overview.label}
+        </NavLink>
+      )}
       {stages.map((stage) => (
           <button
             key={stage.id}
@@ -23,6 +38,7 @@ export function ProjectStages({ projectId }: { projectId: string }) {
               if (stage.id !== current?.id) navigate(tabPath(projectId, stage.tabs[0]));
             }}
           >
+            {STAGE_ICON[stage.id]}
             {stage.label}
           </button>
         ))}
