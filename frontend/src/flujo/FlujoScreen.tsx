@@ -37,6 +37,7 @@ import './flujo.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useFlujoView } from '../assistant/views/flujo';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const parseMonths = (text: string): ParsedNumber => parseWhole(text, 1, MAX_MONTHS);
 const parseReturnAfter = (text: string): ParsedNumber => parseWhole(text, 0, MAX_RETURN_AFTER);
@@ -103,12 +104,7 @@ export function FlujoScreen() {
       {loaded && partial && <ProjectNote>Total parcial. {missingText(missing)}</ProjectNote>}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
