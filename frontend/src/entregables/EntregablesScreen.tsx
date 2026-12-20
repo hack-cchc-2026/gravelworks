@@ -38,6 +38,7 @@ import { ESTADOS_ENTREGABLE, ESTADO_ENTREGABLE_LABEL, SOBRE_LABEL, type Entregab
 import './entregables.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useEntregablesView } from '../assistant/views/entregables';
+import { EmptyState } from '../ui/EmptyState';
 
 /** What the notice says once the task exists; it must stay short. */
 const AVISO_TAREA = 'Tarea creada en Gestión';
@@ -121,7 +122,8 @@ export function EntregablesScreen() {
         </button>
         <OverflowMenu items={[{ label: 'Cargar desde las bases', icon: <Wand2 aria-hidden="true" />, title: AVISO_SIMULADO, onSelect: pedirCarga }]} />
       </ProjectActions>
-      <ProjectNote>{resumenCorto(items, today)}</ProjectNote>
+      {/* Empty, the view already says so: the head does not repeat it. */}
+      {items.length > 0 && <ProjectNote>{resumenCorto(items, today)}</ProjectNote>}
 
       {notice && (
         <p role="status" className="gw-ent__notice">
@@ -136,26 +138,17 @@ export function EntregablesScreen() {
       )}
 
       {items.length === 0 ? (
-        <div className="gw-card gw-empty">
-          <FileSearch aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay entregables</h2>
-            <p className="gw-muted">
-              Anota lo que las bases piden en cada sobre y reparte quién lo prepara. Puedes partir de una lista típica de licitación de obra y ajustarla.
-            </p>
-            <p className="gw-ent__sim">{AVISO_SIMULADO}.</p>
-          </div>
-          <div className="gw-ent__empty-actions">
-            <button type="button" className="gw-btn gw-btn--primary" onClick={pedirCarga}>
+        <EmptyState
+          icon={<FileSearch aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn" title={AVISO_SIMULADO} onClick={pedirCarga}>
               <Wand2 aria-hidden="true" />
               Cargar desde las bases
             </button>
-            <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'form', item: null })}>
-              <Plus aria-hidden="true" />
-              Agregar entregable
-            </button>
-          </div>
-        </div>
+          }
+        >
+          Todavía no hay entregables.
+        </EmptyState>
       ) : (
         <>
           <dl className="gw-ent__figures" aria-label="Cifras de los entregables">
@@ -180,7 +173,7 @@ export function EntregablesScreen() {
             <p className="gw-ent__sim gw-ent__sim--bar">
               <Wand2 aria-hidden="true" />
               <span>
-                {AVISO_SIMULADO}. Las fuentes de la lista son de ejemplo: contrástalas con las bases reales antes de usarla.
+                {AVISO_SIMULADO}.
               </span>
             </p>
           )}
@@ -237,13 +230,16 @@ export function EntregablesScreen() {
           )}
 
           {grupos.length === 0 && (
-            <div className="gw-card gw-empty gw-empty--compact">
-              <ListPlus aria-hidden="true" />
-              <p className="gw-muted">Ningún entregable cumple el filtro.</p>
-              <button type="button" className="gw-btn" onClick={() => setFiltro(SIN_FILTRO)}>
-                Quitar filtros
-              </button>
-            </div>
+            <EmptyState
+              icon={<ListPlus aria-hidden="true" />}
+              action={
+                <button type="button" className="gw-btn" onClick={() => setFiltro(SIN_FILTRO)}>
+                  Quitar filtros
+                </button>
+              }
+            >
+              Ningún entregable cumple el filtro.
+            </EmptyState>
           )}
 
           {grupos.map((grupo) => (
@@ -359,7 +355,7 @@ function EntregableRow({ item, equipo, today, projectId, tareaId, onCrearTarea, 
 
       <div className="gw-ent__date">
         {item.vencimiento !== null && <span className="gw-num">{formatDay(item.vencimiento)}</span>}
-        <span className={plazo.tone === 'late' ? 'gw-ent__late' : plazo.tone === 'soon' ? 'gw-ent__soon' : 'gw-muted'}>{plazo.text}</span>
+        {plazo.text && <span className={plazo.tone === 'late' ? 'gw-ent__late' : plazo.tone === 'soon' ? 'gw-ent__soon' : 'gw-muted'}>{plazo.text}</span>}
       </div>
 
       <select

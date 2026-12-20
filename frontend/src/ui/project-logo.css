@@ -1,0 +1,41 @@
+/* The logo of a project: its initials on a tile of one of six tones (tokens.css, --logo-N-*). */
+.gw-project-logo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-icon-btn);
+  height: var(--size-icon-btn);
+  border-radius: var(--radius-md);
+  background: var(--logo-bg);
+  box-shadow: inset 0 0 0 var(--hairline) var(--logo-line);
+  color: var(--logo-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+  line-height: 1;
+}
+
+.gw-project-logo::before {
+  content: attr(data-initials);
+}
+
+.gw-project-logo--sm {
+  width: var(--size-chip);
+  height: var(--size-chip);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+}
+
+.gw-project-logo--lg {
+  width: calc(var(--size-icon-btn) + var(--space-2));
+  height: calc(var(--size-icon-btn) + var(--space-2));
+  font-size: var(--text-base);
+  border-radius: var(--radius-lg);
+}
+
+.gw-project-logo--t1 { --logo-bg: var(--logo-1-bg); --logo-fg: var(--logo-1-fg); --logo-line: var(--logo-1-line); }
+.gw-project-logo--t2 { --logo-bg: var(--logo-2-bg); --logo-fg: var(--logo-2-fg); --logo-line: var(--logo-2-line); }
+.gw-project-logo--t3 { --logo-bg: var(--logo-3-bg); --logo-fg: var(--logo-3-fg); --logo-line: var(--logo-3-line); }
+.gw-project-logo--t4 { --logo-bg: var(--logo-4-bg); --logo-fg: var(--logo-4-fg); --logo-line: var(--logo-4-line); }
+.gw-project-logo--t5 { --logo-bg: var(--logo-5-bg); --logo-fg: var(--logo-5-fg); --logo-line: var(--logo-5-line); }
+.gw-project-logo--t6 { --logo-bg: var(--logo-6-bg); --logo-fg: var(--logo-6-fg); --logo-line: var(--logo-6-line); }

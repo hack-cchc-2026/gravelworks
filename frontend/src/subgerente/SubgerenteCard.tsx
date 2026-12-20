@@ -1,7 +1,7 @@
 import { ChevronRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { paths } from '../app/paths';
-import { AgenteChip, PrioridadTag } from './AccionCard';
+import { PrioridadTag } from './AccionCard';
 import { useSubgerente } from './useSubgerente';
 import './subgerente.css';
 
@@ -15,7 +15,7 @@ export function SubgerenteCard({ projectId }: { projectId: string }) {
         <h2>
           <Sparkles aria-hidden="true" /> El agente propone
         </h2>
-        <Link to={paths.subgerente(projectId)} className="gw-link">
+        <Link to={paths.subgerente(projectId)} className="gw-btn gw-btn--text gw-btn--sm">
           Ver todo
         </Link>
       </div>
@@ -26,11 +26,10 @@ export function SubgerenteCard({ projectId }: { projectId: string }) {
           <ul className="gw-resumen__rows">
             {primeras.map((accion) => (
               <li key={accion.id}>
-                <Link to={paths.subgerente(projectId)} className="gw-resumen__row gw-sub-mini__row">
+                <Link to={`${paths.subgerente(projectId)}&accion=${encodeURIComponent(accion.id)}`} className="gw-resumen__row gw-sub-mini__row">
                   <PrioridadTag prioridad={accion.prioridad} />
                   <span className="gw-sub-mini__text">
                     <span className="gw-wrap">{accion.titulo}</span>
-                    <AgenteChip agente={accion.agente} />
                   </span>
                   <ChevronRight aria-hidden="true" />
                 </Link>
@@ -38,8 +37,8 @@ export function SubgerenteCard({ projectId }: { projectId: string }) {
             ))}
           </ul>
           {portada.pendientes.length > primeras.length && (
-            <p className="gw-muted">
-              <Link to={paths.subgerente(projectId)}>Y {portada.pendientes.length - primeras.length} más en la portada</Link>
+            <p>
+              <Link to={paths.subgerente(projectId)} className="gw-btn gw-btn--text gw-btn--sm">Y {portada.pendientes.length - primeras.length} más en la portada</Link>
             </p>
           )}
         </>

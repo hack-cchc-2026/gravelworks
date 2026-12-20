@@ -65,10 +65,10 @@ describe('GestionScreen: encaje', () => {
   it('is a tab right after Hojas with no header of its own, a note and the actions in the project head', async () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(within(tabs).getByRole('link', { name: 'Gestión' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(note()).toHaveTextContent('Sin tareas');
+    expect(note()).not.toHaveTextContent('Sin tareas');
     expect(headerActions().getByRole('button', { name: 'Crear tareas típicas' })).toBeInTheDocument();
     expect(headerActions().getByRole('button', { name: 'Nueva tarea' })).toBeInTheDocument();
   });
@@ -533,21 +533,22 @@ describe('GestionScreen: vistas', () => {
     expect(section.getByRole('img', { name: /^Cronograma del .*: 6 elementos/ })).toBeInTheDocument();
   });
 
-  it('cronograma: with nothing loaded it says what to load and links the other tabs', async () => {
+  it('cronograma: with nothing loaded it says so in one line, with the key dates as its one action', async () => {
     await open();
     const section = within(screen.getByRole('region', { name: 'Cronograma' }));
-    expect(section.getByRole('heading', { level: 3, name: 'Todavía no hay nada que dibujar' })).toBeInTheDocument();
-    expect(section.getByRole('link', { name: 'Ir a Entregables' })).toHaveAttribute('href', paths.entregables(PROJECT_ID));
-    expect(section.getByRole('link', { name: 'Ir a Cotizaciones' })).toHaveAttribute('href', paths.cotizaciones(PROJECT_ID));
+    expect(section.getByText('Todavía no hay nada que dibujar.')).toBeInTheDocument();
+    expect(section.getAllByRole('button', { name: 'Ver fechas clave' })).toHaveLength(1);
+    expect(section.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  it('the empty project offers the typical tasks', async () => {
+  it('the empty project offers the typical tasks once, in the head', async () => {
     const { user } = await open();
-    expect(screen.getByRole('heading', { level: 3, name: 'Todavía no hay tareas' })).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay tareas.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Vista de las tareas' })).not.toBeInTheDocument();
-    const inCard = screen.getAllByRole('button', { name: 'Crear tareas típicas' }).filter((button) => !screen.getByTestId('project-actions').contains(button));
-    expect(inCard).toHaveLength(1);
-    await user.click(inCard[0]);
+    const buttons = screen.getAllByRole('button', { name: 'Crear tareas típicas' });
+    expect(buttons).toHaveLength(1);
+    expect(screen.getByTestId('project-actions')).toContainElement(buttons[0]);
+    await user.click(buttons[0]);
     expect(screen.getByRole('dialog', { name: 'Crear tareas típicas' })).toBeInTheDocument();
   });
 });

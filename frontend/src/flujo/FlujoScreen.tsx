@@ -36,6 +36,8 @@ import { useBudgetTotal } from './useContract';
 import './flujo.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useFlujoView } from '../assistant/views/flujo';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const parseMonths = (text: string): ParsedNumber => parseWhole(text, 1, MAX_MONTHS);
 const parseReturnAfter = (text: string): ParsedNumber => parseWhole(text, 0, MAX_RETURN_AFTER);
@@ -89,25 +91,22 @@ export function FlujoScreen() {
     <div className="gw-flujo">
       <ProjectActions
         compactItems={[
-          { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', disabled: !ready, onSelect: download },
+          ...(ready ? [{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', onSelect: download }] : []),
           ...secondary,
         ]}
       >
-        <button type="button" className="gw-btn gw-btn--primary" onClick={download} disabled={!ready} title="Descargar el flujo de caja en CSV">
-          <Download aria-hidden="true" />
-          Descargar CSV
-        </button>
+        {ready && (
+          <button type="button" className="gw-btn gw-btn--primary" onClick={download} title="Descargar el flujo de caja en CSV">
+            <Download aria-hidden="true" />
+            Descargar CSV
+          </button>
+        )}
         <OverflowMenu items={secondary} />
       </ProjectActions>
       {loaded && partial && <ProjectNote>Total parcial. {missingText(missing)}</ProjectNote>}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
@@ -121,22 +120,16 @@ export function FlujoScreen() {
           <ParamsCard params={params} update={update} hasBudget={hasBudget} manual={manual} budgetNeto={offer?.neto ?? null} currency={currency} />
 
           {!ready && (
-            <div className="gw-card gw-empty">
-              <Wallet aria-hidden="true" />
-              <div>
-                <h2>Falta el monto del contrato</h2>
-                {hasBudget ? (
-                  <p className="gw-muted">Escribe arriba un monto sin IVA mayor que 0, o apaga «Usar otro monto» para volver al del presupuesto.</p>
-                ) : (
-                  <p className="gw-muted">
-                    El presupuesto todavía no tiene un total, porque ninguna partida tiene precio. Ponles precio en Presupuesto o escribe arriba un monto sin IVA para ver el flujo.
-                  </p>
-                )}
-              </div>
-              <Link to={paths.presupuesto(projectId)} className="gw-btn">
-                Ir a Presupuesto
-              </Link>
-            </div>
+            <EmptyState
+              icon={<Wallet aria-hidden="true" />}
+              action={
+                <Link to={paths.presupuesto(projectId)} className="gw-btn">
+                  Ir a Presupuesto
+                </Link>
+              }
+            >
+              {hasBudget ? 'Falta el monto del contrato: escribe arriba un monto sin IVA mayor que 0.' : 'Falta el monto del contrato: ninguna partida tiene precio todavía.'}
+            </EmptyState>
           )}
 
           {ready && (
@@ -238,7 +231,7 @@ function ParamsCard({ params, update, hasBudget, manual, budgetNeto, currency }:
           onChange={(value) => update({ retentionCapPercent: value })}
         />
       </Field>
-      <Field label="Devolución de la retención" unit="meses" hint={`Después del término: mes ${returnMonthOf(params)}`}>
+      <Field label="Devolución" unit="meses" hint={`De la retención, tras el término: mes ${returnMonthOf(params)}`}>
         <NumberInput
           label="Meses después del término en que se devuelve la retención"
           value={returnAfter}

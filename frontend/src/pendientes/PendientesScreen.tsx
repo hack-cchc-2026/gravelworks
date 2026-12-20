@@ -5,7 +5,7 @@ import { errorMessage } from '../api';
 import { useProject } from '../api/queries';
 import { paths } from '../app/paths';
 import { plural } from '../lib/format';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { AclaracionesView } from './aclaraciones/AclaracionesView';
 import { answersByQuery } from './aclaraciones/answers';
@@ -19,6 +19,9 @@ import { usePendientesState, type UsePendientesState } from './store';
 import { usePendientes } from './usePendientes';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePendientesView } from '../assistant/views/pendientes';
+import { EmptyState } from '../ui/EmptyState';
+import { ConfirmDelete, Modal } from '../gestion/Modal';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const KIND_BADGE: Record<Consulta['kind'], string> = {
   'sin-escala': 'Hoja sin escala',
@@ -75,18 +78,20 @@ export function PendientesScreen() {
 
   return (
     <>
-      <div className="gw-segmented gw-pend__views" role="group" aria-label="Vista de pendientes">
-        {(['consultas', 'aclaraciones'] as const).map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={option === view}
-            onClick={() => setParams(option === 'consultas' ? {} : { vista: option }, { replace: true })}
-          >
-            {option === 'consultas' ? 'Consultas' : 'Aclaraciones'}
-          </button>
-        ))}
-      </div>
+      <ProjectFilters>
+        <div className="gw-segmented" role="group" aria-label="Vista de pendientes">
+          {(['consultas', 'aclaraciones'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={option === view}
+              onClick={() => setParams(option === 'consultas' ? {} : { vista: option }, { replace: true })}
+            >
+              {option === 'consultas' ? 'Consultas' : 'Aclaraciones'}
+            </button>
+          ))}
+        </div>
+      </ProjectFilters>
 
       {view === 'aclaraciones' ? (
         <AclaracionesView projectId={projectId} consultas={[...active, ...resolved]} />
@@ -111,7 +116,8 @@ export function PendientesScreen() {
           {loaded && (
             <ProjectNote>
               <span className="gw-pend__summary">
-                {active.length === 0 ? 'No hay pendientes.' : plural(active.length, 'pendiente', 'pendientes')}
+                {/* With none, the empty view says so: the head does not repeat it. */}
+                {active.length > 0 && plural(active.length, 'pendiente', 'pendientes')}
                 {notice && (
                   <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
                     {' '}
@@ -123,12 +129,7 @@ export function PendientesScreen() {
           )}
 
           {data.error !== null && (
-            <div className="gw-alert" role="alert">
-              <span>{errorMessage(data.error)}</span>
-              <button type="button" className="gw-btn" onClick={data.refetch}>
-                Reintentar
-              </button>
-            </div>
+            <ErrorAlert onRetry={data.refetch}>{errorMessage(data.error)}</ErrorAlert>
           )}
 
           {data.isLoading && (
@@ -144,22 +145,18 @@ export function PendientesScreen() {
           {loaded && (
             <>
               {active.length === 0 && (
-                <div className="gw-card gw-empty">
-                  <ListChecks aria-hidden="true" />
-                  <div>
-                    <h2>{data.hasSheets ? 'No hay pendientes' : 'Todavía no hay nada que revisar'}</h2>
-                    <p className="gw-muted">
-                      {data.hasSheets
-                        ? 'Todas las hojas tienen escala y todas las partidas se midieron. Si tienes una duda propia, agrégala abajo.'
-                        : 'Sube las hojas y crea partidas: lo que no se pueda medir aparece aquí como pregunta.'}
-                    </p>
-                  </div>
-                  {!data.hasSheets && (
-                    <Link to={paths.project(projectId)} className="gw-btn">
-                      Ver hojas
-                    </Link>
-                  )}
-                </div>
+                <EmptyState
+                  icon={<ListChecks aria-hidden="true" />}
+                  action={
+                    !data.hasSheets && (
+                      <Link to={paths.project(projectId)} className="gw-btn">
+                        Ver hojas
+                      </Link>
+                    )
+                  }
+                >
+                  {data.hasSheets ? 'No hay pendientes: las hojas tienen escala y las partidas se midieron.' : 'Todavía no hay nada que revisar.'}
+                </EmptyState>
               )}
 
               {active.length > 0 && (
@@ -214,17 +211,15 @@ type CardProps = { item: Consulta; projectId: string; saved: UsePendientesState 
 
 function ConsultaCard({ item, projectId, saved }: CardProps) {
   const fieldId = useId();
-  // Both destructive actions of a card ask first, in place: deleting an own query and dropping a saved edit.
+  // Both destructive actions of a card ask first, in a dialog: deleting an own query and dropping a saved edit.
   const [confirming, setConfirming] = useState<'delete' | 'restore' | null>(null);
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const [editing, setEditing] = useState(false);
   const menuRef = useRef<HTMLButtonElement>(null);
   const wasConfirming = useRef(false);
-  const questionId = useId();
 
-  // Focus follows the confirmation: into it when it opens, back to the ⋮ of the card when it is cancelled.
+  // When the confirmation is cancelled the focus goes back to the ⋮ of the card.
   useEffect(() => {
-    if (confirming) cancelRef.current?.focus();
-    else if (wasConfirming.current) menuRef.current?.focus();
+    if (!confirming && wasConfirming.current) menuRef.current?.focus();
     wasConfirming.current = confirming !== null;
   }, [confirming]);
 
@@ -256,76 +251,79 @@ function ConsultaCard({ item, projectId, saved }: CardProps) {
         </p>
       )}
 
-      <div className="gw-field">
-        <label className="gw-label" htmlFor={fieldId}>
-          Pregunta para el mandante
-        </label>
-        <textarea
-          id={fieldId}
-          className="gw-textarea"
-          rows={3}
-          value={item.question}
-          onChange={(event) => saved.setQuestion(item.id, event.target.value)}
+      <div className="gw-pend__question">
+        <p>{item.question}</p>
+        <button type="button" className="gw-btn gw-btn--sm" onClick={() => setEditing(true)}>
+          Editar pregunta
+        </button>
+      </div>
+
+      <div className="gw-pend__row-actions">
+        {shownLinks.map((link) => (
+          <Link key={link.to} to={link.to} className="gw-btn gw-btn--text" aria-label={link.label} title={link.label}>
+            {link.text}
+          </Link>
+        ))}
+        {!item.closedByAnswer && (
+          <button type="button" className="gw-btn" onClick={() => saved.setResolved(item.id, !item.resolved)}>
+            {item.resolved ? 'Reabrir' : 'Resolver'}
+          </button>
+        )}
+        <OverflowMenu
+          label={`Más acciones de ${own ? 'la consulta propia' : item.title}`}
+          buttonRef={menuRef}
+          items={[
+            item.edited &&
+              !item.resolved && { label: 'Restaurar pregunta', icon: <RotateCcw aria-hidden="true" />, onSelect: () => setConfirming('restore') },
+            own && { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => setConfirming('delete') },
+          ]}
         />
       </div>
 
-      {confirming ? (
-        <div
-          role="alertdialog"
-          aria-label={confirming === 'delete' ? 'Borrar consulta' : 'Restaurar pregunta'}
-          aria-describedby={questionId}
-          className="gw-pend__confirm"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setConfirming(null);
-          }}
+      {editing && (
+        <Modal
+          title="Pregunta para el mandante"
+          onClose={() => setEditing(false)}
+          foot={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setEditing(false)}>
+              Listo
+            </button>
+          }
         >
-          <p id={questionId}>
-            {confirming === 'delete' ? '¿Borrar esta consulta? No se puede deshacer.' : '¿Volver a la pregunta original? Se pierde lo que editaste.'}
-          </p>
-          <div className="gw-pend__confirm-actions">
-            <button ref={cancelRef} type="button" className="gw-btn" onClick={() => setConfirming(null)}>
-              Cancelar
-            </button>
-            {confirming === 'delete' ? (
-              <button type="button" className="gw-btn gw-btn--danger-solid" onClick={() => saved.removeCustom(item.id)}>
-                Borrar consulta
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="gw-btn gw-btn--danger-solid"
-                onClick={() => {
-                  saved.setQuestion(item.id, null);
-                  setConfirming(null);
-                }}
-              >
-                Restaurar pregunta
-              </button>
-            )}
+          <div className="gw-field">
+            <label className="gw-label" htmlFor={fieldId}>
+              Pregunta para el mandante
+            </label>
+            <textarea
+              id={fieldId}
+              className="gw-textarea"
+              rows={5}
+              value={item.question}
+              onChange={(event) => saved.setQuestion(item.id, event.target.value)}
+            />
           </div>
-        </div>
-      ) : (
-        <div className="gw-pend__row-actions">
-          {shownLinks.map((link) => (
-            <Link key={link.to} to={link.to} className="gw-btn gw-btn--text" aria-label={link.label} title={link.label}>
-              {link.text}
-            </Link>
-          ))}
-          {!item.closedByAnswer && (
-            <button type="button" className="gw-btn" onClick={() => saved.setResolved(item.id, !item.resolved)}>
-              {item.resolved ? 'Reabrir' : 'Resolver'}
-            </button>
-          )}
-          <OverflowMenu
-            label={`Más acciones de ${own ? 'la consulta propia' : item.title}`}
-            buttonRef={menuRef}
-            items={[
-              item.edited &&
-                !item.resolved && { label: 'Restaurar pregunta', icon: <RotateCcw aria-hidden="true" />, onSelect: () => setConfirming('restore') },
-              own && { label: 'Borrar', icon: <Trash2 aria-hidden="true" />, danger: true, onSelect: () => setConfirming('delete') },
-            ]}
-          />
-        </div>
+        </Modal>
+      )}
+      {confirming === 'delete' && (
+        <ConfirmDelete
+          title="Borrar consulta"
+          message="¿Borrar esta consulta? No se puede deshacer."
+          action="Borrar consulta"
+          onConfirm={() => saved.removeCustom(item.id)}
+          onClose={() => setConfirming(null)}
+        />
+      )}
+      {confirming === 'restore' && (
+        <ConfirmDelete
+          title="Restaurar pregunta"
+          message="¿Volver a la pregunta original? Se pierde lo que editaste."
+          action="Restaurar pregunta"
+          onConfirm={() => {
+            saved.setQuestion(item.id, null);
+            setConfirming(null);
+          }}
+          onClose={() => setConfirming(null)}
+        />
       )}
     </li>
   );

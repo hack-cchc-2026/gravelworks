@@ -36,10 +36,12 @@ export const STAGES: readonly Stage[] = [
     label: 'Medir',
     tabs: [
       { segment: '', label: 'Hojas' },
-      { segment: '3d', label: '3D' },
+      // 3D is disabled for now: its route and screen stay in place, only the tab is hidden.
+      // { segment: '3d', label: '3D' },
       { segment: 'cubicacion', label: 'Cubicación' },
     ],
-    alsoSegments: ['pages'],
+    // The 3D route keeps its stage while its tab is hidden.
+    alsoSegments: ['pages', '3d'],
   },
   {
     id: 'presupuestar',
@@ -48,6 +50,7 @@ export const STAGES: readonly Stage[] = [
     tabs: [
       { segment: 'itemizado', label: 'Itemizado' },
       { segment: 'presupuesto', label: 'Presupuesto' },
+      { segment: 'propuesta', label: 'Propuesta' },
       { segment: 'materiales', label: 'Materiales' },
       { segment: 'estructura', label: 'Estructura' },
       { segment: 'flujo', label: 'Flujo de caja' },
@@ -61,6 +64,7 @@ export const STAGES: readonly Stage[] = [
     tabs: [
       { segment: 'gestion', label: 'Gestión' },
       { segment: 'entregables', label: 'Entregables' },
+      { segment: 'norma', label: 'Norma' },
       { segment: 'pendientes', label: 'Pendientes' },
       { segment: 'revision', label: 'Revisión' },
       { segment: 'versiones', label: 'Versiones' },

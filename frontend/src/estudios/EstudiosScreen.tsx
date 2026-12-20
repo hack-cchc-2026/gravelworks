@@ -7,10 +7,13 @@ import { paths } from '../app/paths';
 import { ESTADO_LABEL, ESTADOS, isEstado } from '../cartera/store';
 import { AvanceAreas } from './AvanceAreas';
 import { cierreTexto, cifras, estaAbierto, filtrar, formatAvance, ordenar, SIN_FILTROS, SIN_INICIAR, type FilaEstudio, type Filtros } from './estudios';
+import { StatCard, StatGrid } from '../ui/StatGrid';
 import { isTipo, TIPO_LABEL, TIPOS } from './tipos';
 import { useFilasEstudios } from './useFilasEstudios';
 import './estudios.css';
 import '../screens/screens.css';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** Every study of the team in one list: what it is, who asked for it, where it stands, when it closes and how far it has got. */
 export function EstudiosScreen() {
@@ -25,12 +28,12 @@ export function EstudiosScreen() {
 
       {projects.isSuccess && filas.length > 0 && (
         <>
-          <ul className="gw-cartera__figures gw-estudios__figures" aria-label="Cifras de los estudios">
-            <Cifra label="Estudios en curso" value={numeros.enCurso} />
-            <Cifra label="Cierres en 14 días" value={numeros.cierres} />
-            <Cifra label="Permisos en trámite" value={numeros.permisosEnTramite} />
-            <Cifra label="Adjudicadas en el año" value={numeros.adjudicadasEnElAnio} />
-          </ul>
+          <StatGrid label="Cifras de los estudios">
+            <StatCard label="Estudios en curso" value={numeros.enCurso} />
+            <StatCard label="Cierres en 14 días" value={numeros.cierres} />
+            <StatCard label="Permisos en trámite" value={numeros.permisosEnTramite} />
+            <StatCard label="Adjudicadas en el año" value={numeros.adjudicadasEnElAnio} />
+          </StatGrid>
           <PageFilters>
             <Filtros filtros={filtros} onChange={setFiltros} onClear={() => setFiltros(SIN_FILTROS)} showClear={filtering} />
           </PageFilters>
@@ -48,32 +51,15 @@ export function EstudiosScreen() {
       )}
 
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
 
       {projects.isSuccess && filas.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay estudios</h2>
-            <p className="gw-muted">Cada proyecto que crees aparece aquí, con su tipo, su estado y su avance.</p>
-          </div>
-        </div>
+        <EmptyState icon={<ClipboardList aria-hidden="true" />}>Todavía no hay estudios.</EmptyState>
       )}
 
       {projects.isSuccess && filas.length > 0 && shown.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Ningún estudio coincide</h2>
-            <p className="gw-muted">Cambia o quita los filtros para ver los demás.</p>
-          </div>
-        </div>
+        <EmptyState icon={<ClipboardList aria-hidden="true" />}>Ningún estudio coincide con los filtros.</EmptyState>
       )}
 
       {shown.length > 0 && (
@@ -84,15 +70,6 @@ export function EstudiosScreen() {
         </ul>
       )}
     </div>
-  );
-}
-
-function Cifra({ label, value }: { label: string; value: number }) {
-  return (
-    <li className="gw-card gw-cartera__figure gw-estudios__figure">
-      <span className="gw-num gw-cartera__value">{value}</span>
-      <span className="gw-muted">{label}</span>
-    </li>
   );
 }
 

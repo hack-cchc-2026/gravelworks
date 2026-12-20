@@ -22,9 +22,13 @@ export const paths = {
   gestionTarea: (projectId: string, tareaId: string) => `/projects/${projectId}/gestion?tarea=${encodeURIComponent(tareaId)}`,
   /** What the bases ask to deliver in each envelope, and who prepares it. */
   entregables: (projectId: string) => `/projects/${projectId}/entregables`,
+  /** The OGUC rules against a sheet: which the plan meets, which it does not, which it cannot say. */
+  norma: (projectId: string) => `/projects/${projectId}/norma`,
   itemizado: (projectId: string) => `/projects/${projectId}/itemizado`,
   licitacion: (projectId: string) => `/projects/${projectId}/itemizado/licitacion`,
   presupuesto: (projectId: string) => `/projects/${projectId}/presupuesto`,
+  /** The working budget of the study (backend): unit prices, Excel, the mandante template and the offer. */
+  propuesta: (projectId: string) => `/projects/${projectId}/propuesta`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   estructura: (projectId: string) => `/projects/${projectId}/estructura`,
   /** The detail of the gastos generales of the offer. */
@@ -51,6 +55,10 @@ export const paths = {
   /** The editor of a sheet working on a draft cubicación revision (its own partidas, not the manual takeoff). */
   pageEdicion: (projectId: string, pageId: string, revisionId: string) =>
     `/projects/${projectId}/pages/${pageId}?cubicacion=${encodeURIComponent(revisionId)}`,
+  /** A sheet showing what a cubicación revision measured, read-only unless the revision is a draft. */
+  pageMedicion: (projectId: string, pageId: string, revisionId: string, conditionId?: string) =>
+    `/projects/${projectId}/pages/${pageId}?cubicacion=${encodeURIComponent(revisionId)}` +
+    (conditionId ? `&partida=${encodeURIComponent(conditionId)}` : ''),
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>

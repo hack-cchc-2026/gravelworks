@@ -104,6 +104,9 @@ export function calcularAlertas(state: GestionState, today: Day): Alerta[] {
 /** Open tasks due within the next 7 days, today included. A late task is counted apart. */
 export const SEMANA_DIAS = 7;
 
+/** What the short line says with no task and no close date: the empty list says it already. */
+export const SIN_TAREAS = 'Sin tareas';
+
 /** The short line of the project head: «2 vencidas · 3 vencen esta semana · boleta en 4 días». */
 export function resumenCorto(state: GestionState, today: Day): string {
   const partes: string[] = [];
@@ -127,5 +130,5 @@ export function resumenCorto(state: GestionState, today: Day): string {
     const faltan = diffDays(today, cierre);
     if (faltan >= 0) return `Cierre ${relativeDay(today, cierre)}`;
   }
-  return 'Sin tareas';
+  return SIN_TAREAS;
 }

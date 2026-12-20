@@ -10,13 +10,19 @@ import { quantitiesFileName } from '../export/filenames';
 import { ProjectActions } from '../project/ProjectLayout';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { UploadDialog } from '../upload/UploadDialog';
+import { DxfDialog } from '../dxf/DxfDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
+import { PackagePanel, type PreparingState } from '../upload/PackagePanel';
+import { useManifest, usePrepareArchive } from '../cubicacion/queries';
+import { isSupportingPage, supportingPdfStems } from './supportingSheets';
 import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useHojasView } from '../assistant/views/hojas';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const STATUS_LABEL: Record<Page['status'], string> = {
   pending: 'Procesando',
@@ -47,15 +53,46 @@ export function ProjectDetailScreen() {
   const api = useApi();
   const project = useProject(projectId);
   const pages = useSheets(projectId);
+  // Pages of a supporting PDF (memoria, ficha) are not plans: Hojas shows the sheets to measure only.
+  const manifest = useManifest(projectId).data;
+  const stems = supportingPdfStems(manifest);
+  const plans = pages.data?.filter((page) => !isSupportingPage(page, stems));
+  const supporting = pages.data?.filter((page) => isSupportingPage(page, stems)) ?? [];
+  // When every page reads as supporting, the classification is wrong for this project: show them all as sheets
+  // rather than saying it has no plans.
+  const sheets = plans && plans.length === 0 ? pages.data : plans;
+  const hiddenSupporting = sheets === plans ? supporting : [];
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
+  const [viewingDxf, setViewingDxf] = useState(false);
+  const prepare = usePrepareArchive(projectId);
+  const [preparing, setPreparing] = useState<PreparingState>({ pending: [], last: null, error: null });
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
-  const firstReady = pages.data?.find((page) => page.status === 'ready');
+  const firstReady = sheets?.find((page) => page.status === 'ready');
 
+  /** Plans go to the usual queue; a ZIP is the project package, prepared whole by the backend (CUB-01). */
   function startUpload(entries: UploadEntry[]) {
-    uploads.add(entries);
+    const plans = entries.filter((entry) => !entry.zip);
+    const packages = entries.filter((entry) => entry.zip);
+    if (plans.length) uploads.add(plans);
+    if (packages.length) void preparePackages(packages.map((entry) => entry.file));
     setChoosingFiles(false);
+  }
+
+  async function preparePackages(files: File[]) {
+    setPreparing((state) => ({ ...state, pending: [...state.pending, ...files.map((file) => file.name)], error: null }));
+    for (const file of files) {
+      try {
+        const last = await prepare.mutateAsync(file);
+        setPreparing((state) => ({ ...state, last }));
+      } catch (error) {
+        console.error('[expediente] prepare failed', error);
+        setPreparing((state) => ({ ...state, error }));
+      } finally {
+        setPreparing((state) => ({ ...state, pending: removeOnce(state.pending, file.name) }));
+      }
+    }
   }
 
   const more: OverflowMenuItem[] = [
@@ -65,6 +102,12 @@ export function ProjectDetailScreen() {
       to: firstReady ? paths.page(projectId, firstReady.id) : undefined,
       disabled: !firstReady,
       title: firstReady ? undefined : 'Todavía no hay hojas listas para abrir',
+    },
+    {
+      label: 'Ver archivo local',
+      icon: <FileImage aria-hidden="true" />,
+      onSelect: () => setViewingDxf(true),
+      title: 'Abrir un DXF de tu computador para verlo (no se sube)',
     },
     {
       label: 'Exportar a Excel',
@@ -93,14 +136,10 @@ export function ProjectDetailScreen() {
       </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
+      <PackagePanel projectId={projectId} preparing={preparing} />
 
       {pages.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(pages.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => pages.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => pages.refetch()}>{errorMessage(pages.error)}</ErrorAlert>
       )}
 
       {pages.isPending && (
@@ -113,28 +152,39 @@ export function ProjectDetailScreen() {
         </div>
       )}
 
-      {pages.isSuccess && pages.data.length === 0 && (
-        <div className="gw-card gw-empty">
-          <FileStack aria-hidden="true" />
-          <div>
-            <h2>Este proyecto no tiene planos</h2>
-            <p className="gw-muted">Sube un PDF, JPG, PNG o DWG para ver sus hojas aquí.</p>
-          </div>
-        </div>
+      {pages.isSuccess && sheets?.length === 0 && (
+        <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG, o el ZIP con los antecedentes.</EmptyState>
       )}
 
-      {pages.isSuccess && pages.data.length > 0 && (
+      {pages.isSuccess && sheets && sheets.length > 0 && (
         <ul className="gw-card gw-list" aria-label="Hojas">
-          {pages.data.map((page) => (
+          {sheets.map((page) => (
             <SheetRow key={page.id} projectId={projectId} page={page} />
           ))}
         </ul>
       )}
 
+      {pages.isSuccess && hiddenSupporting.length > 0 && (
+        <details className="gw-card gw-list gw-sheets__supporting">
+          <summary className="gw-list__row">Páginas de documentos de apoyo ({hiddenSupporting.length})</summary>
+          <ul aria-label="Páginas de documentos de apoyo">
+            {hiddenSupporting.map((page) => (
+              <SheetRow key={page.id} projectId={projectId} page={page} />
+            ))}
+          </ul>
+        </details>
+      )}
+
       {choosingFiles && <UploadDialog onClose={() => setChoosingFiles(false)} onUpload={startUpload} />}
+      {viewingDxf && <DxfDialog onClose={() => setViewingDxf(false)} />}
     </>
   );
 }
+
+const removeOnce = (names: string[], name: string) => {
+  const at = names.indexOf(name);
+  return at < 0 ? names : [...names.slice(0, at), ...names.slice(at + 1)];
+};
 
 function useRenamePage(projectId: string) {
   const api = useApi();

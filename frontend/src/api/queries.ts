@@ -11,10 +11,16 @@ export const queryKeys = {
   quantities: (projectId: string) => ['projects', projectId, 'quantities'] as const,
   takeoff: (pageId: string) => ['pages', pageId, 'takeoff'] as const,
   upload: (sourceFileId: string) => ['uploads', sourceFileId] as const,
+  expedienteArchives: (projectId: string) => ['projects', projectId, 'expediente', 'archives'] as const,
+  expedienteItems: (projectId: string) => ['projects', projectId, 'expediente', 'items'] as const,
   cubicacionSources: (projectId: string) => ['projects', projectId, 'cubicacion', 'sources'] as const,
   cubicaciones: (projectId: string) => ['projects', projectId, 'cubicacion', 'revisions'] as const,
   cubicacion: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId] as const,
   cubicacionFeedback: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId, 'feedback'] as const,
+  studyItems: (projectId: string) => ['projects', projectId, 'study', 'items'] as const,
+  cubicacionManifest: (projectId: string) => ['projects', projectId, 'cubicacion', 'manifest'] as const,
+  studyPublications: (projectId: string) => ['projects', projectId, 'study', 'publications'] as const,
+  studyPublication: (projectId: string, revisionId: string) => ['projects', projectId, 'study', 'publications', 'revision', revisionId] as const,
 };
 
 export function useProjects() {

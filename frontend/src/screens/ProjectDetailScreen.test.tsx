@@ -5,6 +5,7 @@ import { ApiError, networkError } from '../api/errors';
 import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
 import { chooseFromMenu, openMenu } from '../test/menus';
 import { renderApp } from '../test/utils';
+import { makeZip } from '../test/zip';
 
 const pdf = (name = 'estructura.pdf') => new File([new Uint8Array(2048)], name, { type: 'application/pdf' });
 
@@ -21,7 +22,7 @@ async function openEmptyProject() {
   const client = createMockClient({ pdfPages: 2 });
   const project = await client.createProject('Liceo Maipú');
   const view = renderApp(`/projects/${project.id}`, { client });
-  await screen.findByRole('heading', { name: 'Este proyecto no tiene planos' });
+  await screen.findByText(/^Este proyecto no tiene planos/);
   return { ...view, client, project };
 }
 
@@ -99,7 +100,7 @@ describe('project detail: upload', () => {
     const chosen = within(dialog).getByRole('list', { name: 'Archivos elegidos' });
     const rows = within(chosen).getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('notas.txt');
-    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.');
+    expect(rows[0]).toHaveTextContent('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG, DWG o ZIP.');
     expect(rows[1]).toHaveTextContent('vacio.pdf');
     expect(rows[1]).toHaveTextContent('El archivo está vacío.');
     expect(rows[2]).toHaveTextContent('enorme.pdf');
@@ -126,7 +127,7 @@ describe('project detail: upload', () => {
     await openEmptyProject();
     await user.click(screen.getByRole('button', { name: 'Subir planos' }));
     const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
-    const zone = within(dialog).getByText('Arrastra tus planos hasta aquí').parentElement as HTMLElement;
+    const zone = within(dialog).getByText('Arrastra tus planos o un paquete ZIP hasta aquí').parentElement as HTMLElement;
 
     fireEvent.drop(zone, { dataTransfer: { files: [pdf('uno.pdf'), pdf('dos.pdf')] } });
 
@@ -174,7 +175,7 @@ describe('project detail: upload', () => {
     // A click inside the dialog never closes it.
     await user.click(screen.getByRole('button', { name: 'Subir planos' }));
     dialog = screen.getByRole('dialog', { name: 'Subir planos' });
-    await user.click(within(dialog).getByText('PDF, JPG, PNG o DWG de AutoCAD, de hasta 200 MB cada uno.'));
+    await user.click(within(dialog).getByText('PDF, JPG, PNG, DWG o ZIP con antecedentes, de hasta 200 MB cada uno.'));
     expect(dialog).toBeInTheDocument();
   });
 
@@ -271,6 +272,73 @@ describe('project detail: upload', () => {
     expect(await within(panel).findByText('Subida completa')).toBeInTheDocument();
   });
 
+  it('CUB-01: prepares a ZIP from «Subir planos» with no question per file and lists every member, also after a reload', async () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const user = userEvent.setup();
+    const { client, project, unmount } = await openEmptyProject();
+    const createUpload = vi.spyOn(client, 'createUpload');
+    const prepare = vi.spyOn(client.expediente, 'prepareArchive');
+    const zip = new File(
+      [makeZip([{ path: 'planos/ARQ-01.pdf' }, { path: 'cad/fundaciones.dxf' }, { path: 'Itemizado oficial.xlsx' }, { path: 'anexos/fotos.rar' }])],
+      'Los Aromos.zip',
+      { type: 'application/zip' },
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), zip);
+    const dialog = screen.getByRole('dialog', { name: 'Subir planos' });
+    expect(within(dialog).getByText('Los Aromos.zip')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Subir' }));
+
+    // One call for the whole package; the PDF queue is not used.
+    await waitFor(() => expect(prepare).toHaveBeenCalledTimes(1));
+    expect(createUpload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Subida de planos' })).not.toBeInTheDocument();
+    const done = await screen.findByText(/Los Aromos\.zip: 4 archivos preparados/);
+    const note = done.closest('[role="status"]') as HTMLElement;
+    expect(within(note).getByRole('list', { name: 'Sin preparar' })).toHaveTextContent('anexos/fotos.rar: El agente aún no puede leer este formato.');
+    expect(within(note).getByRole('link', { name: 'Ir a Cubicación' })).toBeInTheDocument();
+
+    const members = await screen.findByRole('list', { name: 'Documentos de Los Aromos.zip' });
+    const row = (name: string) => within(members).getByText(name).closest('li') as HTMLElement;
+    expect(within(members).getAllByRole('listitem')).toHaveLength(4);
+    // CUB-03: the states are the live manifest's (the plan is being prepared; the rest is decided).
+    expect(row('ARQ-01.pdf')).toHaveTextContent('Arquitectura');
+    expect(row('ARQ-01.pdf')).toHaveTextContent(/En cola|Preparando|Listo/);
+    expect(row('fundaciones.dxf')).toHaveTextContent('Referencia CAD');
+    expect(row('fundaciones.dxf')).toHaveTextContent('Listo');
+    expect(row('Itemizado oficial.xlsx')).toHaveTextContent('Itemizado');
+    expect(row('Itemizado oficial.xlsx')).toHaveTextContent('Listo');
+    expect(row('fotos.rar')).toHaveTextContent('Formato no admitido');
+    expect(row('fotos.rar')).toHaveTextContent('El agente no admite este formato.');
+    expect(row('fotos.rar')).not.toHaveTextContent(/Paquete del/);
+    expect(members.closest('section')).toHaveTextContent(/Los Aromos\.zip · Paquete del/);
+
+    // A reload asks the backend again: the members are still there, the note of this visit is not.
+    unmount();
+    renderApp(`/projects/${project.id}`, { client });
+    const again = await screen.findByRole('list', { name: 'Documentos de Los Aromos.zip' });
+    expect(within(again).getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.queryByText(/archivos preparados/)).not.toBeInTheDocument();
+    info.mockRestore();
+  });
+
+  it('CUB-01: says in plain words that a package could not be prepared, without the text of the server', async () => {
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
+    const { client } = await openEmptyProject();
+    vi.spyOn(client.expediente, 'prepareArchive').mockRejectedValue(new ApiError(422, 'invalid_study', 'El ZIP contiene rutas de archivo repetidas.'));
+
+    await user.click(screen.getByRole('button', { name: 'Subir planos' }));
+    await user.upload(fileInput(), new File([new Uint8Array(64)], 'roto.zip', { type: 'application/zip' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Subir planos' })).getByRole('button', { name: 'Subir' }));
+
+    expect(await screen.findByText('El paquete no se pudo preparar. Revisa que sea un ZIP válido, sin contraseña ni rutas repetidas.')).toBeInTheDocument();
+    expect(screen.queryByText(/rutas de archivo repetidas/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Antecedentes' })).not.toBeInTheDocument();
+    errorLog.mockRestore();
+  });
+
   it('shows «No se pudo convertir el DWG.» in one line and retries', async () => {
     const user = userWithFakeClock();
     const { client } = await openEmptyProject();
@@ -352,11 +420,27 @@ describe('project detail: sheets', () => {
     expect(router.state.location.pathname).toBe(`/projects/${project.id}/pages/${first.id}`);
   });
 
+  it('opens the viewer from the ⋮ and draws a DXF chosen on this computer', async () => {
+    const user = userEvent.setup();
+    await openSeededProject();
+    const menu = await openMenu(user, 'Más acciones');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Ver archivo local' }));
+    const dialog = screen.getByRole('dialog', { name: /Ver DXF/ });
+    const dxf = new File(
+      [['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '4', '21', '3', '0', 'ENDSEC', '0', 'EOF'].join('\n')],
+      'planta.dxf',
+    );
+    await user.upload(dialog.querySelector('input[type="file"]') as HTMLInputElement, dxf);
+    expect(await within(dialog).findByRole('img', { name: 'Dibujo DXF' })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog', { name: /Ver DXF/ })).not.toBeInTheDocument();
+  });
+
   it('exports the quantities of the project to Excel or CSV from the ⋮ of the head', async () => {
     const user = userEvent.setup();
     const { client, project } = await openSeededProject();
     const menu = await openMenu(user, 'Más acciones');
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Abrir plano', 'Exportar a Excel', 'Exportar a CSV']);
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Abrir plano', 'Ver archivo local', 'Exportar a Excel', 'Exportar a CSV']);
     const excel = within(menu).getByRole('menuitem', { name: 'Exportar a Excel' });
     expect(excel).toHaveAttribute('href', client.exportXlsxUrl(project.id));
     expect(excel.getAttribute('download')).toMatch(/\.xlsx$/);

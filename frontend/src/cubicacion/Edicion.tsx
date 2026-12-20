@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useIsMutating, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PencilLine } from 'lucide-react';
+import { Eye, PencilLine } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -47,9 +47,10 @@ export function RevisionScope({ revisionId, children }: { revisionId: string; ch
 
 /**
  * The strip of the editor while it edits a revision: which one, that it is a draft, «Cerrar revisión» (back to the
- * table, with the comparison) and the way back without closing.
+ * table, with the comparison) and the way back without closing. `readOnly` (the revision is not a draft, or its
+ * status is still loading): which revision is being looked at, the sheets and the way back, nothing to close.
  */
-export function EdicionBar({ projectId, revisionId, pageId }: { projectId: string; revisionId: string; pageId: string }) {
+export function EdicionBar({ projectId, revisionId, pageId, readOnly = false }: { projectId: string; revisionId: string; pageId: string; readOnly?: boolean }) {
   const api = useApi();
   const app = useContext(AppQueryClient) ?? undefined;
   const navigate = useNavigate();
@@ -60,7 +61,7 @@ export function EdicionBar({ projectId, revisionId, pageId }: { projectId: strin
   const mutating = useIsMutating() > 0;
   const close = useCloseCubicacion(projectId, revisionId, app);
   const number = revision.data?.revision_number;
-  const isDraft = revision.data?.status === 'draft';
+  const isDraft = !readOnly && revision.data?.status === 'draft';
   const back = paths.cubicacionRevision(projectId, revisionId);
 
   async function closeRevision() {
@@ -73,8 +74,8 @@ export function EdicionBar({ projectId, revisionId, pageId }: { projectId: strin
   }
 
   return (
-    <div className="gw-cub-edicion" role="region" aria-label="Edición de la cubicación">
-      <PencilLine aria-hidden="true" />
+    <div className="gw-cub-edicion" role="region" aria-label={readOnly ? 'Cubicación en solo lectura' : 'Edición de la cubicación'}>
+      {readOnly ? <Eye aria-hidden="true" /> : <PencilLine aria-hidden="true" />}
       <span className="gw-wrap">
         {revision.data ? (
           isDraft ? (
@@ -82,7 +83,9 @@ export function EdicionBar({ projectId, revisionId, pageId }: { projectId: strin
               Editando la <strong>revisión {number}</strong> <span className="gw-badge gw-badge--outline">Borrador</span> · lo que midas aquí no entra en tu takeoff
             </>
           ) : (
-            <>La revisión {number} ya no está en borrador.</>
+            <>
+              Viendo la <strong>revisión {number}</strong> · solo lectura
+            </>
           )
         ) : revision.error ? (
           errorMessage(revision.error)
@@ -96,7 +99,7 @@ export function EdicionBar({ projectId, revisionId, pageId }: { projectId: strin
         </span>
       )}
       <span className="gw-cub-edicion__actions">
-        {isDraft && ready.length > 1 && (
+        {(isDraft || readOnly) && ready.length > 1 && (
           <label>
             <span className="gw-sr-only">Hoja de la revisión</span>
             <select
@@ -104,15 +107,20 @@ export function EdicionBar({ projectId, revisionId, pageId }: { projectId: strin
               aria-label="Hoja de la revisión"
               value={pageId}
               disabled={pending || mutating}
-              onChange={(event) => navigate(paths.pageEdicion(projectId, event.target.value, revisionId))}
+              onChange={(event) =>
+                navigate(readOnly ? paths.pageMedicion(projectId, event.target.value, revisionId) : paths.pageEdicion(projectId, event.target.value, revisionId))
+              }
             >
               {ready.map((page) => <option key={page.id} value={page.id}>{page.name}</option>)}
             </select>
           </label>
         )}
-        <Link className="gw-btn gw-btn--sm" to={back}>
-          Volver a la cubicación
-        </Link>
+        {/* Read-only, the back arrow of the pill already goes to the cubicación. */}
+        {!readOnly && (
+          <Link className="gw-btn gw-btn--sm" to={back}>
+            Volver a la cubicación
+          </Link>
+        )}
         {isDraft && (
           <button type="button" className="gw-btn gw-btn--sm gw-btn--primary" disabled={close.isPending || pending || mutating} aria-busy={close.isPending} onClick={() => void closeRevision()}>
             Cerrar revisión

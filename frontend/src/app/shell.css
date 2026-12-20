@@ -21,6 +21,7 @@
   min-width: 0;
   padding: 0 var(--header-gutter);
   background: var(--color-chrome);
+  box-shadow: var(--ring-bottom);
   color: var(--color-chrome-text);
 }
 
@@ -29,7 +30,7 @@
   flex: none;
   align-items: center;
   gap: var(--space-2);
-  margin-right: var(--space-2); /* the brand closes its group: one step more before the project */
+  margin-right: var(--space-3); /* the brand closes its group: one step more before the project */
   border-radius: var(--radius-sm);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
@@ -47,7 +48,7 @@
 }
 
 .gw-logo__mark {
-  fill: var(--color-accent);
+  fill: var(--gw-brand);
 }
 
 .gw-shell__tools {
@@ -126,7 +127,7 @@
   position: relative;
   /* Down only: a page is never wider than the window; what is wider (a table) scrolls sideways in its own box. */
   overflow: hidden auto;
-  padding: var(--space-3) var(--header-gutter) var(--space-5);
+  padding: var(--space-3) var(--header-gutter) var(--space-6);
 }
 
 /*
@@ -163,24 +164,4 @@
 .gw-page--narrow {
   width: min(var(--width-page-narrow), 100%);
   margin-top: max(var(--space-6), var(--offset-page-narrow));
-}
-
-.gw-page__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  min-height: var(--control-height);
-}
-
-/* The actions of the view under a section head (PageActions): same row as the title, no wrap of their own. */
-.gw-page__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.gw-page__head h1,
-.gw-project__title h1 {
-  font-size: var(--text-xl);
 }

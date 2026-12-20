@@ -47,11 +47,26 @@ const MESSAGES: Record<string, string> = {
   message_conflict: 'Ese mensaje choca con uno ya guardado. Vuelve a escribirlo.',
   not_pending: 'Ese cambio ya no está esperando una decisión. No se cambió nada.',
   assistant_busy: 'El asistente está ocupado ahora. Inténtalo de nuevo en un momento.',
+  // The study routes answer it for a package they cannot read (an empty, encrypted or broken ZIP), among others.
+  invalid_study: 'El paquete no se pudo preparar. Revisa que sea un ZIP válido, sin contraseña ni rutas repetidas.',
   cubicacion_busy: 'Ya hay una cubicación en curso en este proyecto. Espera a que termine.',
   revision_not_completed: 'Solo se puede editar o refinar una revisión completa.',
   revision_not_draft: 'Esta revisión ya no está en borrador: se cerró antes. Vuelve a la cubicación para verla.',
   invalid_result: 'La revisión no se pudo cerrar porque el resultado no pasó la validación. Sigue en borrador: revisa tus correcciones.',
   idempotency_conflict: 'Ese pedido choca con uno anterior. Vuelve a intentarlo.',
+  // Manifest of antecedents (contract 03 v1.2).
+  manifest_preparing: 'Hay antecedentes que todavía se están preparando. Espera a que terminen para pedir la cubicación.',
+  partial_scope_required:
+    'Hay antecedentes que no se pueden leer o falta revisarlos. Cargamos su estado actual: decide si cubicar sin ellos (alcance parcial) y vuelve a pedirla.',
+  manifest_stale: 'Los antecedentes cambiaron mientras decidías. Cargamos su estado actual: revísalo y vuelve a pedir la cubicación.',
+  invalid_scope: 'El alcance parcial incluye documentos que ya no lo necesitan. Cargamos el estado actual de los antecedentes: revísalo y vuelve a intentarlo.',
+  manifest_empty: 'El proyecto no tiene antecedentes para cubicar.',
+  document_not_failed: 'Ese documento ya no está con error. Cargamos su estado actual.',
+  // Working budget and offers of the study.
+  budget_version_changed: 'El presupuesto cambió mientras lo editabas. Cargamos la versión actual: revisa y vuelve a guardar.',
+  offer_incomplete: 'La oferta todavía tiene partidas sin decidir o sin valorizar. Resuélvelas antes de cerrarla.',
+  offer_request_reused: 'Ese cierre choca con uno anterior. Vuelve a intentarlo.',
+  price_catalog_changed: 'El catálogo de precios cambió mientras guardabas. Vuelve a intentarlo.',
   assistant_unconfigured: 'El asistente no está configurado en este ambiente.',
   UNDO_NOT_LATEST: 'Solo se puede deshacer el último mensaje que cambió la cubicación.',
   UNDO_ATTEMPTED: 'Ya se intentó deshacer este mensaje. Revisa la cubicación.',

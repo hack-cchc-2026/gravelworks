@@ -23,8 +23,12 @@ import { usePrices } from './prices';
 import { subtotalOf, summarize, type ItemRow } from './rows';
 import { sheetChipLabel } from './sheetLabel';
 import { useItemizado } from './useItemizado';
+import { EstudioItemizado } from './EstudioItemizado';
+import { useBudget, useItems } from '../propuesta/queries';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useItemizadoView } from '../assistant/views/itemizado';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /**
  * Itemizado of the project: one row per quantity of each condition, its unit price, its subtotal and, at the foot,
@@ -46,6 +50,40 @@ export function ItemizadoScreen() {
   const summary = summarize(rows, prices);
   const unit = CURRENCY_LABEL[currency];
   const compact = useActionsCollapsed();
+  const studyItems = useItems(projectId);
+  const budget = useBudget(projectId);
+  const [source, setSource] = useState<'licitacion' | 'mediciones'>('licitacion');
+  const hasStudy = (studyItems.data?.length ?? 0) > 0;
+  const sourceToggle = hasStudy && itemizado.rows.length > 0 && (
+    <div className="gw-segmented" role="group" aria-label="Qué itemizado mostrar">
+      <button type="button" aria-pressed={source === 'licitacion'} onClick={() => setSource('licitacion')}>
+        Licitación
+      </button>
+      <button type="button" aria-pressed={source === 'mediciones'} onClick={() => setSource('mediciones')}>
+        Mediciones manuales
+      </button>
+    </div>
+  );
+
+  // A project with the itemizado of a tender (imported from its package) shows that itemizado as the backend values
+  // it. The rows of the manual takeoff stay one click away when the project also has them.
+  if (hasStudy && studyItems.data && source === 'licitacion') {
+    return (
+      <>
+        {sourceToggle}
+        {budget.error !== null && <ErrorAlert onRetry={() => void budget.refetch()}>{errorMessage(budget.error)}</ErrorAlert>}
+        {budget.isLoading ? (
+          <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el presupuesto">
+            <div className="gw-list__row">
+              <span className="gw-skeleton gw-skeleton--text" style={{ width: '60%' }} />
+            </div>
+          </div>
+        ) : (
+          <EstudioItemizado projectId={projectId} items={studyItems.data} budget={budget.data ?? null} />
+        )}
+      </>
+    );
+  }
 
   function download() {
     downloadCsv(buildCsv({ rows, prices, currency }), itemizadoFileName(project.data?.name));
@@ -76,17 +114,14 @@ export function ItemizadoScreen() {
         <OverflowMenu items={more} />
       </ProjectActions>
 
+      {sourceToggle}
+
       {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
 
       {itemizado.rows.length > 0 && <DisciplineFilter options={present} value={choice === 'todas' || present.includes(choice) ? choice : 'todas'} onChange={setChoice} />}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
@@ -100,16 +135,16 @@ export function ItemizadoScreen() {
       )}
 
       {!itemizado.isLoading && itemizado.error === null && rows.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay partidas</h2>
-            <p className="gw-muted">Crea partidas y mide en el plano: aquí aparecen con su cantidad para ponerles precio.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<ListChecks aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver hojas
+            </Link>
+          }
+        >
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {rows.length > 0 && (

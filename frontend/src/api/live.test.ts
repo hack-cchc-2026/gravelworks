@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './errors';
+import { isRunning } from './cubicacion';
 import { createHttpClient, type PutTransport } from './http';
 import { minimalPdf } from './mockDwgPdf';
 import { scopedClient } from './scope';
@@ -235,7 +236,12 @@ describe.skipIf(!/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(ORIGIN) |
     expect(status.status).toBe('done');
     const source = (await api.cubicacion.listSources(pid)).find((candidate) => candidate.status === 'ready')!;
     const motherSummary = await api.cubicacion.createRevision(pid, { sources: [{ version_id: source.version_id, role: 'drawing' }] }, crypto.randomUUID());
-    const mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    // The backend runs the revision in the background: poll until it leaves pending/running.
+    let mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    for (let i = 0; i < 80 && isRunning(mother.status); i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      mother = await api.cubicacion.getRevision(pid, motherSummary.id);
+    }
     expect(mother.status).toBe('completed');
     if (mother.status !== 'completed') throw new Error('Expected the immediate fixture result; do not run this test with an agent backend');
     expect(mother.result.items.find((item) => item.id === '1.2')?.quantity).toBe(164);
@@ -263,6 +269,10 @@ describe.skipIf(!/^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/.test(ORIGIN) |
     expect(closed.result.feedback_outcomes).toContainEqual(expect.objectContaining({ feedback_id: feedback.id, status: 'applied' }));
     expect((await api.cubicacion.getRevision(pid, mother.id)).result).toEqual(mother.result);
     expect((await api.listConditions(pid)).map((x) => x.id)).toEqual([manual.id]);
-    await expect(scoped.getTakeoff(page.id)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+    // A closed revision is still read (what it measured), but no longer written.
+    const closedTakeoff = await scoped.getTakeoff(page.id);
+    expect(closedTakeoff.shapes.map((x) => x.id)).toEqual([shape.id]);
+    expect((await scoped.listConditions(pid)).map((x) => x.id)).toEqual([c.id]);
+    await expect(scoped.shapesBatch(page.id, { upserts: [], deletes: [shape.id] })).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
   }, 30000);
 });

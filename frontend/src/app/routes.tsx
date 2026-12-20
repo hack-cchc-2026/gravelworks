@@ -6,6 +6,7 @@ import { FlujoScreen } from '../flujo/FlujoScreen';
 import { EstructuraScreen } from '../estructura/EstructuraScreen';
 import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
+import { NormaScreen } from '../norma/NormaScreen';
 import { EquipoScreen } from '../equipo/EquipoScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { InmobiliariaScreen } from '../inmobiliaria/InmobiliariaScreen';
@@ -17,6 +18,7 @@ import { PendientesScreen } from '../pendientes/PendientesScreen';
 import { MaterialesScreen } from '../materiales/MaterialesScreen';
 import { NotasScreen } from '../notas/NotasScreen';
 import { PresupuestoScreen } from '../presupuesto/PresupuestoScreen';
+import { PropuestaScreen } from '../propuesta/PropuestaScreen';
 import { ProjectWithAgent } from '../assistant/viewAgent/ProjectWithAgent';
 import { ProyectosLayout } from '../cartera/ProyectosLayout';
 import { projectRouteHandle } from '../project/stages';
@@ -42,9 +44,12 @@ const projectChildren: RouteObject[] = [
   { path: 'resumen', element: <ResumenScreen /> },
   { path: 'gestion', element: <GestionScreen /> },
   { path: 'entregables', element: <EntregablesScreen /> },
+  { path: 'norma', element: <NormaScreen /> },
   { path: 'itemizado', element: <ItemizadoScreen /> },
   { path: 'itemizado/licitacion', element: <LicitacionScreen /> },
   { path: 'presupuesto', element: <PresupuestoScreen /> },
+  // The working budget of the study, valued by the backend, to Excel and to the frozen offer.
+  { path: 'propuesta', element: <PropuestaScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'estructura', element: <EstructuraScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },

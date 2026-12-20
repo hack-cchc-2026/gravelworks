@@ -3,7 +3,7 @@ import { newId, vencimientoPorDefecto } from './model';
 import type { Entregable, SobreEntregable } from './types';
 
 /** What every simulated reading says about itself, so nobody takes it for a real reading. */
-export const AVISO_SIMULADO = 'Lectura de bases simulada para la demo';
+export const AVISO_SIMULADO = 'Lista típica de licitación de obra: revisa cada fuente con tus bases';
 
 type Plantilla = { nombre: string; requisito: string; fuente: string; sobre: SobreEntregable };
 

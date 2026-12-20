@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { plural } from '../lib/format';
 import { OverflowMenu } from '../ui/OverflowMenu';
 import type { Persona } from './types';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = {
   equipo: readonly Persona[];
@@ -28,10 +29,9 @@ export function EquipoCard({ equipo, onAdd, onEdit, onDelete, action }: Props) {
       </div>
 
       {equipo.length === 0 ? (
-        <div className="gw-gest__empty">
-          <Users aria-hidden="true" />
-          <p className="gw-muted">Agrega a quien prepara cada documento: contabilidad, recursos humanos, oficina técnica, legal.</p>
-        </div>
+        <EmptyState plain icon={<Users aria-hidden="true" />}>
+          Agrega a quien prepara cada documento: contabilidad, recursos humanos, oficina técnica, legal.
+        </EmptyState>
       ) : (
         <ul className="gw-gest__people" aria-label="Equipo">
           {equipo.map((persona) => (

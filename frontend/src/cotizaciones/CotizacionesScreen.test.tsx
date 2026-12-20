@@ -57,7 +57,7 @@ describe('CotizacionesScreen', () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).getByRole('link', { name: 'Cotizaciones' })).toHaveAttribute('aria-current', 'page');
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Nueva solicitud' })).toBeInTheDocument();
   });
@@ -72,7 +72,7 @@ describe('CotizacionesScreen', () => {
 
   it('starts with an empty state that asks for the first request', async () => {
     await open();
-    expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+    expect(screen.getByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Solicitudes' })).not.toBeInTheDocument();
     expect(screen.getByTestId('project-note')).toBeEmptyDOMElement();
   });
@@ -288,7 +288,7 @@ describe('CotizacionesScreen', () => {
       await user.type(within(form).getByLabelText('Descripción'), 'Pintura látex');
       await user.type(within(form).getByLabelText('Unidad'), 'tineta');
       await user.type(within(form).getByLabelText('Cantidad'), '12');
-      await user.click(within(form).getByRole('button', { name: 'Agregar ítem' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar ítem' }));
 
       const row = within(screen.getByRole('table')).getByRole('row', { name: /Pintura látex/ });
       expect(within(row).getByText('Falta especificar')).toBeInTheDocument();
@@ -302,7 +302,7 @@ describe('CotizacionesScreen', () => {
       const form = screen.getByRole('form', { name: 'Nuevo ítem' });
       await user.type(within(form).getByLabelText('Cantidad'), '0');
       expect(within(form).getByText('Escribe una cantidad mayor que 0, o déjala vacía.')).toBeInTheDocument();
-      await user.click(within(form).getByRole('button', { name: 'Agregar ítem' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar ítem' }));
       expect(within(form).getByText('Falta la descripción.')).toBeInTheDocument();
       expect(within(form).getByText('Falta la unidad.')).toBeInTheDocument();
       expect(saved()[0].items).toHaveLength(0);
@@ -398,7 +398,7 @@ describe('CotizacionesScreen', () => {
       await chooseFromMenu(user, 'Más acciones de Cruceta', 'Editar');
       const form = screen.getByRole('form', { name: 'Editar Cruceta' });
       await user.type(within(form).getByLabelText('Especificación'), 'Plástica 2 mm');
-      await user.click(within(form).getByRole('button', { name: 'Guardar cambios' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar cambios' }));
       expect(saved()[0].items[3].spec).toBe('Plástica 2 mm');
       expect(screen.getByText('Plástica 2 mm')).toBeInTheDocument();
     });
@@ -412,7 +412,7 @@ describe('CotizacionesScreen', () => {
       const form = screen.getByRole('form', { name: 'Nuevo invitado' });
       await user.type(within(form).getByLabelText('Nombre'), 'Proveedor Nuevo');
       await user.type(within(form).getByLabelText('Contacto'), 'ventas@nuevo.example');
-      await user.click(within(form).getByRole('button', { name: 'Agregar invitado' }));
+      await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Agregar invitado' }));
 
       expect(saved()[0].invitees[0]).toMatchObject({ name: 'Proveedor Nuevo', contact: 'ventas@nuevo.example', status: 'invitado' });
       const select = screen.getByRole('combobox', { name: 'Estado de Proveedor Nuevo' });
@@ -501,7 +501,7 @@ describe('CotizacionesScreen', () => {
       await chooseFromMenu(user, 'Más acciones de Cerámica de prueba', 'Borrar solicitud');
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar solicitud' }));
       expect(saved()).toHaveLength(0);
-      expect(await screen.findByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+      expect(await screen.findByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
     });
   });
 
@@ -563,14 +563,14 @@ describe('CotizacionesScreen', () => {
         await goTo(user, 'Comparativo');
         expect(screen.getAllByText('Sin precio').length).toBeGreaterThan(0);
       } else {
-        expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+        expect(screen.getByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
       }
       sample.unmount();
 
       // A project created by hand never gets the example, with the simulation on or off.
       renderApp(paths.cotizaciones('creado-a-mano'), { client: fixtureClient({ getProject: async () => ({ id: 'creado-a-mano', name: 'Proyecto nuevo', created_at: '2026-12-18T15:00:00Z' }) }) });
       await screen.findByRole('heading', { level: 1, name: 'Proyecto nuevo' });
-      expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+      expect(screen.getByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
     });
 
     it('a project without the example starts empty', async () => {

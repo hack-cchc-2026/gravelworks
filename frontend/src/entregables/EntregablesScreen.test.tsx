@@ -60,23 +60,23 @@ describe('EntregablesScreen: encaje', () => {
   it('is a tab of Licitar right after Gestión, with its action and its ⋮ in the project head', async () => {
     await open();
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
-    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual(['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']);
     expect(within(tabs).getByRole('link', { name: 'Entregables' })).toHaveAttribute('aria-current', 'page');
     expect(headerActions().getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
     expect(headerActions().getByRole('button', { name: 'Más acciones' })).toBeVisible();
     expect(headerActions().queryByRole('button', { name: 'Cargar desde las bases' })).toBeNull();
-    expect(note()).toHaveTextContent('Sin entregables todavía.');
+    expect(note()).not.toHaveTextContent('Sin entregables');
   });
 });
 
 describe('EntregablesScreen: sin entregables', () => {
-  it('explains what to do, offers both ways to start and says the reading is simulated', async () => {
+  it('says so in one line, offers to load from the bases, and the head adds one by hand', async () => {
     await open();
-    expect(screen.getByRole('heading', { level: 2, name: 'Todavía no hay entregables' })).toBeVisible();
-    expect(screen.getByText('Lectura de bases simulada para la demo.')).toBeVisible();
-    const empty = screen.getByRole('heading', { level: 2, name: 'Todavía no hay entregables' }).closest('.gw-empty') as HTMLElement;
-    expect(within(empty).getByRole('button', { name: 'Cargar desde las bases' })).toBeVisible();
-    expect(within(empty).getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
+    const line = screen.getByText('Todavía no hay entregables.');
+    expect(line).toBeVisible();
+    const empty = line.closest('.gw-empty-state') as HTMLElement;
+    expect(within(empty).getAllByRole('button').map((button) => button.textContent)).toEqual(['Cargar desde las bases']);
+    expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: 'Agregar entregable' })).toBeVisible();
   });
 });
 
@@ -92,9 +92,9 @@ describe('EntregablesScreen: cargar desde las bases', () => {
     const items = saved().items;
     expect(items).toHaveLength(PLANTILLA_BASES.length);
     expect(items.every((item) => item.vencimiento === '2026-12-31' && item.estado === 'pendiente' && item.origen === 'simulada')).toBe(true);
-    expect(screen.getByRole('status')).toHaveTextContent('Lectura de bases simulada para la demo');
+    expect(screen.getByRole('status')).toHaveTextContent('Lista típica de licitación de obra: revisa cada fuente con tus bases');
     // The label stays after the notice goes away.
-    expect(screen.getAllByText(/Lectura de bases simulada para la demo/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(/Lista típica de licitación de obra: revisa cada fuente con tus bases/).length).toBeGreaterThanOrEqual(2);
     const row = rowOf('Boleta de garantía de seriedad de la oferta');
     expect(within(row).getByText('Bases administrativas, punto 8.2')).toBeVisible();
     expect(within(row).getByText('31-12-2026')).toBeVisible();
@@ -115,7 +115,7 @@ describe('EntregablesScreen: cargar desde las bases', () => {
     await chooseFromMenu(user, 'Más acciones', 'Cargar desde las bases', screen.getByTestId('project-actions'));
     const dialog = screen.getByRole('alertdialog');
     expect(within(dialog).getByText(/Ya hay 1 entregable/)).toBeVisible();
-    expect(within(dialog).getByText('Lectura de bases simulada para la demo.')).toBeVisible();
+    expect(within(dialog).getByText('Lista típica de licitación de obra: revisa cada fuente con tus bases.')).toBeVisible();
     await act(() => user.click(within(dialog).getByRole('button', { name: 'Cancelar' })));
     expect(saved().items.map((item) => item.nombre)).toEqual(['Mi documento']);
 

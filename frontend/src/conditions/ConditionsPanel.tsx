@@ -1,6 +1,8 @@
 import { Layers, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { errorMessage } from '../api';
+import { paths } from '../app/paths';
 import type { Condition, Measurement } from '../api/types';
 import { armToolFor } from '../editor/tools/arming';
 import { ConditionEditor } from './ConditionEditor';
@@ -8,6 +10,8 @@ import { ConditionRow, type MeasurementsStatus } from './ConditionRow';
 import './conditions.css';
 import { useConditions, usePageMeasurements } from './queries';
 import { useActiveConditionId, useSetActiveCondition } from './store';
+import { EmptyState } from '../ui/EmptyState';
+import { EVIDENCE_PARAM } from '../itemizado/useEvidenceCondition';
 
 type EditorTarget = { mode: 'create' } | { mode: 'edit'; condition: Condition };
 
@@ -42,11 +46,30 @@ function groupByCondition(measurements: Measurement[] | undefined): Map<string, 
 }
 
 /**
+ * Only looking at a revision: the evidence asked (`?partida=`) for a partida this revision does not have on its plans,
+ * because it was measured in the manual takeoff. A link opens it there.
+ */
+function MissingPartidaNotice({ projectId, pageId, list }: { projectId: string; pageId: string; list: readonly Condition[] }) {
+  const [params] = useSearchParams();
+  const wanted = params.get(EVIDENCE_PARAM);
+  if (wanted === null || list.some((condition) => condition.id === wanted)) return null;
+  return (
+    <div className="gw-alert gw-alert--info gw-cond-alert" role="status">
+      <span>Esta partida no está medida en la revisión.</span>
+      <Link className="gw-btn gw-btn--sm" to={paths.pageEvidence(projectId, pageId, wanted)}>
+        Ver en el takeoff manual
+      </Link>
+    </div>
+  );
+}
+
+/**
  * Left panel of the editor: the conditions ("partidas") of the project with
  * the quantities of the open sheet, and the form to create and edit them.
- * The props are the contract with the editor screen.
+ * The props are the contract with the editor screen. `readOnly` (a closed cubicación revision) only lists them:
+ * nothing is created, edited or deleted, and choosing one highlights its shapes without arming a tool.
  */
-export function ConditionsPanel({ projectId, pageId }: { projectId: string; pageId: string }) {
+export function ConditionsPanel({ projectId, pageId, readOnly = false }: { projectId: string; pageId: string; readOnly?: boolean }) {
   const conditions = useConditions(projectId);
   const measurements = usePageMeasurements(pageId);
   const activeId = useActiveConditionId();
@@ -113,7 +136,7 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
     );
   }
 
-  const newButton = (
+  const newButton = readOnly ? undefined : (
     <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" data-new-condition onClick={() => setEditor({ mode: 'create' })}>
       <Plus aria-hidden="true" />
       Nueva partida
@@ -144,15 +167,12 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
         </div>
       )}
 
+      {readOnly && list && <MissingPartidaNotice projectId={projectId} pageId={pageId} list={list} />}
+
       {list && list.length === 0 && (
-        <div className="gw-empty gw-cond-empty">
-          <Layers aria-hidden="true" />
-          <div>
-            <h3>Todavía no hay partidas</h3>
-            <p className="gw-muted">Crea la primera para empezar a medir sobre el plano.</p>
-          </div>
-          {newButton}
-        </div>
+        <EmptyState plain className="gw-cond-empty" icon={<Layers aria-hidden="true" />} action={newButton}>
+          {readOnly ? 'Esta revisión no tiene mediciones en los planos.' : 'Todavía no hay partidas.'}
+        </EmptyState>
       )}
 
       {list && list.length > 0 && measurements.isError && (
@@ -175,10 +195,11 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
               measurements={byCondition.get(condition.id)}
               measurementsStatus={measurementsStatus}
               active={condition.id === activeId}
+              readOnly={readOnly}
               onActivate={() => {
                 if (condition.id !== activeId) setActive(condition.id);
-                // The person chose it here: this, and only this, arms Línea or Conteo (FE-07).
-                armToolFor(condition);
+                // The person chose it here: this, and only this, arms Línea or Conteo (FE-07). Not while only looking.
+                if (!readOnly) armToolFor(condition);
               }}
               onEdit={() => setEditor({ mode: 'edit', condition })}
               onDeleteStart={() => deleting.current.set(condition.id, index)}

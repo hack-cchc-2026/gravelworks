@@ -7,6 +7,7 @@ import { Field, Figure } from './common';
 import { dayOrNull, millones, newId, parseAmount, pesos, percentText, textValue, uf } from './format';
 import { flujoMandante, margenProyectado, monthLabel, precioPesos, resumirVentas, ufPorM2 } from './model';
 import { UNIDAD_ESTADOS, UNIDAD_ESTADO_LABEL, type Cadena, type Unidad, type UnidadEstado } from './types';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = { cadena: Cadena; today: Day; change: (change: (cadena: Cadena) => Cadena) => void };
 
@@ -39,7 +40,7 @@ export function VentasView({ cadena, today, change }: Props) {
           </button>
         </header>
         {cadena.unidades.length === 0 ? (
-          <p className="gw-muted gw-inm__empty">Aún no hay unidades. Agrega las que vas a vender para ver las ventas, el flujo y el margen.</p>
+          <EmptyState plain className="gw-inm__empty">Aún no hay unidades: agrega las que vas a vender.</EmptyState>
         ) : (
           <div className="gw-inm__scroll">
             <table className="gw-inm__table">

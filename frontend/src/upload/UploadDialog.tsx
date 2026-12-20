@@ -34,7 +34,7 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
   }, []);
 
   const valid = selected.flatMap(({ file, check }): UploadEntry[] =>
-    check.ok ? [check.dwg ? { file, mime: check.mime, dwg: true } : { file, mime: check.mime }] : [],
+    check.ok ? [check.zip ? { file, mime: check.mime, zip: true } : check.dwg ? { file, mime: check.mime, dwg: true } : { file, mime: check.mime }] : [],
   );
   const skipped = selected.length - valid.length;
 
@@ -147,8 +147,8 @@ export function UploadDialog({ onClose, onUpload }: { onClose: () => void; onUpl
             }}
           >
             <CloudUpload aria-hidden="true" />
-            <p className="gw-upload-zone__title">Arrastra tus planos hasta aquí</p>
-            <p className="gw-muted">PDF, JPG, PNG o DWG de AutoCAD, de hasta 200 MB cada uno.</p>
+            <p className="gw-upload-zone__title">Arrastra tus planos o un paquete ZIP hasta aquí</p>
+            <p className="gw-muted">PDF, JPG, PNG, DWG o ZIP con antecedentes, de hasta 200 MB cada uno.</p>
             <button ref={browseRef} type="button" className="gw-btn" onClick={() => inputRef.current?.click()}>
               Elegir archivos
             </button>

@@ -4,7 +4,15 @@ import { paths } from '../app/paths';
 import { compareRevisions, isEmptyDiff, type ItemField } from './compare';
 import { formatItemQuantity, ITEM_STATUS_LABEL, itemCode, OUTCOME_LABEL, OUTCOME_TONE, feedbackSummary } from './format';
 
-const FIELD_LABEL: Record<ItemField, string> = { quantity: 'cantidad', unit: 'unidad', status: 'status', scope: 'alcance', description: 'descripción' };
+const FIELD_LABEL: Record<ItemField, string> = {
+  quantity: 'cantidad',
+  unit: 'unidad',
+  status: 'status',
+  scope: 'alcance',
+  description: 'descripción',
+  formula: 'fórmula',
+  sources: 'fuentes',
+};
 
 const label = (item: CubicacionItem) => `${itemCode(item)} · ${item.description}`;
 
@@ -28,8 +36,15 @@ export function ComparePanel({
   /** The feedback saved on the parent, to name each outcome. */
   feedback: readonly ReviewFeedback[];
 }) {
-  const diff = compareRevisions(parent.items, child.items);
+  const diff = compareRevisions(parent.items, child.items, { parent: parent.evidence, child: child.evidence });
   const byId = new Map(feedback.map((fb) => [fb.id, fb]));
+  const sourceName = (id: string) => child.sources.find((source) => source.source_id === id)?.path ?? parent.sources.find((source) => source.source_id === id)?.path ?? id;
+  // Why a partida changed: the corrections aimed at it that the child incorporated (contract 03 `feedback_outcomes`).
+  const reasonsOf = (id: string) =>
+    child.feedback_outcomes
+      .filter((outcome) => outcome.item_id === id || (byId.get(outcome.feedback_id)?.target.type === 'item' && byId.get(outcome.feedback_id)?.target.id === id))
+      .map((outcome) => byId.get(outcome.feedback_id))
+      .filter((fb): fb is ReviewFeedback => fb !== undefined);
   return (
     <section className="gw-card gw-card--pad gw-cub__compare" aria-label="Comparación con la revisión madre">
       <div className="gw-cub__head">
@@ -79,6 +94,21 @@ export function ComparePanel({
                       {' · cambia '}
                       {change.fields.map((field) => FIELD_LABEL[field]).join(', ')}
                     </span>
+                    {change.fields.includes('formula') && (
+                      <span className="gw-muted gw-wrap">
+                        Fórmula: <code className="gw-cub__formula">{change.before.formula ?? '—'}</code> → <code className="gw-cub__formula">{change.after.formula ?? '—'}</code>
+                      </span>
+                    )}
+                    {change.sources && change.fields.includes('sources') && (
+                      <span className="gw-muted gw-wrap">
+                        Fuentes: {change.sources.before.map(sourceName).join(', ') || 'ninguna'} → {change.sources.after.map(sourceName).join(', ') || 'ninguna'}
+                      </span>
+                    )}
+                    {reasonsOf(change.id).map((fb) => (
+                      <span key={fb.id} className="gw-wrap">
+                        Motivo: {feedbackSummary(fb)}
+                      </span>
+                    ))}
                   </li>
                 ))}
               </ul>

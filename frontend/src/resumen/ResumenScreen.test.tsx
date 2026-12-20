@@ -70,7 +70,7 @@ describe('ResumenScreen', () => {
     savePrices({ [MURO_LM]: 15_000 });
     open();
     const presupuestar = await card('Avance de Presupuestar');
-    expect(within(presupuestar).getByRole('progressbar', { name: 'Partidas con precio' })).toHaveAttribute('aria-valuetext', '1 de 4 (25 %)');
+    expect(within(presupuestar).getByRole('progressbar', { name: 'Filas del itemizado con precio' })).toHaveAttribute('aria-valuetext', '1 de 4 (25 %)');
     expect(presupuestar).toHaveTextContent('$1.500.000');
     expect(within(presupuestar).getByText('parcial')).toBeInTheDocument();
   });
@@ -86,7 +86,7 @@ describe('ResumenScreen', () => {
   it('alerts the partidas without price once, with no count apart from the text, and says nothing is open when every partida has one', async () => {
     const first = open();
     const alerts = await card('Alertas');
-    expect(within(alerts).getByRole('link', { name: '4 partidas sin precio' })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
+    expect(within(alerts).getByRole('link', { name: '4 filas del itemizado sin precio' })).toHaveAttribute('href', paths.itemizado(PROJECT_ID));
     first.unmount();
 
     savePrices({ [MURO_LM]: 1, [MURO_SM]: 1, [RADIER]: 1, [CIELO]: 1 });
@@ -97,7 +97,7 @@ describe('ResumenScreen', () => {
     expect(within(left).getByRole('link', { name: /^Revisión: .*supuestos? abiertos?/ })).toHaveAttribute('href', paths.revision(PROJECT_ID));
   });
 
-  it('shows the plans with their code and revision, each opening its editor, and the card of the 3D view', async () => {
+  it('shows the card of the 3D view and the alert of a new revision, without a plans card', async () => {
     const client = fixtureClient({
       listPages: async () => [
         { ...PAGES[0], name: 'A-101 Planta (rev. A)' },
@@ -105,13 +105,6 @@ describe('ResumenScreen', () => {
       ],
     });
     renderApp(paths.resumen(PROJECT_ID), { client });
-    const planos = await card('Planos');
-    const links = within(planos).getAllByRole('link', { name: /^Abrir / });
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([paths.page(PROJECT_ID, 'pg-101'), paths.page(PROJECT_ID, 'pg-102')]);
-    expect(links[0]).toHaveTextContent('A-101');
-    expect(links[0]).toHaveTextContent('Rev. A');
-    expect(links[1]).toHaveTextContent('Rev. B');
-
     expect(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir 3D' })).toHaveAttribute('href', paths.vista3d(PROJECT_ID));
     // A newer revision of A-101 is out and nobody marked the old one as replaced.
     expect(within(await card('Alertas')).getByRole('link', { name: /1 hoja con revisión nueva/ })).toHaveAttribute('href', paths.versiones(PROJECT_ID));
@@ -196,7 +189,7 @@ describe('ResumenScreen', () => {
     const href = (name: RegExp) => within(alerts).getByRole('link', { name }).getAttribute('href');
     expect(href(/1 tarea vencida/)).toBe(`/projects/${PROJECT_ID}/gestion`);
     expect(href(/1 tarea vence en 3 días o menos/)).toBe(`/projects/${PROJECT_ID}/gestion`);
-    expect(href(/4 partidas sin precio/)).toBe(paths.itemizado(PROJECT_ID));
+    expect(href(/4 filas del itemizado sin precio/)).toBe(paths.itemizado(PROJECT_ID));
     expect(href(/1 invitado sin respuesta/)).toBe(`/projects/${PROJECT_ID}/cotizaciones`);
   });
 
@@ -249,7 +242,7 @@ describe('ResumenScreen', () => {
 
   it('without sheets says so and leaves out the plans and the 3D card', async () => {
     renderApp(paths.resumen(PROJECT_ID), { client: fixtureClient({ listPages: async () => [], listConditions: async () => [], listQuantities: async () => [] }) });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay avance que mostrar' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/^Todavía no hay avance que mostrar/, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Modelo 3D' })).not.toBeInTheDocument();
   });

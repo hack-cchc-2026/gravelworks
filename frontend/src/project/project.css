@@ -9,92 +9,105 @@
 }
 
 /*
- * Two rows, the same in every tab:
+ * The head is a PageHeader (ui/page-header.css), in two rows, the same in every tab:
  *   1. [back] [name, whole: it wraps to a second line before it is cut] [note] [actions of the tab]
  *   2. [Resumen | Medir | Presupuestar | Licitar] [tabs of the stage]
+ * The actions take their whole width (ProjectLayout puts them in the ⋮ when they would squeeze the name).
  */
-.gw-project__bar {
-  display: grid;
-  grid-template-areas:
-    'title . note actions'
-    'nav nav nav nav';
-  /*
-   * The actions take their whole width (ProjectLayout puts them in the ⋮ when they would squeeze the name). The name
-   * and the note share the rest: each grows up to its own width, the empty track between them takes what is left, and
-   * when the row is short both wrap between words, never narrower than their longest one, so nothing is ever cut.
-   */
-  grid-template-columns: minmax(min-content, max-content) minmax(0, 1fr) minmax(min-content, max-content) max-content;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.gw-project__title {
-  grid-area: title;
+.gw-project__bar .gw-project__title {
   min-height: var(--size-project-bar); /* the editor lines its top floats up with this row */
 }
 
 /*
- * The whole name, never cut: a long one wraps. The selector is as specific as the one of .gw-backnav (single line),
- * which it must beat whatever the order of the style sheets.
+ * The navigation in two levels: Resumen and the stages as the main tabs, with an icon each and a line under the
+ * current one; below them, the tabs of the current stage as a lighter row. A stage never opens its tabs sideways.
  */
-.gw-project__bar .gw-project__title > h1 {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: break-word;
-}
-
-/* The note sits beside the actions. When it does not fit on one line it wraps into balanced lines. */
-.gw-project__note {
-  grid-area: note;
-  min-width: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-tight);
-  text-align: right;
-  text-wrap: balance;
-}
-
-.gw-project__actions:empty {
-  display: none;
-}
-
-.gw-project__actions {
+.gw-project__bar .gw-project__nav {
   display: flex;
-  grid-area: actions;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.gw-project__actions a.gw-btn {
-  text-decoration: none;
-}
-
-/* The navigation: one segmented control (Resumen and the stages) and, beside it, the tabs of the stage. */
-.gw-project__nav {
-  display: flex;
-  grid-area: nav;
-  flex-wrap: nowrap; /* one line at every width: the tabs shrink and scroll, the head never grows a row */
-  align-items: center;
   gap: var(--space-2) var(--space-3);
-  min-width: 0;
   min-height: var(--size-project-bar); /* as high with the tabs as without them (Resumen), so nothing jumps */
 }
 
-.gw-project-stages {
-  flex: none;
-  max-width: 100%;
+.gw-project__nav > .gw-project-stages {
+  flex: 1 0 100%;
+  justify-self: stretch;
+  height: auto;
+  padding: var(--space-0);
+  gap: var(--space-1);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  box-shadow: none;
 }
 
-.gw-project-stages > :is(button, a) {
+.gw-project__nav > .gw-project-stages > :is(button, a) {
+  gap: var(--space-2);
+  height: var(--control-height);
   padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-soft);
   font-size: var(--text-md);
+  font-weight: var(--weight-medium);
 }
 
-/* The tabs of the stage, as tight as the stages beside them, so a stage of five tabs and its actions fit in one row. */
-.gw-tabs.gw-project-tabs > a {
-  padding-inline: var(--space-3);
+.gw-project__nav > .gw-project-stages > :is(button, a):hover {
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+/* The current stage is painted in ink, the strongest mark of the head; its tabs below use the soft blue. */
+.gw-project__nav > .gw-project-stages > :is([aria-pressed='true'], [aria-current='page']) {
+  background: var(--color-primary);
+  box-shadow: none;
+  color: var(--color-on-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-project-stages svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  flex: none;
+}
+
+/* The tabs of the stage: a second, lighter row; the current one sits on a soft gray. */
+.gw-project__nav .gw-tabs.gw-project-tabs {
+  gap: var(--space-1);
+  box-shadow: none;
+}
+
+.gw-project__nav .gw-tabs.gw-project-tabs > a {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.gw-project__nav .gw-tabs.gw-project-tabs > [aria-current='page'] {
+  background: var(--color-accent-soft);
+  box-shadow: none;
+  color: var(--color-on-accent-soft);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * The filters of the tab (ProjectFilters), at the right end of the row of the tabs. When the tabs and the filters do not
+ * fit on one line, the filters go to the next one, at the right; the tabs never shrink to make room for them.
+ */
+.gw-project__filters {
+  flex: none;
+  max-width: 100%; /* never wider than the row: its fields wrap instead */
+  margin-left: auto;
+}
+
+.gw-project__filters:empty {
+  display: none;
+}
+
+.gw-project__bar .gw-project__nav:has(> .gw-project__filters:not(:empty)) {
+  flex-wrap: wrap;
 }
 
 /* Narrower than the stage and all its tabs (the agent docked beside the page): the tabs scroll in their own line. */
@@ -108,7 +121,8 @@
  *   1. [back] [name] ... [⋮ with every action of the tab]
  *   2. [Resumen | Medir | Presupuestar | Licitar], always in sight
  *      [tabs of the stage], a line of its own that scrolls sideways (its current tab is scrolled into view)
- * The note, when the tab has one, goes under them on one line. Nothing is wider than the page.
+ * The note, when the tab has one, goes under them on one line. Nothing is wider than the page. A tab that still shows
+ * more than its ⋮ (it gave no compactItems) puts its actions on a row of their own (PageHeader does it).
  */
 @media (width < 720px) {
   /* An item of the page grid is never wider than the page: what does not fit scrolls or wraps inside it. */
@@ -116,39 +130,7 @@
     min-width: 0;
   }
 
-  .gw-project__bar {
-    grid-template-areas:
-      'title actions'
-      'nav nav'
-      'note note';
-    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
-  }
-
-  /*
-   * A tab that still shows more than its ⋮ on a phone (it gave no compactItems) puts its actions on a row of their own,
-   * where they wrap, so they never push the page wider than the window.
-   */
-  .gw-project__bar:has(.gw-project__actions > :nth-child(2)) {
-    grid-template-areas:
-      'title title'
-      'actions actions'
-      'nav nav'
-      'note note';
-  }
-
-  .gw-project__note {
-    text-align: left;
-  }
-
-  .gw-project__note:empty {
-    display: none;
-  }
-
-  .gw-project__actions {
-    min-width: 0;
-  }
-
-  .gw-project__nav {
+  .gw-project__bar .gw-project__nav {
     flex-wrap: wrap; /* the stages on one line, the tabs on the next */
   }
 
@@ -157,4 +139,28 @@
     min-width: 0;
     scrollbar-width: none;
   }
+
+  /*
+   * Filters that are bare selects (Revisión) share one row, closer together, from the start of the line, since they
+   * take nearly all of it; a select gives up room before it wraps.
+   */
+  .gw-project__filters:has(> .gw-filters > .gw-select:first-child) { /* :has() cannot hold another :has() */
+    margin-left: 0;
+  }
+
+  .gw-project__filters > .gw-filters:not(:has(> .gw-field)) {
+    flex-wrap: nowrap;
+    column-gap: var(--space-2);
+  }
+
+  .gw-project__filters > .gw-filters:not(:has(> .gw-field)) > .gw-select {
+    flex: 0 1 auto;
+  }
+}
+
+/* The project's logo before its name in the head. */
+.gw-project__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
 }

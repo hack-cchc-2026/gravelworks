@@ -14,7 +14,7 @@ describe('ejemploEntregables', () => {
     expect(items).toHaveLength(13);
     for (const sobre of SOBRES_ENTREGABLE) expect(items.filter((item) => item.sobre === sobre).length).toBeGreaterThan(0);
     expect(items.every((item) => item.origen === 'simulada')).toBe(true);
-    expect(AVISO_SIMULADO).toBe('Lectura de bases simulada para la demo');
+    expect(AVISO_SIMULADO).toBe('Lista típica de licitación de obra: revisa cada fuente con tus bases');
     expect(new Set(items.map((item) => item.id)).size).toBe(13);
   });
 

@@ -14,10 +14,6 @@
   color: var(--color-on-danger-soft);
 }
 
-.gw-pend__views {
-  justify-self: start;
-}
-
 .gw-pend__answer {
   margin: 0;
   font-size: var(--text-sm);
@@ -63,6 +59,18 @@
 
 .gw-pend__detail {
   font-size: var(--text-sm);
+}
+
+.gw-pend__question {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.gw-pend__question p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .gw-pend__row-actions {

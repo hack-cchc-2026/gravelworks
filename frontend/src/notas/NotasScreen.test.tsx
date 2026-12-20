@@ -40,7 +40,7 @@ describe('NotasScreen', () => {
 
   it('starts empty, with the two sections and the template one click away', async () => {
     await open();
-    expect(screen.getByText('Todavía no hay notas')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay notas.')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Notas técnicas' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Avance de las notas' })).not.toBeInTheDocument();
   });

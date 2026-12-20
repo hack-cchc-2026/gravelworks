@@ -41,7 +41,7 @@ export function PresupuestarCard({ projectId, presupuestar }: { projectId: strin
   return (
     <section className="gw-card gw-card--pad gw-resumen__card" aria-label="Avance de Presupuestar">
       <CardHead title="Presupuestar" to={resumenLinks.itemizado(projectId)} action="Ver itemizado" />
-      <MeterLine bar={presupuestar.priced} label="Partidas con precio" unit={presupuestar.priced.total === 1 ? 'partida con precio' : 'partidas con precio'} />
+      <MeterLine bar={presupuestar.priced} label="Filas del itemizado con precio" unit={presupuestar.priced.total === 1 ? 'fila con precio' : 'filas con precio'} />
       {total && (
         <p className="gw-resumen__line">
           <span className="gw-muted">Costo directo</span>

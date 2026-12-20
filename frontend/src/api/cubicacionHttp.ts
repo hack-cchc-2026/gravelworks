@@ -8,7 +8,7 @@ export type HttpCubicacionOptions = {
   fetchFn?: typeof fetch;
 };
 
-/** The routes of reference contract 03 §2. Every POST that creates (revision, feedback, edit) carries an `Idempotency-Key`; close does not. */
+/** The routes of reference contract 03 §2 (with the 1.2 manifest). Every POST that creates (revision, feedback, edit) carries an `Idempotency-Key`; close does not. */
 export function createHttpCubicacion(options: HttpCubicacionOptions = {}): CubicacionApi {
   const baseUrl = (options.baseUrl ?? '/api').replace(/\/$/, '');
   const fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
@@ -40,5 +40,7 @@ export function createHttpCubicacion(options: HttpCubicacionOptions = {}): Cubic
     createFeedback: (projectId, revisionId, input, key) => request('POST', `${revisions(projectId)}/${id(revisionId)}/feedback`, input, key),
     editRevision: (projectId, revisionId, key) => request('POST', `${revisions(projectId)}/${id(revisionId)}/edit`, undefined, key),
     closeRevision: (projectId, revisionId) => request('POST', `${revisions(projectId)}/${id(revisionId)}/close`),
+    getManifest: (projectId) => request('GET', `/projects/${id(projectId)}/cubicacion-manifest`),
+    retryDocument: (projectId, documentId) => request('POST', `/projects/${id(projectId)}/study/documents/${id(documentId)}:retry`),
   };
 }

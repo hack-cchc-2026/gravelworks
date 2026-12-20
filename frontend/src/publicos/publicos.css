@@ -150,9 +150,10 @@
 }
 
 /* Form */
-.gw-pub__form-title {
-  margin: 0;
-  font-size: var(--text-xl);
+.gw-pub__form {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-2);
 }
 
 .gw-pub__notice {

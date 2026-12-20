@@ -8,13 +8,6 @@
   min-width: 0;
 }
 
-/* The filters sit in the head actions: each as wide as its text, side by side, never the whole row. */
-.gw-project__actions .gw-rev__filter.gw-select {
-  flex: none;
-  width: auto;
-  max-width: 100%;
-}
-
 .gw-rev__section {
   display: grid;
   gap: var(--space-2);

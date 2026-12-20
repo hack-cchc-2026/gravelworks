@@ -6,6 +6,9 @@
 import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
 import { createMockAssistant } from './assistantMock';
 import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMock';
+import { createMockEstudio, type MockEstudioOptions } from './estudioMock';
+import { createMockPropuesta } from './propuestaMock';
+import { createMockExpediente, type MockExpedienteOptions } from './expedienteMock';
 import type { ApiClient, TakeoffScope } from './client';
 import { ApiError } from './errors';
 import { buildingLayout, COLUMN_SIZE, RAFT_THICKNESS, SLAB_THICKNESS, STOREY_HEIGHT, PARTITION_THICKNESS, WALL_THICKNESS, type BuildingSheet, type Piece, type Pt } from './mockBuilding';
@@ -51,6 +54,10 @@ export type MockOptions = {
   studies?: boolean;
   /** The simulated cubicación; with `seed`, every project starts with the Los Aromos revision. */
   cubicacion?: MockCubicacionOptions;
+  /** The simulated project packages (ZIP); none by default. */
+  expediente?: MockExpedienteOptions;
+  /** The simulated study by partida; with `seed`, every project starts with the Los Aromos item list. */
+  estudio?: MockEstudioOptions;
 };
 
 type Upload = {
@@ -217,13 +224,23 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     },
   };
 
-  /** The revision a takeoff route works on: null for the manual takeoff; 404 or 409 as contract 03 §2 says. */
-  function resolveScope(projectId: string, scope: TakeoffScope | undefined): string | null {
+  /**
+   * The revision a takeoff route reads: null for the manual takeoff; 404 if the revision is not of the project. Any
+   * status can be read (contract 03 §2): a closed revision still shows what it measured.
+   */
+  function resolveReadScope(projectId: string, scope: TakeoffScope | undefined): string | null {
     if (!scope) return null;
-    const status = bridge.revisionStatus(projectId, scope.cubicacionRevisionId);
-    if (status === null) throw notFound('revision');
-    if (status !== 'draft') throw new ApiError(409, 'revision_not_draft', 'revision is not a draft');
+    if (bridge.revisionStatus(projectId, scope.cubicacionRevisionId) === null) throw notFound('revision');
     return scope.cubicacionRevisionId;
+  }
+
+  /** The revision a takeoff route writes: as reading, and 409 `revision_not_draft` if it is not a draft. */
+  function resolveScope(projectId: string, scope: TakeoffScope | undefined): string | null {
+    const revisionId = resolveReadScope(projectId, scope);
+    if (revisionId !== null && bridge.revisionStatus(projectId, revisionId) !== 'draft') {
+      throw new ApiError(409, 'revision_not_draft', 'revision is not a draft');
+    }
+    return revisionId;
   }
 
   /** A condition by id, only in the scope asked for: any other answers 404. */
@@ -583,7 +600,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     return totals;
   }
 
-  const client: Omit<ApiClient, 'assistant' | 'cubicacion'> = {
+  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'expediente' | 'estudio' | 'propuesta'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -727,7 +744,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     listConditions: (projectId, scope) =>
       wait(() => {
         findProject(projectId);
-        return projectConditions(projectId, resolveScope(projectId, scope));
+        return projectConditions(projectId, resolveReadScope(projectId, scope));
       }),
     createCondition: (projectId, input, scope) =>
       wait(() => {
@@ -773,7 +790,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     getTakeoff: (pageId, scope) =>
       wait(() => {
         const page = findPage(pageId);
-        const revisionId = resolveScope(page.project_id, scope);
+        const revisionId = resolveReadScope(page.project_id, scope);
         const inScope = new Set(projectConditions(page.project_id, revisionId).map((c) => c.id));
         const measurements = revisionId === null ? (packMeasurements.get(pageId) ?? measure(page)) : measure(page, undefined, revisionId);
         return { page, shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };
@@ -836,6 +853,15 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     exportPdfUrl: (pageId) =>
       textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
-  const withCubicacion = { ...client, cubicacion: createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }, bridge) };
+  const expediente = createMockExpediente({ delayMs, uuid, now, ...options.expediente });
+  const cubicacion = createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, listArchives: expediente.listArchives, ...options.cubicacion }, bridge);
+  const estudio = createMockEstudio({ seed: options.seed, cubicacion, delayMs, uuid, now, ...options.estudio });
+  const withCubicacion = {
+    ...client,
+    expediente,
+    cubicacion,
+    estudio,
+    propuesta: createMockPropuesta({ estudio, delayMs, uuid, now }),
+  };
   return { client: { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) }, bridge };
 }

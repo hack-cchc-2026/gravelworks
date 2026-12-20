@@ -1,0 +1,103 @@
+/* A row of figures (StatGrid, StatCard). Only tokens of styles/tokens.css. */
+.gw-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The number and what it counts on one line, like the figures of Mis proyectos and Estudios. */
+.gw-stat {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2) var(--space-4);
+}
+
+.gw-stat__value {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.gw-stat__label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.gw-stat--button {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gw-stat[aria-pressed='true'] {
+  background: var(--color-selected);
+  box-shadow: var(--ring-selected);
+}
+
+.gw-stat--danger .gw-stat__value {
+  color: var(--color-danger);
+}
+
+/* Phone: two across (three when there are exactly three), and no box (components.css), so no side padding: the figures line up with the page. */
+@media (width < 720px) {
+  .gw-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gw-stats:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .gw-stat {
+    padding-inline: 0;
+  }
+
+  /*
+   * A figure that filters keeps a little padding, taken back by its margin, so its text lines up with the page and its
+   * pressed background runs into the gap. That background has to win over the rule that drops the boxes of cards
+   * (components.css), whatever the order of the bundle.
+   */
+  .gw-stat--button {
+    width: calc(100% + 2 * var(--space-1));
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
+  }
+
+  .gw-shell__main .gw-card.gw-stat--button[aria-pressed='true'] {
+    border-radius: var(--radius-md);
+    background: var(--color-selected);
+    box-shadow: var(--ring-selected);
+  }
+}
+
+/* The icon of a figure: a small tile in the neutral gray, before the number. */
+.gw-stat__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: var(--size-chip);
+  height: var(--size-chip);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-stat__icon svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
+.gw-stat--danger .gw-stat__icon {
+  background: var(--color-danger-soft);
+  color: var(--color-on-danger-soft);
+}

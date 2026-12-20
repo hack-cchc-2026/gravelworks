@@ -1,6 +1,9 @@
 import type { ApiClient, TakeoffScope, UploadProgress } from './client';
 import { createHttpAssistant } from './assistantHttp';
 import { createHttpCubicacion } from './cubicacionHttp';
+import { createHttpEstudio } from './estudioHttp';
+import { createHttpPropuesta } from './propuestaHttp';
+import { createHttpExpediente } from './expedienteHttp';
 import { ApiError, isApiErrorBody, networkError } from './errors';
 import type { CreateUploadResponse } from './types';
 
@@ -151,5 +154,8 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
 
     assistant: createHttpAssistant({ baseUrl, fetchFn }),
     cubicacion: createHttpCubicacion({ baseUrl, fetchFn }),
+    expediente: createHttpExpediente({ baseUrl, fetchFn }),
+    estudio: createHttpEstudio({ baseUrl, fetchFn }),
+    propuesta: createHttpPropuesta({ baseUrl, fetchFn }),
   };
 }

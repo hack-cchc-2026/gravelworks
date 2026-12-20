@@ -57,7 +57,7 @@ describe('creating the chain from the award', () => {
   it('offers to create it, carries the budget and the term of the study, and saves only after confirming', async () => {
     getPriceStore().set(PROJECT_ID, 'c-radier', 'areaNoBackouts.SM', 10000);
     const { user } = await open();
-    expect(await screen.findByRole('heading', { name: 'Esta obra aún no tiene cadena de valor' })).toBeInTheDocument();
+    expect(await screen.findByText(/^Esta obra aún no tiene cadena de valor\./)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Crear cadena desde la adjudicación' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Crear cadena desde la adjudicación' });

@@ -1,6 +1,6 @@
 import { ACCEPTED_UPLOAD_MIMES, MAX_UPLOAD_BYTES } from '../api/types';
 
-export type AcceptedMime = (typeof ACCEPTED_UPLOAD_MIMES)[number];
+export type AcceptedMime = (typeof ACCEPTED_UPLOAD_MIMES)[number] | 'application/zip';
 
 /** What the check needs from a `File`; lets tests simulate sizes without allocating memory. */
 export type FileLike = { name: string; type: string; size: number };
@@ -14,11 +14,12 @@ export type FileCheck =
       mime: AcceptedMime;
       /** Only present (true) for an AutoCAD DWG: it must be converted to PDF before the upload. */
       dwg?: true;
+      zip?: true;
     }
   | { ok: false; reason: FileRejection; message: string };
 
 /** Value of the `accept` attribute of the file picker. */
-export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.dwg,application/pdf,image/jpeg,image/png';
+export const UPLOAD_ACCEPT = '.pdf,.jpg,.jpeg,.png,.dwg,.zip,application/pdf,image/jpeg,image/png,application/zip';
 
 /** Types that browsers and systems report for a DWG; most give none at all. */
 const DWG_MIMES = new Set([
@@ -41,7 +42,7 @@ const MIME_BY_EXTENSION: Record<string, AcceptedMime> = {
 
 /** Same wording as the server errors in `api/errors.ts`, so both checks read alike. */
 const MESSAGES: Record<FileRejection, string> = {
-  unsupported_type: 'Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.',
+  unsupported_type: 'Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG, DWG o ZIP.',
   empty: 'El archivo está vacío.',
   too_large: 'El archivo supera los 200 MB.',
 };
@@ -68,10 +69,11 @@ function mimeOf(file: FileLike): AcceptedMime | null {
 /** Client-side check before asking the API for an upload URL. The server checks again. */
 export function validateFile(file: FileLike): FileCheck {
   const reject = (reason: FileRejection): FileCheck => ({ ok: false, reason, message: MESSAGES[reason] });
+  const zip = extensionOf(file) === 'zip' && ['', 'application/zip', 'application/x-zip-compressed', 'application/octet-stream'].includes(file.type.trim().toLowerCase());
   const dwg = isDwg(file);
-  const mime = dwg ? 'application/pdf' : mimeOf(file);
+  const mime = zip ? 'application/zip' : dwg ? 'application/pdf' : mimeOf(file);
   if (!mime) return reject('unsupported_type');
   if (file.size === 0) return reject('empty');
   if (file.size > MAX_UPLOAD_BYTES) return reject('too_large');
-  return dwg ? { ok: true, mime, dwg: true } : { ok: true, mime };
+  return zip ? { ok: true, mime, zip: true } : dwg ? { ok: true, mime, dwg: true } : { ok: true, mime };
 }

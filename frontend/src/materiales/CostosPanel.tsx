@@ -27,6 +27,7 @@ import {
 import { useCostos, type UseCostos } from './costsStore';
 import type { MaterialListLine } from './materialLines';
 import { formatAmount } from './rows';
+import { EmptyState } from '../ui/EmptyState';
 
 const machineQuantity = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
 const percentFormat = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 1, signDisplay: 'exceptZero' });
@@ -100,12 +101,7 @@ function CostSection({ title, noun, costs, currency, costos, today, emptyText }:
     <section className="gw-mat__cost-section" aria-labelledby={titleId}>
       <h2 id={titleId}>{title}</h2>
       {costs.length === 0 ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <div>
-            <h3>Sin {noun.many} para seguir</h3>
-            <p className="gw-muted">{emptyText}</p>
-          </div>
-        </div>
+        <EmptyState>{emptyText}</EmptyState>
       ) : (
         <>
           <Figures title={title} summary={summary} currency={currency} noun={noun} />
@@ -305,7 +301,7 @@ function LineDetail({ cost, currency, costos, today }: { cost: LineCost; currenc
     <div className="gw-mat__detail">
       <h3>Historial de precios de {line.name}</h3>
       {shown.length === 0 ? (
-        <p className="gw-muted">Todavía no hay precios. Llegan con las cotizaciones recibidas o los que escribas aquí.</p>
+        <EmptyState plain>Todavía no hay precios: llegan con las cotizaciones o los que escribas aquí.</EmptyState>
       ) : (
         <div className="gw-mat__scroll" role="region" aria-label={`Historial de ${line.name}, ${line.specification}`} tabIndex={0}>
           <table className="gw-mat__table gw-mat__table--dense gw-mat__table--history">

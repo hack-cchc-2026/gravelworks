@@ -8,7 +8,7 @@ import { paths } from '../app/paths';
 import { formatDay } from '../gestion/dates';
 import { plural } from '../lib/format';
 import { usePendientesState } from '../pendientes/store';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { diffDays, todayDay } from '../resumen/days';
 import { campoDe, useEscritor } from './escritor';
 import { SupuestoCard, InconsistenciaCard } from './HallazgoCards';
@@ -17,6 +17,8 @@ import { RangosCard } from './RangosCard';
 import { MODULO_LABEL, GRAVEDADES, GRAVEDAD_LABEL, type Gravedad, type Hallazgo, type Modulo } from './types';
 import { useRevision } from './useRevision';
 import './revision.css';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 type Filtro = { modulo: Modulo | ''; gravedad: Gravedad | '' };
 
@@ -38,12 +40,7 @@ export function RevisionScreen() {
 
   if (error !== null) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(error)}</span>
-        <button type="button" className="gw-btn" onClick={refetch}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={refetch}>{errorMessage(error)}</ErrorAlert>
     );
   }
   if (isLoading || !revision || !supuestos) {
@@ -91,49 +88,48 @@ export function RevisionScreen() {
         </span>
       </ProjectNote>
 
-      <ProjectActions>
-        <select
-          className="gw-select gw-input--sm gw-rev__filter"
-          aria-label="Filtrar por módulo"
-          value={filtro.modulo}
-          onChange={(event) => setFiltro({ ...filtro, modulo: event.target.value as Modulo | '' })}
-        >
-          <option value="">Todos los módulos</option>
-          {modulos.map((modulo) => (
-            <option key={modulo} value={modulo}>
-              {MODULO_LABEL[modulo]}
-            </option>
-          ))}
-        </select>
-        <select
-          className="gw-select gw-input--sm gw-rev__filter"
-          aria-label="Filtrar por gravedad"
-          value={filtro.gravedad}
-          onChange={(event) => setFiltro({ ...filtro, gravedad: event.target.value as Gravedad | '' })}
-        >
-          <option value="">Todas las gravedades</option>
-          {GRAVEDADES.map((gravedad) => (
-            <option key={gravedad} value={gravedad}>
-              Gravedad {GRAVEDAD_LABEL[gravedad].toLowerCase()}
-            </option>
-          ))}
-        </select>
-        {(filtro.modulo !== '' || filtro.gravedad !== '') && (
-          <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setFiltro({ modulo: '', gravedad: '' })}>
-            Quitar filtros
-          </button>
-        )}
-      </ProjectActions>
+      <ProjectFilters>
+        <div className="gw-filters">
+          <select
+            className="gw-select gw-input--sm"
+            aria-label="Filtrar por módulo"
+            value={filtro.modulo}
+            onChange={(event) => setFiltro({ ...filtro, modulo: event.target.value as Modulo | '' })}
+          >
+            <option value="">Todos los módulos</option>
+            {modulos.map((modulo) => (
+              <option key={modulo} value={modulo}>
+                {MODULO_LABEL[modulo]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="gw-select gw-input--sm"
+            aria-label="Filtrar por gravedad"
+            value={filtro.gravedad}
+            onChange={(event) => setFiltro({ ...filtro, gravedad: event.target.value as Gravedad | '' })}
+          >
+            <option value="">Todas las gravedades</option>
+            {GRAVEDADES.map((gravedad) => (
+              <option key={gravedad} value={gravedad}>
+                Gravedad {GRAVEDAD_LABEL[gravedad].toLowerCase()}
+              </option>
+            ))}
+          </select>
+          {(filtro.modulo !== '' || filtro.gravedad !== '') && (
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setFiltro({ modulo: '', gravedad: '' })}>
+              Quitar filtros
+            </button>
+          )}
+        </div>
+      </ProjectFilters>
 
       <section className="gw-rev__section" aria-labelledby="gw-rev-inconsistencias">
         <div className="gw-rev__section-head">
           <h2 id="gw-rev-inconsistencias">Inconsistencias</h2>
-          <span className="gw-muted">Lo que no cuadra entre los datos del proyecto.</span>
         </div>
         {inconsistencias.length === 0 ? (
-          <Vacio titulo={revision.inconsistencias.length === 0 ? 'No hay inconsistencias' : 'Ninguna con estos filtros'}>
-            {revision.inconsistencias.length === 0 ? 'Con lo que hay cargado, los datos del proyecto cuadran entre sí.' : 'Quita los filtros para ver las demás.'}
-          </Vacio>
+          <Vacio titulo={revision.inconsistencias.length === 0 ? 'No hay inconsistencias: los datos del proyecto cuadran entre sí.' : 'Ninguna inconsistencia con estos filtros.'} />
         ) : (
           <ol className="gw-rev__list" aria-label="Inconsistencias">
             {inconsistencias.map((item) => (
@@ -146,7 +142,6 @@ export function RevisionScreen() {
       <section className="gw-rev__section" aria-labelledby="gw-rev-supuestos">
         <div className="gw-rev__section-head">
           <h2 id="gw-rev-supuestos">Supuestos y preguntas</h2>
-          <span className="gw-muted">Lo que la aplicación da por cierto y no está respaldado.</span>
         </div>
         <div className="gw-card gw-card--pad gw-rev__goal">
           <ul className="gw-rev__figures" aria-label="Estado de los supuestos">
@@ -159,12 +154,10 @@ export function RevisionScreen() {
             <li>
               <strong className="gw-num">{cuenta.resueltos}</strong> {cuenta.resueltos === 1 ? 'resuelto' : 'resueltos'}
             </li>
+            {cierre !== null && faltan !== null && (
+              <li className="gw-muted">{faltan >= 0 ? `Cierre el ${formatDay(cierre)} (${faltan === 0 ? 'hoy' : plural(faltan, 'día', 'días')})` : `El cierre fue el ${formatDay(cierre)}`}</li>
+            )}
           </ul>
-          <p className="gw-muted">
-            Meta: bajar los supuestos antes del cierre
-            {cierre !== null && faltan !== null && (faltan >= 0 ? `, el ${formatDay(cierre)} (${faltan === 0 ? 'hoy' : plural(faltan, 'día', 'días')})` : `; el cierre fue el ${formatDay(cierre)}`)}.
-            Cada supuesto trae la pregunta para el mandante.
-          </p>
           {notice && (
             <p role="status" className={notice.tone === 'error' ? 'gw-rev__notice is-error' : 'gw-rev__notice'}>
               {notice.text}{' '}
@@ -173,9 +166,7 @@ export function RevisionScreen() {
           )}
         </div>
         {abiertos.length === 0 ? (
-          <Vacio titulo={cuenta.abiertos === 0 ? 'No quedan supuestos abiertos' : 'Ninguno con estos filtros'}>
-            {cuenta.abiertos === 0 ? 'Todo lo que la aplicación asumía está respondido, anotado o descartado.' : 'Quita los filtros para ver los demás.'}
-          </Vacio>
+          <Vacio titulo={cuenta.abiertos === 0 ? 'No quedan supuestos abiertos: todos están respondidos, anotados o descartados.' : 'Ningún supuesto abierto con estos filtros.'} />
         ) : (
           <ol className="gw-rev__list" aria-label="Supuestos abiertos">
             {abiertos.map(({ supuesto, estado }) => (
@@ -213,16 +204,8 @@ export function RevisionScreen() {
   );
 }
 
-function Vacio({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <div className="gw-card gw-empty gw-empty--compact">
-      {titulo.startsWith('No ') ? <CircleCheck aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}
-      <div>
-        <h3>{titulo}</h3>
-        <p className="gw-muted">{children}</p>
-      </div>
-    </div>
-  );
+function Vacio({ titulo }: { titulo: string }) {
+  return <EmptyState icon={titulo.startsWith('No ') ? <CircleCheck aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}>{titulo}</EmptyState>;
 }
 
 function Plegable({ titulo, cantidad, children }: { titulo: string; cantidad: number; children: ReactNode }) {

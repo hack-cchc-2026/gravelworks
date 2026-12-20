@@ -504,7 +504,7 @@ describe('Vista3DScreen', () => {
     const { user } = await open();
     expect(await (await optionsOf(user)).findByRole('checkbox', { name: 'Plano de piso' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole('link', { name: '3D' })).toHaveLength(1);
+    expect(screen.queryAllByRole('link', { name: '3D' })).toHaveLength(0); // the 3D tab is hidden (6ca1491); its route stays
   });
 
   it('offers the ready sheets only', async () => {
@@ -516,7 +516,7 @@ describe('Vista3DScreen', () => {
   it('warns that a sheet without scale cannot be lifted and links to it', async () => {
     const { user } = await open();
     await user.selectOptions(await screen.findByRole('combobox', { name: 'Hoja' }), 'pg-sin-escala');
-    expect(await screen.findByText('Esta hoja no tiene nada que mostrar en 3D')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toBeInTheDocument();
     expect(screen.getByText(/La hoja no tiene escala\./)).toBeInTheDocument();
     expect(screen.getByText(/Muro perimetral/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Abrir la hoja y fijar la escala' })).toHaveAttribute('href', paths.page(PROJECT_ID, 'pg-sin-escala'));
@@ -560,7 +560,7 @@ describe('Vista3DScreen', () => {
 
   it('invites to upload when the project has no ready sheet', async () => {
     await open({ listPages: async () => [PAGE_PROCESSING] });
-    expect(await screen.findByText('Todavía no hay hojas para ver en 3D')).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay hojas para ver en 3D.')).toBeInTheDocument();
   });
   describe('Comparar con el plano', () => {
     const SWITCH = { name: 'Comparar con el plano' };

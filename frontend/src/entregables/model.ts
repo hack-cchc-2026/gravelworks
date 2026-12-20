@@ -84,11 +84,15 @@ export function agruparPorSobre(items: readonly Entregable[]): GrupoSobre[] {
   return SOBRES_ENTREGABLE.map((sobre) => ({ sobre, items: items.filter((item) => item.sobre === sobre).sort(porVencimiento) })).filter((grupo) => grupo.items.length > 0);
 }
 
-/** «vence en 3 días», «venció hace 2 días», or «sin fecha». */
+/**
+ * «vence en 3 días», «venció hace 2 días», or «sin fecha». An item that is ready or delivered no longer has a deadline
+ * to count: its text is empty and the row shows only the date.
+ */
 export function textoPlazo(item: Pick<Entregable, 'vencimiento' | 'estado'>, today: Day): { text: string; tone: 'late' | 'soon' | 'none' } {
   if (item.vencimiento === null) return { text: 'Sin vencimiento', tone: 'none' };
+  if (estaCerrado(item)) return { text: '', tone: 'none' };
   const left = diffDays(today, item.vencimiento);
-  const tone = estaCerrado(item) ? 'none' : left < 0 ? 'late' : left <= 3 ? 'soon' : 'none';
+  const tone = left < 0 ? 'late' : left <= 3 ? 'soon' : 'none';
   if (left === 0) return { text: 'Vence hoy', tone };
   if (left === 1) return { text: 'Vence mañana', tone };
   if (left === -1) return { text: 'Venció ayer', tone };

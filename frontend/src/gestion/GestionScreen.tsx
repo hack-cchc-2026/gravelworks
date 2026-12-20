@@ -5,7 +5,7 @@ import { useProject } from '../api/queries';
 import { plural } from '../lib/format';
 import { BoletasSection } from '../boleta/BoletasSection';
 import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
-import { calcularAlertas, resumenCorto } from './alertas';
+import { calcularAlertas, resumenCorto, SIN_TAREAS } from './alertas';
 import { AlertasPanel } from './AlertasPanel';
 import { Conexiones } from './Conexiones';
 import { CronogramaSection } from './cronograma/CronogramaSection';
@@ -46,6 +46,7 @@ import { SIN_FILTRO, type Filtro } from './vistas';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useGestionView } from '../assistant/views/gestion';
 import './gestion.css';
+import { EmptyState } from '../ui/EmptyState';
 
 type Vista = 'lista' | 'persona';
 
@@ -165,7 +166,8 @@ export function GestionScreen() {
           Nueva tarea
         </button>
       </ProjectActions>
-      <ProjectNote>{resumenCorto(state, today)}</ProjectNote>
+      {/* With no task and no close date the empty list says so: the head does not repeat it. */}
+      {resumenCorto(state, today) !== SIN_TAREAS && <ProjectNote>{resumenCorto(state, today)}</ProjectNote>}
 
       <AlertasPanel alertas={alertas} />
 
@@ -223,16 +225,11 @@ export function GestionScreen() {
         )}
 
         {state.tareas.length === 0 ? (
-          <div className="gw-card gw-empty">
-            <ListChecks aria-hidden="true" />
-            <div>
-              <h3>Todavía no hay tareas</h3>
-              <p className="gw-muted">Parte con las tareas típicas de una licitación: se calculan hacia atrás desde el cierre y las ajustas después.</p>
-            </div>
-            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'plantilla' })}>
-              Crear tareas típicas
-            </button>
-          </div>
+          <EmptyState
+            icon={<ListChecks aria-hidden="true" />}
+          >
+            Todavía no hay tareas.
+          </EmptyState>
         ) : vista === 'tablero' ? (
           <KanbanView tareas={state.tareas} equipo={state.equipo} today={today} actions={actions} />
         ) : vista === 'calendario' ? (

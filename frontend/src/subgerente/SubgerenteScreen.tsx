@@ -1,9 +1,12 @@
-import { CalendarDays, CalendarPlus, ChevronDown, Copy, Mail, Plug, Settings2, Sparkles, Undo2 } from 'lucide-react';
+import { Bot, CalendarClock, CalendarDays, CalendarPlus, CheckCheck, ChevronDown, CircleCheck, ClipboardCheck, Copy, Flame, Inbox, Mail, Plug, Settings2, TriangleAlert, Undo2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { OPEN_HELP_EVENT } from '../help/HelpButton';
 import { formatDay, relativeDay } from '../gestion/dates';
 import { plural } from '../lib/format';
+import { OverflowMenu } from '../ui/OverflowMenu';
+import { StatCard, StatGrid } from '../ui/StatGrid';
 import { AccionCard } from './AccionCard';
 import { mailtoUrl } from './ejecutar';
 import { autonomiaEncendida, setAutonomia, getAlmacenSubgerente, useEstadoSubgerente, type Hecha } from './estado';
@@ -12,6 +15,7 @@ import { asuntoResumen, icsDelSubgerente, textoResumenDelDia } from './resumenDi
 import { AREA_LABEL, AREAS, type Accion, type Area } from './types';
 import { useSubgerente } from './useSubgerente';
 import './subgerente.css';
+import { EmptyState } from '../ui/EmptyState';
 
 function saludo(ahora: Date): string {
   const hora = ahora.getHours();
@@ -29,6 +33,9 @@ function descargar(nombre: string, tipo: string, contenido: string) {
 
 type Aviso = { texto: string; deshacer?: () => void };
 
+/** «Lo que viene» shows the next ones; the rest is one click away, so the widget stays short. */
+const VENIDEROS_A_LA_VISTA = 5;
+
 /** La portada: lo que hizo solo el agente, lo que necesita que apruebes y lo que viene. */
 export function SubgerenteScreen() {
   const [params, setParams] = useSearchParams();
@@ -37,6 +44,7 @@ export function SubgerenteScreen() {
   const areaParam = AREAS.find((area) => area === params.get('area'));
   const [area, setArea] = useState<Area | ''>(areaParam ?? '');
   const [todas, setTodas] = useState(false);
+  const [todosVenideros, setTodosVenideros] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const sub = useSubgerente({ filtros: { projectId: projectId || undefined, area: area || undefined } });
   const { portada, hoy, estado } = sub;
@@ -52,7 +60,11 @@ export function SubgerenteScreen() {
   }, [sub, sub.cargando]);
 
   const enRiesgo = useMemo(() => proyectosEnRiesgo(portada.pendientes), [portada.pendientes]);
-  const visibles = todas ? portada.pendientes : portada.delDia;
+  const lista = todas ? portada.pendientes : portada.delDia;
+  const accionId = params.get('accion');
+  const elegida = lista.find((accion) => accion.id === accionId);
+  const visibles = elegida ? [elegida, ...lista.filter((accion) => accion !== elegida)] : lista;
+  const hechoHoy = portada.hechasHoy.length + portada.hechasSolo.filter((hecha) => hecha.dia === hoy).length;
   const textoResumen = textoResumenDelDia({ hoy, pendientes: portada.pendientes, hechasSolo: portada.hechasSolo, venideros: sub.venideros });
 
   const aprobar = (accion: Accion, edicion: Parameters<typeof sub.aprobar>[1]) => {
@@ -75,32 +87,30 @@ export function SubgerenteScreen() {
   return (
     <div className="gw-sub">
       <header className="gw-sub__head">
-        <p className="gw-sub__kicker">
-          <Sparkles aria-hidden="true" />
-          Orquestador
-        </p>
         <h1 className="gw-sub__title">
-          {saludo(ahora)}. Hoy te propongo {portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.
+          {saludo(ahora)}.{' '}
+          {portada.delDia.length === 0
+            ? 'Hoy no tengo nada que proponerte.'
+            : portada.restantes.length > 0
+              ? `Hoy te propongo ${portada.delDia.length} de ${portada.pendientes.length}.`
+              : `Hoy te propongo ${portada.delDia.length === 1 ? '1 cosa' : `${portada.delDia.length} cosas`}.`}
         </h1>
-        {enRiesgo.length > 0 ? (
-          <ul className="gw-sub__risk" aria-label="Proyectos en riesgo">
-            {enRiesgo.map(({ proyecto, urgentes, primera }) => (
-              <li key={proyecto.id}>
-                <strong>{proyecto.nombre}</strong>: {plural(urgentes, 'urgente', 'urgentes')}. Lo primero: {primera.titulo.charAt(0).toLowerCase() + primera.titulo.slice(1)}.
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="gw-muted">{sub.cargando ? 'Estoy revisando tus proyectos.' : 'Ningún proyecto tiene urgentes hoy.'}</p>
-        )}
+
       </header>
+
+      <StatGrid label="Cifras del día">
+        <StatCard icon={<Flame />} label={portada.porPrioridad[1] === 1 ? 'urgente' : 'urgentes'} value={portada.porPrioridad[1]} tone={portada.porPrioridad[1] > 0 ? 'danger' : undefined} />
+        <StatCard icon={<Inbox />} label="por aprobar" value={portada.pendientes.length} />
+        <StatCard icon={<CalendarClock />} label={sub.venideros.length === 1 ? 'vence en 7 días' : 'vencen en 7 días'} value={sub.venideros.length} />
+        <StatCard icon={<CircleCheck />} label="hecho hoy" value={hechoHoy} />
+      </StatGrid>
 
       <div className="gw-sub__toolbar" role="group" aria-label="Filtros y resumen">
         <div className="gw-sub__filters">
           <label htmlFor={proyectoId}>Proyecto</label>
           <select
             id={proyectoId}
-            className="gw-input"
+            className="gw-select"
             value={projectId}
             onChange={(event) => setParams(event.target.value ? { proyecto: event.target.value } : {}, { replace: true })}
           >
@@ -112,7 +122,7 @@ export function SubgerenteScreen() {
             ))}
           </select>
           <label htmlFor={areaId}>Área</label>
-          <select id={areaId} className="gw-input" value={area} onChange={(event) => setArea(event.target.value as Area | '')}>
+          <select id={areaId} className="gw-select" value={area} onChange={(event) => setArea(event.target.value as Area | '')}>
             <option value="">Todas</option>
             {portada.areas.map((item) => (
               <option key={item} value={item}>
@@ -121,24 +131,22 @@ export function SubgerenteScreen() {
             ))}
           </select>
         </div>
-        <div className="gw-sub__share">
-          <a className="gw-btn" href={mailtoUrl({ asunto: asuntoResumen(hoy), cuerpo: textoResumen })}>
-            <Mail aria-hidden="true" />
-            Resumen del día por correo
-          </a>
-          <button type="button" className="gw-btn" onClick={() => void navigator.clipboard?.writeText(textoResumen).then(() => setAviso({ texto: 'Copié el resumen del día.' }))}>
-            <Copy aria-hidden="true" />
-            Copiar el resumen
-          </button>
-          <button
-            type="button"
-            className="gw-btn"
-            onClick={() => descargar(`agente-${hoy}.ics`, 'text/calendar;charset=utf-8', icsDelSubgerente({ eventos: sub.eventos, agenda: estado.agenda, pendientes: portada.pendientes, ahora: new Date() }))}
-          >
-            <CalendarPlus aria-hidden="true" />
-            Vencimientos en el calendario (.ics)
-          </button>
-        </div>
+        <OverflowMenu
+          label="Compartir el día"
+          items={[
+            { label: 'Resumen del día por correo', icon: <Mail aria-hidden="true" />, href: mailtoUrl({ asunto: asuntoResumen(hoy), cuerpo: textoResumen }) },
+            {
+              label: 'Copiar el resumen',
+              icon: <Copy aria-hidden="true" />,
+              onSelect: () => void navigator.clipboard?.writeText(textoResumen).then(() => setAviso({ texto: 'Copié el resumen del día.' })),
+            },
+            {
+              label: 'Vencimientos en el calendario (.ics)',
+              icon: <CalendarPlus aria-hidden="true" />,
+              onSelect: () => descargar(`agente-${hoy}.ics`, 'text/calendar;charset=utf-8', icsDelSubgerente({ eventos: sub.eventos, agenda: estado.agenda, pendientes: portada.pendientes, ahora: new Date() })),
+            },
+          ]}
+        />
       </div>
 
       {aviso && (
@@ -163,102 +171,158 @@ export function SubgerenteScreen() {
         </div>
       )}
 
-      <section className="gw-sub__section" aria-labelledby="sub-hice">
-        <h2 id="sub-hice">Mientras no estabas hice esto</h2>
-        {portada.hechasSolo.length === 0 ? (
-          <p className="gw-muted">Todavía no hice nada solo. Lo de bajo riesgo que ocurre dentro de la app, como anotar una fecha en tu calendario, lo hago al abrir la app y lo ves aquí con su «Deshacer».</p>
-        ) : (
-          <ul className="gw-sub__done">
-            {portada.hechasSolo.map((hecha) => (
-              <HechaFila key={hecha.id} hecha={hecha} alDeshacer={() => sub.deshacer(hecha)} />
-            ))}
-          </ul>
-        )}
-        <Autonomia />
-      </section>
+      <div className="gw-sub__widgets">
+        <section className="gw-sub__widget gw-sub__widget--main" aria-labelledby="sub-aprobacion">
+          <WidgetHead icon={<ClipboardCheck />} id="sub-aprobacion" title="Necesito tu aprobación" count={visibles.length} of={portada.pendientes.length} />
+          {visibles.length === 0 ? (
+            sub.cargando ? (
+              <div className="gw-sub__loading" aria-busy="true" aria-label="Cargando">
+                <span className="gw-skeleton gw-skeleton--text" />
+                <span className="gw-skeleton gw-skeleton--text" />
+              </div>
+            ) : (
+              <p className="gw-muted">Nada pendiente con estos filtros.</p>
+            )
+          ) : (
+            <div className="gw-sub__list">
+              {visibles.map((accion) => (
+                <AccionCard
+                  key={accion.id}
+                  accion={accion}
+                  hoy={hoy}
+                  alAprobar={aprobar}
+                  alPosponer={(item) => {
+                    sub.posponer(item);
+                    setAviso({ texto: 'La pospuse hasta mañana.', deshacer: () => sub.quitarPosposicion(item) });
+                  }}
+                  alDescartar={(item) => {
+                    sub.descartar(item);
+                    setAviso({ texto: 'La descarté.' });
+                  }}
+                />
+              ))}
+            </div>
+          )}
+          {portada.restantes.length > 0 && (
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm gw-sub__widget-link" onClick={() => setTodas((actual) => !actual)} aria-expanded={todas}>
+              <ChevronDown aria-hidden="true" />
+              {todas ? 'Ver solo lo más importante' : `Ver ${plural(portada.restantes.length, 'propuesta más', 'propuestas más')}`}
+            </button>
+          )}
+        </section>
 
-      <section className="gw-sub__section" aria-labelledby="sub-aprobacion">
-        <h2 id="sub-aprobacion">Necesito tu aprobación</h2>
-        {visibles.length === 0 ? (
-          <p className="gw-muted">{sub.cargando ? 'Cargando.' : 'No tengo nada pendiente con estos filtros.'}</p>
-        ) : (
-          <div className="gw-sub__list">
-            {visibles.map((accion, index) => (
-              <AccionCard
-                key={accion.id}
-                accion={accion}
-                hoy={hoy}
-                abierta={index === 0}
-                alAprobar={aprobar}
-                alPosponer={(item) => {
-                  sub.posponer(item);
-                  setAviso({ texto: 'La pospuse hasta mañana.', deshacer: () => sub.quitarPosposicion(item) });
-                }}
-                alDescartar={(item) => {
-                  sub.descartar(item);
-                  setAviso({ texto: 'La descarté.' });
-                }}
-              />
-            ))}
-          </div>
-        )}
-        {portada.restantes.length > 0 && (
-          <button type="button" className="gw-btn" onClick={() => setTodas((actual) => !actual)} aria-expanded={todas}>
-            <ChevronDown aria-hidden="true" />
-            {todas ? 'Ver solo lo más importante' : `Ver ${plural(portada.restantes.length, 'propuesta más', 'propuestas más')}`}
-          </button>
-        )}
-      </section>
+        <div className="gw-sub__side">
+          <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-riesgo">
+            <WidgetHead icon={<TriangleAlert />} id="sub-riesgo" title="Proyectos en riesgo" count={enRiesgo.length} />
+            {enRiesgo.length === 0 ? (
+              sub.cargando ? (
+              <div className="gw-sub__loading" aria-busy="true" aria-label="Cargando">
+                <span className="gw-skeleton gw-skeleton--text" />
+                <span className="gw-skeleton gw-skeleton--text" />
+              </div>
+            ) : (
+              <p className="gw-muted">Ninguno con urgentes hoy.</p>
+            )
+            ) : (
+              <ul className="gw-sub__rows" aria-label="Proyectos en riesgo">
+                {enRiesgo.map(({ proyecto, urgentes, primera }) => (
+                  <li key={proyecto.id} className="gw-sub__row">
+                    <span className="gw-sub__row-text">
+                      <strong>{proyecto.nombre}</strong>
+                      <span className="gw-muted">Lo primero: {primera.titulo.charAt(0).toLowerCase() + primera.titulo.slice(1)}.</span>
+                    </span>
+                    <span className="gw-badge gw-badge--danger">{plural(urgentes, 'urgente', 'urgentes')}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-      <section className="gw-sub__section" aria-labelledby="sub-viene">
-        <h2 id="sub-viene">Lo que viene</h2>
-        {sub.venideros.length === 0 ? (
-          <p className="gw-muted">No hay vencimientos en los próximos 7 días.</p>
-        ) : (
-          <ul className="gw-sub__soon">
-            {sub.venideros.map((item) => (
-              <li key={`${item.id}`}>
-                <CalendarDays aria-hidden="true" />
-                <span className="gw-sub__soon-day">
-                  {formatDay(item.dia)} <span className="gw-muted">({relativeDay(hoy, item.dia)})</span>
-                </span>
-                {item.to ? <Link to={item.to}>{item.titulo}</Link> : <span>{item.titulo}</span>}
-                <span className="gw-muted">{item.proyecto}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-viene">
+            <WidgetHead icon={<CalendarClock />} id="sub-viene" title="Lo que viene" count={sub.venideros.length} />
+            {sub.venideros.length === 0 ? (
+              <EmptyState plain>Sin vencimientos en 7 días.</EmptyState>
+            ) : (
+              <ul className="gw-sub__rows">
+                {(todosVenideros ? sub.venideros : sub.venideros.slice(0, VENIDEROS_A_LA_VISTA)).map((item) => (
+                  <li key={`${item.id}`} className="gw-sub__row">
+                    <span className="gw-sub__row-text">
+                      {item.to ? <Link to={item.to}>{item.titulo}</Link> : <span>{item.titulo}</span>}
+                      <span className="gw-muted">{item.proyecto}</span>
+                    </span>
+                    <span className="gw-sub__soon-day" title={formatDay(item.dia)}>
+                      <CalendarDays aria-hidden="true" />
+                      {relativeDay(hoy, item.dia)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {sub.venideros.length > VENIDEROS_A_LA_VISTA && (
+              <button type="button" className="gw-btn gw-btn--text gw-btn--sm gw-sub__widget-link" onClick={() => setTodosVenideros((actual) => !actual)} aria-expanded={todosVenideros}>
+                <ChevronDown aria-hidden="true" />
+                {todosVenideros ? 'Ver solo los próximos' : `Ver ${plural(sub.venideros.length - VENIDEROS_A_LA_VISTA, 'vencimiento más', 'vencimientos más')}`}
+              </button>
+            )}
+          </section>
 
-      <section className="gw-sub__section" aria-labelledby="sub-hecho">
-        <h2 id="sub-hecho">Ya hecho hoy</h2>
-        {portada.hechasHoy.length === 0 ? (
-          <p className="gw-muted">Todavía no apruebas nada hoy.</p>
-        ) : (
-          <ul className="gw-sub__done">
-            {portada.hechasHoy.map((hecha) => (
-              <HechaFila key={hecha.id} hecha={hecha} alDeshacer={hecha.deshacer ? () => sub.deshacer(hecha) : undefined} />
-            ))}
-          </ul>
-        )}
-      </section>
+          <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-hice">
+            <WidgetHead icon={<Bot />} id="sub-hice" title="Mientras no estabas hice esto" count={portada.hechasSolo.length} />
+            {portada.hechasSolo.length === 0 ? (
+              <p className="gw-muted">Nada todavía.</p>
+            ) : (
+              <ul className="gw-sub__rows">
+                {portada.hechasSolo.map((hecha) => (
+                  <HechaFila key={hecha.id} hecha={hecha} alDeshacer={() => sub.deshacer(hecha)} />
+                ))}
+              </ul>
+            )}
+            <Autonomia />
+          </section>
 
-      <McpCard />
+          <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-hecho">
+            <WidgetHead icon={<CheckCheck />} id="sub-hecho" title="Ya hecho hoy" count={portada.hechasHoy.length} />
+            {portada.hechasHoy.length === 0 ? (
+              <EmptyState plain>Todavía no apruebas nada hoy.</EmptyState>
+            ) : (
+              <ul className="gw-sub__rows">
+                {portada.hechasHoy.map((hecha) => (
+                  <HechaFila key={hecha.id} hecha={hecha} alDeshacer={hecha.deshacer ? () => sub.deshacer(hecha) : undefined} />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <McpCard />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The head of a widget: its title and how many items it has. */
+function WidgetHead({ id, title, count, of, icon }: { id: string; title: string; count: number; of?: number; icon?: ReactNode }) {
+  return (
+    <div className="gw-sub__widget-head">
+      {icon && <span className="gw-sub__widget-icon" aria-hidden="true">{icon}</span>}
+      <h2 id={id}>{title}</h2>
+      {/* «9 de 52» when the widget shows part of what it has: the same figure as the title of the page. */}
+      {count > 0 && <span className="gw-badge gw-num">{of !== undefined && of > count ? `${count} de ${of}` : count}</span>}
     </div>
   );
 }
 
 function HechaFila({ hecha, alDeshacer }: { hecha: Hecha; alDeshacer?: () => void }) {
   return (
-    <li className="gw-sub__done-row">
-      <div>
+    <li className="gw-sub__row">
+      <span className="gw-sub__row-text">
         <strong>{hecha.titulo}</strong>
-        <p className="gw-muted">
+        <span className="gw-muted">
           {hecha.proyecto.nombre}. {hecha.porque}
-        </p>
-      </div>
+        </span>
+      </span>
       {alDeshacer && (
-        <button type="button" className="gw-btn gw-btn--sm" onClick={alDeshacer}>
+        <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={alDeshacer}>
           <Undo2 aria-hidden="true" />
           Deshacer
         </button>
@@ -277,7 +341,6 @@ function Autonomia() {
         <Settings2 aria-hidden="true" />
         Qué hace solo
       </summary>
-      <p className="gw-muted">Solo hago lo de bajo riesgo que ocurre dentro de la app y se puede deshacer. Lo que sale a un tercero, cambia un precio o toca plazos y dinero siempre espera tu aprobación. Apágalo por área si prefieres aprobarlo todo.</p>
       <ul>
         {AREAS.map((area) => (
           <li key={area}>
@@ -295,16 +358,14 @@ function Autonomia() {
 /** Revit y AutoCAD no se replican: se trabajan por el MCP de GravelWorks. La app no puede saber si está conectado. */
 function McpCard() {
   return (
-    <section className="gw-card gw-card--pad gw-sub__mcp" aria-labelledby="sub-mcp">
-      <h2 id="sub-mcp">
+    <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-mcp">
+      <div className="gw-sub__widget-head">
+        <h2 id="sub-mcp">Revit y AutoCAD</h2>
+      </div>
+      <p className="gw-muted">Por el MCP de GravelWorks, desde Claude Desktop o Claude Code.</p>
+      <button type="button" className="gw-btn gw-btn--text gw-btn--sm gw-sub__widget-link" onClick={() => window.dispatchEvent(new Event(OPEN_HELP_EVENT))}>
         <Plug aria-hidden="true" />
-        Revit y AutoCAD, por el MCP de GravelWorks
-      </h2>
-      <p>
-        No replicamos lo que hacen Revit o AutoCAD: tu agente los usa por sus servidores MCP de Autodesk y, por el de GravelWorks, lee tus partidas y cantidades y crea partidas con tu confirmación. Se conecta desde Claude Desktop o Claude Code, y esta pantalla no puede ver si ya lo hiciste.
-      </p>
-      <button type="button" className="gw-btn" onClick={() => window.dispatchEvent(new Event(OPEN_HELP_EVENT))}>
-        Cómo conectarlo, en la Ayuda
+        Cómo conectarlo
       </button>
     </section>
   );

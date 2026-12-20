@@ -11,6 +11,7 @@ Guía corta para quien construye una pantalla o una pieza del editor. La regla d
 | `components.css` | Las clases compartidas de abajo. |
 | `editor.css` | El marco del editor y dónde va cada pieza flotante. |
 | `../app/shell.css` | Barra superior y `gw-page` (el ancho útil completo de cada pantalla, con el margen lateral `--header-gutter`, 24 px, igual al de la barra). La barra es la misma en todas las vistas: `--header-height` (56 px); no se cambia por pantalla. Siempre una sola fila, a cualquier ancho: bajo 720 px la marca queda solo con su ícono, el selector de proyecto llega hasta 40vw, «Preguntar» queda solo con su ícono y el buscador se pliega en un botón redondo «Buscar» que lo despliega sobre toda la barra (Esc lo cierra y el foco vuelve al botón). «Preguntar» aparece solo en las vistas que lo ofrecen, a la izquierda del buscador; en las demás no queda hueco y el buscador va a la derecha, junto a la ayuda. Junto a la marca va el selector de proyecto (`ProjectSwitcher.tsx` y `projectSwitcher.css`, `gw-switcher*`): el nombre del proyecto abierto («Proyectos» fuera de uno, hasta `--width-switcher` y después con puntos suspensivos) y, al abrirlo, un buscador, la lista (hasta `--height-switcher-list`) y «Ver todos los proyectos»; con datos de ejemplo, los proyectos de muestra llevan la insignia «Ejemplo» ahí y no en la barra. |
+| `../ui/PageHeader.tsx`, `../ui/page-header.css` | El encabezado de toda vista (`PageHeader`): título (con el botón de volver si lo hay), un resumen de una línea que se envuelve y nunca se corta, las acciones a la derecha y una segunda fila para la navegación y los filtros. Bajo 720 px, dos o más acciones pasan a una fila propia. Lo usan el proyecto, Proyectos, Equipo de la empresa y Tablero; una vista nueva no arma encabezado propio. |
 | `../project/project.css` | El encabezado del proyecto (`ProjectLayout`), igual en todas las pestañas, en dos filas. Arriba: volver, el nombre completo (pasa a una segunda línea antes que cortarse; solo un nombre más largo que eso termina en puntos suspensivos), la nota de la pestaña en una línea y, a la derecha, sus acciones; esa fila mide al menos `--size-project-bar`, con la que se alinea el editor. Abajo, la navegación: un solo control segmentado con Resumen y las tres etapas (Medir, Presupuestar, Licitar), y a su lado las pestañas de la etapa. Bajo 720 px (`COMPACT_BAR_QUERY`): arriba volver, el nombre y un solo «⋮» con todas las acciones de la pestaña; abajo el control segmentado, siempre a la vista, y debajo las pestañas en una línea propia que se desplaza de lado, sin barra visible, con la pestaña actual a la vista; la nota, si hay, va al final en una línea. Ahí el margen lateral de la barra y de las páginas baja a 16 px (`--header-gutter`; el editor sigue en 24). Las etapas y sus pestañas salen de `../project/stages.ts`. Cada pestaña pone lo suyo con `<ProjectActions>` y `<ProjectNote>`; no arma encabezado propio. `<ProjectActions compactItems={…}>` da las mismas acciones como opciones del «⋮» del teléfono; el selector $/UF no va ahí: en el teléfono queda a la vista arriba de la pantalla (`CurrencyToggle` con `inBody`). |
 | `../search/search.css`, `../help/help.css` | Lo propio del buscador (`gw-search*`) y de la ayuda (`gw-help*`) de la barra superior. Viven en su carpeta y no son clases compartidas. |
 
@@ -18,11 +19,15 @@ Todo se carga solo desde `main.tsx` (`base.css` importa el resto). Una pantalla 
 
 ## Criterio visual
 
-- Fondo cálido apenas teñido, tarjetas blancas **sin borde** y con sombra suave. La jerarquía sale del peso y del color del texto, no de líneas.
-- Radios grandes: 12 en campos y filas, 16 en tarjetas, 24 en paneles y lienzo, píldora en botones, chips y barras.
-- Acción principal: píldora de tinta (casi negra) con texto claro. Una sola por zona.
-- Ámbar: herramienta o partida **seleccionada**, y los avisos de advertencia (`gw-alert--warning`, `gw-badge--warning`). No es el color de los botones, de los iconos decorativos ni de un estado vacío.
-- Títulos livianos (`h1` en peso 330), el cuerpo en 14 px. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
+Claro y nítido, inspirado en la interfaz de Attio (se toma el lenguaje, no su marca ni su código).
+
+- Fondo casi blanco (`--color-bg`) y bloques blancos con un borde de 1 px muy suave (`--ring-card`), sin sombra. Solo lo que flota (menús, diálogos, piezas del editor) lleva sombra.
+- Radios chicos: 6 px en botones y campos, 10 px en bloques. Píldoras solo en etiquetas, avatares y piezas flotantes del editor.
+- Inter. Títulos de página en 20 px semibold con tracking apretado; títulos de bloque en 16 px semibold; cuerpo en 14 px.
+- Acción principal: botón negro. Una sola por zona. Los demás botones son blancos con borde, o de texto en gris.
+- El azul (`--color-accent`) marca solo el foco y lo seleccionado. La pestaña activa lleva una línea negra de 2 px.
+- Amarillo solo para avisos. El ámbar de la marca (`--gw-brand`) vive solo en el logo.
+- Etiquetas de datos (encabezados de tabla, `dt` de una ficha) en mono, `--text-xs`, en `--color-text-muted`. Las cifras siempre con `gw-num` (o dentro de `gw-chip`).
 - Sin modo oscuro. Iconos solo de `lucide-react`, a 16 px dentro de botones y filas, 20 px en barras de herramientas.
 - Barras de scroll finas (`--scrollbar-size`, 8 px) y sin flechas, que solo se ven con el mouse encima de lo que hace scroll (o con el foco adentro) y guardan su espacio; las define `base.css` y ningún componente les pone estilo propio (`gw-tabs`, `gw-toolbar` y, en el teléfono, la tira de Resumen, etapas y pestañas del encabezado del proyecto las ocultan del todo).
 
@@ -33,7 +38,7 @@ Regla de la Dirección. Cada vista muestra solo lo que hace falta para trabajar;
 - **Las explicaciones van en la ayuda (?) de la barra superior**, no en la vista: artículos de ley, qué hace un campo, cómo se usa una pestaña. En la vista cabe a lo más una pista de una línea, y solo si sin ella no se puede actuar.
 - **Un campo suelto va en la línea de su título**: la etiqueta a la izquierda y el control a la derecha, sin pista debajo.
 - **Los filtros van en la fila de las pestañas**, a la derecha, compactos: etiqueta en línea y control de 32 px (`gw-filter`). Nunca en una fila propia con la etiqueta arriba.
-- **Espacios cortos y de una sola escala**: tarjetas con 16 px de relleno (`gw-card--pad`), 12 px entre bloques de la página (`gw-page`), chips chicos (`gw-badge`). La barra superior usa un solo espacio entre sus elementos y una sola altura de control.
+- **Espacios cortos y de una sola escala**: tarjetas con 16 px de relleno (`gw-card--pad`), 16 px entre bloques de la página (`gw-page`), chips chicos (`gw-badge`). La barra superior usa un solo espacio entre sus elementos y una sola altura de control.
 - **Totales y filas de grupo sin banda de color**: una línea arriba y el texto en semibold. `--color-surface-sunken` no pinta filas de tabla.
 - **Una cifra «X de Y» es una barra de avance** (`gw-meter`) con los dos montos, no dos líneas de texto.
 - **Una tabla más ancha que la pantalla hace scroll en su propia caja**; la página nunca hace scroll lateral.
@@ -57,7 +62,7 @@ Regla de la Dirección. Cada vista muestra solo lo que hace falta para trabajar;
 <button class="gw-btn" aria-busy="true"><span class="gw-spinner"></span> Guardando</button>
 ```
 
-Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (ámbar suave): solo para una herramienta o una opción encendida, no para un menú o un popover abierto. Un `<a>` o `<Link>` también puede llevar `gw-btn`.
+Vecinos distintos: en una fila, texto, secundario y principal, en ese orden de menos a más énfasis. `gw-icon-btn[aria-pressed="true"]` se ve activo (azul suave): solo para una herramienta o una opción encendida, no para un menú o un popover abierto. Un `<a>` o `<Link>` también puede llevar `gw-btn`.
 
 **Volver atrás:** siempre con `<BackNav>` (`src/app/BackNav.tsx`): un botón redondo chico y blanco, solo con el ícono (`gw-icon-btn gw-icon-btn--sm gw-icon-btn--filled`, con aria-label «Volver a …»), en la misma línea que el título de la pantalla. Nunca un enlace de texto con chevron como «‹ Proyecto» ni el botón solo en una fila. Vuelve a la pantalla desde la que llegaste (el itemizado que abrió una hoja), saltándose las pestañas del mismo proyecto; si entraste por un enlace, una recarga o una pestaña nueva, va a su destino fijo (`back.to`).
 
@@ -151,7 +156,7 @@ Proyectado contra presupuestado, en dos colores: `gw-meter gw-meter--delta` con 
 <div class="gw-segmented"><button aria-pressed="true">Metros</button><button aria-pressed="false">Pies</button></div>
 ```
 
-`gw-tabs` cambia de vista (la elegida va en tinta) y se pone sobre el fondo de la página, no dentro de una tarjeta. `gw-segmented` elige una opción entre pocas (la elegida va en blanco).
+`gw-tabs` cambia de vista (la elegida lleva la línea negra de 2 px) y se pone sobre el fondo de la página, no dentro de una tarjeta. `gw-segmented` elige una opción entre pocas (la elegida va en blanco).
 
 ### Barra de herramientas, panel, menú, diálogo y aviso
 
@@ -239,8 +244,8 @@ El marco (`gw-editor`) es de la pantalla del editor; las funciones solo montan p
 - No escribas colores (`#…`, `rgb()`), medidas sueltas, sombras ni `z-index` numéricos fuera de `tokens.css`. Si falta un valor, se agrega al token, no a tu archivo.
   - Excepción: el ancho de una `@media` o una `@container`, porque ahí no funcionan las variables. Se escribe el número y debe estar en la lista de puntos de quiebre de `tokens.css` (hoy 1100, 880 y 720 px de ancho, y 600, 560 y 520 px de alto).
 - No dupliques ni «versiones» de una clase (`gw-btn-big`, `my-card`). Si no alcanza, se pide un modificador aquí.
-- No pongas bordes a tarjetas ni a paneles: la separación es sombra, fondo o espacio. No anides tarjetas dentro de tarjetas.
-- No uses el ámbar como botón principal ni lo repartas en varios elementos de la misma zona: es para lo elegido y lo que merece atención.
+- No pongas bordes propios ni sombras a tarjetas o paneles: el bloque ya trae su borde suave (`--ring-card`). No anides tarjetas dentro de tarjetas.
+- No uses el azul como botón ni lo repartas en una zona: es para el foco y lo elegido. El ámbar no se usa fuera del logo.
 - No pongas dos botones principales en la misma zona, ni cinco botones del mismo énfasis juntos.
 - No uses emojis, iconos de otra librería ni caracteres (▾, ×, …) como iconos.
 - No uses puntos suspensivos en los textos; di qué pasa y qué hacer («No pudimos cargar los proyectos. Reintenta.»).

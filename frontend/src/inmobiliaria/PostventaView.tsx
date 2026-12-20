@@ -7,6 +7,7 @@ import { Field, GarantiaBadge } from './common';
 import { dayOrNull, newId, textValue } from './format';
 import { garantias, garantiasTerminaciones } from './model';
 import { RECLAMO_TIPOS, RECLAMO_TIPO_LABEL, type Cadena, type Reclamo, type ReclamoTipo } from './types';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = { cadena: Cadena; today: Day; change: (change: (cadena: Cadena) => Cadena) => void };
 
@@ -86,7 +87,7 @@ export function PostventaView({ cadena, today, change }: Props) {
           </div>
         </header>
         {unidades.length === 0 ? (
-          <p className="gw-muted gw-inm__empty">Aún no hay unidades. Agrégalas en Ventas.</p>
+          <EmptyState plain className="gw-inm__empty">Aún no hay unidades: agrégalas en Ventas.</EmptyState>
         ) : (
           <div className="gw-inm__scroll">
             <table className="gw-inm__table">

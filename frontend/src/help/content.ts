@@ -77,7 +77,7 @@ const PROJECT: HelpSection[] = [
 ];
 
 const GESTION: HelpSection[] = [
-  { title: 'Gestión', text: 'El estudio de la propuesta como un proyecto: cada tarea tiene responsable, sobre y fecha límite, contadas hacia atrás desde el cierre.' },
+  { title: 'Gestión', text: 'El estudio de la propuesta como un proyecto: cada tarea tiene responsable, sobre y fecha límite, contadas hacia atrás desde el cierre. El cronograma junta lo que vence antes del cierre: fechas clave, tareas, entregables y cotizaciones.' },
   { title: 'Estados', text: 'Acusó recibo no es entregada: la tarea sigue abierta hasta que llega el documento. Al entregarla se anota el documento o el enlace.' },
   { title: 'Tareas típicas', text: 'Propone las tareas de siempre con fechas calculadas desde el cierre. Quedan como propuesta hasta que las aceptes.' },
   { title: 'Copiar solicitud', text: 'Arma el correo para pedirle el documento a quien corresponde y lo copia. No envía nada y la tarea pasa a Solicitada.' },
@@ -85,9 +85,23 @@ const GESTION: HelpSection[] = [
 
 const ENTREGABLES: HelpSection[] = [
   { title: 'Entregables', text: 'Lo que las bases piden entregar en cada sobre: administrativo, técnico y económico. Cada uno tiene responsable, vencimiento y estado.' },
-  { title: 'Cargar desde las bases', text: 'Arma una lista típica de licitación de obra. Es una lectura simulada para la demo: no lee tus bases, así que revisa cada fuente. Si ya hay entregables, pide confirmación antes de reemplazarlos.' },
+  { title: 'Cargar desde las bases', text: 'Arma una lista típica de licitación de obra. No lee tus bases: revisa cada fuente contra ellas. Si ya hay entregables, pide confirmación antes de reemplazarlos.' },
   { title: 'Responsables y fechas', text: 'Los responsables son el equipo de Gestión. Cada entregable vence, por defecto, dos días antes del cierre que anotaste en Gestión.' },
   { title: 'Vencidos', text: 'Un entregable vence cuando pasa su fecha y no está Listo ni Entregado. Los vencidos también salen como alerta en el Resumen.' },
+];
+
+const NORMA: HelpSection[] = [
+  { title: 'Revisión de norma', text: 'Compara lo medido en una hoja con reglas de la Ordenanza General de Urbanismo y Construcciones (OGUC), cada una con su artículo. Es orientativa: no reemplaza la revisión de un profesional ni de la DOM.' },
+  { title: 'Los cuatro estados', text: 'Cumple y No cumple solo se dicen cuando el plano lo prueba. Lo demás es No verificable con este plano, con el motivo, o No aplica según el tipo de edificación. Lo no verificable no cuenta como cumplido ni como incumplido.' },
+  { title: 'Tipo de edificación', text: 'El plano no dice para qué es el edificio. Elígelo arriba: de eso depende qué reglas te alcanzan.' },
+  { title: 'Qué datos usa', text: 'Las dimensiones de las partidas con formas en la hoja: muros, puertas, pasillos, escaleras y rampas. La partida dice su alto o su ancho, que no siempre es lo que mide el artículo (la altura de piso a cielo, el ancho libre con su carga de ocupación): en ese caso se muestra lo que dice la partida y la regla queda No verificable con este plano.' },
+];
+
+/** Help of the review tab. Exported for its test. */
+export const REVISION: HelpSection[] = [
+  { title: 'Inconsistencias', text: 'Lo que no cuadra entre los datos del proyecto, de la más grave a la menos. Cada una enlaza a la pestaña donde se corrige.' },
+  { title: 'Supuestos y preguntas', text: 'Lo que la aplicación da por cierto y no está respaldado. Cada supuesto trae la pregunta para el mandante: agrégala a Pendientes o márcalo como ya sabido.' },
+  { title: 'Meta', text: 'Bajar los supuestos abiertos antes del cierre que anotaste en Gestión.' },
 ];
 
 const ITEMIZADO: HelpSection[] = [
@@ -141,7 +155,7 @@ const COTIZACIONES: HelpSection[] = [
 const SUBGERENTE: HelpSection[] = [
   { title: 'El agente', text: 'Revisa todos tus proyectos por su cuenta, decide qué es lo más importante hoy y deja cada acción preparada. Tú apruebas: nunca envía ni cambia nada sin tu clic.' },
   { title: 'Qué hace solo y qué espera tu aprobación', text: 'Solo hace lo de bajo riesgo que ocurre dentro de la app y se puede deshacer, como anotar una fecha en tu calendario. Todo lo que sale a un tercero (mandante, proveedor, banco), cambia un precio o toca plazos y dinero espera tu «Aprobar». En «Qué hace solo» puedes apagarlo por área.' },
-  { title: 'Orquestador y especialistas', text: 'El Orquestador decide qué hacer hoy, en qué orden y con qué evidencia. Cada propuesta lleva el chip del agente que se ocupa: Analista documental, Analista de bases, Especialista en itemizados, Cubicador, Motor de cálculo, Revisor técnico, Especialista en presupuestos o Gestor de consultas.' },
+  { title: 'El Agente', text: 'El Agente decide qué hacer hoy, en qué orden y con qué evidencia. Lo de bajo riesgo lo hace solo y lo puedes deshacer; lo de riesgo alto espera tu aprobación.' },
   { title: 'Sin envío real', text: 'No hay servidor de correo ni backend del agente: «Aprobar» abre tu correo con el borrador listo o lo copia, y el envío lo haces tú. Lo aprobado, lo pospuesto y lo descartado se guardan solo en este navegador.' },
   { title: 'Calendario y resumen', text: 'El resumen del día se baja como correo listo o como texto, y los vencimientos como archivo .ics para tu calendario.' },
   { title: 'Revit y AutoCAD', text: 'GravelWorks no los reemplaza ni los imita. Se trabajan por el MCP de GravelWorks (carpeta integrations/mcp del repositorio), junto a los servidores MCP de Autodesk: el agente lee las partidas y cantidades de aquí y crea partidas con tu confirmación. Se conecta desde Claude Desktop o Claude Code; la app no puede detectar si está conectado.' },
@@ -217,6 +231,10 @@ export function helpFor(view: CurrentView['name'], state?: EditorHelpState): Hel
       return GESTION;
     case 'entregables':
       return ENTREGABLES;
+    case 'norma':
+      return NORMA;
+    case 'revision':
+      return REVISION;
     case 'resumen':
       return RESUMEN;
     case 'itemizado':

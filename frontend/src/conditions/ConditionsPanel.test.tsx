@@ -88,7 +88,7 @@ describe('conditions panel: list', () => {
         for (const condition of await client.listConditions(project.id)) await client.deleteCondition(condition.id);
       },
     });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Nueva partida' }));
     expect(screen.getByRole('form', { name: 'Nueva partida' })).toBeInTheDocument();
   });
@@ -464,7 +464,7 @@ describe('conditions panel: focus', () => {
     expect(rowButton('Radier')).toHaveFocus();
 
     await deleteRow(user, 'Radier');
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva partida' })).toHaveFocus();
   });
 

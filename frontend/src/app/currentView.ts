@@ -8,6 +8,8 @@ export type CurrentView =
   | { name: 'project'; projectId: string }
   | { name: 'gestion'; projectId: string }
   | { name: 'entregables'; projectId: string }
+  | { name: 'norma'; projectId: string }
+  | { name: 'revision'; projectId: string }
   | { name: 'resumen'; projectId: string }
   | { name: 'itemizado'; projectId: string }
   | { name: 'materiales'; projectId: string }
@@ -37,8 +39,12 @@ export function viewOf(pathname: string): CurrentView {
   if (gestion?.params.projectId) return { name: 'gestion', projectId: gestion.params.projectId };
   const entregables = matchPath('/projects/:projectId/entregables', pathname);
   if (entregables?.params.projectId) return { name: 'entregables', projectId: entregables.params.projectId };
+  const norma = matchPath('/projects/:projectId/norma', pathname);
+  if (norma?.params.projectId) return { name: 'norma', projectId: norma.params.projectId };
   const itemizado = matchPath('/projects/:projectId/itemizado', pathname);
   if (itemizado?.params.projectId) return { name: 'itemizado', projectId: itemizado.params.projectId };
+  const revision = matchPath('/projects/:projectId/revision', pathname);
+  if (revision?.params.projectId) return { name: 'revision', projectId: revision.params.projectId };
   const materiales = matchPath('/projects/:projectId/materiales', pathname);
   if (materiales?.params.projectId) return { name: 'materiales', projectId: materiales.params.projectId };
   const flujo = matchPath('/projects/:projectId/flujo', pathname);

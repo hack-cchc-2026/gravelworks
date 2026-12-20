@@ -32,9 +32,9 @@ describe('FlujoScreen', () => {
 
   it('without a total asks for an amount by hand and says so', async () => {
     const { user } = await open();
-    expect(screen.getByText('Falta el monto del contrato')).toBeInTheDocument();
+    expect(screen.getByText(/^Falta el monto del contrato:/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Descargar CSV/ })).not.toBeInTheDocument();
 
     await user.type(screen.getByRole('textbox', { name: 'Monto del contrato sin IVA' }), '120000000');
     expect(await screen.findByRole('table', { name: /Flujo de caja mensual/ })).toBeInTheDocument();

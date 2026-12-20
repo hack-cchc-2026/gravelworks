@@ -48,3 +48,16 @@
     white-space: nowrap;
   }
 }
+
+/* The pages of supporting PDFs (memorias, fichas): folded under the sheets, still reachable. */
+.gw-sheets__supporting > summary {
+  cursor: pointer;
+  color: var(--color-text-soft);
+  font-weight: var(--weight-medium);
+}
+
+.gw-sheets__supporting > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

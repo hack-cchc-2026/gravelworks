@@ -12,6 +12,7 @@ describe('paths', () => {
     expect(paths.itemizado('p1')).toBe('/projects/p1/itemizado');
     expect(paths.gestion('p1')).toBe('/projects/p1/gestion');
     expect(paths.entregables('p1')).toBe('/projects/p1/entregables');
+    expect(paths.norma('p1')).toBe('/projects/p1/norma');
     expect(paths.pendientes('p1')).toBe('/projects/p1/pendientes');
     expect(paths.vista3d('p1')).toBe('/projects/p1/3d');
     expect(paths.vista3d('p1', 'pg 1')).toBe('/projects/p1/3d?hoja=pg%201');
@@ -24,6 +25,20 @@ describe('paths', () => {
   it('escapes what would break the query of the evidence link', () => {
     expect(paths.pageEvidence('p1', 'pg1', 'a&b=c d')).toBe('/projects/p1/pages/pg1?partida=a%26b%3Dc%20d');
     expect(paths.pageEvidence('p1', 'pg1', 'Muro ñandú')).toBe('/projects/p1/pages/pg1?partida=Muro%20%C3%B1and%C3%BA');
+  });
+
+  it('opens a sheet on what a cubicación revision measured, with or without the partida', () => {
+    expect(paths.pageMedicion('p1', 'pg1', 'r1')).toBe('/projects/p1/pages/pg1?cubicacion=r1');
+    expect(paths.pageMedicion('p1', 'pg1', 'r1', 'c1')).toBe('/projects/p1/pages/pg1?cubicacion=r1&partida=c1');
+    // Without the partida it is the same address as the editor of the revision.
+    expect(paths.pageMedicion('p1', 'pg1', 'r1')).toBe(paths.pageEdicion('p1', 'pg1', 'r1'));
+  });
+
+  it('escapes the revision and the partida of a measurement link', () => {
+    expect(paths.pageMedicion('p1', 'pg1', 'r&1 ñ', 'a&b=c d')).toBe('/projects/p1/pages/pg1?cubicacion=r%261%20%C3%B1&partida=a%26b%3Dc%20d');
+    const url = new URL(paths.pageMedicion('p1', 'pg1', 'r&1', 'a=b'), 'http://x');
+    expect(url.searchParams.get('cubicacion')).toBe('r&1');
+    expect(url.searchParams.get('partida')).toBe('a=b');
   });
 
   it('builds paths that viewOf reads back to the same screen and ids', () => {

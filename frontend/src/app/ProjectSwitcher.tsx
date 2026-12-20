@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { ProjectLogo } from '../ui/ProjectLogo';
 import { Check, ChevronDown, FolderOpen } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router-dom';
@@ -204,6 +205,7 @@ export function ProjectSwitcher({ mock = IS_MOCK }: { mock?: boolean }) {
                       onMouseMove={() => setActiveIndex(index)}
                       onClick={() => choose(project)}
                     >
+                      <ProjectLogo id={project.id} name={project.name} size="sm" />
                       <span className="gw-switcher__name">{project.name}</span>
                       {mock && SAMPLE_IDS.includes(project.id) && (
                         <span className="gw-badge" title="Datos de ejemplo en memoria; nada se guarda.">

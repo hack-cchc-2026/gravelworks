@@ -8,6 +8,7 @@ import { getGestionStore } from '../gestion/store';
 import { AREAS } from '../gestion/types';
 import { plural } from '../lib/format';
 import { OverflowMenu } from '../ui/OverflowMenu';
+import { PageHeader } from '../ui/PageHeader';
 import { AvisarATodosDialog, AvisoDialog } from './Avisos';
 import { alertasContrato, cargaEquipo, estadoContrato, filtrarPorTipo, type CargaEquipo, type FiltroTipo } from './carga';
 import { useProyectosGestion } from './datos';
@@ -21,6 +22,7 @@ import { estaGuardado, sincronizarEquipos } from './sincronizar';
 import { getEquipoStore, newId, useEquipo } from './store';
 import { CONTRATO_LABEL, TIPO_LABEL, type PersonaDirectorio } from './types';
 import './equipo.css';
+import { EmptyState } from '../ui/EmptyState';
 
 type Dialog =
   | { kind: 'persona'; persona: PersonaDirectorio | null }
@@ -100,23 +102,25 @@ export function EquipoScreen() {
 
   return (
     <div className="gw-page gw-dir">
-      <div className="gw-page__head">
-        <h1>Equipo de la empresa</h1>
-        <div className="gw-dir__head-actions">
-          <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'todos' })} disabled={cargando}>
-            <Send aria-hidden="true" />
-            Avisar a todos con pendientes
-          </button>
-          <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'importar' })} disabled={cargando}>
-            <Download aria-hidden="true" />
-            Importar de Cotizaciones
-          </button>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
-            <Plus aria-hidden="true" />
-            Nueva persona
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Equipo de la empresa"
+        actions={
+          <>
+            <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'todos' })} disabled={cargando}>
+              <Send aria-hidden="true" />
+              Avisar a todos con pendientes
+            </button>
+            <button type="button" className="gw-btn" onClick={() => setDialog({ kind: 'importar' })} disabled={cargando}>
+              <Download aria-hidden="true" />
+              Importar de Cotizaciones
+            </button>
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
+              <Plus aria-hidden="true" />
+              Nueva persona
+            </button>
+          </>
+        }
+      />
       <p className="gw-muted gw-dir__lead">Personal de planta y contratistas, con las tareas que tiene cada uno en todos los proyectos. El equipo de cada proyecto se arma con estas personas.</p>
 
       {error != null && (
@@ -172,20 +176,13 @@ export function EquipoScreen() {
       </div>
 
       {state.personas.length === 0 ? (
-        <div className="gw-card gw-empty">
-          <Users aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay personas</h2>
-            <p className="gw-muted">Agrega a tu equipo, o abre un proyecto con equipo en Gestión: sus personas se suman aquí solas.</p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
-            Nueva persona
-          </button>
-        </div>
+        <EmptyState
+          icon={<Users aria-hidden="true" />}
+        >
+          Todavía no hay personas.
+        </EmptyState>
       ) : visibles.length === 0 ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <p className="gw-muted">No hay {filtro === 'planta' ? 'personal de planta' : 'contratistas'} en el directorio.</p>
-        </div>
+        <EmptyState>No hay {filtro === 'planta' ? 'personal de planta' : 'contratistas'} en el directorio.</EmptyState>
       ) : (
         <ul className="gw-dir__list" aria-label="Personas del equipo">
           {visibles.map((carga) => (

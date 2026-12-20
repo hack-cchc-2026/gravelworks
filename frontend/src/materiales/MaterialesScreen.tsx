@@ -12,7 +12,7 @@ import { downloadCsv } from '../itemizado/csv';
 import { useItemizado } from '../itemizado/useItemizado';
 import { plural } from '../lib/format';
 import { formatQuantityValue } from '../lib/quantities';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { useCollapsedGroups } from '../ui/useCollapsedGroups';
 import { CostosPanel } from './CostosPanel';
 import { buildCsv, materialesFileName } from './csv';
@@ -24,6 +24,8 @@ import { baseChange, buildMateriales, defaultUnit, formatAmount } from './rows';
 import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useMaterialesView } from '../assistant/views/materiales';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
 
@@ -79,31 +81,20 @@ export function MaterialesScreen() {
 
   return (
     <div className="gw-mat">
-      <ProjectActions
-        compactItems={[
-          {
-            label: 'Descargar CSV',
-            icon: <Download aria-hidden="true" />,
-            title: 'Descargar los materiales en CSV',
-            disabled: !loaded || lines.length === 0,
-            onSelect: download,
-          },
-        ]}
-      >
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || lines.length === 0} title="Descargar los materiales en CSV">
-          <Download aria-hidden="true" />
-          Descargar CSV
-        </button>
-      </ProjectActions>
+      {loaded && lines.length > 0 && (
+        <ProjectActions
+          compactItems={[{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar los materiales en CSV', onSelect: download }]}
+        >
+          <button type="button" className="gw-btn" onClick={download} title="Descargar los materiales en CSV">
+            <Download aria-hidden="true" />
+            Descargar CSV
+          </button>
+        </ProjectActions>
+      )}
       {loaded && lines.length > 0 && !costs && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
@@ -113,37 +104,38 @@ export function MaterialesScreen() {
       )}
 
       {loaded && (
-        <div className="gw-segmented gw-mat__views" role="group" aria-label="Qué ver de los materiales">
-          <button type="button" aria-pressed={!costs} onClick={() => show('cantidades')}>
-            Cantidades
-          </button>
-          <button type="button" aria-pressed={costs} onClick={() => show('costos')}>
-            Costos
-          </button>
-        </div>
+        <ProjectFilters>
+          <div className="gw-segmented" role="group" aria-label="Qué ver de los materiales">
+            <button type="button" aria-pressed={!costs} onClick={() => show('cantidades')}>
+              Cantidades
+            </button>
+            <button type="button" aria-pressed={costs} onClick={() => show('costos')}>
+              Costos
+            </button>
+          </div>
+        </ProjectFilters>
       )}
 
       {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
 
       {loaded && !costs && partidas.length === 0 && lines.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay partidas</h2>
-            <p className="gw-muted">Crea partidas y mide en el plano: aquí declaras sus materiales.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<ListChecks aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver las hojas
+            </Link>
+          }
+        >
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {loaded && !costs && (partidas.length > 0 || lines.length > 0) && (
         <>
-          {/* With no material yet there is nothing to total: one line says where they go, not an empty card. */}
+          {/* With no material yet there is nothing to total: where they go is in the help; only an unfinished material is said here. */}
           {lines.length === 0 ? (
             <p className="gw-mat__hint gw-muted" aria-live="polite">
-              <span>Agrega materiales en cada partida; aquí se suman.</span>
               {incomplete > 0 && <span>{`${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}</span>}
             </p>
           ) : (

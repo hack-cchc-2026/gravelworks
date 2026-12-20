@@ -65,8 +65,8 @@ describe('MaterialesScreen', () => {
     expect(within(card('Muro perimetral')).getByText('250,00')).toBeInTheDocument();
     // Cielo is not measured: its quantity is «—», never a number.
     expect(within(card('Cielo')).getByText('—')).toBeInTheDocument();
-    expect(screen.getByText('Agrega materiales en cada partida; aquí se suman.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
+    expect(screen.queryByText('Agrega materiales en cada partida; aquí se suman.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Descargar CSV/ })).not.toBeInTheDocument();
   });
 
   it('declares a material and shows base quantity × rate, its total and its element', async () => {
@@ -175,7 +175,7 @@ describe('MaterialesScreen', () => {
     await user.type(screen.getByRole('textbox', { name: 'Material de Radier, material 1' }), 'Hormigón');
     expect(within(card('Radier')).getByText('Falta el rendimiento')).toBeInTheDocument();
     expect(screen.getByText('1 material sin completar no suma.')).toBeInTheDocument();
-    expect(screen.getByText('Agrega materiales en cada partida; aquí se suman.')).toBeInTheDocument();
+    expect(screen.queryByText('Agrega materiales en cada partida; aquí se suman.')).not.toBeInTheDocument();
   });
 
   it('asks before removing a material, and Cancelar keeps it', async () => {
@@ -193,7 +193,7 @@ describe('MaterialesScreen', () => {
     await user.click(screen.getByRole('button', { name: `Quitar ${which}` }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Quitar' }));
     expect(screen.queryByRole('textbox', { name: `Material de ${which}` })).not.toBeInTheDocument();
-    expect(screen.getByText('Agrega materiales en cada partida; aquí se suman.')).toBeInTheDocument();
+    expect(screen.queryByText('Agrega materiales en cada partida; aquí se suman.')).not.toBeInTheDocument();
   });
 
   it('saves the materials in the browser', async () => {
@@ -206,10 +206,9 @@ describe('MaterialesScreen', () => {
   it('puts «Descargar CSV» and the count of materials in the project head', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
-    const actions = within(screen.getByTestId('project-actions'));
-    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Descargar CSV/ })).not.toBeInTheDocument();
     await addMaterial(user, 'Radier', { name: 'Hormigón', rate: '0,1', unit: 'm³' });
-    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeEnabled();
+    expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: /Descargar CSV/ })).toBeEnabled();
     expect(within(screen.getByTestId('project-note')).getByText('1 material en la obra.')).toBeInTheDocument();
   });
 
@@ -228,7 +227,7 @@ describe('MaterialesScreen', () => {
 
   it('shows the empty state when the project has no conditions', async () => {
     open(fixtureClient({ listConditions: async () => [], listQuantities: async () => [] }));
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver las hojas' })).toHaveAttribute('href', `/projects/${PROJECT_ID}`);
   });
 
@@ -247,7 +246,7 @@ describe('MaterialesScreen', () => {
     expect(alert).not.toHaveTextContent('raw server text');
     fail = false;
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
   });
 
   it('with the sample building, lists its sixteen conditions with their measured quantities', async () => {

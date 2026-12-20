@@ -39,13 +39,13 @@ describe('Portada del agente', () => {
   it('abre con el saludo, los proyectos en riesgo y las secciones del feed', async () => {
     seed();
     await abrir();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy te propongo \d+ cosas?\.$/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy te propongo (\d+ cosas?|\d+ de \d+)\.$/);
     expect(screen.getByRole('list', { name: 'Proyectos en riesgo' })).toHaveTextContent('Sede vecinal Pudahuel');
     for (const name of ['Mientras no estabas hice esto', 'Necesito tu aprobación', 'Lo que viene', 'Ya hecho hoy']) {
       expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
     }
     expect(screen.getByRole('link', { name: /Agente/ })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByText('Orquestador')).toBeInTheDocument();
+    expect(screen.queryByText(/Orquestador|Analista|Especialista|Cubicador|Revisor técnico|Gestor de consultas|Motor de cálculo/)).not.toBeInTheDocument();
   });
 
   it('la tarjeta muestra el porqué con cifras, el borrador editable y la prioridad con texto', async () => {
@@ -53,10 +53,12 @@ describe('Portada del agente', () => {
     await abrir();
     const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
     expect(within(tarjeta).getByText('Urgente')).toBeInTheDocument();
-    expect(within(tarjeta).getByText('Analista de bases')).toBeInTheDocument();
     expect(within(tarjeta).getByText(/venció el 14-12-2026, hace 2 días/, { selector: 'p' })).toBeInTheDocument();
     expect(within(tarjeta).getByText('Riesgo alto: espera tu aprobación')).toBeInTheDocument();
-    const mensaje = within(tarjeta).getByLabelText('Mensaje');
+    // The draft folds to one line; it opens in a dialog to read and edit it.
+    expect(within(tarjeta).queryByLabelText('Mensaje')).not.toBeInTheDocument();
+    await userEvent.setup().click(within(tarjeta).getByRole('button', { name: 'Revisar el mensaje' }));
+    const mensaje = within(screen.getByRole('dialog', { name: 'Borrador del mensaje' })).getByLabelText('Mensaje');
     expect((mensaje as HTMLTextAreaElement).value).toContain('Balance');
   });
 
@@ -66,8 +68,11 @@ describe('Portada del agente', () => {
     const { user } = await abrir();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const tarjeta = screen.getByRole('article', { name: /Avisar a Ana Rojas/ });
-    await user.clear(within(tarjeta).getByLabelText('Mensaje'));
-    await user.type(within(tarjeta).getByLabelText('Mensaje'), 'Ana, ¿para cuándo?');
+    await user.click(within(tarjeta).getByRole('button', { name: 'Revisar el mensaje' }));
+    const borrador = within(screen.getByRole('dialog', { name: 'Borrador del mensaje' }));
+    await user.clear(borrador.getByLabelText('Mensaje'));
+    await user.type(borrador.getByLabelText('Mensaje'), 'Ana, ¿para cuándo?');
+    await user.click(borrador.getByRole('button', { name: 'Listo' }));
     await user.click(within(tarjeta).getByRole('button', { name: 'Aprobar y hacer' }));
     const dialogo = within(tarjeta).getByRole('alertdialog');
     expect(writeText).not.toHaveBeenCalled();
@@ -154,21 +159,76 @@ describe('Portada del agente', () => {
   it('el resumen del día se puede bajar como .ics y como correo listo', async () => {
     seed();
     await abrir();
-    expect(screen.getByRole('link', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
-    expect(screen.getByRole('button', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Copiar el resumen/ })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Compartir el día' }));
+    const menu = screen.getByRole('menu', { name: 'Compartir el día' });
+    expect(within(menu).getByRole('menuitem', { name: /Resumen del día por correo/ }).getAttribute('href')).toMatch(/^mailto:\?subject=Resumen/);
+    expect(within(menu).getByRole('menuitem', { name: /Vencimientos en el calendario/ })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: /Copiar el resumen/ })).toBeInTheDocument();
   });
 
   it('dice que Revit y AutoCAD se trabajan por el MCP y no inventa que esté conectado', async () => {
     seed();
     await abrir();
-    const mcp = screen.getByRole('region', { name: /Revit y AutoCAD, por el MCP de GravelWorks/ });
-    expect(mcp).toHaveTextContent('No replicamos lo que hacen Revit o AutoCAD');
-    expect(within(mcp).getByRole('button', { name: /Ayuda/ })).toBeInTheDocument();
+    const mcp = screen.getByRole('region', { name: 'Revit y AutoCAD' });
+    expect(mcp).toHaveTextContent('Por el MCP de GravelWorks');
+    // The explanation is in the help, which the widget opens.
+    expect(within(mcp).getByRole('button', { name: 'Cómo conectarlo' })).toBeInTheDocument();
+  });
+
+  it('el título, el conteo de «Necesito tu aprobación» y sus tarjetas dicen la misma cifra', async () => {
+    seed();
+    await abrir();
+    const titulo = screen.getByRole('heading', { level: 1 }).textContent ?? '';
+    const delDia = Number(/Hoy te propongo (\d+)/.exec(titulo)?.[1]);
+    const seccion = screen.getByRole('heading', { level: 2, name: 'Necesito tu aprobación' }).closest('section')!;
+    expect(within(seccion).getAllByRole('article')).toHaveLength(delDia);
+    const conteo = within(seccion).getByText(/^\d+( de \d+)?$/);
+    expect(Number(/^\d+/.exec(conteo.textContent ?? '')?.[0])).toBe(delDia);
+    // The figure at the top is the total: the count of the section names it when it shows only part of it.
+    const total = Number(/^\d+/.exec(within(screen.getByRole('list', { name: 'Cifras del día' })).getAllByRole('listitem')[1].textContent ?? '')?.[0]);
+    expect(conteo).toHaveTextContent(total > delDia ? `${delDia} de ${total}` : `${delDia}`);
+    if (total > delDia) expect(titulo).toContain(`${delDia} de ${total}`);
+  });
+
+  it('sin propuestas, el título lo dice y las cifras quedan en cero', async () => {
+    seed();
+    renderApp(`${paths.subgerente()}?proyecto=otro`, { client: client() });
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(/^Buenos días\. Hoy no tengo nada que proponerte\.$/);
+    const cifras = screen.getByRole('list', { name: 'Cifras del día' });
+    expect(within(cifras).getAllByRole('listitem')[1]).toHaveTextContent('0por aprobar');
+    expect(await screen.findByText('Nada pendiente con estos filtros.')).toBeInTheDocument();
+  });
+
+  it('abre con las cifras del día y cada sección como un widget, sin párrafos largos', async () => {
+    seed();
+    await abrir();
+    const cifras = screen.getByRole('list', { name: 'Cifras del día' });
+    const textos = within(cifras).getAllByRole('listitem').map((item) => item.textContent);
+    expect(textos).toEqual([expect.stringMatching(/^\d+urgentes?$/), expect.stringMatching(/^\d+por aprobar$/), expect.stringMatching(/^\d+vencen? en 7 días$/), expect.stringMatching(/^\d+hecho hoy$/)]);
+    for (const name of ['Proyectos en riesgo', 'Lo que viene', 'Mientras no estabas hice esto', 'Ya hecho hoy', 'Revit y AutoCAD']) {
+      expect(screen.getByRole('region', { name })).toHaveClass('gw-card');
+    }
+    expect(screen.queryByText(/Lo de bajo riesgo que ocurre dentro de la app/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Solo hago lo de bajo riesgo/)).not.toBeInTheDocument();
   });
 });
 
 describe('Dentro de un proyecto', () => {
+  it('abre primero la segunda propuesta elegida en el Resumen', async () => {
+    seed();
+    const user = userEvent.setup();
+    renderApp(paths.resumen(PROJECT_ID), { client: client() });
+    const tarjeta = await screen.findByRole('region', { name: 'El agente propone' });
+    const propuestas = await within(tarjeta).findAllByRole('listitem');
+    const enlace = within(propuestas[1]!).getByRole('link');
+    // El porcentaje del estudio se actualiza al terminar la carga del Resumen.
+    expect(enlace).toHaveTextContent(/El cierre es en/);
+    await user.click(enlace);
+    const tarjetas = await screen.findAllByRole('article');
+    expect(tarjetas[0]).toHaveAccessibleName(/El cierre es en/);
+  });
+
   it('el Resumen muestra la tarjeta «El agente propone» con lo de ese proyecto', async () => {
     seed();
     renderApp(paths.resumen(PROJECT_ID), { client: client() });

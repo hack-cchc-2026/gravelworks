@@ -169,6 +169,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
       'Subir planos',
       'Abrir plano',
+      'Ver archivo local',
       'Exportar a Excel',
       'Exportar a CSV',
     ]);
@@ -251,7 +252,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
-  it('puts the Flujo de caja actions in the ⋮', async () => {
+  it('puts the Flujo de caja actions in the ⋮, without the CSV until there is a flow', async () => {
     stubViewport(true);
     const user = userEvent.setup();
     renderApp(paths.flujo(PROJECT_ID), { client: fixtureClient() });
@@ -259,7 +260,7 @@ describe('ProjectLayout on a phone-wide viewport', () => {
 
     expect(within(actions()).getAllByRole('button')).toHaveLength(1);
     const menu = await openMenu(user, 'Más acciones', actions());
-    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Descargar CSV', 'Ver Presupuesto', 'Restablecer parámetros']);
+    expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Ver Presupuesto', 'Restablecer parámetros']);
   });
 
   it('leaves the head of a wide screen as it was: visible buttons and no scrolling', async () => {

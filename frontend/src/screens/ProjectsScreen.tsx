@@ -1,4 +1,5 @@
 import { ChevronRight, FolderOpen, Plus } from 'lucide-react';
+import { ProjectLogo } from '../ui/ProjectLogo';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -17,6 +18,8 @@ import { formatDayShort } from '../resumen/days';
 import '../cartera/cartera.css';
 import './projects.css';
 import './screens.css';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 export function ProjectsScreen() {
   const { projects, cartera, rows, today } = useCarteraRows();
@@ -83,36 +86,19 @@ export function ProjectsScreen() {
       )}
 
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
 
       {projects.isSuccess && projects.data.length === 0 && !creating && (
-        <div className="gw-card gw-empty">
-          <FolderOpen aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay proyectos</h2>
-            <p className="gw-muted">Crea el primero para subir sus planos y empezar a cubicar.</p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden="true" />
-            Nuevo proyecto
-          </button>
-        </div>
+        <EmptyState
+          icon={<FolderOpen aria-hidden="true" />}
+        >
+          Todavía no hay proyectos.
+        </EmptyState>
       )}
 
       {projects.isSuccess && projects.data.length > 0 && shown.length === 0 && (
-        <div className="gw-card gw-empty">
-          <FolderOpen aria-hidden="true" />
-          <div>
-            <h2>Ningún proyecto coincide</h2>
-            <p className="gw-muted">Cambia o quita los filtros para ver los demás.</p>
-          </div>
-        </div>
+        <EmptyState icon={<FolderOpen aria-hidden="true" />}>Ningún proyecto coincide con los filtros.</EmptyState>
       )}
 
       {projects.isSuccess && shown.length > 0 && (
@@ -216,6 +202,7 @@ function ProjectRow({
   return (
     <li className="gw-project-row">
       <Link to={paths.resumen(project.id)} className="gw-list__row gw-list__row--link gw-project-row__link" aria-labelledby={`${id}-name`} aria-describedby={`${id}-meta`}>
+        <ProjectLogo id={project.id} name={project.name} />
         <span className="gw-project-row__main">
           <span id={`${id}-name`} className="gw-list__title">
             {project.name}

@@ -24,6 +24,9 @@ METADATA_IDENTITY = (
 DROP_REQUEST = {
     "host", "connection", "keep-alive", "proxy-authorization", "te", "trailer", "transfer-encoding",
     "upgrade", "authorization", "cookie", "content-length",
+    # IAP adds its own token for this service here; Cloud Run prefers it over Authorization,
+    # so forwarding it makes the private API reject every proxied request with 401.
+    "x-serverless-authorization", "x-goog-iap-jwt-assertion",
 }
 DROP_RESPONSE = {
     "connection", "keep-alive", "proxy-authenticate", "te", "trailer", "transfer-encoding", "upgrade",
