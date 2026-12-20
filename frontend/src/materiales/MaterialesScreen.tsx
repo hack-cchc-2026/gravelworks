@@ -81,22 +81,16 @@ export function MaterialesScreen() {
 
   return (
     <div className="gw-mat">
-      <ProjectActions
-        compactItems={[
-          {
-            label: 'Descargar CSV',
-            icon: <Download aria-hidden="true" />,
-            title: 'Descargar los materiales en CSV',
-            disabled: !loaded || lines.length === 0,
-            onSelect: download,
-          },
-        ]}
-      >
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || lines.length === 0} title="Descargar los materiales en CSV">
-          <Download aria-hidden="true" />
-          Descargar CSV
-        </button>
-      </ProjectActions>
+      {loaded && lines.length > 0 && (
+        <ProjectActions
+          compactItems={[{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar los materiales en CSV', onSelect: download }]}
+        >
+          <button type="button" className="gw-btn" onClick={download} title="Descargar los materiales en CSV">
+            <Download aria-hidden="true" />
+            Descargar CSV
+          </button>
+        </ProjectActions>
+      )}
       {loaded && lines.length > 0 && !costs && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
