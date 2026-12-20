@@ -1,5 +1,6 @@
 import type { AssistantApi } from './assistant';
 import type { CopilotoApi } from './copiloto';
+import type { ProjectCopilotoApi } from './copilotoProyecto';
 import type { CubicacionApi } from './cubicacion';
 import type { EstudioApi } from './estudio';
 import type { ExpedienteApi } from './expediente';
@@ -105,6 +106,9 @@ export interface ApiClient {
 
   /** Copiloto of a cubicación revision: reads it and proposes corrections the person confirms (reference spec 012). */
   copiloto: CopilotoApi;
+
+  /** Copiloto of the project in the side panel: cubicación, study and budget (reference spec 013). */
+  copilotoProyecto: ProjectCopilotoApi;
 
   /** The project package (ZIP) and its prepared members, for the cubicación (`expediente.ts`). */
   expediente: ExpedienteApi;

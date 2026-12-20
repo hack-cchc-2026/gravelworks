@@ -17,6 +17,9 @@ export const queryKeys = {
   cubicaciones: (projectId: string) => ['projects', projectId, 'cubicacion', 'revisions'] as const,
   cubicacion: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId] as const,
   cubicacionFeedback: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId, 'feedback'] as const,
+  copilotoProyecto: (projectId: string) => ['projects', projectId, 'copiloto'] as const,
+  /** Everything of the study and its budget: study items, publications, budget (`propuesta/queries.ts`). */
+  study: (projectId: string) => ['projects', projectId, 'study'] as const,
   copiloto: (projectId: string, revisionId: string) => ['projects', projectId, 'cubicacion', 'revisions', revisionId, 'copiloto'] as const,
   studyItems: (projectId: string) => ['projects', projectId, 'study', 'items'] as const,
   cubicacionManifest: (projectId: string) => ['projects', projectId, 'cubicacion', 'manifest'] as const,

@@ -36,7 +36,10 @@ const STATUS_TEXT = { measured: 'medida', calculated: 'calculada', estimated: 'e
  * it never writes. The cubicación it returns records the idempotency key of what the browser creates, so a proposal
  * reads as confirmed once its feedback or revision exists, as the server derives it.
  */
-export function createMockCopiloto(cubicacion: CubicacionApi, options: MockCopilotoOptions = {}): { copiloto: CopilotoApi; cubicacion: CubicacionApi } {
+export function createMockCopiloto(
+  cubicacion: CubicacionApi,
+  options: MockCopilotoOptions = {},
+): { copiloto: CopilotoApi; cubicacion: CubicacionApi; createdWith: (key: string) => string | undefined } {
   const delayMs = options.delayMs ?? 0;
   const uuid = options.uuid ?? (() => crypto.randomUUID());
   const now = options.now ?? (() => new Date());
@@ -238,6 +241,8 @@ export function createMockCopiloto(cubicacion: CubicacionApi, options: MockCopil
 
   return {
     copiloto,
+    /** The id of what the browser created with this idempotency key, if anything. */
+    createdWith: (key: string) => created.get(key),
     cubicacion: {
       ...cubicacion,
       createRevision: (projectId, input, key) => record(key, cubicacion.createRevision(projectId, input, key)),
