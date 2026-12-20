@@ -20,6 +20,7 @@ import { usePendientes } from './usePendientes';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePendientesView } from '../assistant/views/pendientes';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const KIND_BADGE: Record<Consulta['kind'], string> = {
   'sin-escala': 'Hoja sin escala',
@@ -124,12 +125,7 @@ export function PendientesScreen() {
           )}
 
           {data.error !== null && (
-            <div className="gw-alert" role="alert">
-              <span>{errorMessage(data.error)}</span>
-              <button type="button" className="gw-btn" onClick={data.refetch}>
-                Reintentar
-              </button>
-            </div>
+            <ErrorAlert onRetry={data.refetch}>{errorMessage(data.error)}</ErrorAlert>
           )}
 
           {data.isLoading && (
