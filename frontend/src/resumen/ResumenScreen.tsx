@@ -6,7 +6,6 @@ import { AlertsCard } from './AlertsCard';
 import { AvanceEstudioCard } from './AvanceEstudioCard';
 import { todayDay } from './days';
 import { Model3dCard } from './Model3dCard';
-import { SheetsCard } from './SheetsCard';
 import { EntregablesCard, FlujoCard } from './ManagementCards';
 import { LicitarCard, MedirCard, PresupuestarCard } from './StageCards';
 import { UpcomingCard } from './UpcomingCard';
@@ -97,7 +96,6 @@ function ResumenAvance({ projectId }: { projectId: string }) {
       {has3d && <Model3dCard projectId={projectId} />}
       {upcoming.length > 0 && <UpcomingCard items={upcoming} today={today} />}
       {alertsKnown && <AlertsCard alerts={alerts} full={alertsFull} />}
-      {readySheets.length > 0 && <SheetsCard projectId={projectId} sheets={readySheets} />}
     </div>
   );
 }

@@ -97,7 +97,7 @@ describe('ResumenScreen', () => {
     expect(within(left).getByRole('link', { name: /^Revisión: .*supuestos? abiertos?/ })).toHaveAttribute('href', paths.revision(PROJECT_ID));
   });
 
-  it('shows the plans with their code and revision, each opening its editor, and the card of the 3D view', async () => {
+  it('shows the card of the 3D view and the alert of a new revision, without a plans card', async () => {
     const client = fixtureClient({
       listPages: async () => [
         { ...PAGES[0], name: 'A-101 Planta (rev. A)' },
@@ -105,13 +105,6 @@ describe('ResumenScreen', () => {
       ],
     });
     renderApp(paths.resumen(PROJECT_ID), { client });
-    const planos = await card('Planos');
-    const links = within(planos).getAllByRole('link', { name: /^Abrir / });
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([paths.page(PROJECT_ID, 'pg-101'), paths.page(PROJECT_ID, 'pg-102')]);
-    expect(links[0]).toHaveTextContent('A-101');
-    expect(links[0]).toHaveTextContent('Rev. A');
-    expect(links[1]).toHaveTextContent('Rev. B');
-
     expect(within(await card('Modelo 3D')).getByRole('link', { name: 'Abrir 3D' })).toHaveAttribute('href', paths.vista3d(PROJECT_ID));
     // A newer revision of A-101 is out and nobody marked the old one as replaced.
     expect(within(await card('Alertas')).getByRole('link', { name: /1 hoja con revisión nueva/ })).toHaveAttribute('href', paths.versiones(PROJECT_ID));
