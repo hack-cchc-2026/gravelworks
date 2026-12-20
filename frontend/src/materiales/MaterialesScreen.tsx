@@ -133,10 +133,9 @@ export function MaterialesScreen() {
 
       {loaded && !costs && (partidas.length > 0 || lines.length > 0) && (
         <>
-          {/* With no material yet there is nothing to total: one line says where they go, not an empty card. */}
+          {/* With no material yet there is nothing to total: where they go is in the help; only an unfinished material is said here. */}
           {lines.length === 0 ? (
             <p className="gw-mat__hint gw-muted" aria-live="polite">
-              <span>Agrega materiales en cada partida; aquí se suman.</span>
               {incomplete > 0 && <span>{`${plural(incomplete, 'material sin completar no suma', 'materiales sin completar no suman')}.`}</span>}
             </p>
           ) : (
