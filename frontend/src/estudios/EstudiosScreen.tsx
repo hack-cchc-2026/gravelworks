@@ -13,6 +13,7 @@ import { useFilasEstudios } from './useFilasEstudios';
 import './estudios.css';
 import '../screens/screens.css';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** Every study of the team in one list: what it is, who asked for it, where it stands, when it closes and how far it has got. */
 export function EstudiosScreen() {
@@ -50,12 +51,7 @@ export function EstudiosScreen() {
       )}
 
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
 
       {projects.isSuccess && filas.length === 0 && (
