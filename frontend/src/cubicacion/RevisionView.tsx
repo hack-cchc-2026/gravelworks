@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import {
@@ -14,11 +14,13 @@ import { DOC_STATE_LABEL, plural, shortSha } from './manifestFormat';
 import { usePages } from '../api/queries';
 import { paths } from '../app/paths';
 import { ComparePanel } from './ComparePanel';
+import { AgentNotes } from './AgentNotes';
+import { ApproveRevision } from './ApproveRevision';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
-import type { PublicationOut } from '../api/estudio';
+import type { ItemOut, PublicationOut } from '../api/estudio';
 import { CoverageSummary, FilteredStudy, StudyFiltersBar, StudyTable } from './StudyResult';
 import { publicationCounts, publicationErrorMessage, PUBLICATION_STATUS_LABEL, PUBLICATION_STATUS_TONE, rejectionLabel, studyErrorMessage } from './studyFormat';
 import { joinStudy, NO_FILTERS, type StudyFilters, type StudyRow } from './studyJoin';
@@ -29,7 +31,7 @@ function RefineCard({ projectId, revision, feedback }: { projectId: string; revi
   const navigate = useNavigate();
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [problem, setProblem] = useState<string | null>(null);
-  if (feedback.length === 0 || !revision.input) return null;
+  if (!revision.input) return null;
   const chosen = feedback.filter((fb) => !excluded.has(fb.id));
 
   async function refine() {
@@ -58,6 +60,9 @@ function RefineCard({ projectId, revision, feedback }: { projectId: string; revi
           Pedir revisión nueva
         </button>
       </div>
+      {feedback.length === 0 && (
+        <p className="gw-muted gw-wrap">Todavía no hay correcciones. Abre una partida y deja feedback para pedir una revisión nueva con ellas.</p>
+      )}
       <ul className="gw-cub__changes">
         {feedback.map((fb) => (
           <li key={fb.id}>
@@ -171,7 +176,8 @@ function DraftView({ projectId, revision, feedback }: { projectId: string; revis
   const close = useCloseCubicacion(projectId, revision.id);
   const [selected, setSelected] = useState<string | null>(null);
   const corrections = draftCorrections(feedback);
-  const item = doc && selected ? doc.items.find((candidate) => candidate.id === selected) : undefined;
+  // Clicking the open partida again closes it.
+  const toggle = (id: string) => setSelected((current) => (current === id ? null : id));
   const editorHref = sheet ? paths.pageEdicion(projectId, sheet, revision.id) : null;
 
   return (
@@ -196,26 +202,30 @@ function DraftView({ projectId, revision, feedback }: { projectId: string; revis
         )}
       </section>
       {doc && (
-        <div className={item ? 'gw-cub__work has-panel' : 'gw-cub__work'}>
+        <div className="gw-cub__work">
           <ItemsTable
             items={doc.items}
             selected={selected}
-            onSelect={setSelected}
+            onSelect={toggle}
             quantityOf={(entry) => corrections.quantity.get(entry.id) ?? { quantity: entry.quantity, unit: entry.unit }}
             scopeOf={(entry) => corrections.scope.get(entry.id) ?? entry.scope}
             isCorrected={(entry) => corrections.quantity.has(entry.id) || corrections.scope.has(entry.id)}
+            detail={(id) => {
+              const entry = doc.items.find((candidate) => candidate.id === id);
+              if (!entry) return null;
+              return (
+                <ItemPanel
+                  projectId={projectId}
+                  revisionId={revision.id}
+                  doc={doc}
+                  item={entry}
+                  feedback={feedback}
+                  mode={{ kind: 'draft', editorHref }}
+                  onClose={() => setSelected(null)}
+                />
+              );
+            }}
           />
-          {item && (
-            <ItemPanel
-              projectId={projectId}
-              revisionId={revision.id}
-              doc={doc}
-              item={item}
-              feedback={feedback}
-              mode={{ kind: 'draft', editorHref }}
-              onClose={() => setSelected(null)}
-            />
-          )}
         </div>
       )}
     </>
@@ -229,10 +239,13 @@ function ItemsTable({
   quantityOf = (entry) => entry,
   scopeOf = (entry) => entry.scope,
   isCorrected = () => false,
+  detail,
 }: {
   items: readonly CubicacionItem[];
   selected: string | null;
   onSelect: (id: string) => void;
+  /** The open partida's detail, shown as an expanded row right under it. */
+  detail?: (id: string) => ReactNode;
   quantityOf?: (item: CubicacionItem) => { quantity: number | null; unit: string | null };
   scopeOf?: (item: CubicacionItem) => string | undefined;
   isCorrected?: (item: CubicacionItem) => boolean;
@@ -256,9 +269,10 @@ function ItemsTable({
           {items.map((entry) => {
             const { quantity, unit } = quantityOf(entry);
             return (
-              <tr key={entry.id} aria-selected={entry.id === selected}>
+              <Fragment key={entry.id}>
+              <tr aria-selected={entry.id === selected} className="gw-cub__row" onClick={() => onSelect(entry.id)}>
                 <th scope="row">
-                  <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Ver la partida ${itemCode(entry)}`} onClick={() => onSelect(entry.id)}>
+                  <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-label={`Ver la partida ${itemCode(entry)}`}>
                     {itemCode(entry)}
                   </button>
                 </th>
@@ -271,6 +285,12 @@ function ItemsTable({
                   {isCorrected(entry) && <span className="gw-badge gw-badge--outline">Corregida a mano</span>}
                 </td>
               </tr>
+              {detail && entry.id === selected && (
+                <tr className="gw-cub__detail">
+                  <td colSpan={6}>{detail(entry.id)}</td>
+                </tr>
+              )}
+              </Fragment>
             );
           })}
         </tbody>
@@ -419,8 +439,8 @@ function StudyWork({
   const [filters, setFilters] = useState<StudyFilters>(NO_FILTERS);
   const hasStudy = (study.data?.length ?? 0) > 0;
   const groups = joinStudy(doc.items, study.data);
-  const row = selected ? groups.flatMap((group) => group.rows).find((candidate) => candidate.code === selected) : undefined;
-  const item = row ? (row.item ?? placeholderItem(row)) : undefined;
+  // Clicking the open partida again closes it.
+  const toggle = (code: string) => setSelected((current) => (current === code ? null : code));
 
   // The table waits for the study, so its chapters do not reshuffle under the person's pointer.
   if (study.isPending) {
@@ -441,24 +461,44 @@ function StudyWork({
         </ErrorAlert>
       )}
       <StudyFiltersBar filters={filters} hasStudy={hasStudy} onChange={setFilters} />
-      <div className={item ? 'gw-cub__work has-panel' : 'gw-cub__work'}>
+      <div className="gw-cub__work">
         <FilteredStudy groups={groups} filters={filters}>
-          {(shown) => <StudyTable groups={shown} selected={selected} onSelect={setSelected} hasStudy={hasStudy} />}
+          {(shown) => (
+            <StudyTable
+              groups={shown}
+              selected={selected}
+              onSelect={toggle}
+              hasStudy={hasStudy}
+              detail={(code) => {
+                const row = groups.flatMap((group) => group.rows).find((candidate) => candidate.code === code);
+                if (!row) return null;
+                return (
+                  <ItemPanel
+                    projectId={projectId}
+                    revisionId={revision.id}
+                    doc={doc}
+                    item={row.item ?? placeholderItem(row)}
+                    feedback={feedback}
+                    mode={row.item ? mode : { kind: 'read' }}
+                    onClose={() => setSelected(null)}
+                    study={hasStudy ? row.study : undefined}
+                    publication={publication.data}
+                  />
+                );
+              }}
+            />
+          )}
         </FilteredStudy>
-        {item && row && (
-          <ItemPanel
-            projectId={projectId}
-            revisionId={revision.id}
-            doc={doc}
-            item={item}
-            feedback={feedback}
-            mode={row.item ? mode : { kind: 'read' }}
-            onClose={() => setSelected(null)}
-            study={hasStudy ? row.study : undefined}
-            publication={publication.data}
-          />
-        )}
       </div>
+      {/* Only an agent revision can be approved as a whole; a manual edition is read-only here. */}
+      {hasStudy && mode.kind === 'review' && (
+        <ApproveRevision
+          projectId={projectId}
+          pending={groups
+            .flatMap((group) => group.rows)
+            .flatMap((entry) => (entry.item && entry.study && entry.study.review.approval === 'pendiente' ? [entry.study] : []))}
+        />
+      )}
     </>
   );
 }
@@ -557,6 +597,7 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
 
       {doc && revision.status === 'completed' && (
         <>
+          <AgentNotes doc={doc} />
           <CompareWithParent projectId={projectId} revision={revision} />
           {feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
           <StudyWork

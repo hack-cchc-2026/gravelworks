@@ -18,17 +18,17 @@ import { ErrorAlert } from '../ui/ErrorAlert';
 function History({ projectId, revisions, current }: { projectId: string; revisions: readonly RevisionSummary[]; current: string | undefined }) {
   const numberOf = (id: string | null) => revisions.find((revision) => revision.id === id)?.revision_number;
   return (
-    <ul className="gw-card gw-list gw-list--dense gw-cub__history" aria-label="Historial de cubicaciones">
+    <ul className="gw-cub__revs" aria-label="Historial de cubicaciones">
       {revisions.map((revision) => (
         <li key={revision.id}>
           <Link
-            className={`gw-list__row gw-list__row--link${revision.id === current ? ' is-selected' : ''}`}
+            className={`gw-cub__rev${revision.id === current ? ' is-selected' : ''}`}
             aria-current={revision.id === current ? 'page' : undefined}
             to={paths.cubicacionRevision(projectId, revision.id)}
           >
-            <span className="gw-list__title">Revisión {revision.revision_number}</span>
+            <span className="gw-cub__rev-title">Revisión {revision.revision_number}</span>
             <span className={`gw-badge ${REVISION_STATUS_TONE[revision.status]}`}>{REVISION_STATUS_LABEL[revision.status]}</span>
-            <span className="gw-muted gw-cub__history-meta">
+            <span className="gw-muted gw-cub__rev-meta">
               {revision.based_on_revision_id ? `Hija de la ${numberOf(revision.based_on_revision_id) ?? 'anterior'} · ` : ''}
               {formatDate(revision.created_at)}
             </span>
@@ -77,7 +77,7 @@ export function CubicacionScreen() {
   if (!isNew && !revisionId && revisions.length > 0) return <Navigate to={paths.cubicacionRevision(projectId, revisions[0].id)} replace />;
 
   return (
-    <div className={revisions.length > 0 ? 'gw-cub' : 'gw-cub gw-cub--single'}>
+    <div className="gw-cub">
       {actions}
       {revisions.length > 0 && <History projectId={projectId} revisions={revisions} current={revisionId} />}
       {isNew ? (
