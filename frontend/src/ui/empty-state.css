@@ -1,7 +1,6 @@
 /* EmptyState: one line, an optional icon before it and one action after it. Only tokens of styles/tokens.css. */
 .gw-empty-state {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
@@ -19,6 +18,7 @@
 }
 
 .gw-empty-state__text {
+  flex: 0 1 auto; /* a long line wraps beside the icon, never under it */
   min-width: 0;
   margin: 0;
   color: var(--color-text-muted);
@@ -28,5 +28,14 @@
 @media (width < 720px) {
   .gw-card.gw-empty-state {
     padding-inline: 0;
+  }
+
+  /* The line takes the rest of the row of its icon; the action goes under it. */
+  .gw-empty-state {
+    flex-wrap: wrap;
+  }
+
+  .gw-empty-state > svg + .gw-empty-state__text {
+    flex-basis: calc(100% - var(--icon-size) - var(--space-3));
   }
 }
