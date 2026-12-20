@@ -50,12 +50,17 @@ describe('Unit prices from a CSV', () => {
     expect(await screen.findByText('01_Presupuesto_B')).toBeInTheDocument();
 
     await userEvent.upload(screen.getByLabelText('Elegir CSV'), csvFile('codigo;descripcion;unidad;pu\n1.2;Cierro;ml;0,5\n1.3;Malo;ml;x\n'));
-    expect(await screen.findByText(/1 precios listos para cargar · 1 líneas con problemas/)).toBeInTheDocument();
+    expect(await screen.findByText('1 precio listo')).toBeInTheDocument();
+    expect(screen.getByText('1 línea con problemas')).toBeInTheDocument();
     expect(screen.getByText(/Línea 3: El PU no es un número/)).toBeInTheDocument();
+    expect(screen.getByRole('table', { name: 'Precios del CSV' })).toHaveTextContent('0,50 UF');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Cargar 1 precios' }));
-    expect(await screen.findByText('1 precios cargados en el catálogo.')).toBeInTheDocument();
-    expect(screen.getByText(/1 partidas con precio · 1 sin precio en el CSV/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cargar 1 precio' }));
+    expect(await screen.findByText('1 precio cargado')).toBeInTheDocument();
+    expect(screen.getByText('1 de 2 partidas con precio')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Partidas con precio' })).toHaveAttribute('aria-valuenow', '50');
+    expect(screen.getByText('1 sin precio en el CSV')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver el itemizado' })).toBeInTheDocument();
     expect(imported).toHaveBeenCalledWith([expect.objectContaining({ reference: '01_Presupuesto_B|1.2', amount: '0.5', unit: 'ml' })]);
   });
 
@@ -63,8 +68,18 @@ describe('Unit prices from a CSV', () => {
     const client = clientWithTender();
     renderApp(paths.precios(PROJECT), { client });
     await userEvent.upload(await screen.findByLabelText('Elegir CSV'), csvFile('codigo,descripcion,unidad,pu\n1.2,Cierro,ml,0.5\n'));
-    await userEvent.click(await screen.findByRole('button', { name: 'Cargar 1 precios' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cargar 1 precio' }));
     expect(await screen.findByText(/todavía no asigna los precios solo/)).toBeInTheDocument();
+  });
+
+  it('tells that the partidas still without quantity take their price when the cubicación finishes', async () => {
+    const client = clientWithTender();
+    client.propuesta.assignPrices = async () => ({ itemizado: '01_Presupuesto_B', asignadas: 0, sin_precio: [], sin_cantidad: ['1.2'], unidad_distinta: [] });
+    renderApp(paths.precios(PROJECT), { client });
+    await userEvent.upload(await screen.findByLabelText('Elegir CSV'), csvFile('codigo;descripcion;unidad;pu\n1.2;Cierro;ml;0,5\n'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Cargar 1 precio' }));
+    expect(await screen.findByText('1 sin cantidad todavía')).toBeInTheDocument();
+    expect(screen.getByText(/toman su precio solas cuando termine la cubicación/)).toBeInTheDocument();
   });
 
   it('asks for the itemizado first when the tender has none', async () => {
