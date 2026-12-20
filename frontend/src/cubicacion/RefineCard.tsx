@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import type { CreateRevisionInput, Revision, ReviewFeedback } from '../api/cubicacion';
 import { paths } from '../app/paths';
-import { feedbackSummary, itemCode } from './format';
+import { feedbackSummary } from './format';
 import { correctionGroup, feedbackStates } from './feedbackState';
 import { useChildRevisions, useCreateCubicacion } from './queries';
 
@@ -20,7 +20,7 @@ export function RefineCard({ projectId, revision, feedback }: { projectId: strin
       <div className="gw-cub__head">
         <h2>Correcciones pendientes ({pending.length})</h2>
         <button type="button" className="gw-btn gw-btn--primary" disabled={pending.length === 0} onClick={() => setSending(true)}>
-          Revisar y enviar…
+          Revisar y enviar
         </button>
       </div>
       {pending.length === 0 ? (

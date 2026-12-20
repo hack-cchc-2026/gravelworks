@@ -6,6 +6,7 @@ import type { ItemOut, PublicationOut } from '../api/estudio';
 import { DecisionPanel } from './DecisionPanel';
 import { FeedbackForm } from './FeedbackForm';
 import { CorrectionHistory } from './CorrectionHistory';
+import { ParentChangeBlock } from './ParentChangeBlock';
 import { VariableFeedback } from './VariableFeedback';
 import { paths } from '../app/paths';
 import {
@@ -268,6 +269,7 @@ export function ItemPanel({
           <span className={`gw-badge ${ITEM_STATUS_TONE[item.status]}`}>{ITEM_STATUS_LABEL[item.status]}</span>
         </div>
         {TENTATIVE_HINT[item.status] && <p className="gw-muted gw-wrap gw-cub__tentative-hint">{TENTATIVE_HINT[item.status]}</p>}
+        <ParentChangeBlock item={item} />
         {quality.length > 0 && (
           <section className="gw-cub__block" aria-label="Control de calidad">
             <h3>Control de calidad</h3>

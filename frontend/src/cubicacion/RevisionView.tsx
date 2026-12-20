@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
 import {
   isRunning,
-  type CreateRevisionInput,
   type CubicacionItem,
   type CubicacionRevisionDocument,
   type Revision,
@@ -18,33 +17,28 @@ import { AgentNotes } from './AgentNotes';
 import { ApproveRevision } from './ApproveRevision';
 import { Sparkles } from 'lucide-react';
 import { openCopiloto } from '../copiloto/context';
-import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
+import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
+import { buildParentChanges, ParentChangesContext } from './parentChanges';
 import { RefineCard } from './RefineCard';
-import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
+import { useCloseCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion, usePublishRevision, useStudyItems, useStudyPublication } from './queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
 import type { PublicationOut } from '../api/estudio';
 import { CoverageSummary, FilteredStudy, StudyFiltersBar, StudyTable } from './StudyResult';
 import { publicationCounts, publicationErrorMessage, PUBLICATION_STATUS_LABEL, PUBLICATION_STATUS_TONE, rejectionLabel, studyErrorMessage } from './studyFormat';
 import { joinStudy, NO_FILTERS, type StudyFilters, type StudyRow } from './studyJoin';
 
-function CompareWithParent({ projectId, revision }: { projectId: string; revision: Revision }) {
+/** The changes from the parent, shared with the partida details below so each one says what changed (empty without a parent). */
+function ParentChangesProvider({ projectId, revision, children }: { projectId: string; revision: Revision; children: ReactNode }) {
   const parentId = revision.based_on_revision_id ?? undefined;
   const parent = useCubicacion(projectId, parentId);
   // A child of the agent incorporates the feedback of its parent; a manual edition, its own.
   const feedback = useCubicacionFeedback(projectId, revision.origin === 'manual' ? revision.id : parentId);
-  if (!parentId || !revision.result) return null;
-  if (!parent.data?.result || !feedback.data) return null;
-  return (
-    <ComparePanel
-      projectId={projectId}
-      parentId={parentId}
-      parentNumber={parent.data.revision_number}
-      parent={parent.data.result}
-      child={revision.result}
-      feedback={feedback.data}
-    />
-  );
+  const value = useMemo(() => {
+    if (!parentId || !revision.result || !parent.data?.result || !feedback.data) return null;
+    return buildParentChanges(parentId, parent.data.revision_number, parent.data.result, revision.result, feedback.data);
+  }, [parentId, revision.result, parent.data, feedback.data]);
+  return <ParentChangesContext.Provider value={value}>{children}</ParentChangesContext.Provider>;
 }
 
 /** The sheet the editor of planos opens on for an edition: where the revision measured, else the first ready sheet. */
@@ -537,17 +531,19 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
 
       {doc && revision.status === 'completed' && (
         <>
-          <AgentNotes doc={doc} />
-          <CompareWithParent projectId={projectId} revision={revision} />
-          {feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
-          <StudyWork
-            projectId={projectId}
-            revision={revision}
-            doc={doc}
-            feedback={feedback.data ?? []}
-            // A manual edition does not ask the agent for a child: its corrections were applied when it closed.
-            mode={revision.input ? { kind: 'review' } : { kind: 'read' }}
-          />
+          <ParentChangesProvider projectId={projectId} revision={revision}>
+            <AgentNotes doc={doc} />
+            <ComparePanel projectId={projectId} />
+            {feedback.data && <RefineCard projectId={projectId} revision={revision} feedback={feedback.data} />}
+            <StudyWork
+              projectId={projectId}
+              revision={revision}
+              doc={doc}
+              feedback={feedback.data ?? []}
+              // A manual edition does not ask the agent for a child: its corrections were applied when it closed.
+              mode={revision.input ? { kind: 'review' } : { kind: 'read' }}
+            />
+          </ParentChangesProvider>
         </>
       )}
     </div>
