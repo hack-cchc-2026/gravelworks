@@ -113,7 +113,7 @@ describe('list of projects', () => {
     const user = userEvent.setup();
     renderApp(paths.projects());
     const row = await rowOf('Sede vecinal Pudahuel');
-    await user.click(within(row).getByRole('button', { name: 'Estado y responsable de Sede vecinal Pudahuel' }));
+    await user.click(within(row).getByRole('button', { name: 'Opciones de Sede vecinal Pudahuel' }));
     await user.selectOptions(within(row).getByLabelText('Estado'), 'adjudicada');
     const who = within(row).getByLabelText('Responsable');
     await user.type(who, 'Ana Rojas{Enter}');

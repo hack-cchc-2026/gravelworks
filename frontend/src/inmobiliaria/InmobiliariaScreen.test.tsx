@@ -93,7 +93,7 @@ describe('from the list of projects', () => {
     const user = userEvent.setup();
     const { router } = renderApp(paths.projects(), { client: fixtureClient({ listProjects: async () => [{ id: PROJECT_ID, name: 'Sede vecinal Pudahuel', created_at: '2026-12-18T15:00:00Z' }] }) });
     const row = (await screen.findByRole('link', { name: /Sede vecinal Pudahuel/ })).closest('li') as HTMLElement;
-    await user.click(within(row).getByRole('button', { name: 'Estado y responsable de Sede vecinal Pudahuel' }));
+    await user.click(within(row).getByRole('button', { name: 'Opciones de Sede vecinal Pudahuel' }));
     await user.selectOptions(within(row).getByLabelText('Estado'), 'enviada');
     expect(screen.queryByRole('link', { name: 'Crear cadena desde la adjudicación' })).not.toBeInTheDocument();
     await user.selectOptions(within(row).getByLabelText('Estado'), 'adjudicada');
