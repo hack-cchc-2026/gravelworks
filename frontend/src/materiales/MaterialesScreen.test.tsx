@@ -66,7 +66,7 @@ describe('MaterialesScreen', () => {
     // Cielo is not measured: its quantity is «—», never a number.
     expect(within(card('Cielo')).getByText('—')).toBeInTheDocument();
     expect(screen.getByText('Agrega materiales en cada partida; aquí se suman.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Descargar CSV/ })).not.toBeInTheDocument();
   });
 
   it('declares a material and shows base quantity × rate, its total and its element', async () => {
@@ -206,10 +206,9 @@ describe('MaterialesScreen', () => {
   it('puts «Descargar CSV» and the count of materials in the project head', async () => {
     const user = open();
     await screen.findByRole('heading', { name: 'Radier', level: 3 });
-    const actions = within(screen.getByTestId('project-actions'));
-    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Descargar CSV/ })).not.toBeInTheDocument();
     await addMaterial(user, 'Radier', { name: 'Hormigón', rate: '0,1', unit: 'm³' });
-    expect(actions.getByRole('button', { name: /Descargar CSV/ })).toBeEnabled();
+    expect(within(screen.getByTestId('project-actions')).getByRole('button', { name: /Descargar CSV/ })).toBeEnabled();
     expect(within(screen.getByTestId('project-note')).getByText('1 material en la obra.')).toBeInTheDocument();
   });
 

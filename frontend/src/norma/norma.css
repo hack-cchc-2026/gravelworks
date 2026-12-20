@@ -6,10 +6,11 @@
   gap: var(--space-3) var(--space-4);
 }
 
+/* Each select is as wide as its longest option, so the sheet's full name shows; on a narrow screen it shrinks. */
 .gw-norma__controls .gw-field {
-  flex: 1 1 220px;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 360px;
+  max-width: 100%;
 }
 
 /* The marker: «X de Y cumplen», and apart what fails and what cannot be checked. */
