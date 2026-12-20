@@ -58,7 +58,7 @@ Las personas definen y revisan; los agentes toman una iniciativa lista, la ejecu
 
 Los contratos de la API, las specs de comportamiento y las maquetas están en el repo privado del equipo `gravelworks-takeoff`, clonado al lado de este: `../gravelworks-takeoff`.
 
-- **Commit fijado: `69819be`.** Se lee siempre con `git -C ../gravelworks-takeoff show 69819be:<ruta>`, para que todas las sesiones usen el mismo contrato aunque ese repo avance. Si el contrato cambia, se sube el commit aquí y se avisa.
+- **Commit fijado: `e592c40`.** Se lee siempre con `git -C ../gravelworks-takeoff show e592c40:<ruta>`, para que todas las sesiones usen el mismo contrato aunque ese repo avance. Si el contrato cambia, se sube el commit aquí y se avisa.
 - Se lee, no se copia: de ese repo no pasa a este ni documentación ni código. La maqueta manda en la disposición; la spec manda en el comportamiento y el alcance.
 - Rutas útiles: `docs/contratos/01_datos_y_api.md`, `docs/contratos/02_cantidades.md`, `specs/00N-*/spec.md`, `docs/maquetas/`.
 
