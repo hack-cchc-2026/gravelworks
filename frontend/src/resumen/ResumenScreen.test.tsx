@@ -249,7 +249,7 @@ describe('ResumenScreen', () => {
 
   it('without sheets says so and leaves out the plans and the 3D card', async () => {
     renderApp(paths.resumen(PROJECT_ID), { client: fixtureClient({ listPages: async () => [], listConditions: async () => [], listQuantities: async () => [] }) });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay avance que mostrar' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/^Todavía no hay avance que mostrar/, {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Modelo 3D' })).not.toBeInTheDocument();
   });

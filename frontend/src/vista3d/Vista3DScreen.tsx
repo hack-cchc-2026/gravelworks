@@ -34,6 +34,7 @@ import { Vista3DScene } from './Vista3DScene';
 import './vista3d.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useVista3DView } from '../assistant/views/vista3d';
+import { EmptyState } from '../ui/EmptyState';
 
 /** The stage state is kept per sheet; the building is one more key. */
 const BUILDING_STAGE_KEY = 'edificio';
@@ -347,16 +348,16 @@ export function Vista3DScreen() {
       )}
 
       {!view.isLoading && view.error === null && view.pages.length === 0 && (
-        <div className="gw-card gw-empty">
-          <Box aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay hojas para ver en 3D</h2>
-            <p className="gw-muted">Sube un plano y mide en él: aquí aparece lo medido en volumen.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Box aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver las hojas
+            </Link>
+          }
+        >
+          Todavía no hay hojas para ver en 3D.
+        </EmptyState>
       )}
 
       {page && (
@@ -723,22 +724,18 @@ function NothingToLift({ page, projectId, pending, shapeCount }: { page: Page; p
   const reasons = [...new Set(pending.map((item) => item.reason))];
   const names = [...new Set(pending.map((item) => item.name))];
   return (
-    <div className="gw-card gw-empty" role="status">
-      <Box aria-hidden="true" />
-      <div>
-        <h2>Esta hoja no tiene nada que mostrar en 3D</h2>
-        {shapeCount === 0 ? (
-          <p className="gw-muted">Todavía no mediste nada en {page.name}. Mide en el plano y vuelve aquí.</p>
-        ) : (
-          <p className="gw-muted">
-            {sheetReason ? REASON_TEXT[sheetReason] : reasons.map((reason) => REASON_TEXT[reason]).join(' ')}{' '}
-            {sheetReason ? `Sin ella no se pueden poner a medida ${names.join(', ')}.` : `Partidas: ${names.join(', ')}.`}
-          </p>
-        )}
-      </div>
-      <Link to={paths.page(projectId, page.id)} className="gw-btn">
-        {sheetReason === 'missing_scale' || sheetReason === 'invalid_scale' ? 'Abrir la hoja y fijar la escala' : 'Abrir la hoja'}
-      </Link>
-    </div>
+    <EmptyState
+      role="status"
+      icon={<Box aria-hidden="true" />}
+      action={
+        <Link to={paths.page(projectId, page.id)} className="gw-btn">
+          {sheetReason === 'missing_scale' || sheetReason === 'invalid_scale' ? 'Abrir la hoja y fijar la escala' : 'Abrir la hoja'}
+        </Link>
+      }
+    >
+      {shapeCount === 0
+        ? `Todavía no mediste nada en ${page.name}.`
+        : `${sheetReason ? REASON_TEXT[sheetReason] : reasons.map((reason) => REASON_TEXT[reason]).join(' ')} ${sheetReason ? `Sin ella no se pueden poner a medida ${names.join(', ')}.` : `Partidas: ${names.join(', ')}.`}`}
+    </EmptyState>
   );
 }

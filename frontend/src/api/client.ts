@@ -1,5 +1,6 @@
 import type { AssistantApi } from './assistant';
 import type { CubicacionApi } from './cubicacion';
+import type { ExpedienteApi } from './expediente';
 import type {
   CompleteUploadResponse,
   Condition,
@@ -98,4 +99,7 @@ export interface ApiClient {
 
   /** Cubicación by the agent (reference spec 009 §5). */
   cubicacion: CubicacionApi;
+
+  /** The project package (ZIP) and its prepared members, for the cubicación (`expediente.ts`). */
+  expediente: ExpedienteApi;
 }

@@ -19,14 +19,14 @@ describe('projects screen', () => {
 
   it('shows an empty state with a way to create the first project', async () => {
     renderApp('/projects', { mock: { seed: false } });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay proyectos' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay proyectos.')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Nuevo proyecto' }).length).toBeGreaterThan(0);
   });
 
   it('creates a project and opens it', async () => {
     const user = userEvent.setup();
     const { router } = renderApp('/projects', { mock: { seed: false } });
-    await screen.findByRole('heading', { name: 'Todavía no hay proyectos' });
+    await screen.findByText('Todavía no hay proyectos.');
 
     await user.click(screen.getAllByRole('button', { name: 'Nuevo proyecto' })[0]);
     const form = screen.getByRole('form', { name: 'Nuevo proyecto' });
@@ -38,7 +38,7 @@ describe('projects screen', () => {
 
     expect(await screen.findByRole('heading', { name: 'Liceo Maipú' })).toBeInTheDocument();
     expect(router.state.location.pathname).toMatch(/^\/projects\/.+/);
-    expect(screen.getByRole('heading', { name: 'Este proyecto no tiene planos' })).toBeInTheDocument();
+    expect(screen.getByText(/^Este proyecto no tiene planos/)).toBeInTheDocument();
   });
 
   it('lists the project just created, first, when going back to the projects', async () => {

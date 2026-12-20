@@ -541,13 +541,14 @@ describe('GestionScreen: vistas', () => {
     expect(section.getByRole('link', { name: 'Ir a Cotizaciones' })).toHaveAttribute('href', paths.cotizaciones(PROJECT_ID));
   });
 
-  it('the empty project offers the typical tasks', async () => {
+  it('the empty project offers the typical tasks once, in the head', async () => {
     const { user } = await open();
-    expect(screen.getByRole('heading', { level: 3, name: 'Todavía no hay tareas' })).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay tareas.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Vista de las tareas' })).not.toBeInTheDocument();
-    const inCard = screen.getAllByRole('button', { name: 'Crear tareas típicas' }).filter((button) => !screen.getByTestId('project-actions').contains(button));
-    expect(inCard).toHaveLength(1);
-    await user.click(inCard[0]);
+    const buttons = screen.getAllByRole('button', { name: 'Crear tareas típicas' });
+    expect(buttons).toHaveLength(1);
+    expect(screen.getByTestId('project-actions')).toContainElement(buttons[0]);
+    await user.click(buttons[0]);
     expect(screen.getByRole('dialog', { name: 'Crear tareas típicas' })).toBeInTheDocument();
   });
 });

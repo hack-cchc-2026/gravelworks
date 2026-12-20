@@ -1,25 +1,5 @@
 /* The Estudios view of Proyectos and the study card of the summary. Only tokens of styles/tokens.css and classes of styles/components.css. */
 
-.gw-estudios__figures {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.gw-estudios__figure {
-  flex-wrap: nowrap; /* the number and what it counts on one line; a long label wraps beside the number, never under it */
-  cursor: default;
-}
-
-@media (max-width: 720px) {
-  .gw-estudios__figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* No box on a phone (components.css), so no side padding either: the figures line up with the page and fit. */
-  .gw-estudios__figure {
-    padding-inline: 0;
-  }
-}
-
 /* One row per study: name and kind, state, cierre, and the progress with its nine bars. */
 .gw-list__row.gw-estudio-row {
   display: grid;

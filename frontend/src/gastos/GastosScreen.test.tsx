@@ -45,7 +45,7 @@ describe('GastosScreen', () => {
 
   it('starts empty, with the template one click away', async () => {
     await open();
-    expect(screen.getByText('Todavía no hay gastos generales')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay gastos generales.')).toBeInTheDocument();
     expect(summary().getByText('Sin filas')).toBeInTheDocument();
     expect(summary().getByRole('switch', { name: 'Usar el detalle de GG en el presupuesto' })).not.toBeChecked();
   });

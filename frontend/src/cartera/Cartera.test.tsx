@@ -136,7 +136,7 @@ describe('list of projects', () => {
     expect(within(await list()).getAllByRole('link').map((link) => link.textContent)).toEqual([expect.stringContaining('Edificio Las Araucarias')]);
 
     await user.selectOptions(screen.getByLabelText('Estado'), 'perdida');
-    expect(await screen.findByRole('heading', { name: 'Ningún proyecto coincide' })).toBeInTheDocument();
+    expect(await screen.findByText('Ningún proyecto coincide con los filtros.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(within(await list()).getAllByRole('link')).toHaveLength(2);
   });
@@ -206,7 +206,7 @@ describe('team view', () => {
 
   it('says there is no team when nothing was saved', async () => {
     renderApp(paths.equipo());
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay equipo' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay equipo en los proyectos.', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   describe('with Gestión in the app', () => {

@@ -14,6 +14,7 @@ import { asuntoResumen, icsDelSubgerente, textoResumenDelDia } from './resumenDi
 import { AREA_LABEL, AREAS, type Accion, type Area } from './types';
 import { useSubgerente } from './useSubgerente';
 import './subgerente.css';
+import { EmptyState } from '../ui/EmptyState';
 
 function saludo(ahora: Date): string {
   const hora = ahora.getHours();
@@ -108,7 +109,7 @@ export function SubgerenteScreen() {
           <label htmlFor={proyectoId}>Proyecto</label>
           <select
             id={proyectoId}
-            className="gw-input"
+            className="gw-select"
             value={projectId}
             onChange={(event) => setParams(event.target.value ? { proyecto: event.target.value } : {}, { replace: true })}
           >
@@ -120,7 +121,7 @@ export function SubgerenteScreen() {
             ))}
           </select>
           <label htmlFor={areaId}>Área</label>
-          <select id={areaId} className="gw-input" value={area} onChange={(event) => setArea(event.target.value as Area | '')}>
+          <select id={areaId} className="gw-select" value={area} onChange={(event) => setArea(event.target.value as Area | '')}>
             <option value="">Todas</option>
             {portada.areas.map((item) => (
               <option key={item} value={item}>
@@ -226,7 +227,7 @@ export function SubgerenteScreen() {
           <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-viene">
             <WidgetHead id="sub-viene" title="Lo que viene" count={sub.venideros.length} />
             {sub.venideros.length === 0 ? (
-              <p className="gw-muted">Sin vencimientos en 7 días.</p>
+              <EmptyState plain>Sin vencimientos en 7 días.</EmptyState>
             ) : (
               <ul className="gw-sub__rows">
                 {(todosVenideros ? sub.venideros : sub.venideros.slice(0, VENIDEROS_A_LA_VISTA)).map((item) => (
@@ -268,7 +269,7 @@ export function SubgerenteScreen() {
           <section className="gw-card gw-card--pad gw-sub__widget" aria-labelledby="sub-hecho">
             <WidgetHead id="sub-hecho" title="Ya hecho hoy" count={portada.hechasHoy.length} />
             {portada.hechasHoy.length === 0 ? (
-              <p className="gw-muted">Todavía no apruebas nada hoy.</p>
+              <EmptyState plain>Todavía no apruebas nada hoy.</EmptyState>
             ) : (
               <ul className="gw-sub__rows">
                 {portada.hechasHoy.map((hecha) => (

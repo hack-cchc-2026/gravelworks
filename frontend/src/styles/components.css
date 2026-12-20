@@ -1261,6 +1261,7 @@ dialog.gw-dialog::backdrop {
 }
 
 /* ------------------------------------------------- Empty, loading, status */
+/* A page with nothing to show (not found). An empty view or list uses EmptyState (ui/EmptyState.tsx), in one line. */
 .gw-empty {
   display: grid;
   justify-items: center;
@@ -1286,11 +1287,6 @@ dialog.gw-dialog::backdrop {
 .gw-empty p {
   max-width: 42ch;
   margin-inline: auto;
-}
-
-.gw-empty--compact {
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
 }
 
 .gw-skeleton {

@@ -28,17 +28,53 @@
   overflow-wrap: break-word;
 }
 
+.gw-stat--button {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gw-stat[aria-pressed='true'] {
+  background: var(--color-selected);
+  box-shadow: var(--ring-selected);
+}
+
 .gw-stat--danger .gw-stat__value {
   color: var(--color-danger);
 }
 
-/* Phone: two across, and no box (components.css), so no side padding: the figures line up with the page. */
+/* Phone: two across (three when there are exactly three), and no box (components.css), so no side padding: the figures line up with the page. */
 @media (width < 720px) {
   .gw-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .gw-stats:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .gw-stat {
     padding-inline: 0;
+  }
+
+  /*
+   * A figure that filters keeps a little padding, taken back by its margin, so its text lines up with the page and its
+   * pressed background runs into the gap. That background has to win over the rule that drops the boxes of cards
+   * (components.css), whatever the order of the bundle.
+   */
+  .gw-stat--button {
+    width: calc(100% + 2 * var(--space-1));
+    margin-inline: calc(-1 * var(--space-1));
+    padding-inline: var(--space-1);
+  }
+
+  .gw-shell__main .gw-card.gw-stat--button[aria-pressed='true'] {
+    border-radius: var(--radius-md);
+    background: var(--color-selected);
+    box-shadow: var(--ring-selected);
   }
 }

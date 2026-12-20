@@ -22,14 +22,28 @@ type StatCardProps = {
   value: ReactNode;
   /** «danger»: the figure asks for action now (urgent items); only when it is not zero. */
   tone?: 'danger';
+  /** A figure that filters the list to what it counts: a toggle button, pressed while its filter is on. */
+  onClick?: () => void;
+  pressed?: boolean;
 };
 
 /** One figure: the number and what it counts, on one line; a long label wraps beside the number, never under it. */
-export function StatCard({ label, value, tone }: StatCardProps) {
-  return (
-    <li className={tone ? `gw-card gw-stat gw-stat--${tone}` : 'gw-card gw-stat'}>
+export function StatCard({ label, value, tone, onClick, pressed }: StatCardProps) {
+  const className = tone ? `gw-card gw-stat gw-stat--${tone}` : 'gw-card gw-stat';
+  const body = (
+    <>
       <span className="gw-num gw-stat__value">{value}</span>
       <span className="gw-muted gw-stat__label">{label}</span>
-    </li>
+    </>
   );
+  if (onClick) {
+    return (
+      <li>
+        <button type="button" className={`${className} gw-stat--button`} aria-pressed={pressed ?? false} onClick={onClick}>
+          {body}
+        </button>
+      </li>
+    );
+  }
+  return <li className={className}>{body}</li>;
 }

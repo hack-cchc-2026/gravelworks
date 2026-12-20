@@ -6,6 +6,7 @@ import { formatItemQuantity, specText } from './format';
 import { STATUS_LABEL, type QuoteRequest } from './model';
 import { QuotePriceInput } from './QuotePriceInput';
 import { plural } from '../lib/format';
+import { EmptyState } from '../ui/EmptyState';
 
 type PricesPanelProps = {
   request: QuoteRequest;
@@ -25,17 +26,10 @@ export function PricesPanel({ request, onPrice, onReceivedAt, projectId, onNotes
 
   if (request.invitees.length === 0 || request.items.length === 0) {
     return (
-      <div className="gw-card gw-empty gw-empty--compact">
-        <div>
-          <h2>Todavía no hay precios que anotar</h2>
-          <p className="gw-muted">
-            {request.items.length === 0 ? 'Agrega los ítems de la solicitud' : 'Invita a alguien'}
-            {request.items.length === 0 && request.invitees.length === 0 ? ' y a quienes cotizan' : ''}
-            {' '}
-            para anotar lo que cotizan.
-          </p>
-        </div>
-      </div>
+      <EmptyState>
+        {request.items.length === 0 ? 'Agrega los ítems de la solicitud' : 'Invita a alguien'}
+        {request.items.length === 0 && request.invitees.length === 0 ? ' y a quienes cotizan' : ''} para anotar lo que cotizan.
+      </EmptyState>
     );
   }
 

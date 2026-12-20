@@ -8,6 +8,8 @@ import { itemsFromOptions, useQuantityOptions } from './fromProject';
 import { newId, rentalText, type ItemPatch, type QuoteItem, type QuoteRequest } from './model';
 import { RentalItemForm } from './RentalItemForm';
 import { RowActions } from './ConfirmAction';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 type ItemsPanelProps = {
   projectId: string;
@@ -92,12 +94,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
       )}
 
       {request.items.length === 0 && panel === null ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <div>
-            <h2>La solicitud no tiene ítems</h2>
-            <p className="gw-muted">{request.kind === 'maquinaria' ? 'Agrega los equipos que necesitas arrendar, con su modalidad y plazo de uso.' : 'Agrégalos a mano o desde las cantidades que mediste en el proyecto.'}</p>
-          </div>
-        </div>
+        <EmptyState>La solicitud no tiene ítems.</EmptyState>
       ) : (
         request.items.length > 0 && (
           <div className="gw-card gw-cot__table-card">
@@ -283,12 +280,7 @@ function QuantityPicker({ projectId, request, onAdd, onCancel }: { projectId: st
     <section className="gw-card gw-card--pad gw-cot__picker" aria-label="Cantidades del proyecto">
       <h2>Cantidades del proyecto</h2>
       {error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(error)}</span>
-          <button type="button" className="gw-btn gw-btn--sm" onClick={refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={refetch} small>{errorMessage(error)}</ErrorAlert>
       )}
       {isLoading && <span className="gw-skeleton gw-skeleton--text" role="status" aria-label="Cargando las cantidades" style={{ width: '40%' }} />}
       {!isLoading && error === null && options.length === 0 && <p className="gw-muted">El proyecto todavía no tiene partidas. Créalas y mide en el plano.</p>}
@@ -349,12 +341,7 @@ function MaterialPicker({ projectId, request, onAdd, onCancel }: { projectId: st
     <section className="gw-card gw-card--pad gw-cot__picker" aria-label="Materiales del proyecto">
       <h2>Materiales del proyecto</h2>
       {error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{error}</span>
-          <button type="button" className="gw-btn gw-btn--sm" onClick={refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={refetch} small>{error}</ErrorAlert>
       )}
       {isLoading && <span className="gw-skeleton gw-skeleton--text" role="status" aria-label="Cargando los materiales" style={{ width: '40%' }} />}
       {!isLoading && error === null && lines.length === 0 && <p className="gw-muted">El proyecto todavía no declara materiales. Agrégalos en la pestaña Materiales.</p>}

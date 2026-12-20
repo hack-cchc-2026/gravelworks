@@ -24,6 +24,8 @@ import { baseChange, buildMateriales, defaultUnit, formatAmount } from './rows';
 import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MATERIAL_UNITS, useMateriales, type UseMateriales } from './store';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useMaterialesView } from '../assistant/views/materiales';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
 
@@ -79,31 +81,20 @@ export function MaterialesScreen() {
 
   return (
     <div className="gw-mat">
-      <ProjectActions
-        compactItems={[
-          {
-            label: 'Descargar CSV',
-            icon: <Download aria-hidden="true" />,
-            title: 'Descargar los materiales en CSV',
-            disabled: !loaded || lines.length === 0,
-            onSelect: download,
-          },
-        ]}
-      >
-        <button type="button" className="gw-btn" onClick={download} disabled={!loaded || lines.length === 0} title="Descargar los materiales en CSV">
-          <Download aria-hidden="true" />
-          Descargar CSV
-        </button>
-      </ProjectActions>
+      {loaded && lines.length > 0 && (
+        <ProjectActions
+          compactItems={[{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar los materiales en CSV', onSelect: download }]}
+        >
+          <button type="button" className="gw-btn" onClick={download} title="Descargar los materiales en CSV">
+            <Download aria-hidden="true" />
+            Descargar CSV
+          </button>
+        </ProjectActions>
+      )}
       {loaded && lines.length > 0 && !costs && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
@@ -128,16 +119,16 @@ export function MaterialesScreen() {
       {loaded && costs && <CostosPanel projectId={projectId} lines={lines} />}
 
       {loaded && !costs && partidas.length === 0 && lines.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay partidas</h2>
-            <p className="gw-muted">Crea partidas y mide en el plano: aquí declaras sus materiales.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver las hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<ListChecks aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver las hojas
+            </Link>
+          }
+        >
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {loaded && !costs && (partidas.length > 0 || lines.length > 0) && (

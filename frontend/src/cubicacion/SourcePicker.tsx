@@ -1,76 +1,115 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { errorMessage, IS_MOCK } from '../api';
-import type { CreateRevisionInput, SelectedSource } from '../api/cubicacion';
+import { useId, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { errorMessage } from '../api';
+import type { CreateRevisionInput } from '../api/cubicacion';
 import { paths } from '../app/paths';
-import { useCreateCubicacion, useCubicacionSources } from './queries';
+import { ErrorAlert } from '../ui/ErrorAlert';
+import { PlanEntryList } from './PlanEntryList';
+import { useCreateCubicacion, usePackagePlan } from './queries';
 
-type Document = { id: string; path: string; category: string | null; decision: string; source_file_id: string | null };
-type Archive = { filename: string; documents: Document[] };
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+/**
+ * HU-19 with the project package (CUB-01): the agent gets every ready antecedent of the project with no plan to
+ * choose. The view says what goes in, what stays out and why; documents still in preparation stay out only when the
+ * person asks for it anyway.
+ */
 export function SourcePicker({ projectId }: { projectId: string }) {
+  const { plan, itemCount, isPending, error, refetch } = usePackagePlan(projectId);
   const create = useCreateCubicacion(projectId);
   const navigate = useNavigate();
   const scopeId = useId();
-  const sourcesQuery = useCubicacionSources(projectId);
-  const [archives, setArchives] = useState<Archive[]>([]);
-  const [itemCount, setItemCount] = useState(0);
-  const [loading, setLoading] = useState(!IS_MOCK);
   const [scope, setScope] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (IS_MOCK) return;
-    let active = true;
-    const base = `/api/projects/${encodeURIComponent(projectId)}/study`;
-    Promise.all([fetch(`${base}/archives`), fetch(`${base}/items`)])
-      .then(async ([a, b]) => {
-        if (!a.ok || !b.ok) throw new Error('No se pudieron consultar los antecedentes.');
-        return [await a.json() as Archive[], await b.json() as unknown[]] as const;
-      }).then(([next, items]) => { if (active) { setArchives(next); setItemCount(items.length); } })
-      .catch(() => { if (active) setProblem('No se pudieron consultar los antecedentes.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [projectId]);
+  if (error) {
+    return (
+      <ErrorAlert onRetry={() => void refetch()} small>{errorMessage(error)}</ErrorAlert>
+    );
+  }
+  if (isPending || !plan) {
+    return (
+      <div className="gw-card gw-card--pad" aria-busy="true" aria-label="Cargando los antecedentes">
+        <span className="gw-skeleton gw-skeleton--text" style={{ width: '50%' }} />
+      </div>
+    );
+  }
 
-  const docs = archives.flatMap((archive) => archive.documents).filter((doc) => doc.decision === 'confirmado');
-  const documents = docs.filter((doc) => /\.(dxf|docx|txt|md|json|csv)$/i.test(doc.path)).map((doc) => doc.id);
-  const sources: SelectedSource[] = (sourcesQuery.data ?? []).filter((source) => source.status === 'ready').map((source) => {
-    const doc = docs.find((candidate) => candidate.source_file_id === source.source_id);
-    const role = doc && !['arquitectura', 'estructura', 'instalaciones', 'plano'].includes(doc.category ?? '')
-      && source.allowed_roles.includes('supporting_document') ? 'supporting_document' : source.allowed_roles[0];
-    return { version_id: source.version_id, role };
-  });
+  const count = plan.included.length;
+  const nothing = count === 0;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!sources.length && !documents.length) return setProblem('Sube un paquete con antecedentes que se puedan revisar.');
+    if (!plan || nothing) return setProblem('Sube un paquete o planos que el agente pueda revisar.');
     setProblem(null);
-    const input: CreateRevisionInput = { sources, ...(documents.length ? { document_ids: documents } : {}),
-      ...(scope.trim() ? { scope: scope.trim() } : {}) };
+    const input: CreateRevisionInput = {
+      sources: plan.sources,
+      ...(plan.documentIds.length ? { document_ids: plan.documentIds } : {}),
+      ...(scope.trim() ? { scope: scope.trim() } : {}),
+    };
     try {
       const revision = await create.mutateAsync(input);
       navigate(paths.cubicacionRevision(projectId, revision.id));
-    } catch (error) { setProblem(errorMessage(error)); }
+    } catch (failure) {
+      setProblem(errorMessage(failure));
+    }
   }
-  return <form className="gw-card gw-card--pad gw-cub__form" onSubmit={submit} aria-label="Nueva cubicación">
-    <h2>Nueva cubicación</h2>
-    <div className="gw-card gw-card--pad" aria-label="Antecedentes">
-      {loading || sourcesQuery.isPending ? <p role="status">Revisando antecedentes…</p> : <>
-        <p>La cubicación revisará en conjunto {sources.length + documents.length} documentos del proyecto.</p>
-        {itemCount > 0 && <p>Itemizado: {itemCount} partidas.</p>}
-        {!sources.length && !documents.length && <p>Sube los antecedentes desde <a href={paths.project(projectId)}>Hojas</a>.</p>}
-      </>}
-    </div>
-    <div className="gw-field">
-      <label className="gw-label" htmlFor={scopeId}>Alcance (opcional)</label>
-      <textarea id={scopeId} className="gw-textarea" value={scope} onChange={(event) => setScope(event.target.value)} />
-    </div>
-    {problem && <p className="gw-field-error" role="alert">{problem}</p>}
-    <div className="gw-cub__actions">
-      <button type="submit" className="gw-btn gw-btn--primary" disabled={loading || sourcesQuery.isPending || create.isPending || (!sources.length && !documents.length)} aria-busy={create.isPending}>
-        Pedir cubicación
-      </button>
-    </div>
-  </form>;
+
+  return (
+    <form className="gw-card gw-card--pad gw-cub__form" onSubmit={submit} aria-label="Nueva cubicación">
+      <div className="gw-cub__head">
+        <h2>Nueva cubicación</h2>
+      </div>
+      <section aria-label="Antecedentes">
+        {nothing ? (
+          <p className="gw-muted">
+            El proyecto todavía no tiene antecedentes listos. Sube los planos o el ZIP del proyecto en{' '}
+            <Link to={paths.project(projectId)}>Hojas</Link>.
+          </p>
+        ) : (
+          <p>La cubicación revisará en conjunto {plural(count, 'documento', 'documentos')} del proyecto.</p>
+        )}
+        {itemCount > 0 && <p className="gw-muted">Itemizado del mandante: {plural(itemCount, 'partida', 'partidas')}.</p>}
+        {plan.processing > 0 && (
+          <p className="gw-alert gw-alert--warning" role="status">
+            {plural(plan.processing, 'documento se está', 'documentos se están')} preparando. Puedes esperar o pedir la cubicación sin{' '}
+            {plan.processing === 1 ? 'él' : 'ellos'}.
+          </p>
+        )}
+        {count > 0 && (
+          <details className="gw-cub__plan">
+            <summary>Incluidos ({count})</summary>
+            <PlanEntryList entries={plan.included} label="Incluidos" />
+          </details>
+        )}
+        {plan.itemLists.length > 0 && <PlanEntryList entries={plan.itemLists} label="Itemizado" />}
+        {plan.excluded.length > 0 && (
+          <details className="gw-cub__plan" open>
+            <summary>Fuera de la cubicación ({plan.excluded.length})</summary>
+            <PlanEntryList entries={plan.excluded} label="Fuera de la cubicación" />
+          </details>
+        )}
+      </section>
+      <div className="gw-field">
+        <label className="gw-label" htmlFor={scopeId}>
+          Alcance (opcional)
+        </label>
+        <textarea id={scopeId} className="gw-textarea" value={scope} onChange={(event) => setScope(event.target.value)} />
+      </div>
+      {problem && (
+        <p className="gw-field-error" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="gw-cub__actions">
+        <button type="submit" className="gw-btn gw-btn--primary" disabled={nothing || create.isPending} aria-busy={create.isPending}>
+          {plan.processing === 0
+            ? 'Pedir cubicación'
+            : plan.processing === 1
+              ? 'Pedir cubicación sin el que está en preparación'
+              : `Pedir cubicación sin los ${plan.processing} en preparación`}
+        </button>
+      </div>
+    </form>
+  );
 }

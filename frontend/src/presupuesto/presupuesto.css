@@ -9,6 +9,17 @@
   gap: var(--space-3);
 }
 
+/* On a phone cost and neto share a row; the total and the price per m², with their notes, take a row each. */
+@media (width < 720px) {
+  .gw-presupuesto__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gw-presupuesto__cards > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+}
+
 .gw-presupuesto__stat {
   display: grid;
   align-content: start;

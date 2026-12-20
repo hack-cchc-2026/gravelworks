@@ -8,6 +8,7 @@ import { ComparePanel } from './ComparePanel';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
 import { useCloseCubicacion, useCreateCubicacion, useCubicacion, useCubicacionFeedback, useEditCubicacion } from './queries';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** HU-21: ask for a child revision that incorporates the chosen corrections. */
 function RefineCard({ projectId, revision, feedback }: { projectId: string; revision: Revision; feedback: readonly ReviewFeedback[] }) {
@@ -278,12 +279,7 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
 
   if (query.error) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(query.error)}</span>
-        <button type="button" className="gw-btn gw-btn--sm" onClick={() => void query.refetch()}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={() => void query.refetch()} small>{errorMessage(query.error)}</ErrorAlert>
     );
   }
   if (!revision) {

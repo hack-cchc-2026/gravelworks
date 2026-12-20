@@ -23,6 +23,8 @@ import { useLicitacion } from './store';
 import './licitacion.css';
 import { useViewAgent } from '../../assistant/viewAgent/registry';
 import { useLicitacionView } from '../../assistant/views/licitacion';
+import { EmptyState } from '../../ui/EmptyState';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 /**
  * The itemizado that the mandante hands out, filled in with what the plan measured: each row is linked to a measured
@@ -96,12 +98,7 @@ export function LicitacionScreen() {
       )}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {(state === null || replacing) && (
@@ -136,12 +133,7 @@ export function LicitacionScreen() {
               <span className="gw-skeleton gw-skeleton--text" style={{ width: '60%' }} />
             </div>
           ) : onlyUnlinked && shown.length === 0 ? (
-            <div className="gw-card gw-empty gw-empty--compact">
-              <div>
-                <h2>Todo está enlazado</h2>
-                <p className="gw-muted">No queda ninguna fila sin enlazar.</p>
-              </div>
-            </div>
+            <EmptyState>Todo está enlazado: no queda ninguna fila sin enlazar.</EmptyState>
           ) : (
             <LicitacionTable
               lines={shown}

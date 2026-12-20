@@ -13,11 +13,14 @@ import { UploadDialog } from '../upload/UploadDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
-import { prepareArchive, type PreparedArchive } from '../upload/prepareArchive';
+import { PackagePanel, type PreparingState } from '../upload/PackagePanel';
+import { usePrepareArchive } from '../cubicacion/queries';
 import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useHojasView } from '../assistant/views/hojas';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const STATUS_LABEL: Record<Page['status'], string> = {
   pending: 'Procesando',
@@ -50,28 +53,34 @@ export function ProjectDetailScreen() {
   const pages = useSheets(projectId);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
-  const queryClient = useQueryClient();
-  const [preparingArchive, setPreparingArchive] = useState(false);
-  const [archiveResult, setArchiveResult] = useState<PreparedArchive | null>(null);
-  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const prepare = usePrepareArchive(projectId);
+  const [preparing, setPreparing] = useState<PreparingState>({ pending: [], last: null, error: null });
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
   const firstReady = pages.data?.find((page) => page.status === 'ready');
 
+  /** Plans go to the usual queue; a ZIP is the project package, prepared whole by the backend (CUB-01). */
   function startUpload(entries: UploadEntry[]) {
-    const ordinary = entries.filter((entry) => !entry.zip);
-    const archives = entries.filter((entry) => entry.zip);
-    if (ordinary.length) uploads.add(ordinary);
-    if (archives.length) void (async () => {
-      setPreparingArchive(true); setArchiveError(null); setArchiveResult(null);
-      try {
-        for (const entry of archives) setArchiveResult(await prepareArchive(projectId, entry.file));
-        await queryClient.invalidateQueries({ queryKey: queryKeys.pages(projectId) });
-        await queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionSources(projectId) });
-      } catch (error) { setArchiveError(errorMessage(error)); }
-      finally { setPreparingArchive(false); }
-    })();
+    const plans = entries.filter((entry) => !entry.zip);
+    const packages = entries.filter((entry) => entry.zip);
+    if (plans.length) uploads.add(plans);
+    if (packages.length) void preparePackages(packages.map((entry) => entry.file));
     setChoosingFiles(false);
+  }
+
+  async function preparePackages(files: File[]) {
+    setPreparing((state) => ({ ...state, pending: [...state.pending, ...files.map((file) => file.name)], error: null }));
+    for (const file of files) {
+      try {
+        const last = await prepare.mutateAsync(file);
+        setPreparing((state) => ({ ...state, last }));
+      } catch (error) {
+        console.error('[expediente] prepare failed', error);
+        setPreparing((state) => ({ ...state, error }));
+      } finally {
+        setPreparing((state) => ({ ...state, pending: removeOnce(state.pending, file.name) }));
+      }
+    }
   }
 
   const more: OverflowMenuItem[] = [
@@ -109,21 +118,10 @@ export function ProjectDetailScreen() {
       </ProjectActions>
 
       <UploadProgress items={uploads.items} active={uploads.active} onRetry={uploads.retry} onDismiss={uploads.dismiss} />
-      {preparingArchive && <p role="status">Preparando antecedentes del paquete…</p>}
-      {archiveError && <p role="alert" className="gw-alert">{archiveError}</p>}
-      {archiveResult && <div role="status" className="gw-alert">
-        <p>{archiveResult.filename}: {archiveResult.file_count} archivos preparados; {archiveResult.item_count ?? 0} partidas importadas.</p>
-        {archiveResult.unavailable.length > 0 && <ul>{archiveResult.unavailable.map((item) => <li key={item.path}>{item.path}: {item.reason}</li>)}</ul>}
-        <Link to={paths.cubicacion(projectId)}>Ir a Cubicación</Link>
-      </div>}
+      <PackagePanel projectId={projectId} preparing={preparing} />
 
       {pages.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(pages.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => pages.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => pages.refetch()}>{errorMessage(pages.error)}</ErrorAlert>
       )}
 
       {pages.isPending && (
@@ -137,13 +135,7 @@ export function ProjectDetailScreen() {
       )}
 
       {pages.isSuccess && pages.data.length === 0 && (
-        <div className="gw-card gw-empty">
-          <FileStack aria-hidden="true" />
-          <div>
-            <h2>Este proyecto no tiene planos</h2>
-            <p className="gw-muted">Sube planos o un ZIP con los antecedentes del proyecto.</p>
-          </div>
-        </div>
+        <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG, o el ZIP con los antecedentes.</EmptyState>
       )}
 
       {pages.isSuccess && pages.data.length > 0 && (
@@ -158,6 +150,11 @@ export function ProjectDetailScreen() {
     </>
   );
 }
+
+const removeOnce = (names: string[], name: string) => {
+  const at = names.indexOf(name);
+  return at < 0 ? names : [...names.slice(0, at), ...names.slice(at + 1)];
+};
 
 function useRenamePage(projectId: string) {
   const api = useApi();

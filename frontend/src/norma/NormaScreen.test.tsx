@@ -226,7 +226,7 @@ describe('NormaScreen', () => {
     renderApp(paths.norma(PROJECT_ID), {
       client: client({ listPages: async () => [] }),
     });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay hojas para revisar' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay hojas para revisar.', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
   it('shows the error and lets you try again', async () => {
