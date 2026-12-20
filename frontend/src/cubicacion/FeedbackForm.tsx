@@ -5,8 +5,18 @@ import { ACTION_LABEL, parseQuantity, UNITS, unitLabel } from './format';
 import { useCreateFeedback } from './queries';
 
 /** What the estimator can say about a partida in this view (HU-21). */
-const ACTIONS = ['edit_quantity', 'edit_scope', 'accept', 'reject', 'add_note'] as const;
+const ACTIONS = ['edit_quantity', 'edit_scope', 'accept', 'reject', 'add_note', 'request_evidence'] as const;
 type Action = (typeof ACTIONS)[number];
+
+/** A nudge (add_note, request_evidence) is a direction, not a value: its text is required. */
+const NEEDS_TEXT: Partial<Record<Action, string>> = {
+  add_note: 'Escribe la nota.',
+  request_evidence: 'Escribe qué evidencia pedir y dónde buscarla.',
+};
+const RATIONALE_LABEL: Partial<Record<Action, string>> = {
+  add_note: 'Nota',
+  request_evidence: 'Evidencia que hace falta',
+};
 
 const SAVED_TEXT = 'Corrección guardada. Pide una revisión nueva para incorporarla.';
 
@@ -43,7 +53,7 @@ export function FeedbackForm({
   function build(): CreateFeedbackInput | Problems {
     const found: Problems = {};
     const why = rationale.trim();
-    if (rationaleRequired && !why) found.rationale = action === 'add_note' ? 'Escribe la nota.' : 'Escribe el motivo.';
+    if (rationaleRequired && !why) found.rationale = NEEDS_TEXT[action] ?? 'Escribe el motivo.';
     if (action === 'edit_quantity') {
       const value = parseQuantity(quantity);
       if (value === null) found.quantity = 'Escribe una cantidad, por ejemplo 166 o 166,5.';
@@ -136,7 +146,7 @@ export function FeedbackForm({
       )}
       <div className="gw-field">
         <label className="gw-label" htmlFor={ids.rationale}>
-          {action === 'add_note' ? 'Nota' : rationaleRequired ? 'Motivo' : 'Motivo (opcional)'}
+          {RATIONALE_LABEL[action] ?? (rationaleRequired ? 'Motivo' : 'Motivo (opcional)')}
         </label>
         <textarea id={ids.rationale} className="gw-textarea" value={rationale} onChange={(event) => setRationale(event.target.value)} {...invalid('rationale')} />
         {error('rationale')}
