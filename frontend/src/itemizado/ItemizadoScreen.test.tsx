@@ -194,7 +194,7 @@ describe('ItemizadoScreen', () => {
   it('says so when the project has no conditions', async () => {
     const client = fixtureClient({ listConditions: async () => [], listQuantities: async () => [] });
     renderApp(paths.itemizado(PROJECT_ID), { client });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Descargar' })).toBeDisabled();
   });
 

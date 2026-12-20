@@ -25,6 +25,7 @@ import { sheetChipLabel } from './sheetLabel';
 import { useItemizado } from './useItemizado';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useItemizadoView } from '../assistant/views/itemizado';
+import { EmptyState } from '../ui/EmptyState';
 
 /**
  * Itemizado of the project: one row per quantity of each condition, its unit price, its subtotal and, at the foot,
@@ -100,16 +101,16 @@ export function ItemizadoScreen() {
       )}
 
       {!itemizado.isLoading && itemizado.error === null && rows.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay partidas</h2>
-            <p className="gw-muted">Crea partidas y mide en el plano: aquí aparecen con su cantidad para ponerles precio.</p>
-          </div>
-          <Link to={paths.project(projectId)} className="gw-btn">
-            Ver hojas
-          </Link>
-        </div>
+        <EmptyState
+          icon={<ListChecks aria-hidden="true" />}
+          action={
+            <Link to={paths.project(projectId)} className="gw-btn">
+              Ver hojas
+            </Link>
+          }
+        >
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {rows.length > 0 && (
