@@ -31,9 +31,9 @@ export function PlanEntryList({
             <span className="gw-list__title gw-wrap" title={entry.name}>
               {baseName(entry.name)}
             </span>
-            <span className="gw-muted">{kind}</span>
-            {version && <span className="gw-muted">{version}</span>}
-            <span className={`gw-badge ${STATE_TONE[entry.state]}`}>{STATE_LABEL[entry.state]}</span>
+            <span className="gw-muted gw-cub__kind">{kind}</span>
+            {version && <span className="gw-muted gw-cub__version">{version}</span>}
+            <span className={`gw-badge gw-cub__state ${STATE_TONE[entry.state]}`}>{STATE_LABEL[entry.state]}</span>
             {out && <span className="gw-muted gw-cub__reason">{STATE_REASON[entry.state]}</span>}
           </li>
         );

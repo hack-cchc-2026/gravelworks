@@ -40,15 +40,15 @@ export function ManifestList({ projectId, documents, label }: { projectId: strin
                   {baseName(doc.path)}
                 </span>
               )}
-              <span className="gw-muted">{docKind(doc)}</span>
-              {doc.version > 1 && <span className="gw-muted">Versión {doc.version}</span>}
-              <span className={`gw-badge ${DOC_STATE_TONE[doc.state]}`}>{DOC_STATE_LABEL[doc.state]}</span>
-              {pages && <span className="gw-muted">{pages}</span>}
+              <span className="gw-muted gw-cub__kind">{docKind(doc)}</span>
+              {doc.version > 1 && <span className="gw-muted gw-cub__version">Versión {doc.version}</span>}
+              <span className={`gw-badge gw-cub__state ${DOC_STATE_TONE[doc.state]}`}>{DOC_STATE_LABEL[doc.state]}</span>
+              {pages && <span className="gw-muted gw-cub__extra">{pages}</span>}
               {doc.state !== 'ready' && <span className="gw-muted gw-cub__reason">{docReason(doc)}</span>}
               {doc.state === 'failed' && (
                 <button
                   type="button"
-                  className="gw-btn gw-btn--text gw-btn--sm"
+                  className="gw-btn gw-btn--text gw-btn--sm gw-cub__extra"
                   aria-label={`Reintentar ${baseName(doc.path)}`}
                   disabled={retry.isPending && retry.variables === doc.document_id}
                   onClick={() => retry.mutate(doc.document_id)}
