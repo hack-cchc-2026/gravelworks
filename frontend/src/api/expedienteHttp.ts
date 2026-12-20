@@ -8,8 +8,8 @@ export type HttpExpedienteOptions = {
   fetchFn?: typeof fetch;
 };
 
-/** Raw body of `POST …/study/archives:prepare` in the prototype: `unavailable[].reason` is free text. */
-type RawPrepared = Omit<PreparedArchive, 'unavailable'> & { unavailable?: { path: string; reason?: unknown }[] };
+/** Raw body of `POST …/study/archives:prepare`: `unavailable[].code` is stable, `reason` is free text for the console. */
+type RawPrepared = Omit<PreparedArchive, 'unavailable'> & { unavailable?: { path: string; code?: unknown; reason?: unknown }[] };
 
 /**
  * The study routes of the Takeoff prototype, through the same-origin gateway (which forwards all of `/api`):

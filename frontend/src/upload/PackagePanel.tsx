@@ -13,6 +13,11 @@ const UNAVAILABLE_TEXT: Record<UnavailableKind, string> = {
   unsupported_format: 'El agente aún no puede leer este formato.',
   item_list_failed: 'No se pudo importar el itemizado.',
   several_item_lists: 'Hay más de un itemizado; falta elegir cuál usar.',
+  item_list_already_imported: 'El estudio ya tiene un itemizado; falta decidir si este lo reemplaza.',
+  unclassified_sheet: 'Planilla que no parece itemizado; falta clasificarla o descartarla.',
+  needs_classification: 'Falta clasificar este archivo o descartarlo.',
+  pages_partial: 'Algunas páginas no se pudieron preparar.',
+  preparation_failed: 'No se pudo preparar este archivo.',
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

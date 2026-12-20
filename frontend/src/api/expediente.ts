@@ -45,7 +45,22 @@ export type PackageArchive = {
 };
 
 /** Why the preparation left a member out. Chosen on the client: the server's `reason` goes to the console only. */
-export type UnavailableKind = 'unsupported_format' | 'item_list_failed' | 'several_item_lists';
+/** `unavailable[].code` of `archives:prepare` (contract 04, Takeoff). */
+export const UNAVAILABLE_KINDS = [
+  'unsupported_format',
+  'several_item_lists',
+  'item_list_failed',
+  'item_list_already_imported',
+  'unclassified_sheet',
+  'needs_classification',
+  'pages_partial',
+  'preparation_failed',
+] as const;
+
+export type UnavailableKind = (typeof UNAVAILABLE_KINDS)[number];
+
+const isUnavailableKind = (value: unknown): value is UnavailableKind =>
+  typeof value === 'string' && (UNAVAILABLE_KINDS as readonly string[]).includes(value);
 
 export type PreparedArchive = {
   archive_id: string;
@@ -77,13 +92,17 @@ export const TEXT_DOCUMENT = /\.(dxf|docx|txt|md|json|csv)$/i;
 export const categoryOf = (doc: PackageDocument): DocumentCategory => doc.category ?? doc.suggested_category;
 
 /**
- * Maps the server's `{ path, reason }` to a kind by its shape, not its wording: the prototype reports several item
- * lists under the path `itemizados`, and a failed import under the XLSX path (an XLSX that is not the item list is
- * reported as an unsupported format, so the reason tells them apart). The raw reason goes to the console only.
+ * Maps the server's `{ path, code, reason }` to a kind by its `code`, never by the wording of `reason`. An unknown
+ * code is a generic failure. A backend older than the code (no `code` at all) is read by its shape: the prototype
+ * reports several item lists under the path `itemizados`, and a failed import under the XLSX path. The raw reason
+ * goes to the console only.
  */
-export function toUnavailable(raw: { path: string; reason?: unknown }): PreparedArchive['unavailable'][number] {
+export function toUnavailable(raw: { path: string; code?: unknown; reason?: unknown }): PreparedArchive['unavailable'][number] {
   const reason = typeof raw.reason === 'string' ? raw.reason : '';
   if (reason) console.info('[expediente] unavailable', raw.path, reason);
+  if (raw.code !== undefined && raw.code !== null) {
+    return { path: raw.path, kind: isUnavailableKind(raw.code) ? raw.code : 'preparation_failed' };
+  }
   if (raw.path === 'itemizados') return { path: raw.path, kind: 'several_item_lists' };
   if (/\.xlsx$/i.test(raw.path) && /itemizado/i.test(reason)) return { path: raw.path, kind: 'item_list_failed' };
   return { path: raw.path, kind: 'unsupported_format' };
