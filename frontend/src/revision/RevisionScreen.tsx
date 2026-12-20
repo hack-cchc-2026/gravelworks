@@ -17,6 +17,7 @@ import { RangosCard } from './RangosCard';
 import { MODULO_LABEL, GRAVEDADES, GRAVEDAD_LABEL, type Gravedad, type Hallazgo, type Modulo } from './types';
 import { useRevision } from './useRevision';
 import './revision.css';
+import { EmptyState } from '../ui/EmptyState';
 
 type Filtro = { modulo: Modulo | ''; gravedad: Gravedad | '' };
 
@@ -131,9 +132,7 @@ export function RevisionScreen() {
           <span className="gw-muted">Lo que no cuadra entre los datos del proyecto.</span>
         </div>
         {inconsistencias.length === 0 ? (
-          <Vacio titulo={revision.inconsistencias.length === 0 ? 'No hay inconsistencias' : 'Ninguna con estos filtros'}>
-            {revision.inconsistencias.length === 0 ? 'Con lo que hay cargado, los datos del proyecto cuadran entre sí.' : 'Quita los filtros para ver las demás.'}
-          </Vacio>
+          <Vacio titulo={revision.inconsistencias.length === 0 ? 'No hay inconsistencias: los datos del proyecto cuadran entre sí.' : 'Ninguna inconsistencia con estos filtros.'} />
         ) : (
           <ol className="gw-rev__list" aria-label="Inconsistencias">
             {inconsistencias.map((item) => (
@@ -173,9 +172,7 @@ export function RevisionScreen() {
           )}
         </div>
         {abiertos.length === 0 ? (
-          <Vacio titulo={cuenta.abiertos === 0 ? 'No quedan supuestos abiertos' : 'Ninguno con estos filtros'}>
-            {cuenta.abiertos === 0 ? 'Todo lo que la aplicación asumía está respondido, anotado o descartado.' : 'Quita los filtros para ver los demás.'}
-          </Vacio>
+          <Vacio titulo={cuenta.abiertos === 0 ? 'No quedan supuestos abiertos: todos están respondidos, anotados o descartados.' : 'Ningún supuesto abierto con estos filtros.'} />
         ) : (
           <ol className="gw-rev__list" aria-label="Supuestos abiertos">
             {abiertos.map(({ supuesto, estado }) => (
@@ -213,16 +210,8 @@ export function RevisionScreen() {
   );
 }
 
-function Vacio({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <div className="gw-card gw-empty gw-empty--compact">
-      {titulo.startsWith('No ') ? <CircleCheck aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}
-      <div>
-        <h3>{titulo}</h3>
-        <p className="gw-muted">{children}</p>
-      </div>
-    </div>
-  );
+function Vacio({ titulo }: { titulo: string }) {
+  return <EmptyState icon={titulo.startsWith('No ') ? <CircleCheck aria-hidden="true" /> : <ClipboardCheck aria-hidden="true" />}>{titulo}</EmptyState>;
 }
 
 function Plegable({ titulo, cantidad, children }: { titulo: string; cantidad: number; children: ReactNode }) {
