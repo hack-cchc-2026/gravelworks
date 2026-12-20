@@ -147,3 +147,25 @@ describe('roles helpers', () => {
     ).toBe('project.purge (project)');
   });
 });
+
+describe('roles in the projects list', () => {
+  async function optionsOf(role: OrgSummary['role']) {
+    const view = renderApp(paths.projects(), { mock: { org: { organizations: [{ ...ORG_A, role }] } } });
+    await screen.findByRole('link', { name: 'Empresa: Constructora Andes' });
+    // The role is known once the company link names it; the list is there by then too.
+    await userEvent.click(await screen.findByRole('button', { name: 'Opciones de Sede vecinal Pudahuel' }));
+    const result = {
+      remove: screen.queryByRole('button', { name: 'Eliminar proyecto' }) !== null,
+      create: screen.queryByRole('button', { name: 'Nuevo proyecto' }) !== null,
+    };
+    view.unmount();
+    return result;
+  }
+
+  it('offers deleting a project to an admin or owner, creating to an editor, and neither to a viewer', async () => {
+    expect(await optionsOf('owner')).toEqual({ remove: true, create: true });
+    expect(await optionsOf('admin')).toEqual({ remove: true, create: true });
+    expect(await optionsOf('editor')).toEqual({ remove: false, create: true });
+    expect(await optionsOf('viewer')).toEqual({ remove: false, create: false });
+  });
+});
