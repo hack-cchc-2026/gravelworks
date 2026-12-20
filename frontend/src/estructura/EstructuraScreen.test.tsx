@@ -34,10 +34,9 @@ describe('EstructuraScreen', () => {
   it('shows the notice, keeps its route with Supuestos in the place of its tab, and what is measured', async () => {
     await open();
     expect(screen.getByRole('note')).toHaveTextContent(DISCLAIMER);
-    const tabs = within(screen.getByRole('navigation', { name: 'Secciones del proyecto' })).getAllByRole('link');
-    const names = tabs.map((tab) => tab.textContent);
-    expect(names).not.toContain('Estructura');
-    expect(names.indexOf('Supuestos')).toBe(names.indexOf('Materiales') + 1);
+    // Estructura has no tab of its own: Supuestos took its place, inside the group Presupuesto.
+    const groups = within(screen.getByRole('navigation', { name: 'Secciones del proyecto' })).getAllByRole('link');
+    expect(groups.map((tab) => tab.textContent)).toEqual(['Itemizado', 'Costos', 'Presupuesto', 'Propuesta']);
     // The fixture measures 100 m of wall and no slab.
     expect(await screen.findByRole('textbox', { name: 'Metros de muro' })).toHaveValue('100');
     expect(await screen.findByText('Medido en el itemizado.')).toBeInTheDocument();

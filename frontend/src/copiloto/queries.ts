@@ -15,6 +15,12 @@ export function useCopilotoHistory(projectId: string) {
   return useQuery({ queryKey: queryKeys.copilotoProyecto(projectId), queryFn: () => api.copilotoProyecto.history(projectId) });
 }
 
+/** Proposals still waiting for the person in the conversation of the project. The same query the panel reads. */
+export function usePendingProposals(projectId: string): number {
+  const history = useCopilotoHistory(projectId);
+  return history.data?.turns.reduce((sum, turn) => sum + turn.proposals.filter((proposal) => proposal.status === 'pending').length, 0) ?? 0;
+}
+
 function withTurn(history: ProjectHistory | undefined, turn: ProjectTurn): ProjectHistory | undefined {
   if (!history) return history;
   const exists = history.turns.some((candidate) => candidate.message_id === turn.message_id);

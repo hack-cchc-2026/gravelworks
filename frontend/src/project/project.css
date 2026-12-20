@@ -92,6 +92,19 @@
   font-weight: var(--weight-semibold);
 }
 
+/* The tabs of the group open (Costos, Presupuesto, Propuesta): after the groups, smaller and behind a thin rule. */
+.gw-project__nav .gw-tabs.gw-project-subtabs {
+  padding-left: var(--space-3);
+  border-left: var(--stroke) solid var(--color-border);
+  border-radius: 0;
+}
+
+.gw-project__nav .gw-tabs.gw-project-subtabs > a {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+}
+
 /*
  * The filters of the tab (ProjectFilters), at the right end of the row of the tabs. When the tabs and the filters do not
  * fit on one line, the filters go to the next one, at the right; the tabs never shrink to make room for them.
@@ -138,6 +151,12 @@
     flex: 0 0 100%;
     min-width: 0;
     scrollbar-width: none;
+  }
+
+  /* On its own line the views of the group need no rule before them. */
+  .gw-project__nav .gw-tabs.gw-project-subtabs {
+    padding-left: 0;
+    border-left: 0;
   }
 
   /*

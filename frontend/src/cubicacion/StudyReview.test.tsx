@@ -75,7 +75,13 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     await table();
     expect(rowOf('1.2')).toHaveClass('gw-cub__row--tentative');
     expect(rowOf('1.1')).not.toHaveClass('gw-cub__row--tentative');
-    expect(screen.getByRole('progressbar', { name: 'Partidas verificadas' })).toHaveAttribute('aria-valuetext', '25 de 71');
+    // What it covered first, and with what backing; the counts by status still follow (INI-108).
+    const coverage = screen.getByRole('progressbar', { name: 'Partidas cubiertas' });
+    expect(coverage).toHaveAttribute('aria-valuetext', '71 de 71');
+    expect(screen.getByText(/^Cubrió/)).toHaveTextContent(/^Cubrió 71 de 71 partidas · 71 con fuente citada$/);
+    const backing = within(screen.getByRole('list', { name: 'Con qué respaldo' })).getAllByRole('listitem').map((item) => item.textContent);
+    expect(backing).toEqual(['25 medidas en el plano o calculadas con una fórmula', '46 estimadas, con los supuestos a la vista para revisarlos']);
+    expect(screen.getByRole('list', { name: 'Partidas por status' })).toHaveTextContent('Estimada 46');
     const panel = await openItem('1.2');
     expect(within(panel).getByText('Cantidad estimada: depende de los supuestos de abajo.')).toBeInTheDocument();
   });

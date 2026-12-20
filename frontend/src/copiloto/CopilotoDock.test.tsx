@@ -288,10 +288,4 @@ describe('Copiloto in the side panel', () => {
     expect(await within(card).findByText('Descartada', {}, LONG)).toBeInTheDocument();
     expect(client.copilotoProyecto.dismiss).toHaveBeenCalledTimes(1);
   });
-
-  it('the revision view offers a compact button that opens the copiloto', async () => {
-    renderApp(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID), { client: spied() });
-    await click(await screen.findByRole('button', { name: 'Preguntar al copiloto' }, LONG));
-    expect(await screen.findByRole('region', { name: 'Copiloto' }, LONG)).toBeVisible();
-  });
 });

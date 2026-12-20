@@ -3,7 +3,7 @@ import type { CubicacionItemStatus } from '../api/cubicacion';
 import type { StudyApproval, StudyInclusion } from '../api/estudio';
 import { formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, unitLabel } from './format';
 import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE } from './studyFormat';
-import { filterGroups, isFiltered, isVerified, NO_FILTERS, rowCount, technicalStatus, type ChapterGroup, type StudyFilters, type StudyRow } from './studyJoin';
+import { coverageOf, filterGroups, isFiltered, isVerified, NO_FILTERS, rowCount, technicalStatus, type ChapterGroup, type StudyFilters, type StudyRow } from './studyJoin';
 
 const STATUSES = Object.keys(ITEM_STATUS_LABEL) as CubicacionItemStatus[];
 const APPROVALS = Object.keys(APPROVAL_LABEL) as StudyApproval[];
@@ -150,26 +150,51 @@ export function StudyTable({
   );
 }
 
-/** Coverage line: how many partidas are verified and how many still need a person's eye, then the counts by status. */
+const partidas = (count: number) => (count === 1 ? 'partida' : 'partidas');
+
+/**
+ * What the run covered and with what backing (INI-108). In a sale «Medida 0 · Estimada 54» read as «almost all is a
+ * guess»; the line now says first how many partidas got a quantity and how many cite a source, then splits them by
+ * backing. Nothing is hidden: the counts by status follow, the same as before.
+ */
 export function CoverageSummary({ groups }: { groups: readonly ChapterGroup[] }) {
   const rows = groups.flatMap((group) => group.rows);
-  const verified = rows.filter((row) => isVerified(technicalStatus(row))).length;
-  const percent = rows.length ? Math.round((verified / rows.length) * 100) : 0;
+  const coverage = coverageOf(rows);
+  const percent = coverage.total ? Math.round((coverage.covered / coverage.total) * 100) : 0;
+  const backing = [
+    { key: 'verified', count: coverage.verified, text: 'medidas en el plano o calculadas con una fórmula' },
+    { key: 'estimated', count: coverage.estimated, text: 'estimadas, con los supuestos a la vista para revisarlos' },
+    { key: 'partial', count: coverage.partial, text: 'parciales: una parte medida y otra por completar' },
+    { key: 'pending', count: coverage.pending, text: 'sin cantidad todavía: falta información que se puede pedir' },
+  ].filter((line) => line.count > 0);
   return (
     <div className="gw-cub__coverage">
+      <p className="gw-cub__coverage-head">
+        Cubrió <span className="gw-num">{coverage.covered}</span> de <span className="gw-num">{coverage.total}</span> {partidas(coverage.total)}
+        {coverage.covered > 0 && (
+          <>
+            {' '}
+            · <span className="gw-num">{coverage.cited}</span> con fuente citada
+          </>
+        )}
+      </p>
       <div
         className="gw-meter"
         role="progressbar"
-        aria-label="Partidas verificadas"
+        aria-label="Partidas cubiertas"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
-        aria-valuetext={`${verified} de ${rows.length}`}
+        aria-valuetext={`${coverage.covered} de ${coverage.total}`}
         style={{ '--share': `${percent}%` } as CSSProperties}
       />
-      <p className="gw-muted">
-        <span className="gw-num">{verified}</span> de <span className="gw-num">{rows.length}</span> partidas verificadas (medidas o calculadas); el resto es parcial, estimado o pendiente.
-      </p>
+      <ul className="gw-cub__backing" aria-label="Con qué respaldo">
+        {backing.map((line) => (
+          <li key={line.key}>
+            <span className="gw-num">{line.count}</span> {line.text}
+          </li>
+        ))}
+      </ul>
       <ul className="gw-cub__counts" aria-label="Partidas por status">
         {STATUSES.map((status) => (
           <li key={status}>

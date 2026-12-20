@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useProjects } from '../api/queries';
 import { todayDay } from '../gestion/dates';
+import { isTestProjectName } from '../project/testProjects';
 import { eventosDe } from '../tablero/eventos';
 import { SIN_FILTRO } from '../tablero/tareas';
 import type { TableroEvent } from '../tablero/types';
@@ -36,7 +37,14 @@ export type UseSubgerente = {
  */
 export function useSubgerente({ projectId, filtros = {}, dependencias = dependenciasReales }: { projectId?: string; filtros?: Filtros; dependencias?: Dependencias } = {}): UseSubgerente {
   const proyectosApi = useProjects();
-  const proyectos = useMemo<ProyectoRef[]>(() => (proyectosApi.data ?? []).map((proyecto) => ({ id: proyecto.id, nombre: proyecto.name })), [proyectosApi.data]);
+  // Test projects stay out of the agent (INI-108): only the one the person is inside, if it is one.
+  const proyectos = useMemo<ProyectoRef[]>(
+    () =>
+      (proyectosApi.data ?? [])
+        .filter((proyecto) => proyecto.id === projectId || !isTestProjectName(proyecto.name))
+        .map((proyecto) => ({ id: proyecto.id, nombre: proyecto.name })),
+    [proyectosApi.data, projectId],
+  );
   const refs = useMemo(() => proyectos.map((proyecto) => ({ id: proyecto.id, name: proyecto.nombre })), [proyectos]);
   const snapshots = useSnapshots(proyectosApi.data ? refs : undefined);
   const { estado } = useEstadoSubgerente();
@@ -53,12 +61,17 @@ export function useSubgerente({ projectId, filtros = {}, dependencias = dependen
   const hoy = todayDay();
   // `snapshots` cambia cuando un módulo guarda; `version`, cuando la ventana vuelve.
   const acciones = useMemo(
-    () => (proyectosApi.data ? accionesPropuestas({ projectId, hoy, proyectos }) : []),
+    () => {
+      if (!proyectosApi.data) return [];
+      // What other modules register can name any project: keep only the ones listed.
+      const ids = new Set(proyectos.map((proyecto) => proyecto.id));
+      return accionesPropuestas({ projectId, hoy, proyectos }).filter((accion) => ids.has(accion.proyecto.id) || !isTestProjectName(accion.proyecto.nombre));
+    },
     [proyectosApi.data, proyectos, projectId, hoy, snapshots, version], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const portada = useMemo(() => armarPortada(acciones, estado, hoy, { ...filtros, projectId: projectId ?? filtros.projectId }), [acciones, estado, hoy, filtros, projectId]);
   const eventos = useMemo(() => eventosDe(snapshots, { ...SIN_FILTRO, projectId: projectId ?? '' }, null), [snapshots, projectId]);
-  const venideros = useMemo(() => loQueViene(eventos, estado.agenda.filter((item) => projectId === undefined || item.proyecto.id === projectId), hoy), [eventos, estado.agenda, hoy, projectId]);
+  const venideros = useMemo(() => loQueViene(eventos, estado.agenda.filter((item) => (projectId === undefined ? !isTestProjectName(item.proyecto.nombre) : item.proyecto.id === projectId)), hoy), [eventos, estado.agenda, hoy, projectId]);
 
   const almacen = getAlmacenSubgerente();
   return {

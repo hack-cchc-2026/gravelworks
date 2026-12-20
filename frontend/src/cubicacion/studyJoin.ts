@@ -95,3 +95,18 @@ export function filterGroups(groups: readonly ChapterGroup[], filters: StudyFilt
 }
 
 export const rowCount = (groups: readonly ChapterGroup[]): number => groups.reduce((total, group) => total + group.rows.length, 0);
+
+/** What a run covered and with what backing (INI-108): CoverageSummary says this first, before the counts by status. */
+export function coverageOf(rows: readonly StudyRow[]) {
+  const covered = rows.filter((row) => technicalStatus(row) !== 'pending');
+  return {
+    total: rows.length,
+    covered: covered.length,
+    /** Covered partidas whose quantity cites at least one source (a sheet, the specs, the itemizado). */
+    cited: covered.filter((row) => (row.item?.evidence_ids.length ?? 0) > 0).length,
+    verified: rows.filter((row) => isVerified(technicalStatus(row))).length,
+    estimated: rows.filter((row) => technicalStatus(row) === 'estimated').length,
+    partial: rows.filter((row) => technicalStatus(row) === 'partial').length,
+    pending: rows.length - covered.length,
+  };
+}

@@ -202,3 +202,11 @@
   text-decoration: underline wavy;
   text-underline-offset: 2px;
 }
+
+/* The deliberate «apply anyway» of a known scale on a cropped plan. */
+.gw-scale__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
