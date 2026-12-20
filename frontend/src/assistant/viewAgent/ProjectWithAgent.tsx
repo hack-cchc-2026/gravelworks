@@ -6,7 +6,7 @@ import { AssistantPanel } from '../AssistantPanel';
 
 /**
  * The agent of a view of the project: the same panel as the editor, beside the page (a drawer when the screen is
- * narrow). In Cubicación and Propuesta it is the copiloto of the project, with a model behind it (spec 013). In the
+ * narrow). In Cubicación, Itemizado (the study) and Propuesta it is the copiloto of the project, with a model behind it (spec 013). In the
  * other views it has no model: it answers the questions of the open view from the data of the project and never asks
  * the API anything. The project layout is untouched: it is a sibling, not a parent.
  */

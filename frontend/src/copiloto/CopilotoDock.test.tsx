@@ -9,6 +9,7 @@ import { createMockClient, MOCK_SEED } from '../api/mock';
 import { queryKeys } from '../api/queries';
 import { paths } from '../app/paths';
 import { resetAssistantStore } from '../assistant/store';
+import { useViewAgentStore } from '../assistant/viewAgent/registry';
 import { renderApp } from '../test/utils';
 import { openCopiloto, resetCopilotoUi } from './context';
 
@@ -118,8 +119,21 @@ describe('Copiloto in the side panel', () => {
     expect(await within(panel).findByRole('article', { name: 'Propuesta: Adoptar en el estudio' }, LONG)).toBeInTheDocument();
   });
 
+  it('talks about the study in the itemizado, with the questions of that view as suggestions', async () => {
+    const client = spied();
+    const { panel } = await openDock(client, paths.itemizado(PROJECT));
+    expect(within(panel).getByTestId('copiloto-context')).toHaveTextContent('Estudio');
+    const prompts = await within(panel).findByRole('list', { name: 'Preguntas rápidas' }, LONG);
+    const labels = useViewAgentStore.getState().view?.labels ?? [];
+    expect(labels.length).toBeGreaterThan(0);
+    expect(within(prompts).getAllByRole('button').map((button) => button.textContent)).toEqual(labels);
+    await ask(panel, 'Volver a presupuestar');
+    await waitFor(() => expect(client.copilotoProyecto.send.mock.calls[0]?.[1].context).toEqual({ view: 'estudio' }));
+    expect(await within(panel).findByRole('article', { name: 'Propuesta: Adoptar en el estudio' }, LONG)).toBeInTheDocument();
+  });
+
   it('opens on the old agent in the other views of the project', async () => {
-    renderApp(paths.itemizado(PROJECT), { client: spied() });
+    renderApp(paths.materiales(PROJECT), { client: spied() });
     act(() => openCopiloto('cubicacion'));
     expect(await screen.findByRole('heading', { name: 'Agente' }, LONG)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Copiloto' })).toBeNull();

@@ -7,7 +7,9 @@ describe('copiloto context', () => {
     expect(copilotoRouteOf('/projects/p1/cubicacion')).toEqual({ view: 'cubicacion' });
     expect(copilotoRouteOf('/projects/p1/cubicacion/nueva')).toEqual({ view: 'cubicacion' });
     expect(copilotoRouteOf('/projects/p1/propuesta')).toEqual({ view: 'propuesta' });
-    expect(copilotoRouteOf('/projects/p1/itemizado')).toBeNull();
+    expect(copilotoRouteOf('/projects/p1/itemizado')).toEqual({ view: 'itemizado' });
+    expect(copilotoRouteOf('/projects/p1/itemizado/licitacion')).toBeNull();
+    expect(copilotoRouteOf('/projects/p1/materiales')).toBeNull();
     expect(copilotoRouteOf('/projects/p1/propuesta/otra')).toBeNull();
   });
 
@@ -17,6 +19,7 @@ describe('copiloto context', () => {
     expect(contextOf(revision, 'estudio')).toEqual({ view: 'estudio', revision_id: 'r1' });
     expect(contextOf({ view: 'cubicacion' }, 'cubicacion')).toEqual({ view: 'otro' });
     expect(contextOf({ view: 'propuesta' }, 'estudio')).toEqual({ view: 'propuesta' });
+    expect(contextOf({ view: 'itemizado' }, 'cubicacion')).toEqual({ view: 'estudio' });
     expect(contextOf(null, 'cubicacion')).toBeNull();
   });
 
