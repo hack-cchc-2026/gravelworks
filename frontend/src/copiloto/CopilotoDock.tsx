@@ -10,7 +10,7 @@ import '../assistant/assistant.css';
 import { ASSISTANT_BUTTON_ID, ASSISTANT_PANEL_ID, useAssistantStore } from '../assistant/store';
 import { usageText } from '../assistant/texts';
 import { useViewAgentStore } from '../assistant/viewAgent/registry';
-import { useCubicacion } from '../cubicacion/queries';
+import { useCubicacion, useCubicacionFeedback } from '../cubicacion/queries';
 import { savedReviewer, saveReviewer } from '../cubicacion/studyFormat';
 import { chipLabel, contextOf, useCopilotoUiStore, type CopilotoRoute } from './context';
 import './copiloto.css';
@@ -134,6 +134,7 @@ export function CopilotoDock({ projectId, route }: { projectId: string; route: C
   const narrow = useMediaQuery(DOCK_NARROW_QUERY);
   const revisionId = route.view === 'cubicacion' ? route.revisionId : undefined;
   const revision = useCubicacion(projectId, revisionId);
+  const feedback = useCubicacionFeedback(projectId, revisionId);
   const revisionStatus: RevisionStatus | undefined = revision.data?.status;
   const context = contextOf(route, focus);
   const history = useCopilotoHistory(projectId);
@@ -347,6 +348,7 @@ export function CopilotoDock({ projectId, route }: { projectId: string; route: C
                 busy={busyWith(proposal)}
                 problem={problemOf(proposal)}
                 reviewer={reviewer}
+                feedback={feedback.data}
                 onConfirm={(name) => confirmProposal(proposal, name)}
                 onDismiss={() => dismiss.mutate(proposal.proposal_id)}
               />

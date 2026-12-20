@@ -201,11 +201,11 @@ describe('Copiloto in the side panel', () => {
     await click(within(card).getByRole('button', { name: /Confirmar/ }));
     expect(client.copilotoProyecto.confirm).not.toHaveBeenCalled();
     await act(async () => {
-      await userEvent.setup().type(within(card).getByRole('textbox', { name: 'Tu nombre (queda como revisor)' }), 'Ana');
+      await userEvent.setup().type(within(card).getByRole('textbox', { name: 'Tu nombre (se guarda como revisor)' }), 'Ana');
     });
     await click(within(card).getByRole('button', { name: /Confirmar/ }));
     await waitFor(() => expect(client.copilotoProyecto.confirm).toHaveBeenCalledWith(PROJECT, expect.any(String), { reviewer: 'Ana' }));
-    expect(await within(card).findByText('Confirmada por Ana', {}, LONG)).toBeInTheDocument();
+    expect(await within(card).findByText('Revisor: Ana', {}, LONG)).toBeInTheDocument();
     expect(localStorage.getItem('gw-study-reviewer')).toBe('Ana');
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.study(PROJECT) });
   });

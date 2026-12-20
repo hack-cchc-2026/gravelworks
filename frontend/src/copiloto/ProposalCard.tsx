@@ -1,6 +1,7 @@
 import { ArrowRight, Calculator, CheckCheck, CircleCheck, ClipboardCheck, FilePen, GitBranch, Lock, MessageSquareText, PackageCheck, Ruler, type LucideIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import type { ProjectProposal, ProjectProposalKind, ProposalChange } from '../api/copilotoProyecto';
+import type { ReviewFeedback } from '../api/cubicacion';
 import { formatMoney } from '../propuesta/format';
 import { isComplete, KIND_LABEL, NO_VALUE, payloadRows, RATIONALE_PREVIEW } from './format';
 
@@ -81,26 +82,38 @@ export type ProposalCardProps = {
   proposal: ProjectProposal;
   busy: boolean;
   problem: string | null;
-  /** The name the server confirms with, saved in this browser; empty asks for it in the card. */
+  /**
+   * The name the person declared last in this browser: it is saved as the reviewer, it is not a signature nor an
+   * authentication. Empty asks for it in the card.
+   */
   reviewer: string;
+  /** The corrections of the open revision: a refine lists the ones it includes. */
+  feedback?: readonly ReviewFeedback[];
   onConfirm: (reviewer: string) => void;
   onDismiss: () => void;
 };
 
+/** Kinds whose effect is hard to take back: the name is asked again even when one is saved. */
+const ASK_NAME_EVERY_TIME: ReadonlySet<ProjectProposalKind> = new Set(['oferta_congelar']);
+
 /**
  * One proposal of the copiloto: what it acts on, what changes (from → to) and its two actions. Everything shown is
- * what is sent: the payload for the cubicación kinds, `changes` and `budget_preview` for the study and the budget.
+ * what is sent: the payload for the cubicación kinds (a refine with each correction, scope, documents and sources),
+ * `changes` and `budget_preview` for the study and the budget.
  */
-export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onDismiss }: ProposalCardProps) {
+export function ProposalCard({ proposal, busy, problem, reviewer, feedback = [], onConfirm, onDismiss }: ProposalCardProps) {
   const pending = proposal.status === 'pending';
   const server = proposal.confirm_via === 'server';
   const [name, setName] = useState(reviewer);
   const [editingName, setEditingName] = useState(reviewer === '');
   const [nameProblem, setNameProblem] = useState(false);
+  // Freezing an offer takes two steps: check the name, then confirm with it.
+  const askEveryTime = server && ASK_NAME_EVERY_TIME.has(proposal.kind);
+  const [nameChecked, setNameChecked] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
   const nameId = useId();
   const Icon = KIND_ICON[proposal.kind];
-  const rows = proposal.changes.length > 0 ? null : payloadRows(proposal);
+  const rows = proposal.changes.length > 0 ? null : payloadRows(proposal, feedback);
   const preview = proposal.budget_preview;
   // With a preview, the total is shown once, from it.
   const changes = preview ? proposal.changes.filter((change) => change.label !== 'Total') : proposal.changes;
@@ -115,6 +128,12 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
       return;
     }
     setNameProblem(false);
+    if (askEveryTime && !nameChecked) {
+      setEditingName(true);
+      setNameChecked(true);
+      requestAnimationFrame(() => nameRef.current?.focus());
+      return;
+    }
     onConfirm(name.trim());
   }
 
@@ -157,7 +176,7 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
           {editingName ? (
             <>
               <label className="gw-label" htmlFor={nameId}>
-                Tu nombre (queda como revisor)
+                Tu nombre (se guarda como revisor)
               </label>
               <input
                 ref={nameRef}
@@ -172,12 +191,13 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
                   if (event.target.value.trim()) setNameProblem(false);
                 }}
               />
-              {nameProblem && <p className="gw-field-error">Escribe tu nombre: la decisión queda registrada a tu nombre.</p>}
+              {nameProblem && <p className="gw-field-error">Escribe tu nombre: se guarda como revisor de la decisión.</p>}
+              {askEveryTime && nameChecked && !nameProblem && <p className="gw-hint">Revisa tu nombre y confirma de nuevo para congelar la oferta.</p>}
             </>
           ) : (
             <p className="gw-muted gw-copiloto-card__signed">
               <span>
-                Se confirma a nombre de <strong>{name}</strong>
+                Se guarda como revisor: <strong>{name}</strong>
               </span>
               <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setEditingName(true)}>
                 Cambiar
@@ -190,7 +210,7 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
       {pending && (
         <div className="gw-copiloto-card__actions">
           <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" disabled={busy || !complete} aria-busy={busy} onClick={confirm}>
-            <CheckCheck aria-hidden="true" /> Confirmar
+            <CheckCheck aria-hidden="true" /> {askEveryTime && nameChecked ? 'Congelar con este nombre' : 'Confirmar'}
           </button>
           <button type="button" className="gw-btn gw-btn--ghost gw-btn--sm" disabled={busy} onClick={onDismiss}>
             Descartar
@@ -199,7 +219,7 @@ export function ProposalCard({ proposal, busy, problem, reviewer, onConfirm, onD
       )}
       {proposal.status === 'confirmed' && proposal.confirmed_by && (
         <p className="gw-copiloto-card__done">
-          <CircleCheck aria-hidden="true" /> Confirmada por {proposal.confirmed_by}
+          <CircleCheck aria-hidden="true" /> Revisor: {proposal.confirmed_by}
         </p>
       )}
       {problem && (

@@ -71,7 +71,7 @@ const MESSAGES: Record<string, string> = {
   // Copiloto of a cubicación revision (spec 012).
   copilot_busy: 'El copiloto todavía está respondiendo en esta revisión. Espera un momento y vuelve a enviar.',
   stale_version: 'Cambió mientras tanto; pídele una propuesta nueva.',
-  reviewer_required: 'Escribe tu nombre: la decisión queda registrada a tu nombre.',
+  reviewer_required: 'Escribe tu nombre: se guarda como revisor de la decisión.',
   proposal_not_pending: 'Esta propuesta ya no aplica; pídele al copiloto una nueva.',
   proposal_mismatch: 'Esta propuesta no corresponde a la revisión abierta. No se guardó nada.',
   copiloto_unavailable: 'El copiloto no está disponible en este ambiente. Puedes seguir revisando la tabla y corregir a mano.',

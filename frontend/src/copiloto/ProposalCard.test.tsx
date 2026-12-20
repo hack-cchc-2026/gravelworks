@@ -60,9 +60,9 @@ describe('ProposalCard', () => {
     const { card, onConfirm } = renderCard();
     await user.click(within(card).getByRole('button', { name: /Confirmar/ }));
     expect(onConfirm).not.toHaveBeenCalled();
-    const name = within(card).getByRole('textbox', { name: 'Tu nombre (queda como revisor)' });
+    const name = within(card).getByRole('textbox', { name: 'Tu nombre (se guarda como revisor)' });
     expect(name).toHaveAttribute('aria-invalid', 'true');
-    expect(within(card).getByText('Escribe tu nombre: la decisión queda registrada a tu nombre.')).toBeInTheDocument();
+    expect(within(card).getByText('Escribe tu nombre: se guarda como revisor de la decisión.')).toBeInTheDocument();
     await user.type(name, '  Ana  ');
     await user.click(within(card).getByRole('button', { name: /Confirmar/ }));
     expect(onConfirm).toHaveBeenCalledWith('Ana');
@@ -72,11 +72,11 @@ describe('ProposalCard', () => {
     const user = userEvent.setup();
     const { card, onConfirm } = renderCard({ reviewer: 'M. Ramírez' });
     expect(within(card).queryByRole('textbox')).toBeNull();
-    expect(card).toHaveTextContent('Se confirma a nombre de M. Ramírez');
+    expect(card).toHaveTextContent('Se guarda como revisor: M. Ramírez');
     await user.click(within(card).getByRole('button', { name: /Confirmar/ }));
     expect(onConfirm).toHaveBeenCalledWith('M. Ramírez');
     await user.click(within(card).getByRole('button', { name: 'Cambiar' }));
-    expect(within(card).getByRole('textbox', { name: 'Tu nombre (queda como revisor)' })).toHaveValue('M. Ramírez');
+    expect(within(card).getByRole('textbox', { name: 'Tu nombre (se guarda como revisor)' })).toHaveValue('M. Ramírez');
   });
 
   it('does not ask for a name for a browser proposal, and shows its payload', async () => {
@@ -107,11 +107,89 @@ describe('ProposalCard', () => {
     expect(onConfirm).toHaveBeenCalledWith('');
   });
 
+  it('freezing an offer asks to check the name even when one is saved: one click is not enough', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(
+      <ProposalCard
+        proposal={proposal({ kind: 'oferta_congelar', target: { type: 'offer', id: 'o1', label: 'Oferta' }, changes: [{ label: 'Estado', before: 'Borrador', after: 'Congelada' }], budget_preview: null })}
+        busy={false}
+        problem={null}
+        reviewer="M. Ramírez"
+        onConfirm={onConfirm}
+        onDismiss={() => {}}
+      />,
+    );
+    const card = screen.getByRole('article', { name: 'Propuesta: Congelar oferta' });
+    await user.click(within(card).getByRole('button', { name: /Confirmar/ }));
+    expect(onConfirm).not.toHaveBeenCalled();
+    const name = within(card).getByRole('textbox', { name: 'Tu nombre (se guarda como revisor)' });
+    expect(name).toHaveValue('M. Ramírez');
+    expect(within(card).getByText('Revisa tu nombre y confirma de nuevo para congelar la oferta.')).toBeInTheDocument();
+    await user.clear(name);
+    await user.type(name, 'Ana Pérez');
+    await user.click(within(card).getByRole('button', { name: /Congelar con este nombre/ }));
+    expect(onConfirm).toHaveBeenCalledWith('Ana Pérez');
+  });
+
+  it('shows the corrected quantity exactly as it is sent, without rounding', () => {
+    render(
+      <ProposalCard
+        proposal={proposal({
+          kind: 'feedback',
+          confirm_via: 'browser',
+          target: null,
+          changes: [],
+          budget_preview: null,
+          feedback: { target: { type: 'item', id: '1.2' }, action: 'edit_quantity', corrected_quantity: 166.12345, corrected_unit: 'm', rationale: '' } as never,
+        })}
+        busy={false}
+        problem={null}
+        reviewer=""
+        onConfirm={() => {}}
+        onDismiss={() => {}}
+      />,
+    );
+    expect(screen.getByLabelText('Lo que se guarda')).toHaveTextContent('166,12345');
+  });
+
+  it('a refine lists each correction it includes, its scope, documents and sources', () => {
+    const feedback = [
+      { id: 'f1', revision_id: 'r1', actor_id: 'a', created_at: '', target: { type: 'item', id: '1.2' }, action: 'edit_quantity', corrected_quantity: 166.5, corrected_unit: 'm', rationale: '' },
+      { id: 'f2', revision_id: 'r1', actor_id: 'a', created_at: '', target: { type: 'item', id: '2.1' }, action: 'reject', rationale: '' },
+    ] as never;
+    render(
+      <ProposalCard
+        proposal={proposal({
+          kind: 'refine',
+          confirm_via: 'browser',
+          target: null,
+          changes: [],
+          budget_preview: null,
+          refine: { based_on_revision_id: 'r1', feedback_ids: ['f1', 'f2', 'f9'], scope: 'Solo obra gruesa', document_ids: ['d1', 'd2'], sources: [{ version_id: 'v1', role: 'plan' }] } as never,
+        })}
+        busy={false}
+        problem={null}
+        reviewer=""
+        feedback={feedback}
+        onConfirm={() => {}}
+        onDismiss={() => {}}
+      />,
+    );
+    const payload = screen.getByLabelText('Lo que se guarda');
+    expect(payload).toHaveTextContent('1.2 · Corregir cantidad: 166,5');
+    expect(payload).toHaveTextContent('2.1 · ');
+    expect(payload).toHaveTextContent('Corrección f9 (no está entre las de esta revisión)');
+    expect(payload).toHaveTextContent('Solo obra gruesa');
+    expect(payload).toHaveTextContent('d1, d2');
+    expect(payload).toHaveTextContent('v1 (plan)');
+  });
+
   it('closed proposals have no actions; a confirmed one says by whom', () => {
     renderCard({ proposal: proposal({ status: 'confirmed', confirmed_by: 'Ana' }) });
     expect(screen.queryByRole('button', { name: /Confirmar/ })).toBeNull();
     expect(screen.getByText('Confirmada')).toBeInTheDocument();
-    expect(screen.getByText('Confirmada por Ana')).toBeInTheDocument();
+    expect(screen.getByText('Revisor: Ana')).toBeInTheDocument();
   });
 
   it('an incomplete server proposal cannot be confirmed', () => {
