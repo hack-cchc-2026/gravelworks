@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Alert } from './alerts';
+import { EmptyState } from '../ui/EmptyState';
 
 /**
  * What needs attention, one line per kind, each leading to the tab where it is solved. With no alerts it says so.
@@ -14,7 +15,7 @@ export function AlertsCard({ alerts, full = false }: { alerts: readonly Alert[];
         <h2>Alertas</h2>
       </div>
       {alerts.length === 0 ? (
-        <p className="gw-muted">No hay alertas abiertas.</p>
+        <EmptyState plain>No hay alertas abiertas.</EmptyState>
       ) : (
         <ul className="gw-resumen__rows">
           {alerts.map((alert) => (
