@@ -27,3 +27,29 @@ export function rowWidth(widths: readonly number[], gap: number): number {
   const shown = widths.filter((width) => width > 0);
   return shown.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, shown.length - 1);
 }
+
+/** What the head needs to decide where the filters of a tab go. All in pixels; a part that is not there is `0`. */
+export type FiltersInput = {
+  /** The row of the navigation: its width, and what the stages and all the tabs take on it. */
+  navRow: number;
+  navUsed: number;
+  /** The first row of the head: its width, what the name needs on one line, the note and the actions. */
+  bar: number;
+  title: number;
+  note: number;
+  actions: number;
+  /** The filters laid out on one line. */
+  filters: number;
+  gap: number;
+};
+
+/**
+ * Whether the filters go up to the row of the name. They stay at the end of the row of the tabs when they fit there; when
+ * they do not, they go up only if the name still fits on one line beside the note, the filters and the actions. Otherwise
+ * they stay below, on a line of their own: the name never wraps to make room for them.
+ */
+export function filtersGoUp({ navRow, navUsed, bar, title, note, actions, filters, gap }: FiltersInput): boolean {
+  if (navRow <= 0 || bar <= 0 || filters <= 0) return false;
+  if (navUsed + gap + filters <= navRow) return false;
+  return rowWidth([title, note, filters, actions], gap) <= bar;
+}
