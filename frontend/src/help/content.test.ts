@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { viewOf } from '../app/currentView';
 import { AREA_IDS, AREA_LABEL } from '../estudios/areas';
-import { ESTUDIOS, FLUJO, helpFor, MATERIALES, MCP_CONFIG, MCP_HELP } from './content';
+import { ESTUDIOS, FLUJO, helpFor, MATERIALES, MCP_CONFIG, MCP_HELP, REVISION } from './content';
 
 const titles = (sections: { title: string }[]) => sections.map((section) => section.title);
 const textOf = (sections: { title: string; text: string }[], title: string) =>
@@ -78,6 +78,12 @@ describe('MATERIALES', () => {
   it('is the help of the materials tab', () => {
     expect(helpFor('materiales')).toBe(MATERIALES);
   });
+
+  it('gives the review tab what its sections used to explain in the view', () => {
+    expect(helpFor('revision')).toBe(REVISION);
+    expect(titles(REVISION)).toEqual(['Inconsistencias', 'Supuestos y preguntas', 'Meta']);
+    expect(textOf(REVISION, 'Supuestos y preguntas')).toMatch(/pregunta para el mandante/);
+  });
 });
 
 describe('MCP_HELP', () => {
@@ -124,6 +130,7 @@ describe('viewOf', () => {
     expect(viewOf('/projects/p1/gestion')).toEqual({ name: 'gestion', projectId: 'p1' });
     expect(viewOf('/projects/p1/entregables')).toEqual({ name: 'entregables', projectId: 'p1' });
     expect(viewOf('/projects/p1/norma')).toEqual({ name: 'norma', projectId: 'p1' });
+    expect(viewOf('/projects/p1/revision')).toEqual({ name: 'revision', projectId: 'p1' });
     expect(viewOf('/projects/p1/materiales')).toEqual({ name: 'materiales', projectId: 'p1' });
     expect(viewOf('/projects/p1/flujo')).toEqual({ name: 'flujo', projectId: 'p1' });
     expect(viewOf('/projects/p1/pendientes')).toEqual({ name: 'pendientes', projectId: 'p1' });

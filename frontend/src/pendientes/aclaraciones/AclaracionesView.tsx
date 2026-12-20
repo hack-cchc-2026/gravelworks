@@ -55,7 +55,8 @@ export function AclaracionesView({ projectId, consultas }: Props) {
 
       <ProjectNote>
         <span className="gw-pend__summary">
-          {items.length === 0 ? 'No hay aclaraciones.' : plural(items.length, 'aclaración', 'aclaraciones')}
+          {/* With none, the empty view says so: the head does not repeat it. */}
+          {items.length > 0 && plural(items.length, 'aclaración', 'aclaraciones')}
           {items.length > 0 && total !== null && `, ${formatSignedMoney(total, currency)}`}
           {notice && (
             <span role="status" className="gw-pend__notice">

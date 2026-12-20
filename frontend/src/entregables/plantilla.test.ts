@@ -28,6 +28,6 @@ describe('leerBasesSimulado', () => {
   });
 
   it('has the label that says it is not a real reading', () => {
-    expect(AVISO_SIMULADO).toBe('Lectura de bases simulada para la demo');
+    expect(AVISO_SIMULADO).toBe('Lista típica de licitación de obra: revisa cada fuente con tus bases');
   });
 });

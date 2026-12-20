@@ -101,12 +101,17 @@ describe('agruparPorSobre', () => {
 });
 
 describe('textoPlazo', () => {
-  it('says how far the day is, and marks it late only when it is still open', () => {
+  it('says how far the day is while the item is open', () => {
     expect(textoPlazo({ vencimiento: null, estado: 'pendiente' }, HOY)).toEqual({ text: 'Sin vencimiento', tone: 'none' });
     expect(textoPlazo({ vencimiento: HOY, estado: 'pendiente' }, HOY)).toEqual({ text: 'Vence hoy', tone: 'soon' });
     expect(textoPlazo({ vencimiento: '2026-12-25', estado: 'pendiente' }, HOY)).toEqual({ text: 'Vence en 7 días', tone: 'none' });
     expect(textoPlazo({ vencimiento: '2026-12-15', estado: 'pendiente' }, HOY)).toEqual({ text: 'Venció hace 3 días', tone: 'late' });
-    expect(textoPlazo({ vencimiento: '2026-12-15', estado: 'listo' }, HOY)).toEqual({ text: 'Venció hace 3 días', tone: 'none' });
+  });
+
+  it('says nothing of the deadline once the item is ready or delivered: the row shows only its date', () => {
+    expect(textoPlazo({ vencimiento: '2026-12-15', estado: 'listo' }, HOY)).toEqual({ text: '', tone: 'none' });
+    expect(textoPlazo({ vencimiento: '2026-12-10', estado: 'entregado' }, HOY)).toEqual({ text: '', tone: 'none' });
+    expect(textoPlazo({ vencimiento: '2026-12-25', estado: 'entregado' }, HOY)).toEqual({ text: '', tone: 'none' });
   });
 });
 

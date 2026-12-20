@@ -25,14 +25,6 @@
   font-size: var(--text-xs);
 }
 
-.gw-crono__empty .gw-crono__needs {
-  display: grid;
-  gap: var(--space-1);
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
 .gw-crono__note {
   margin: 0;
   font-size: var(--text-sm);

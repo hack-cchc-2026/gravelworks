@@ -199,7 +199,7 @@ function PlanPicker({ projectId }: { projectId: string }) {
       <section aria-label="Antecedentes">
         {nothing ? (
           <p className="gw-muted">
-            El proyecto todavía no tiene antecedentes listos. Sube los planos o el ZIP del proyecto en{' '}
+            El proyecto todavía no tiene antecedentes listos. Sube los planos en PDF o el ZIP del proyecto en{' '}
             <Link to={paths.project(projectId)}>Hojas</Link>.
           </p>
         ) : (

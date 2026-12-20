@@ -122,7 +122,8 @@ export function EntregablesScreen() {
         </button>
         <OverflowMenu items={[{ label: 'Cargar desde las bases', icon: <Wand2 aria-hidden="true" />, title: AVISO_SIMULADO, onSelect: pedirCarga }]} />
       </ProjectActions>
-      <ProjectNote>{resumenCorto(items, today)}</ProjectNote>
+      {/* Empty, the view already says so: the head does not repeat it. */}
+      {items.length > 0 && <ProjectNote>{resumenCorto(items, today)}</ProjectNote>}
 
       {notice && (
         <p role="status" className="gw-ent__notice">
@@ -146,7 +147,7 @@ export function EntregablesScreen() {
             </button>
           }
         >
-          Todavía no hay entregables. {AVISO_SIMULADO}.
+          Todavía no hay entregables.
         </EmptyState>
       ) : (
         <>
@@ -172,7 +173,7 @@ export function EntregablesScreen() {
             <p className="gw-ent__sim gw-ent__sim--bar">
               <Wand2 aria-hidden="true" />
               <span>
-                {AVISO_SIMULADO}. Las fuentes de la lista son de ejemplo: contrástalas con las bases reales antes de usarla.
+                {AVISO_SIMULADO}.
               </span>
             </p>
           )}
@@ -354,7 +355,7 @@ function EntregableRow({ item, equipo, today, projectId, tareaId, onCrearTarea, 
 
       <div className="gw-ent__date">
         {item.vencimiento !== null && <span className="gw-num">{formatDay(item.vencimiento)}</span>}
-        <span className={plazo.tone === 'late' ? 'gw-ent__late' : plazo.tone === 'soon' ? 'gw-ent__soon' : 'gw-muted'}>{plazo.text}</span>
+        {plazo.text && <span className={plazo.tone === 'late' ? 'gw-ent__late' : plazo.tone === 'soon' ? 'gw-ent__soon' : 'gw-muted'}>{plazo.text}</span>}
       </div>
 
       <select

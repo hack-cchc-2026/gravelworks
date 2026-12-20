@@ -195,3 +195,4 @@ must be followed by a fresh reviewed plan. This procedure does not change PROD.
 > Dev (2026-12-20): configuración del Job `gravelworks-cubicacion` cargada en `GCP_TF_APP_CONFIG` (tarifas OpenAI 8 / 0,4 / 40 USD por millón).
 > Dev (2026-12-20): el Job arranca con el digest de la imagen desplegada de la API de takeoff.
 > Dev (2026-12-20): reintento 1 del apply del Job de cubicación.
+> Dev (2026-12-20): modelo de takeoff `gpt-6.2-sol` (2 / 0,10 / 10 USD por millón) para abaratar el demo.

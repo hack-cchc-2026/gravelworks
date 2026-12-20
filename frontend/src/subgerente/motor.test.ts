@@ -16,6 +16,12 @@ import { compararAcciones, prioridadDe, puntaje } from './prioridad';
 import { FUENTES_REGISTRABLES, FUENTE_COSTOS, FUENTE_INMOBILIARIA, FUENTE_PLANOS, limpiarFuentes, nombresRegistrados, registrarFuente } from './registro';
 import { AGENTES, type Accion } from './types';
 
+// These suites read the sample projects, which the app seeds only against the in-memory API.
+// CI exports VITE_API_MOCK=1; a local run may not, so the file pins it before any module reads IS_MOCK.
+vi.hoisted(() => {
+  vi.stubEnv('VITE_API_MOCK', '1');
+});
+
 const HOY: Day = '2026-12-19';
 const ARAUCARIAS = { id: MOCK_SEED.buildingProjectId, nombre: 'Edificio Las Araucarias' };
 const PUDAHUEL = { id: MOCK_SEED.projectId, nombre: 'Sede vecinal Pudahuel' };
@@ -147,7 +153,7 @@ describe('fuentes de la app, con los datos de ejemplo de Las Araucarias', () => 
     const consultas = acciones.find((accion) => accion.id.startsWith('consultas:'))!;
     expect(consultas.borrador?.cuerpo).toContain('1. ¿El radier lleva malla?');
     expect(consultas.borrador?.cuerpo).toContain('2. ¿Quién entrega el empalme eléctrico?');
-    expect(acciones.find((accion) => accion.id.includes('sin-precio'))!.porque).toContain('14 partidas');
+    expect(acciones.find((accion) => accion.id.includes('sin-precio'))!.porque).toContain('14 filas del itemizado');
     expect(acciones.find((accion) => accion.id.includes(':gastos:'))!.porque).toContain('3 de 8');
     expect(acciones.find((accion) => accion.id.includes(':notas:'))!.porque).toContain('2 de 9');
     expect(acciones.some((accion) => accion.id.includes(':comparar:'))).toBe(true);

@@ -115,7 +115,8 @@ export function PendientesScreen() {
           {loaded && (
             <ProjectNote>
               <span className="gw-pend__summary">
-                {active.length === 0 ? 'No hay pendientes.' : plural(active.length, 'pendiente', 'pendientes')}
+                {/* With none, the empty view says so: the head does not repeat it. */}
+                {active.length > 0 && plural(active.length, 'pendiente', 'pendientes')}
                 {notice && (
                   <span role="status" className={notice.tone === 'error' ? 'gw-pend__notice is-error' : 'gw-pend__notice'}>
                     {' '}
