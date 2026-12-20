@@ -9,6 +9,17 @@
   gap: var(--space-3);
 }
 
+/* On a phone the figures go two per row; the price per m², with its select, takes a row of its own. */
+@media (width < 720px) {
+  .gw-presupuesto__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gw-presupuesto__cards > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .gw-presupuesto__stat {
   display: grid;
   align-content: start;
