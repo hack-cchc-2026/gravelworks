@@ -5,6 +5,7 @@ import { createHttpProjectCopiloto } from './copilotoProyectoHttp';
 import { createHttpCubicacion } from './cubicacionHttp';
 import { createHttpEstudio } from './estudioHttp';
 import { createHttpPropuesta } from './propuestaHttp';
+import { createHttpSupuestos } from './supuestos';
 import { createHttpExpediente } from './expedienteHttp';
 import { ApiError, isApiErrorBody, networkError } from './errors';
 import type { CreateUploadResponse } from './types';
@@ -162,5 +163,6 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     expediente: createHttpExpediente({ baseUrl, fetchFn }),
     estudio: createHttpEstudio({ baseUrl, fetchFn }),
     propuesta: createHttpPropuesta({ baseUrl, fetchFn }),
+    supuestos: createHttpSupuestos({ baseUrl, fetchFn }),
   };
 }

@@ -5,6 +5,7 @@ import type { CubicacionApi } from './cubicacion';
 import type { EstudioApi } from './estudio';
 import type { ExpedienteApi } from './expediente';
 import type { PropuestaApi } from './propuesta';
+import type { SupuestosApi } from './supuestos';
 import type {
   CompleteUploadResponse,
   Condition,
@@ -121,4 +122,7 @@ export interface ApiClient {
 
   /** The working budget of the study, its unit prices, its Excel and the frozen offers (`propuesta.ts`). */
   propuesta: PropuestaApi;
+
+  /** The supuestos de cubicación of the project and their effect on the plazo (`supuestos.ts`). */
+  supuestos: SupuestosApi;
 }
