@@ -23,7 +23,7 @@ import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE, savedRe
 import { formatDate } from '../lib/format';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorAlert } from '../ui/ErrorAlert';
-import { evidenceLines, formatMoney, formatPct, formatQuantity, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from './format';
+import { evidenceLines, formatMoney, formatPct, formatQuantity, formatUnitPrice, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from './format';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePropuestaView } from '../assistant/views/propuesta';
 import { useBudget, useFreezeOffer, useImportPrice, useItems, usePrices, useSaveBudget } from './queries';
@@ -147,7 +147,7 @@ function PriceCell({ row, currency, prices, disabled, onPick, onNew }: {
   const [amount, setAmount] = useState('');
   const { item } = row;
   if (!canPrice(item)) {
-    return <span className="gw-muted">{row.price ? formatMoney(row.price.amount, row.price.currency) : '—'}</span>;
+    return <span className="gw-muted">{row.price ? formatUnitPrice(row.price.amount, row.price.currency) : '—'}</span>;
   }
   const options = prices.filter((price) => unitKey(price.unit) === unitKey(item.unit));
   const parsed = decimalText(amount);
@@ -164,7 +164,7 @@ function PriceCell({ row, currency, prices, disabled, onPick, onNew }: {
           <option value="">Sin PU</option>
           {options.map((price) => (
             <option key={price.id} value={price.id}>
-              {formatMoney(price.amount, price.currency)} · {price.reference} v{price.version}
+              {formatUnitPrice(price.amount, price.currency)} · {price.reference} v{price.version}
             </option>
           ))}
         </select>

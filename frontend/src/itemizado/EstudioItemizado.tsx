@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ItemOut } from '../api/estudio';
 import { valuationGap, VALUATION_GAP_LABEL, type BudgetOut, type Currency, type ValuedItem } from '../api/propuesta';
 import { paths } from '../app/paths';
-import { formatMoney, formatPct, formatQuantity, NO_FIGURE, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from '../propuesta/format';
+import { formatMoney, formatPct, formatQuantity, formatUnitPrice, NO_FIGURE, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from '../propuesta/format';
 
 type Props = {
   projectId: string;
@@ -130,7 +130,7 @@ function PartidaRow({ row, budget, currency }: { row: ValuedItem; budget: Budget
       <td className="gw-itemizado__fit">
         <span className={`gw-badge ${STUDY_STATUS_TONE[item.review.status]}`}>{STUDY_STATUS_LABEL[item.review.status]}</span>
       </td>
-      <td className="gw-itemizado__num gw-itemizado__fit">{formatMoney(row.unit_price, currency)}</td>
+      <td className="gw-itemizado__num gw-itemizado__fit">{formatUnitPrice(row.unit_price, currency)}</td>
       <td className="gw-itemizado__num">
         {row.subtotal !== null ? (
           formatMoney(row.subtotal, currency)
