@@ -24,6 +24,7 @@ function RefineCard({ projectId, revision, feedback }: { projectId: string; revi
     setProblem(null);
     const input: CreateRevisionInput = {
       sources: revision.input.sources,
+      ...(revision.input.document_ids?.length ? { document_ids: revision.input.document_ids } : {}),
       ...(revision.input.scope ? { scope: revision.input.scope } : {}),
       based_on_revision_id: revision.id,
       feedback_ids: chosen.map((fb) => fb.id),

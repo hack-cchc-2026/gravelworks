@@ -1,7 +1,8 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Revision } from '../api/cubicacion';
+import type { CreateRevisionInput, Revision } from '../api/cubicacion';
+import type { PackageDocument } from '../api/expediente';
 import { SEEDED_REVISION_ID } from '../api/cubicacionMock';
 import { createMockClient, MOCK_SEED, type MockOptions } from '../api/mock';
 import { paths } from '../app/paths';
@@ -82,20 +83,25 @@ describe('Cubicación', () => {
     expect(within(rows[1]).queryByText('0')).not.toBeInTheDocument();
   });
 
-  it('HU-19: asks for a revision with ready sources only; it shows as running and then completes', async () => {
-    const { router } = open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 4 } });
+  it('HU-19: asks for a revision with every ready source, says what stays out and why; it runs and then completes', async () => {
+    const client = createMockClient({ seed: true, cubicacion: { pollsToComplete: 4 } });
+    const create = vi.spyOn(client.cubicacion, 'createRevision');
+    const { router } = renderApp(paths.cubicacionNueva(PROJECT), { client });
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
-    const sources = within(form).getByRole('list', { name: 'Fuentes' });
-    expect(within(sources).getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).disabled)).toHaveLength(2);
-    expect(within(sources).getByText('Procesando')).toBeInTheDocument();
+    expect(await within(form).findByText('La cubicación revisará en conjunto 16 documentos del proyecto.', {}, LONG)).toBeInTheDocument();
+    const out = within(form).getByRole('list', { name: 'Fuera de la cubicación' });
+    expect(within(out).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(out).getByText('ARQ-04_Elevaciones.pdf').closest('li')).toHaveTextContent('Procesando');
+    expect(within(out).getByText('oferta-subcontrato.xlsx').closest('li')).toHaveTextContent('Formato no admitido');
+    expect(within(form).getByRole('status')).toHaveTextContent('1 documento se está preparando.');
 
-    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (0)' })));
-    expect(within(form).getByRole('alert')).toHaveTextContent('Elige al menos una fuente.');
-
-    await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
+    // No plan to choose: asking without the one in preparation is the person's explicit decision.
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación sin el que está en preparación' })));
     await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.cubicacionNueva(PROJECT)), LONG);
+    const sent = create.mock.calls[0][1];
+    expect(sent.sources).toHaveLength(16);
+    expect(sent.document_ids).toBeUndefined();
     expect(await screen.findByText(/El agente está cubicando/, {}, LONG)).toBeInTheDocument();
     expect(status()).toHaveTextContent('En curso');
 
@@ -105,13 +111,63 @@ describe('Cubicación', () => {
     await waitFor(() => expect(within(history).getAllByText('Completa')).toHaveLength(2), LONG);
   }, 15000);
 
+  it('CUB-01: uses the ready package by itself, sends its text documents and lists every member that stays out', async () => {
+    const doc = (id: string, path: string, extra: Partial<PackageDocument> = {}): PackageDocument => ({
+      id, path, byte_size: 10, suggested_category: 'otro', category: 'otro', decision: 'confirmado', reason: 'texto del servidor', source_file_id: null, ...extra,
+    });
+    const archive = (id: string, created_at: string, documents: PackageDocument[]) => ({ id, filename: `${id}.zip`, sha256: id, byte_size: 10, created_at, documents });
+    const client = createMockClient({
+      seed: true,
+      cubicacion: { pollsToComplete: 50 },
+      expediente: {
+        itemCount: { [PROJECT]: 71 },
+        archives: {
+          [PROJECT]: [
+            archive('viejo', '2026-12-18T10:00:00Z', [doc('old-dxf', 'cad/fundaciones.dxf')]),
+            archive('nuevo', '2026-12-19T10:00:00Z', [
+              doc('elev', 'planos/ARQ-04_Elevaciones.pdf', { category: 'arquitectura', source_file_id: 'ARQ-04:pdf' }),
+              doc('dxf', 'cad/fundaciones.dxf', { category: 'referencia' }),
+              doc('item', 'itemizado.xlsx', { category: 'itemizado' }),
+              doc('duda', 'anexos/plano-sin-rotulo.pdf', { decision: 'dudoso' }),
+              doc('rar', 'anexos/fotos.rar'),
+            ]),
+          ],
+        },
+      },
+    });
+    const create = vi.spyOn(client.cubicacion, 'createRevision');
+    renderApp(paths.cubicacionNueva(PROJECT), { client });
+    const user = userEvent.setup();
+    const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
+    expect(await within(form).findByText('La cubicación revisará en conjunto 17 documentos del proyecto.', {}, LONG)).toBeInTheDocument();
+    expect(within(form).getByText('Itemizado del mandante: 71 partidas.')).toBeInTheDocument();
+    expect(within(form).getByRole('list', { name: 'Itemizado' })).toHaveTextContent('Se usa como itemizado del mandante.');
+
+    const out = within(form).getByRole('list', { name: 'Fuera de la cubicación' });
+    const row = (name: string, index = 0) => within(out).getAllByText(name)[index].closest('li') as HTMLElement;
+    expect(row('ARQ-04_Elevaciones.pdf')).toHaveTextContent('Procesando');
+    expect(row('ARQ-04_Elevaciones.pdf')).toHaveTextContent('Arquitectura');
+    expect(row('ARQ-04_Elevaciones.pdf')).toHaveTextContent('Rev. B');
+    expect(row('plano-sin-rotulo.pdf')).toHaveTextContent('Su clasificación es dudosa y falta revisarla.');
+    expect(row('fotos.rar')).toHaveTextContent('El agente aún no puede leer este formato.');
+    expect(row('fundaciones.dxf')).toHaveTextContent('Hay una versión más nueva en otro paquete.');
+    expect(row('oferta-subcontrato.xlsx')).toHaveTextContent('Formato no admitido');
+    expect(within(out).getAllByRole('listitem')).toHaveLength(5);
+    expect(form).not.toHaveTextContent('texto del servidor');
+
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación sin el que está en preparación' })));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1), LONG);
+    const sent: CreateRevisionInput = create.mock.calls[0][1];
+    expect(sent.sources).toHaveLength(16);
+    expect(sent.document_ids).toEqual(['dxf']);
+  }, 15000);
+
   it('shows a failed revision with the message of its code, never the text of the server', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     open(paths.cubicacionNueva(PROJECT), { cubicacion: { pollsToComplete: 1, fail: () => ({ code: 'runner_lost', message: 'secret stack' }) } });
     const user = userEvent.setup();
     const form = await screen.findByRole('form', { name: 'Nueva cubicación' }, LONG);
-    await act(() => user.click(within(form).getByRole('button', { name: 'Elegir todas' })));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación (16)' })));
+    await act(() => user.click(within(form).getByRole('button', { name: 'Pedir cubicación sin el que está en preparación' })));
 
     await waitFor(() => expect(status()).toHaveTextContent('Fallida'), LONG);
     expect(screen.getByRole('alert')).toHaveTextContent('El agente dejó de responder y la cubicación se detuvo.');

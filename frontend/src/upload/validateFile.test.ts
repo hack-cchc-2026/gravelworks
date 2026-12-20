@@ -33,6 +33,18 @@ describe('validateFile', () => {
     expect(validateFile(file('plano.dwg', '', MAX_UPLOAD_BYTES + 1))).toMatchObject({ ok: false, reason: 'too_large' });
   });
 
+  it('accepts the ZIP of the project package by its extension, with the types browsers give it (CUB-01)', () => {
+    const zip = { ok: true, mime: 'application/zip', zip: true };
+    expect(validateFile(file('antecedentes.zip', 'application/zip'))).toEqual(zip);
+    expect(validateFile(file('ANTECEDENTES.ZIP', ''))).toEqual(zip);
+    expect(validateFile(file('antecedentes.zip', 'application/x-zip-compressed'))).toEqual(zip);
+    expect(validateFile(file('antecedentes.zip', 'application/octet-stream'))).toEqual(zip);
+    expect(validateFile(file('antecedentes.zip', 'text/html'))).toMatchObject({ ok: false, reason: 'unsupported_type' });
+    expect(validateFile(file('antecedentes.rar', 'application/zip'))).toMatchObject({ ok: false, reason: 'unsupported_type' });
+    expect(validateFile(file('antecedentes.zip', '', 0))).toMatchObject({ ok: false, reason: 'empty' });
+    expect(validateFile(file('antecedentes.zip', '', MAX_UPLOAD_BYTES + 1))).toMatchObject({ ok: false, reason: 'too_large' });
+  });
+
   it('does not take a DWG name with a foreign type as a DWG', () => {
     expect(validateFile(file('plano.dwg', 'text/html'))).toMatchObject({ ok: false, reason: 'unsupported_type' });
   });
@@ -57,7 +69,7 @@ describe('validateFile', () => {
     ]) {
       const result = validateFile(candidate);
       expect(result).toMatchObject({ ok: false, reason: 'unsupported_type' });
-      expect(result.ok === false && result.message).toBe('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG o DWG.');
+      expect(result.ok === false && result.message).toBe('Ese tipo de archivo no se admite. Sube un PDF, JPG, PNG, DWG o ZIP.');
     }
   });
 

@@ -4,6 +4,7 @@ import { useApi } from '../api/context';
 import { ApiError } from '../api/errors';
 import { isRunning, type CreateFeedbackInput, type CreateRevisionInput, type Revision, type RevisionSummary } from '../api/cubicacion';
 import { queryKeys } from '../api/queries';
+import { planPackage, type PackagePlan } from './packagePlan';
 
 export const POLL_MIN_MS = 1000;
 export const POLL_MAX_MS = 10_000;
@@ -20,6 +21,76 @@ export function pollDelay(createdAt: string, now = Date.now()): number {
 export function useCubicacionSources(projectId: string) {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.cubicacionSources(projectId), queryFn: () => api.cubicacion.listSources(projectId) });
+}
+
+const PACKAGE_REFRESH_MS = 3000;
+
+/**
+ * A backend without the study routes (Takeoff before the package integration) answers 404: that reads as a project
+ * with no package, so plans uploaded on their own keep working.
+ */
+const orNone = async <T,>(call: Promise<T>, none: T): Promise<T> => {
+  try {
+    return await call;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return none;
+    throw error;
+  }
+};
+
+/**
+ * The packages of the project, their partidas and the cubicación sources, joined into the plan of what goes to the
+ * agent (`planPackage`). All of it comes from the backend, so it survives a reload. While something is still being
+ * prepared it asks again every 3 s.
+ */
+export function usePackagePlan(projectId: string) {
+  const api = useApi();
+  const archives = useQuery({
+    queryKey: queryKeys.expedienteArchives(projectId),
+    queryFn: () => orNone(api.expediente.listArchives(projectId), []),
+  });
+  const items = useQuery({
+    queryKey: queryKeys.expedienteItems(projectId),
+    queryFn: () => orNone(api.expediente.countItems(projectId), 0),
+  });
+  const sources = useQuery({
+    queryKey: queryKeys.cubicacionSources(projectId),
+    queryFn: () => api.cubicacion.listSources(projectId),
+    refetchInterval: (query) => (query.state.data?.some((source) => source.status === 'processing') ? PACKAGE_REFRESH_MS : false),
+  });
+  const plan: PackagePlan | undefined = archives.data && sources.data ? planPackage(archives.data, sources.data) : undefined;
+  // A member linked to a plan the sources do not list yet reads as processing too: ask again until it shows.
+  const waiting = Boolean(plan && plan.processing > 0);
+  const refetchSources = sources.refetch;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => void refetchSources(), PACKAGE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [waiting, refetchSources]);
+  return {
+    plan,
+    archives: archives.data,
+    itemCount: items.data ?? 0,
+    isPending: archives.isPending || sources.isPending,
+    error: archives.error ?? sources.error,
+    refetch: () => Promise.all([archives.refetch(), sources.refetch(), items.refetch()]),
+  };
+}
+
+/** Uploads a ZIP and prepares it; the packages, partidas, sources and sheets are asked again afterwards. */
+export function usePrepareArchive(projectId: string) {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => api.expediente.prepareArchive(projectId, file),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.expedienteArchives(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.expedienteItems(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.cubicacionSources(projectId) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.pages(projectId) }),
+      ]),
+  });
 }
 
 /** The history. It keeps asking while a revision is pending or running, and stops when none is (or on leaving). */

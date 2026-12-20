@@ -29,6 +29,8 @@ export type UploadEntry = {
   mime: string;
   /** An AutoCAD DWG: it is converted to PDF (phase «converting») before the usual upload. `mime` is then the PDF's. */
   dwg?: boolean;
+  /** The ZIP of the project package: it skips this queue and is prepared whole by the backend (CUB-01). */
+  zip?: boolean;
 };
 
 export type UploadQueueOptions = {
