@@ -1,5 +1,7 @@
 import type { ApiClient, TakeoffScope, UploadProgress } from './client';
 import { createHttpAssistant } from './assistantHttp';
+import { createHttpCopiloto } from './copilotoHttp';
+import { createHttpProjectCopiloto } from './copilotoProyectoHttp';
 import { createHttpCubicacion } from './cubicacionHttp';
 import { createHttpEstudio } from './estudioHttp';
 import { createHttpPropuesta } from './propuestaHttp';
@@ -154,6 +156,8 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
 
     assistant: createHttpAssistant({ baseUrl, fetchFn }),
     cubicacion: createHttpCubicacion({ baseUrl, fetchFn }),
+    copiloto: createHttpCopiloto({ baseUrl, fetchFn }),
+    copilotoProyecto: createHttpProjectCopiloto({ baseUrl, fetchFn }),
     expediente: createHttpExpediente({ baseUrl, fetchFn }),
     estudio: createHttpEstudio({ baseUrl, fetchFn }),
     propuesta: createHttpPropuesta({ baseUrl, fetchFn }),

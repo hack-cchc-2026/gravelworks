@@ -29,6 +29,7 @@ import { PageEditorScreen } from '../screens/PageEditorScreen';
 import { RouteErrorScreen } from '../screens/RouteErrorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
+import { PreciosScreen } from '../precios/PreciosScreen';
 import { PublicosScreen } from '../publicos/PublicosScreen';
 import { SubgerenteScreen } from '../subgerente/SubgerenteScreen';
 import { TableroScreen } from '../tablero/TableroScreen';
@@ -51,6 +52,8 @@ const projectChildren: RouteObject[] = [
   { path: 'presupuesto', element: <PresupuestoScreen /> },
   // The working budget of the study, valued by the backend, to Excel and to the frozen offer.
   { path: 'propuesta', element: <PropuestaScreen /> },
+  // Unit prices of the tender from a CSV, into the catalog and onto the partidas.
+  { path: 'precios', element: <PreciosScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'estructura', element: <EstructuraScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },
