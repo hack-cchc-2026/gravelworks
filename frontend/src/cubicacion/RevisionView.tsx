@@ -16,6 +16,8 @@ import { paths } from '../app/paths';
 import { ComparePanel } from './ComparePanel';
 import { AgentNotes } from './AgentNotes';
 import { ApproveRevision } from './ApproveRevision';
+import { Sparkles } from 'lucide-react';
+import { openCopiloto } from '../copiloto/context';
 import { failureText, formatAmount, ITEM_STATUS_LABEL, ITEM_STATUS_TONE, itemCode, REVISION_STATUS_LABEL, REVISION_STATUS_TONE, feedbackSummary, unitLabel } from './format';
 import { ItemPanel } from './ItemPanel';
 import { RefineCard } from './RefineCard';
@@ -273,6 +275,9 @@ function PublishCard({
             {PUBLICATION_STATUS_LABEL[publication.status]}
           </span>
         )}
+        <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => openCopiloto('estudio')}>
+          <Sparkles aria-hidden="true" /> Preguntar sobre el estudio
+        </button>
         {(!publication || retry) && (
           <button type="button" className="gw-btn gw-btn--sm" disabled={publish.isPending} aria-busy={publish.isPending} onClick={() => publish.mutate()}>
             {retry ? 'Reintentar la publicación' : 'Publicar en el estudio'}
@@ -505,6 +510,11 @@ export function RevisionView({ projectId, revisionId }: { projectId: string; rev
         </span>
         {revision.origin === 'manual' && <span className="gw-badge gw-badge--outline">Editada a mano</span>}
         {doc?.item_list_origin === 'proposed' && <span className="gw-badge gw-badge--outline">Partidas propuestas</span>}
+        {(revision.status === 'completed' || revision.status === 'draft') && (
+          <button type="button" className="gw-btn gw-btn--sm" onClick={() => openCopiloto('cubicacion')}>
+            <Sparkles aria-hidden="true" /> Preguntar al copiloto
+          </button>
+        )}
         {revision.status === 'completed' && <EditButton projectId={projectId} revision={revision} />}
       </header>
       {revision.input?.manifest && <FrozenManifestNote manifest={revision.input.manifest} />}

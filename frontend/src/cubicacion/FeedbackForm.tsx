@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { errorMessage } from '../api';
 import type { CreateFeedbackInput, CubicacionItem, FeedbackAction } from '../api/cubicacion';
 import { parseQuantity, UNITS, unitLabel } from './format';
+import { Modal } from '../gestion/Modal';
 import { useCreateFeedback } from './queries';
 
 /** What the reviewer wants to say about a partida, in plain words. Each one maps to one API action. */
@@ -58,6 +59,7 @@ export function FeedbackForm({
 }) {
   const create = useCreateFeedback(projectId, revisionId);
   const ids = useId();
+  const [open, setOpen] = useState(false);
   const offered = (Object.keys(INTENTS) as Intent[]).filter((key) => key === 'other' || actions.includes(INTENTS[key].action));
   const [intent, setIntent] = useState<Intent>(offered[0] ?? 'other');
   const [otherAction, setOtherAction] = useState<OtherAction>('edit_scope');
@@ -116,9 +118,22 @@ export function FeedbackForm({
       setMissing('');
       setWhere('');
       setRationale('');
+      setOpen(false);
     } catch (error) {
       setNotice({ tone: 'error', text: errorMessage(error) });
     }
+  }
+
+  function openForm() {
+    setNotice(null);
+    setProblems({});
+    setOpen(true);
+  }
+
+  function close() {
+    setProblems({});
+    if (notice?.tone === 'error') setNotice(null);
+    setOpen(false);
   }
 
   const invalid = (field: keyof Problems) =>
@@ -131,8 +146,31 @@ export function FeedbackForm({
     ) : null;
 
   return (
-    <form className="gw-cub__block gw-cub__feedback" onSubmit={submit} aria-label="Corregir la partida" noValidate>
-      <h3>Corregir esta partida</h3>
+    <div className="gw-cub__block gw-cub__feedback">
+      <button type="button" className="gw-btn gw-btn--sm gw-cub__dialog-open" aria-haspopup="dialog" onClick={openForm}>
+        Corregir
+      </button>
+      {!open && notice?.tone === 'ok' && (
+        <p className="gw-muted" role="status">
+          {notice.text}
+        </p>
+      )}
+      {open && (
+        <Modal
+          title="Corregir la partida"
+          onClose={close}
+          foot={
+            <>
+              <button type="button" className="gw-btn gw-btn--text" onClick={close}>
+                Cancelar
+              </button>
+              <button type="submit" form={ids} className="gw-btn gw-btn--primary" disabled={create.isPending} aria-busy={create.isPending}>
+                Guardar
+              </button>
+            </>
+          }
+        >
+          <form id={ids} className="gw-cub__dialog-form" onSubmit={submit} aria-label="Corregir la partida" noValidate>
       <fieldset className="gw-cub__intents">
         <legend className="gw-label">¿Qué quieres decir?</legend>
         {(Object.keys(INTENTS) as Intent[]).filter(shown).map((key) => (
@@ -222,16 +260,14 @@ export function FeedbackForm({
         {error('rationale')}
       </div>
 
-      {notice && (
-        <p className={notice.tone === 'ok' ? 'gw-muted' : 'gw-field-error'} role={notice.tone === 'ok' ? 'status' : 'alert'}>
-          {notice.text}
-        </p>
-      )}
-      <div className="gw-cub__actions">
-        <button type="submit" className="gw-btn gw-btn--primary" disabled={create.isPending} aria-busy={create.isPending}>
-          Guardar corrección
-        </button>
-      </div>
     </form>
+          {notice?.tone === 'error' && (
+            <p className="gw-field-error" role="alert">
+              {notice.text}
+            </p>
+          )}
+        </Modal>
+      )}
+    </div>
   );
 }

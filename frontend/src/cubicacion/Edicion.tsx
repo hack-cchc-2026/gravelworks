@@ -115,9 +115,12 @@ export function EdicionBar({ projectId, revisionId, pageId, readOnly = false }: 
             </select>
           </label>
         )}
-        <Link className="gw-btn gw-btn--sm" to={back}>
-          Volver a la cubicación
-        </Link>
+        {/* Read-only, the back arrow of the pill already goes to the cubicación. */}
+        {!readOnly && (
+          <Link className="gw-btn gw-btn--sm" to={back}>
+            Volver a la cubicación
+          </Link>
+        )}
         {isDraft && (
           <button type="button" className="gw-btn gw-btn--sm gw-btn--primary" disabled={close.isPending || pending || mutating} aria-busy={close.isPending} onClick={() => void closeRevision()}>
             Cerrar revisión

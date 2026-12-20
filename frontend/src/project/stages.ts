@@ -49,6 +49,7 @@ export const STAGES: readonly Stage[] = [
     // The licitación is a page inside the itemizado, so it keeps this tab.
     tabs: [
       { segment: 'itemizado', label: 'Itemizado' },
+      { segment: 'precios', label: 'Precios unitarios' },
       { segment: 'presupuesto', label: 'Presupuesto' },
       { segment: 'propuesta', label: 'Propuesta' },
       { segment: 'materiales', label: 'Materiales' },

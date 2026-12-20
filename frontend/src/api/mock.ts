@@ -5,6 +5,8 @@
  */
 import { areValidQuantities, BACKEND_DEFAULT_QUANTITY, qkey } from '../domain/quantityMatrix';
 import { createMockAssistant } from './assistantMock';
+import { createMockCopiloto } from './copilotoMock';
+import { createMockProjectCopiloto } from './copilotoProyectoMock';
 import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMock';
 import { createMockEstudio, type MockEstudioOptions } from './estudioMock';
 import { createMockPropuesta } from './propuestaMock';
@@ -600,7 +602,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     return totals;
   }
 
-  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'expediente' | 'estudio' | 'propuesta'> = {
+  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'copiloto' | 'copilotoProyecto' | 'expediente' | 'estudio' | 'propuesta'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -854,12 +856,17 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
       textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
   const expediente = createMockExpediente({ delayMs, uuid, now, ...options.expediente });
-  const cubicacion = createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, listArchives: expediente.listArchives, ...options.cubicacion }, bridge);
+  const baseCubicacion = createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, listArchives: expediente.listArchives, ...options.cubicacion }, bridge);
+  // The copiloto reads the cubicación and records the key of what the browser confirms (spec 012).
+  const { copiloto, cubicacion, createdWith } = createMockCopiloto(baseCubicacion, { delayMs, uuid, now });
+  const copilotoProyecto = createMockProjectCopiloto(copiloto, cubicacion, createdWith, { delayMs, uuid, now });
   const estudio = createMockEstudio({ seed: options.seed, cubicacion, delayMs, uuid, now, ...options.estudio });
   const withCubicacion = {
     ...client,
     expediente,
     cubicacion,
+    copiloto,
+    copilotoProyecto,
     estudio,
     propuesta: createMockPropuesta({ estudio, delayMs, uuid, now }),
   };

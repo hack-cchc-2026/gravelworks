@@ -25,7 +25,14 @@ const itemOf = (title: string | RegExp) => {
   if (!found) throw new Error(`no item ${String(title)}`);
   return found;
 };
-const questionOf = (item: HTMLElement) => within(item).getByRole('textbox', { name: 'Pregunta para el mandante' }) as HTMLTextAreaElement;
+/** The question as the card shows it, in plain text. */
+const shownQuestion = (item: HTMLElement) => within(item).getByRole('button', { name: 'Editar pregunta' }).previousElementSibling?.textContent ?? '';
+/** Opens the dialog that edits the question of a card and returns its field. */
+async function editQuestion(user: ReturnType<typeof userEvent.setup>, item: HTMLElement) {
+  await user.click(within(item).getByRole('button', { name: 'Editar pregunta' }));
+  return within(screen.getByRole('dialog', { name: 'Pregunta para el mandante' })).getByRole('textbox', { name: 'Pregunta para el mandante' }) as HTMLTextAreaElement;
+}
+const closeEdit = (user: ReturnType<typeof userEvent.setup>) => user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Listo' }));
 
 function readBlob(blob: Blob): Promise<ArrayBuffer> {
   return new Promise((resolve, reject) => {
@@ -53,7 +60,7 @@ describe('PendientesScreen', () => {
     const sheet = itemOf('Hoja A-102');
     expect(within(sheet).getByText('Hoja sin escala')).toBeInTheDocument();
     expect(within(sheet).getByText('Falta fijar la escala')).toBeInTheDocument();
-    expect(questionOf(sheet).value).toBe('La hoja A-102 no indica escala. ¿Pueden confirmar la escala o una cota de referencia?');
+    expect(shownQuestion(sheet)).toBe('La hoja A-102 no indica escala. ¿Pueden confirmar la escala o una cota de referencia?');
 
     const muro = itemOf('Muro perimetral');
     expect(within(muro).getByText('Falta el alto')).toBeInTheDocument();
@@ -84,32 +91,40 @@ describe('PendientesScreen', () => {
   it('edits a question, saves it in the browser and brings back the proposed one', async () => {
     const { user } = await open();
     const sheet = itemOf('Hoja A-102');
-    await user.clear(questionOf(sheet));
-    await user.type(questionOf(sheet), 'Necesitamos la escala de A-102.');
-    expect(questionOf(sheet).value).toBe('Necesitamos la escala de A-102.');
+    const field = await editQuestion(user, sheet);
+    await user.clear(field);
+    await user.type(field, 'Necesitamos la escala de A-102.');
+    expect(field.value).toBe('Necesitamos la escala de A-102.');
+    // It saves while typing: the card shows it behind the dialog.
+    expect(shownQuestion(sheet)).toBe('Necesitamos la escala de A-102.');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({ 'escala:pg-102': 'Necesitamos la escala de A-102.' });
+    await closeEdit(user);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'Editar pregunta' })).toHaveFocus();
 
-    // Dropping a saved edit asks first, in place; cancelling keeps it.
+    // Dropping a saved edit asks first; cancelling keeps it.
     await chooseFromMenu(user, 'Más acciones de Hoja A-102', 'Restaurar pregunta', sheet);
-    expect(within(sheet).getByRole('alertdialog', { name: 'Restaurar pregunta' })).toBeInTheDocument();
-    await user.click(within(sheet).getByRole('button', { name: 'Cancelar' }));
-    expect(questionOf(sheet).value).toBe('Necesitamos la escala de A-102.');
+    const ask = screen.getByRole('alertdialog', { name: 'Restaurar pregunta' });
+    expect(ask).toHaveTextContent('¿Volver a la pregunta original? Se pierde lo que editaste.');
+    await user.click(within(ask).getByRole('button', { name: 'Cancelar' }));
+    expect(shownQuestion(sheet)).toBe('Necesitamos la escala de A-102.');
     expect(within(sheet).getByRole('button', { name: 'Más acciones de Hoja A-102' })).toHaveFocus();
 
     await chooseFromMenu(user, 'Más acciones de Hoja A-102', 'Restaurar pregunta', sheet);
-    await user.click(within(within(sheet).getByRole('alertdialog')).getByRole('button', { name: 'Restaurar pregunta' }));
-    expect(questionOf(sheet).value).toContain('no indica escala');
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Restaurar pregunta' }));
+    expect(shownQuestion(sheet)).toContain('no indica escala');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').edits).toEqual({});
   });
 
   it('keeps the edit when the screen is opened again', async () => {
     const first = await open();
-    await first.user.type(questionOf(itemOf('Hoja A-103')), ' Gracias.');
+    await first.user.type(await editQuestion(first.user, itemOf('Hoja A-103')), ' Gracias.');
+    await closeEdit(first.user);
     first.unmount();
     setPendientesStore(null);
 
     await open();
-    expect(questionOf(itemOf('Hoja A-103')).value).toMatch(/Gracias\.$/);
+    expect(shownQuestion(itemOf('Hoja A-103'))).toMatch(/Gracias\.$/);
   });
 
   it('marks a pending as resolved: it leaves the list and shows under Resueltos', async () => {
@@ -155,7 +170,7 @@ describe('PendientesScreen', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(6);
     const own = screen.getAllByRole('listitem').at(-1) as HTMLElement;
     expect(within(own).getByText('Consulta propia', { selector: '.gw-badge' })).toBeInTheDocument();
-    expect(questionOf(own).value).toBe('¿Hay planos de estructura?');
+    expect(shownQuestion(own)).toBe('¿Hay planos de estructura?');
     expect(screen.getByRole('textbox', { name: 'Agregar una consulta propia' })).toHaveValue('');
     expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').custom).toHaveLength(1);
   });
@@ -172,9 +187,10 @@ describe('PendientesScreen', () => {
       return { ...view, own };
     }
 
-    it('asks first, in line, with Cancelar and a danger button', async () => {
-      const { own } = await withOwn();
-      const question = within(own).getByRole('alertdialog', { name: 'Borrar consulta' });
+    it('asks first, in a dialog, with Cancelar and a danger button', async () => {
+      await withOwn();
+      const question = screen.getByRole('alertdialog', { name: 'Borrar consulta' });
+      expect(question).toHaveTextContent('¿Borrar esta consulta? No se puede deshacer.');
       expect(within(question).getByRole('button', { name: 'Cancelar' })).toHaveFocus();
       expect(within(question).getByRole('button', { name: 'Borrar consulta' })).toHaveClass('gw-btn--danger-solid');
       expect(screen.getAllByRole('listitem')).toHaveLength(6);
@@ -182,7 +198,7 @@ describe('PendientesScreen', () => {
 
     it('keeps the query on Cancelar and returns the focus to its ⋮', async () => {
       const { own, user } = await withOwn();
-      await user.click(within(own).getByRole('button', { name: 'Cancelar' }));
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }));
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       expect(within(own).getByRole('button', { name: 'Más acciones de la consulta propia' })).toHaveFocus();
       expect(screen.getAllByRole('listitem')).toHaveLength(6);
@@ -196,8 +212,8 @@ describe('PendientesScreen', () => {
     });
 
     it('deletes it on confirming', async () => {
-      const { own, user } = await withOwn();
-      await user.click(within(own).getByRole('button', { name: 'Borrar consulta' }));
+      const { user } = await withOwn();
+      await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar consulta' }));
       expect(screen.getAllByRole('listitem')).toHaveLength(5);
       expect(JSON.parse(localStorage.getItem(`gw:pendientes:${PROJECT_ID}`) ?? '{}').custom).toEqual([]);
     });
@@ -207,8 +223,10 @@ describe('PendientesScreen', () => {
     const { user } = await open();
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
     await user.click(within(itemOf('Hoja A-103')).getByRole('button', { name: 'Resolver' }));
-    await user.clear(questionOf(itemOf('Hoja A-102')));
-    await user.type(questionOf(itemOf('Hoja A-102')), 'Confirmen la escala de A-102.');
+    const field = await editQuestion(user, itemOf('Hoja A-102'));
+    await user.clear(field);
+    await user.type(field, 'Confirmen la escala de A-102.');
+    await closeEdit(user);
 
     await user.click(screen.getByRole('button', { name: 'Copiar' }));
 

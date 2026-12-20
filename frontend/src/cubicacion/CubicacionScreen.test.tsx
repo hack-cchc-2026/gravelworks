@@ -190,18 +190,21 @@ describe('Cubicación', () => {
     const user = userEvent.setup();
     await table();
     const panel = await openItem('1.2');
-    const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
+    await act(() => user.click(within(panel).getByRole('button', { name: 'Corregir' })));
+    const dialog = screen.getByRole('dialog', { name: 'Corregir la partida' });
+    const form = within(dialog).getByRole('form', { name: 'Corregir la partida' });
 
     // Quantity, unit and rationale are required.
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar corrección' })));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(within(form).getByText('Escribe una cantidad, por ejemplo 166 o 166,5.')).toBeInTheDocument();
     expect(within(form).getByText('Escribe por qué cambia la cantidad.')).toBeInTheDocument();
 
     await act(() => user.type(within(form).getByLabelText('Cantidad nueva'), '166'));
     expect(within(form).getByLabelText('Unidad')).toHaveValue('ml');
     await act(() => user.type(within(form).getByLabelText('Por qué'), 'Predio de 35 × 48 m; falta levantamiento'));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar corrección' })));
-    expect(await within(form).findByRole('status')).toHaveTextContent('Corrección guardada');
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
+    expect(await within(panel).findByRole('status')).toHaveTextContent('Corrección guardada');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const refine = await screen.findByRole('region', { name: 'Correcciones de la revisión' });
     expect(within(refine).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
@@ -283,13 +286,15 @@ describe('Cubicación', () => {
     );
 
     const panel = await openItem('1.2');
-    const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
+    await act(() => user.click(within(panel).getByRole('button', { name: 'Corregir' })));
+    const dialog = screen.getByRole('dialog', { name: 'Corregir la partida' });
+    const form = within(dialog).getByRole('form', { name: 'Corregir la partida' });
     await act(() => user.type(within(form).getByLabelText('Cantidad nueva'), '166'));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar corrección' })));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(within(form).getByText('Escribe por qué cambia la cantidad.')).toBeInTheDocument();
     await act(() => user.type(within(form).getByLabelText('Por qué'), 'Predio medido por el estimador'));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar corrección' })));
-    expect(await within(form).findByRole('status')).toHaveTextContent('Se aplica al cerrar');
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
+    expect(await within(panel).findByRole('status')).toHaveTextContent('Se aplica al cerrar');
     const draftCard = screen.getByRole('region', { name: 'Edición en borrador' });
     await act(() => user.click(within(draftCard).getByRole('button', { name: 'Cerrar revisión' })));
     await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);

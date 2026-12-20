@@ -46,7 +46,7 @@ describe('stages data', () => {
   it('lists the three stages with the tabs of each, in order', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
       ['Medir', ['Hojas', 'Cubicación']],
-      ['Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+      ['Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
       ['Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     ]);
   });
@@ -112,11 +112,11 @@ describe('the stages in the head of the project', () => {
   it.each([
     [paths.project(PROJECT_ID), 'Medir', ['Hojas', 'Cubicación']],
     [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', 'Cubicación']],
-    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
-    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.materiales(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
+    [paths.flujo(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Precios unitarios', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
     [paths.norma(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     [paths.pendientes(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     [paths.versiones(PROJECT_ID), 'Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],

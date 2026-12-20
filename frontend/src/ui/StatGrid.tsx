@@ -17,7 +17,7 @@ export function StatGrid({ label, children }: StatGridProps) {
 }
 
 type StatCardProps = {
-  /** What the figure counts, beside it on the same line: «por aprobar». */
+  /** What the figure counts, below it: «por aprobar». */
   label: string;
   value: ReactNode;
   /** «danger»: the figure asks for action now (urgent items); only when it is not zero. */
@@ -25,13 +25,16 @@ type StatCardProps = {
   /** A figure that filters the list to what it counts: a toggle button, pressed while its filter is on. */
   onClick?: () => void;
   pressed?: boolean;
+  /** A small icon before the figure (lucide, 16 px), decorative. */
+  icon?: ReactNode;
 };
 
-/** One figure: the number and what it counts, on one line; a long label wraps beside the number, never under it. */
-export function StatCard({ label, value, tone, onClick, pressed }: StatCardProps) {
+/** One figure: a prominent value with a supporting label below it; long labels wrap. */
+export function StatCard({ label, value, tone, onClick, pressed, icon }: StatCardProps) {
   const className = tone ? `gw-card gw-stat gw-stat--${tone}` : 'gw-card gw-stat';
   const body = (
     <>
+      {icon && <span className="gw-stat__icon" aria-hidden="true">{icon}</span>}
       <span className="gw-num gw-stat__value">{value}</span>
       <span className="gw-muted gw-stat__label">{label}</span>
     </>

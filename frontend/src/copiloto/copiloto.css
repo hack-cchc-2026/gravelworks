@@ -1,0 +1,305 @@
+/*
+ * Copiloto of the project in the side panel (spec 013). It is the assistant dock (assistant.css) with its own
+ * pieces: the context of the conversation, plain text replies and the proposal cards. Only tokens and gw-* classes.
+ */
+
+/*
+ * The transcript is the containing block of what is positioned inside it (the gw-sr-only speaker labels): without
+ * it they hang from the panel, make it taller than its box and the panel scrolls away from its header.
+ */
+.gw-copiloto .gw-assistant__transcript {
+  position: relative;
+}
+
+/* What the conversation is about: a chip, or a choice between the revision and its study. */
+.gw-copiloto__context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: var(--hairline) solid var(--color-divider);
+}
+
+.gw-copiloto__context-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-copiloto__segmented {
+  max-width: 100%;
+}
+
+.gw-copiloto__notice {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+  color: var(--color-on-info-soft);
+  font-size: var(--text-sm);
+}
+
+/* The text of the model and of the person is plain: keep its line breaks, never interpret it. */
+.gw-copiloto__plain {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gw-copiloto__reply {
+  display: grid;
+  gap: var(--space-2-5);
+  justify-items: start;
+}
+
+.gw-copiloto__reply > * {
+  max-width: 100%;
+}
+
+.gw-copiloto__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.gw-copiloto__divider::before,
+.gw-copiloto__divider::after {
+  content: '';
+  flex: 1;
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-copiloto__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto__afinar {
+  display: grid;
+  gap: var(--space-1-5);
+  width: 100%;
+}
+
+.gw-copiloto__afinar-tema {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.gw-copiloto__empty p {
+  line-height: var(--leading-body);
+}
+
+.gw-copiloto__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* A proposal: compact, its main action at hand. */
+.gw-copiloto-card {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--ring-card);
+}
+
+.gw-copiloto-card:is(.is-confirmed, .is-dismissed, .is-expired) {
+  background: var(--color-surface-sunken);
+}
+
+.gw-copiloto-card[aria-disabled='true'] {
+  opacity: var(--opacity-disabled);
+}
+
+.gw-copiloto-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.gw-copiloto-card__icon {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.gw-copiloto-card__kind {
+  flex: 1;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.gw-copiloto-card__title {
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+}
+
+.gw-copiloto-card__target {
+  color: var(--color-text-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__changes {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__changes th,
+.gw-copiloto-card__changes td {
+  padding: var(--space-1-5) 0;
+  border-top: var(--hairline) solid var(--color-divider);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+/* Data labels in mono, as in every sheet of the app. */
+.gw-copiloto-card__changes tbody th {
+  width: 40%;
+  padding-right: var(--space-3);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+}
+
+.gw-copiloto-card__changes td .gw-copiloto__plain {
+  overflow-wrap: break-word;
+}
+
+.gw-copiloto-card__changes tr.is-total th,
+.gw-copiloto-card__changes tr.is-total td {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-copiloto-card__before {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-border-strong);
+}
+
+.gw-copiloto-card__after {
+  font-weight: var(--weight-medium);
+}
+
+svg.gw-copiloto-card__arrow {
+  width: var(--icon-size-xs);
+  height: var(--icon-size-xs);
+  margin: 0 var(--space-1-5);
+  color: var(--color-text-muted);
+  vertical-align: middle;
+}
+
+.gw-copiloto-card__payload {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__payload > div {
+  display: grid;
+  grid-template-columns: minmax(96px, max-content) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.gw-copiloto-card__payload dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.gw-copiloto-card__payload dd {
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.gw-copiloto-card__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-1-5);
+  padding-top: var(--space-2);
+  border-top: var(--hairline) solid var(--color-divider);
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__total-figures {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: auto;
+}
+
+.gw-copiloto-card__signed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.gw-copiloto-card__total-label {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.gw-copiloto-card__blockers {
+  flex-basis: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.gw-copiloto-card__note {
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
+}
+
+.gw-copiloto-card__rationale {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__reviewer {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-copiloto-card__done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--color-on-success-soft);
+  font-size: var(--text-sm);
+}
+
+.gw-copiloto-card__done svg {
+  width: var(--icon-size-sm);
+  height: var(--icon-size-sm);
+}

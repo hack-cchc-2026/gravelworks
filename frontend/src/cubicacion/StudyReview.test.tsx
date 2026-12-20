@@ -27,6 +27,12 @@ async function openItem(code: string) {
 }
 
 /** A client whose study already received the seeded revision (the simulated publication 03 → 04). */
+/** Opens the decisions dialog of the panel; returns the dialog. */
+async function openDecision(decisions: HTMLElement) {
+  await act(() => userEvent.setup().click(within(decisions).getByRole('button', { name: /^(Decidir|Cambiar decisión)$/ })));
+  return screen.getByRole('dialog', { name: 'Decisiones del estudio' });
+}
+
 async function publishedClient() {
   const client = createMockClient({ seed: true });
   await client.estudio.publishRevision(PROJECT, SEEDED_REVISION_ID);
@@ -84,22 +90,26 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     const decisions = within(panel).getByRole('region', { name: 'Decisiones del estudio' });
     expect(within(decisions).getByTestId('study-version')).toHaveTextContent('Versión 2 · Propuesta del agente');
 
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Aprobar' })));
-    expect(within(decisions).getByRole('alert')).toHaveTextContent('Escribe quién revisa.');
+    let dialog = await openDecision(decisions);
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Aprobar' })));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Escribe quién revisa.');
     expect(decide).not.toHaveBeenCalled();
 
-    await act(() => user.type(within(decisions).getByLabelText('Revisor'), 'Ana Pérez'));
-    await act(() => user.type(within(decisions).getByLabelText('Motivo'), 'Cuadra con la memoria'));
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Aprobar' })));
+    await act(() => user.type(within(dialog).getByLabelText('Revisor'), 'Ana Pérez'));
+    await act(() => user.type(within(dialog).getByLabelText('Motivo'), 'Cuadra con la memoria'));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Aprobar' })));
     expect(await within(decisions).findByRole('status')).toHaveTextContent('Guardado en la versión 3');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     const item = (await client.estudio.listItems(PROJECT)).find((entry) => entry.code === '1.2') as ItemOut;
     expect(decide).toHaveBeenLastCalledWith(PROJECT, item.id, { version: 2, reviewer: 'Ana Pérez', reason: 'Cuadra con la memoria', approval: 'aprobado' });
     expect(within(rowOf('1.2')).getByText('Aprobada')).toBeInTheDocument();
     expect(within(rowOf('1.2')).getByText('Inclusión pendiente')).toBeInTheDocument();
 
     // The reviewer is remembered; the inclusion goes on the new version and keeps the approval.
-    await act(() => user.type(within(decisions).getByLabelText('Motivo'), 'Parte del contrato'));
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Incluir' })));
+    dialog = await openDecision(decisions);
+    expect(within(dialog).getByLabelText('Revisor')).toHaveValue('Ana Pérez');
+    await act(() => user.type(within(dialog).getByLabelText('Motivo'), 'Parte del contrato'));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Incluir' })));
     await waitFor(() => expect(within(rowOf('1.2')).getByText('Incluida')).toBeInTheDocument());
     expect(decide).toHaveBeenLastCalledWith(PROJECT, item.id, { version: 3, reviewer: 'Ana Pérez', reason: 'Parte del contrato', inclusion: 'incluido' });
     expect(within(rowOf('1.2')).getByText('Aprobada')).toBeInTheDocument();
@@ -112,9 +122,10 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     await table();
     const user = userEvent.setup();
     const decisions = within(await openItem('1.2')).getByRole('region', { name: 'Decisiones del estudio' });
-    await act(() => user.type(within(decisions).getByLabelText('Revisor'), 'Ana'));
-    await act(() => user.type(within(decisions).getByLabelText('Motivo'), 'Falta el levantamiento de deslindes'));
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Pedir información' })));
+    const dialog = await openDecision(decisions);
+    await act(() => user.type(within(dialog).getByLabelText('Revisor'), 'Ana'));
+    await act(() => user.type(within(dialog).getByLabelText('Motivo'), 'Falta el levantamiento de deslindes'));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Pedir información' })));
     await waitFor(() => expect(within(rowOf('1.2')).getByText('Devuelta')).toBeInTheDocument());
     expect(decide.mock.calls[0][2]).toMatchObject({ approval: 'devuelto', reason: 'Pide información: Falta el levantamiento de deslindes' });
     expect(within(decisions).getByText('Pide información: Falta el levantamiento de deslindes')).toBeInTheDocument();
@@ -132,14 +143,15 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     const item = (await client.estudio.listItems(PROJECT)).find((entry) => entry.code === '1.2') as ItemOut;
     (client.estudio as typeof client.estudio & { bump(projectId: string, itemId: string): void }).bump(PROJECT, item.id);
 
-    await act(() => user.type(within(decisions).getByLabelText('Revisor'), 'Ana'));
-    await act(() => user.type(within(decisions).getByLabelText('Motivo'), 'Fuera del contrato'));
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Excluir' })));
-    expect(await within(decisions).findByRole('alert')).toHaveTextContent('Otra persona cambió esta partida mientras la revisabas.');
+    const dialog = await openDecision(decisions);
+    await act(() => user.type(within(dialog).getByLabelText('Revisor'), 'Ana'));
+    await act(() => user.type(within(dialog).getByLabelText('Motivo'), 'Fuera del contrato'));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Excluir' })));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Otra persona cambió esta partida mientras la revisabas.');
     await waitFor(() => expect(within(decisions).getByTestId('study-version')).toHaveTextContent('Versión 3'));
     // What the person typed stays, so the retry is one click.
-    expect(within(decisions).getByLabelText('Motivo')).toHaveValue('Fuera del contrato');
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Excluir' })));
+    expect(within(dialog).getByLabelText('Motivo')).toHaveValue('Fuera del contrato');
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Excluir' })));
     expect(await within(decisions).findByRole('status')).toHaveTextContent('Guardado en la versión 4');
     expect(within(rowOf('1.2')).getByText('Excluida')).toBeInTheDocument();
   }, 20000);
@@ -149,13 +161,18 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     await table();
     const user = userEvent.setup();
     const decisions = within(await openItem('1.2')).getByRole('region', { name: 'Decisiones del estudio' });
-    expect(within(decisions).getByRole('button', { name: 'Aprobar' })).toBeDisabled();
-    expect(within(decisions).getByRole('button', { name: 'Incluir' })).toBeEnabled();
+    let dialog = await openDecision(decisions);
+    expect(within(dialog).getByRole('button', { name: 'Aprobar' })).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: 'Incluir' })).toBeEnabled();
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Cancelar' })));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const card = screen.getByRole('region', { name: 'Publicación en el estudio' });
     await act(() => user.click(within(card).getByRole('button', { name: 'Publicar en el estudio' })));
     expect(await within(card).findByRole('list', { name: 'Resultado de la publicación' })).toHaveTextContent('Propuestas 71');
-    await waitFor(() => expect(within(decisions).getByRole('button', { name: 'Aprobar' })).toBeEnabled());
+    await waitFor(() => expect(within(decisions).queryByText(/Sin cantidad en el estudio todavía/)).not.toBeInTheDocument());
+    dialog = await openDecision(decisions);
+    expect(within(dialog).getByRole('button', { name: 'Aprobar' })).toBeEnabled();
   });
 
   it('CUB-03: publication with status, rejected partidas with their reason, and a held proposal adopted from its panel', async () => {
@@ -179,12 +196,15 @@ describe('Cubicación › estudio por partida (CUB-02)', () => {
     await act(() => user.click(within(card).getByRole('button', { name: 'Revisar y adoptar 1.2' })));
     const decisions = within(screen.getByRole('region', { name: /^Partida 1\.2$/ })).getByRole('region', { name: 'Decisiones del estudio' });
     expect(within(decisions).getByRole('note')).toHaveTextContent('propuesta nueva del agente retenida');
-    await act(() => user.type(within(decisions).getByLabelText('Revisor'), 'Ana'));
-    await act(() => user.type(within(decisions).getByLabelText('Motivo'), 'La propuesta del agente corrige el deslinde'));
-    await act(() => user.click(within(decisions).getByRole('button', { name: 'Adoptar la propuesta' })));
+    const dialog = await openDecision(decisions);
+    await act(() => user.type(within(dialog).getByLabelText('Revisor'), 'Ana'));
+    await act(() => user.type(within(dialog).getByLabelText('Motivo'), 'La propuesta del agente corrige el deslinde'));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Adoptar la propuesta' })));
     expect(await within(decisions).findByRole('status')).toHaveTextContent('Propuesta adoptada en la versión 3');
     expect(await within(card).findByText('Adoptada en la versión 3 por Ana')).toBeInTheDocument();
-    await waitFor(() => expect(within(decisions).queryByRole('button', { name: 'Adoptar la propuesta' })).not.toBeInTheDocument());
+    await waitFor(() => expect(within(decisions).queryByRole('note')).not.toBeInTheDocument());
+    const reopened = await openDecision(decisions);
+    expect(within(reopened).queryByRole('button', { name: 'Adoptar la propuesta' })).not.toBeInTheDocument();
   }, 20000);
 
   it.each([

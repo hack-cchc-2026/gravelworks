@@ -41,6 +41,9 @@
 }
 
 .gw-itemizado__table thead th {
+  background: var(--color-surface-sunken);
+  font-family: var(--font-mono);
+  letter-spacing: var(--tracking-caption);
   padding-top: var(--space-4);
   padding-bottom: var(--space-3);
   color: var(--color-text-muted);
@@ -100,7 +103,7 @@
   position: sticky;
   top: 0;
   padding-block: var(--space-3);
-  background: var(--color-surface);
+  background: var(--color-surface-sunken);
 }
 
 /* The sticky header is no longer clipped by a scroll box: it keeps the round corners of the card itself. */

@@ -1,431 +1,131 @@
-/* Cubicación tab. Only tokens of styles/tokens.css and classes of styles/components.css. */
-
-.gw-cub {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--gap-section);
-  width: 100%;
-  min-width: 0;
-}
-
-/* The revisions as one compact row above the work, not a tall column beside it. */
-.gw-cub__revs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gw-cub__rev {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
-  border-radius: var(--radius-md, 10px);
-  background: var(--color-surface, #fff);
-  color: inherit;
-  text-decoration: none;
-  font-size: var(--text-sm);
-}
-
-.gw-cub__rev:hover {
-  background: var(--color-surface-hover, #faf8f2);
-}
-
-.gw-cub__rev.is-selected {
-  border-color: var(--color-accent, #d9a441);
-  background: var(--color-accent-soft, #fff7e6);
-}
-
-.gw-cub__rev-title {
-  font-weight: 600;
-}
-
-.gw-cub__rev-meta {
-  font-size: var(--text-xs);
-}
-
-.gw-cub__notes-summary {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.gw-cub__notes-body {
-  display: grid;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-}
-
-.gw-cub__notes-body h3 {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-sm);
-}
-
-.gw-cub__main,
-.gw-cub__form,
-.gw-cub__compare,
-.gw-cub__refine {
-  display: grid;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.gw-cub__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.gw-cub__head > h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-
-.gw-cub__head > .gw-btn:last-child {
-  margin-left: auto;
-}
-
-.gw-cub__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-}
-
-.gw-cub__sources .gw-list__row {
-  gap: var(--space-2) var(--space-3);
-}
-
-/* One antecedent: name first, then kind, version and state; the reason wraps under them. */
-.gw-cub__entry {
-  flex-wrap: wrap;
-}
-
-.gw-cub__entry > .gw-list__title {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
-.gw-cub__reason {
-  flex-basis: 100%;
-  font-size: var(--text-sm);
-}
-
-/* The documents that cannot be read and the explicit decision to leave them out (CUB-03). */
-.gw-cub__partial {
-  display: grid;
-  gap: var(--space-2);
-  margin: var(--space-2) 0 0;
-  padding: var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  min-width: 0;
-}
-
-.gw-cub__partial > legend {
-  font-weight: 600;
-  padding-inline: var(--space-1);
-}
-
-.gw-cub__manifest {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
-  align-items: baseline;
-}
-
-.gw-cub__plan > summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding-block: var(--space-1);
-}
-
-.gw-cub__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* The table and, when a partida is open, its panel beside it. */
-.gw-cub__work {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.gw-cub__row {
-  cursor: pointer;
-}
-
-.gw-cub__row:hover > * {
-  background: var(--color-surface-hover);
-}
-
+/*
+ * The partidas as a clean table: one box with its head inside, a gray head row that stays in sight, a fine line
+ * between rows and none between columns, the chapters as gray group rows, and fixed narrow columns for the code,
+ * the quantity, the unit and the status, so the description takes the rest and the status never gets cut.
+ */
 .gw-cub__table-card {
-  min-width: 0;
-  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--ring-card);
 }
 
-.gw-cub__table {
-  width: 100%;
-  min-width: var(--width-table-min);
-  border-collapse: collapse;
-  font-size: var(--text-md);
-  text-align: left;
+.gw-cub__table-card .gw-cub__table {
+  min-width: var(--width-page-narrow);
+  table-layout: auto;
 }
 
-.gw-cub__table th,
-.gw-cub__table td {
-  padding: var(--space-2);
-  vertical-align: top;
+.gw-cub__table-card .gw-cub__table :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-divider);
 }
 
-.gw-cub__table th:first-child,
-.gw-cub__table td:first-child {
-  padding-left: var(--space-4);
-}
-
-.gw-cub__table th:last-child,
-.gw-cub__table td:last-child {
-  padding-right: var(--space-4);
-}
-
-.gw-cub__table thead th {
+.gw-cub__table-card .gw-cub__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-canvas-ui);
+  padding-block: var(--space-2-5);
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  color: var(--color-text-muted);
-  box-shadow: var(--ring-bottom);
-}
-
-.gw-cub__table tbody tr + tr > * {
-  box-shadow: var(--ring-top);
-}
-
-.gw-cub__table tbody tr[aria-selected='true'] > * {
-  background: var(--color-selected);
-}
-
-.gw-cub__table tbody th {
-  font-weight: var(--weight-regular);
   white-space: nowrap;
+  box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--color-border);
 }
 
-.gw-cub__num {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.gw-cub__panel {
-  width: 100%;
-}
-
-.gw-cub__panel-body,
-.gw-cub__block {
-  display: grid;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.gw-cub__panel-body {
-  gap: var(--space-4);
-}
-
-.gw-cub__block > h3 {
-  margin: 0;
+.gw-cub__table-card .gw-cub__table .gw-cub__chapter > th {
+  padding-block: var(--space-2);
+  background: var(--color-surface-hover);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
 
-.gw-cub__block p {
-  margin: 0;
+.gw-cub__table-card .gw-cub__table tbody tr:not(.gw-cub__chapter):hover > * {
+  background: var(--color-surface-hover);
 }
 
-.gw-cub__figure {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+.gw-cub__table-card .gw-cub__table tbody tr[aria-selected='true'] > * {
+  background: var(--color-selected);
 }
 
-.gw-cub__formula {
+/* Code: a compact link, as narrow as its text. */
+.gw-cub__table-card .gw-cub__table tbody th[scope='row'] {
+  width: 1%;
+}
+
+.gw-cub__table-card .gw-cub__table tbody th[scope='row'] .gw-btn {
+  height: auto;
+  padding: 0;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
 
-.gw-cub__bullets {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: var(--space-4);
+/* Quantity, unit and status: as narrow as their content, never wrapped. */
+.gw-cub__table-card .gw-cub__table :is(th, td):nth-child(n + 3):not(.gw-wrap) {
+  width: 1%;
+  white-space: nowrap;
 }
 
-.gw-cub__evidence-list,
-.gw-cub__changes {
+/* The description takes what the narrow columns leave, never less than a readable line. */
+.gw-cub__table-card .gw-cub__table td:nth-child(2) {
+  min-width: var(--width-col-name);
+}
+
+/* The decisions of the study: their two chips, one under the other, so they do not take the description's room. */
+.gw-cub__table-card .gw-cub__decisions {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.gw-cub__table-card .gw-cub__table tbody tr:last-child > * {
+  box-shadow: none;
+}
+
+/* The counts by status: one divided strip, like the figures of the other views. */
+.gw-cub__coverage .gw-cub__counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--ring-card);
+}
+
+.gw-cub__coverage .gw-cub__counts > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.gw-cub__coverage .gw-cub__counts > li + li {
+  box-shadow: inset var(--hairline) 0 0 var(--color-border);
+}
+
+.gw-cub__coverage .gw-cub__counts > li > .gw-num {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+/* Correction forms open in a dialog from the item panel. */
+.gw-cub__dialog-open {
+  justify-self: start;
+}
+
+.gw-cub__dialog-form {
   display: grid;
   gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gw-cub__evidence,
-.gw-cub__changes > li {
-  display: grid;
-  gap: var(--space-1);
   min-width: 0;
 }
 
-.gw-cub__evidence-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
 
-.gw-cub__evidence .gw-btn {
-  justify-self: start;
-  height: auto;
-  white-space: normal;
-  text-align: left;
-}
-
-.gw-cub__quote {
-  margin: 0;
-  padding-left: var(--space-2);
-  color: var(--color-text-soft);
-  box-shadow: inset var(--stroke) 0 0 var(--color-border);
-}
-
-.gw-cub__pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-
-/* CUB-02: the result by chapter, its filters and the decisions of the study. */
-.gw-cub__coverage {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.gw-cub__coverage > p {
+.gw-cub__dialog-form p {
   margin: 0;
 }
 
-.gw-cub__chapter > th {
-  padding-top: var(--space-3);
-  font-weight: var(--weight-semibold);
-  box-shadow: var(--ring-bottom);
-}
-
-/* Partial, estimated and pending quantities read softer than verified ones (measured or calculated). */
-.gw-cub__row--tentative > .gw-cub__num {
-  color: var(--color-text-soft);
-  font-style: italic;
-}
-
-.gw-cub__decisions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.gw-cub__tentative-hint {
-  font-style: italic;
-}
-
-.gw-cub__decision .gw-cub__actions {
-  justify-content: flex-start;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 960px) {
-  .gw-cub__work.has-panel {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .gw-cub__panel {
-    position: static;
-    max-height: none;
-  }
-}
-
-/* The strip of the editor of planos while it edits a draft revision (INI-047). */
-.gw-cub-edicion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  max-width: min(40rem, calc(100vw - 2 * var(--space-4)));
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--color-warning-soft);
-  box-shadow: var(--shadow-float);
-}
-
-.gw-cub-edicion > svg {
-  flex: none;
-}
-
-.gw-cub-edicion > span:first-of-type {
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-
-.gw-cub-edicion__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-/* The draft in the Cubicación tab: what it edits and how to close it. */
-.gw-cub__draft {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.gw-cub__draft > p {
-  flex: 1 1 20rem;
-  margin: 0;
-}
-
-/* 1.1: the references that make an evidence reproducible (CUB-03). */
-.gw-cub__trace {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0 var(--space-2);
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.gw-cub__trace dt {
-  color: var(--color-text-muted);
-}
-
-.gw-cub__trace dd {
-  margin: 0;
-  min-width: 0;
-}
-
-.gw-cub__trace code + code {
-  margin-left: var(--space-1);
-}
-
+.gw-cub-edicion[aria-label='Cubicación en solo lectura'] > span:first-of-type {
+  flex: 1 1 0;
 /* Corrections: the form's intents, the per-partida history and the grouped send list. */
 .gw-cub__intents {
   display: grid;
@@ -489,4 +189,3 @@
 }
 .gw-cub__sent > summary {
   cursor: pointer;
-}
