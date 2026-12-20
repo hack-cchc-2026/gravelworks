@@ -68,6 +68,9 @@ const MESSAGES: Record<string, string> = {
   offer_request_reused: 'Ese cierre choca con uno anterior. Vuelve a intentarlo.',
   price_catalog_changed: 'El catálogo de precios cambió mientras guardabas. Vuelve a intentarlo.',
   assistant_unconfigured: 'El asistente no está configurado en este ambiente.',
+  // Copiloto of a cubicación revision (spec 012).
+  copilot_busy: 'El copiloto todavía está respondiendo en esta revisión. Espera un momento y vuelve a enviar.',
+  copiloto_unavailable: 'El copiloto no está disponible en este ambiente. Puedes seguir revisando la tabla y corregir a mano.',
   UNDO_NOT_LATEST: 'Solo se puede deshacer el último mensaje que cambió la cubicación.',
   UNDO_ATTEMPTED: 'Ya se intentó deshacer este mensaje. Revisa la cubicación.',
   UNDO_CHANGED: 'La cubicación cambió después de este mensaje; deshacer pisaría una edición posterior.',
