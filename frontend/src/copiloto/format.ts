@@ -17,6 +17,18 @@ export const KIND_LABEL: Record<ProjectProposalKind, string> = {
 export const RATIONALE_PREVIEW = 500;
 export const NO_VALUE = '—';
 
+/**
+ * The reply of the model is shown as plain text, but models sometimes still write Markdown. The marks are taken
+ * out (**bold**, `code`, «# » headings) and the words stay; nothing is turned into a link or HTML. A lone `*`, as in
+ * a formula «2*(40+1680/40)», is kept.
+ */
+export function plainReply(text: string): string {
+  return text
+    .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/^#{1,6}[ \t]+/gm, '');
+}
+
 /** A page id the panel accepts in a route; anything else is shown as a citation, not a link. */
 export const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
