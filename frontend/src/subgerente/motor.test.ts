@@ -16,6 +16,12 @@ import { compararAcciones, prioridadDe, puntaje } from './prioridad';
 import { FUENTES_REGISTRABLES, FUENTE_COSTOS, FUENTE_INMOBILIARIA, FUENTE_PLANOS, limpiarFuentes, nombresRegistrados, registrarFuente } from './registro';
 import { AGENTES, type Accion } from './types';
 
+// These suites read the sample projects, which the app seeds only against the in-memory API.
+// CI exports VITE_API_MOCK=1; a local run may not, so the file pins it before any module reads IS_MOCK.
+vi.hoisted(() => {
+  vi.stubEnv('VITE_API_MOCK', '1');
+});
+
 const HOY: Day = '2026-12-19';
 const ARAUCARIAS = { id: MOCK_SEED.buildingProjectId, nombre: 'Edificio Las Araucarias' };
 const PUDAHUEL = { id: MOCK_SEED.projectId, nombre: 'Sede vecinal Pudahuel' };
