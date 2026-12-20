@@ -19,6 +19,8 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   itemizado: { id: 'itemizado', name: 'Itemizado' },
   presupuesto: { id: 'presupuesto', name: 'Presupuesto' },
   propuesta: { id: 'propuesta', name: 'Propuesta' },
+  // The unit prices feed the budget: the tab keeps the agent of the propuesta.
+  precios: { id: 'propuesta', name: 'Propuesta' },
   materiales: { id: 'materiales', name: 'Materiales' },
   flujo: { id: 'flujo', name: 'Flujo de caja' },
   gastos: { id: 'gastos', name: 'Gastos generales' },
