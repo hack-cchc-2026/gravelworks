@@ -226,11 +226,6 @@ export function GestionScreen() {
         {state.tareas.length === 0 ? (
           <EmptyState
             icon={<ListChecks aria-hidden="true" />}
-            action={
-              <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'plantilla' })}>
-                Crear tareas típicas
-              </button>
-            }
           >
             Todavía no hay tareas.
           </EmptyState>

@@ -91,12 +91,6 @@ export function ProjectsScreen() {
       {projects.isSuccess && projects.data.length === 0 && !creating && (
         <EmptyState
           icon={<FolderOpen aria-hidden="true" />}
-          action={
-            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setCreating(true)}>
-              <Plus aria-hidden="true" />
-              Nuevo proyecto
-            </button>
-          }
         >
           Todavía no hay proyectos.
         </EmptyState>

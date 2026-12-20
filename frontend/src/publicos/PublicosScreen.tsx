@@ -80,12 +80,6 @@ export function PublicosScreen({ lookup = lookupTender }: Props) {
       {projects.length === 0 && !adding && (
         <EmptyState
           icon={<Landmark aria-hidden="true" />}
-          action={
-            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setAdding(true)}>
-              <Plus aria-hidden="true" />
-              Agregar por código
-            </button>
-          }
         >
           Todavía no hay proyectos públicos.
         </EmptyState>
