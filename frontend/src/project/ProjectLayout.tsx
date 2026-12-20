@@ -95,7 +95,7 @@ function useActionsInMenu(bar: React.RefObject<HTMLDivElement | null>, actions: 
  * the end of the row of the tabs, on a line of their own if need be. On a phone they always stay there. The width of the
  * filters is kept, so the answer does not swing while they move from one slot to the other.
  */
-function useFiltersUp(bar: React.RefObject<HTMLDivElement | null>, nav: React.RefObject<HTMLDivElement | null>, down: HTMLElement | null, up: HTMLElement | null, pathname: string, compact: boolean): boolean {
+function useFiltersUp(bar: React.RefObject<HTMLDivElement | null>, nav: React.RefObject<HTMLDivElement | null>, down: HTMLElement | null, up: HTMLElement | null, pathname: string, compact: boolean, name: string | undefined): boolean {
   const [state, setState] = useState({ path: '', up: false });
   const wide = useRef({ path: '', width: 0 });
   const isUp = !compact && state.path === pathname && state.up;
@@ -140,7 +140,7 @@ function useFiltersUp(bar: React.RefObject<HTMLDivElement | null>, nav: React.Re
       resized?.disconnect();
       changed?.disconnect();
     };
-  }, [bar, nav, down, up, pathname, isUp, compact]);
+  }, [bar, nav, down, up, pathname, isUp, compact, name]);
 
   return isUp;
 }
@@ -163,7 +163,7 @@ export function ProjectLayout() {
   const bar = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
   const inMenu = useActionsInMenu(bar, actions, pathname, project.data?.name);
-  const filtersGoUp = useFiltersUp(bar, nav, filtersDown, filtersUp, pathname, useCompactBar());
+  const filtersGoUp = useFiltersUp(bar, nav, filtersDown, filtersUp, pathname, useCompactBar(), project.data?.name);
   const filters = filtersGoUp ? filtersUp : filtersDown;
 
   // When the tabs do not fit (a phone, or the agent docked beside the page) their line scrolls sideways instead of
