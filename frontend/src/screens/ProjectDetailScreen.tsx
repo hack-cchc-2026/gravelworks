@@ -3,6 +3,7 @@ import { ChevronRight, FileImage, FileSpreadsheet, FileStack, FileText, Pencil, 
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { errorMessage, type Page } from '../api';
+import type { ManifestDocument } from '../api/cubicacion';
 import { useApi } from '../api/context';
 import { queryKeys, useProject } from '../api/queries';
 import { paths } from '../app/paths';
@@ -11,12 +12,13 @@ import { ProjectActions } from '../project/ProjectLayout';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { UploadDialog } from '../upload/UploadDialog';
 import { DxfDialog } from '../dxf/DxfDialog';
+import { DxfPreviewDialog } from '../dxf/DxfPreviewDialog';
 import { UploadProgress } from '../upload/UploadProgress';
 import type { UploadEntry } from '../upload/uploadQueue';
 import { useUploads } from '../upload/useUploads';
 import { PackagePanel, type PreparingState } from '../upload/PackagePanel';
-import { useManifest, usePrepareArchive } from '../cubicacion/queries';
-import { isSupportingPage, supportingPdfStems } from './supportingSheets';
+import { useManifest, usePackagePlan, usePrepareArchive } from '../cubicacion/queries';
+import { isSupportingPage, manifestReadyPageCount, sheetsEmptyState, supportingPdfStems } from './supportingSheets';
 import './projects.css';
 import './screens.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
@@ -46,15 +48,19 @@ function useSheets(projectId: string) {
   });
 }
 
+const baseName = (path: string) => path.split('/').filter(Boolean).pop() ?? path;
+
 /** Project with its sheets: upload plans, follow their progress, rename a sheet and open the editor. */
 export function ProjectDetailScreen() {
   const { projectId = '' } = useParams();
   useViewAgent(useHojasView(projectId));
   const api = useApi();
+  const queryClient = useQueryClient();
   const project = useProject(projectId);
   const pages = useSheets(projectId);
   // Pages of a supporting PDF (memoria, ficha) are not plans: Hojas shows the sheets to measure only.
   const manifest = useManifest(projectId).data;
+  const { plan } = usePackagePlan(projectId);
   const stems = supportingPdfStems(manifest);
   const plans = pages.data?.filter((page) => !isSupportingPage(page, stems));
   const supporting = pages.data?.filter((page) => isSupportingPage(page, stems)) ?? [];
@@ -62,11 +68,37 @@ export function ProjectDetailScreen() {
   // rather than saying it has no plans.
   const sheets = plans && plans.length === 0 ? pages.data : plans;
   const hiddenSupporting = sheets === plans ? supporting : [];
+  const emptyState = sheetsEmptyState(manifest, plan);
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
   const [viewingDxf, setViewingDxf] = useState(false);
+  const [previewDxf, setPreviewDxf] = useState<ManifestDocument | null>(null);
   const prepare = usePrepareArchive(projectId);
   const [preparing, setPreparing] = useState<PreparingState>({ pending: [], last: null, error: null });
+
+  // When a ZIP finishes preparing plans in the background, refresh `pages` so rasterized sheets appear without reload (#179).
+  const wasManifestPreparing = useRef(false);
+  const lastManifestReadyPages = useRef(0);
+  const manifestReadyPages = manifestReadyPageCount(manifest);
+  useEffect(() => {
+    wasManifestPreparing.current = false;
+    lastManifestReadyPages.current = 0;
+  }, [projectId]);
+  useEffect(() => {
+    const isPreparing = manifest?.state === 'preparing';
+    const finishedPreparing = wasManifestPreparing.current && manifest !== undefined && !isPreparing;
+    wasManifestPreparing.current = isPreparing;
+    const moreReadyPages =
+      pages.isSuccess &&
+      manifestReadyPages > lastManifestReadyPages.current &&
+      manifestReadyPages > (pages.data?.length ?? 0);
+    if (pages.isSuccess && manifestReadyPages > lastManifestReadyPages.current) {
+      lastManifestReadyPages.current = manifestReadyPages;
+    }
+    if (finishedPreparing || moreReadyPages) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pages(projectId) });
+    }
+  }, [manifest, manifestReadyPages, pages.isSuccess, pages.data?.length, projectId, queryClient]);
 
   // The API sorts by `page_number`, so the first ready sheet is the lowest one.
   const firstReady = sheets?.find((page) => page.status === 'ready');
@@ -152,8 +184,37 @@ export function ProjectDetailScreen() {
         </div>
       )}
 
-      {pages.isSuccess && sheets?.length === 0 && (
+      {pages.isSuccess && sheets?.length === 0 && emptyState.kind === 'empty' && (
         <EmptyState icon={<FileStack aria-hidden="true" />}>Este proyecto no tiene planos: sube un PDF, JPG, PNG o DWG, o el ZIP con los antecedentes.</EmptyState>
+      )}
+
+      {pages.isSuccess && sheets?.length === 0 && emptyState.kind === 'dxf' && (
+        <EmptyState
+          icon={<FileStack aria-hidden="true" />}
+          action={
+            emptyState.dxfs.length > 0 ? (
+              <button type="button" className="gw-btn gw-btn--primary" onClick={() => setPreviewDxf(emptyState.dxfs[0])}>
+                {emptyState.dxfs.length === 1 ? `Ver ${baseName(emptyState.dxfs[0].path)} en el visor` : 'Ver plano DXF en el visor'}
+              </button>
+            ) : undefined
+          }
+        >
+          {emptyState.count === 1
+            ? 'Este proyecto tiene 1 plano DXF listo en Antecedentes. Los planos DXF se ven en el visor y el agente los lee directo en Cubicación; para medir manualmente por hoja, sube un PDF, JPG, PNG o DWG.'
+            : `Este proyecto tiene ${emptyState.count} planos DXF listos en Antecedentes. Los planos DXF se ven en el visor (haz clic en su nombre arriba) y el agente los lee directo en Cubicación; para medir manualmente por hoja, sube un PDF, JPG, PNG o DWG.`}
+        </EmptyState>
+      )}
+
+      {pages.isSuccess && sheets?.length === 0 && emptyState.kind === 'preparing' && (
+        <EmptyState icon={<FileStack aria-hidden="true" />}>
+          Los planos del paquete se están preparando. Las hojas aparecerán aquí en cuanto estén listas.
+        </EmptyState>
+      )}
+
+      {pages.isSuccess && sheets?.length === 0 && emptyState.kind === 'antecedentes' && (
+        <EmptyState icon={<FileStack aria-hidden="true" />}>
+          Los antecedentes del paquete están listos arriba, pero no tienen hojas de imagen para medir manualmente. Para medir sobre hojas, sube un PDF, JPG, PNG o DWG.
+        </EmptyState>
       )}
 
       {pages.isSuccess && sheets && sheets.length > 0 && (
@@ -177,6 +238,13 @@ export function ProjectDetailScreen() {
 
       {choosingFiles && <UploadDialog onClose={() => setChoosingFiles(false)} onUpload={startUpload} />}
       {viewingDxf && <DxfDialog onClose={() => setViewingDxf(false)} />}
+      {previewDxf && (
+        <DxfPreviewDialog
+          name={baseName(previewDxf.path)}
+          src={`/api/projects/${encodeURIComponent(projectId)}/study/documents/${encodeURIComponent(previewDxf.document_id)}/content`}
+          onClose={() => setPreviewDxf(null)}
+        />
+      )}
     </>
   );
 }

@@ -1,6 +1,9 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LiveManifest, RevisionSummary } from '../api/cubicacion';
+import type { ItemOut } from '../api/estudio';
+import type { BudgetOut } from '../api/propuesta';
 import { paths } from '../app/paths';
 import { entregable } from '../entregables/testData';
 import { buildFlujo, DEFAULT_PARAMS } from '../flujo/model';
@@ -261,5 +264,152 @@ describe('ResumenScreen', () => {
     await act(async () => userEvent.setup().click(within(stages).getByRole('button', { name: 'Medir' })));
     await screen.findByRole('list', { name: 'Hojas' });
     expect(router.state.location.pathname).toBe(paths.project(PROJECT_ID));
+  });
+
+  it('shows real progress for a project with 71 study partidas, revision 2 and valued budget without manual sheets (INI-108)', async () => {
+    const studyItems: ItemOut[] = Array.from({ length: 71 }, (_, idx) => ({
+      id: `item-${idx + 1}`,
+      position: idx + 1,
+      code: `1.${idx + 1}`,
+      description: `Partida ${idx + 1}`,
+      unit: 'm2',
+      origin: 'mandante',
+      review: {
+        version: 2,
+        method: 'propuesta',
+        reason: '',
+        reviewer: null,
+        created_at: '2026-12-20T12:00:00Z',
+        status: 'cubicado',
+        quantity: '10',
+        scope: null,
+        criterion: null,
+        formula: null,
+        contributions: [],
+        missing: [],
+        assumptions: [],
+        limitations: [],
+        observations: [],
+        approval: 'aprobado',
+        inclusion: 'incluido',
+        inclusion_reason: null,
+      },
+    }));
+    const revisions: RevisionSummary[] = [
+      { id: 'rev-1', project_id: PROJECT_ID, revision_number: 1, based_on_revision_id: null, origin: 'agent', created_at: '2026-12-19T12:00:00Z', status: 'completed' },
+      { id: 'rev-2', project_id: PROJECT_ID, revision_number: 2, based_on_revision_id: 'rev-1', origin: 'agent', created_at: '2026-12-20T12:00:00Z', status: 'completed' },
+    ];
+    const price = {
+      id: 'pu-1',
+      version: 1,
+      reference: 'PU-1',
+      description: 'PU base',
+      unit: 'm2',
+      currency: 'CLP' as const,
+      amount: '10000',
+      source: { document: 'catalogo', locator: 'p1', detail: '' },
+      observed_on: null,
+      specification: null,
+      inclusions: null,
+      cost_basis: null,
+      created_at: '2026-12-20T12:00:00Z',
+    };
+    const studyBudget: BudgetOut = {
+      project_id: PROJECT_ID,
+      project_name: 'Sede vecinal Pudahuel',
+      version: 1,
+      currency: 'CLP',
+      clp_per_uf: null,
+      general_expenses_pct: '20',
+      profit_pct: '7',
+      vat_pct: '19',
+      items: studyItems.map((item) => ({
+        item,
+        pricing: { item_id: item.id, item_version: 2, price_id: price.id, reviewer: 'Ana', specification: '', inclusions: '', cost_basis: '' },
+        price,
+        unit_price: '10000',
+        subtotal: '100000',
+        issue: null,
+      })),
+      direct_cost: '7100000',
+      general_expenses: '1420000',
+      profit: '596400',
+      profit_base: '8520000',
+      net: '9116400',
+      vat: '1732116',
+      total: '10848516',
+      notes: [],
+      blockers: [],
+    };
+    const manifest: LiveManifest = {
+      project_id: PROJECT_ID,
+      sha256: 'a'.repeat(64),
+      state: 'ready',
+      generated_at: '2026-12-20T12:00:00Z',
+      documents: [
+        {
+          document_id: 'doc-dxf',
+          archive_id: 'arch-1',
+          path: 'cad/ARQ.dxf',
+          format: 'dxf',
+          category: 'referencia',
+          discipline: 'arquitectura',
+          decision: 'confirmado',
+          role: 'drawing',
+          tool: 'leer_cad',
+          size_bytes: 512,
+          sha256: 'b'.repeat(64),
+          version: 1,
+          state: 'ready',
+          supported: true,
+          reason: null,
+          source_file_id: null,
+          pages: null,
+        },
+      ],
+      counts: { queued: 0, preparing: 0, ready: 1, failed: 0, unsupported: 0, needs_review: 0, excluded: 0 },
+      blockers: [],
+      supported_formats: [],
+    };
+
+    const base = fixtureClient({ listPages: async () => [], listConditions: async () => [], listQuantities: async () => [] });
+    const client = {
+      ...base,
+      estudio: { ...base.estudio, listItems: async () => studyItems },
+      cubicacion: { ...base.cubicacion, listRevisions: async () => revisions, getManifest: async () => manifest },
+      propuesta: { ...base.propuesta, getBudget: async () => studyBudget },
+    };
+
+    renderApp(paths.resumen(PROJECT_ID), { client });
+
+    const medir = await card('Avance de Medir');
+    expect(screen.queryByText(/^Todavía no hay avance que mostrar/)).not.toBeInTheDocument();
+    expect(within(medir).getByRole('progressbar', { name: 'Partidas cubicadas' })).toHaveAttribute('aria-valuetext', '71 de 71 (100 %)');
+    expect(medir).toHaveTextContent('Revisión 2');
+    expect(medir).toHaveTextContent('1 plano listo en antecedentes');
+    expect(within(medir).getByRole('link', { name: 'Ver cubicación' })).toHaveAttribute('href', paths.cubicacion(PROJECT_ID));
+
+    const presupuestar = await card('Avance de Presupuestar');
+    expect(within(presupuestar).getByRole('progressbar', { name: 'Partidas valorizadas' })).toHaveAttribute('aria-valuetext', '71 de 71 (100 %)');
+    expect(presupuestar).toHaveTextContent('$7.100.000');
+    expect(presupuestar).toHaveTextContent('$10.848.516');
+    expect(within(presupuestar).getByRole('link', { name: 'Ver presupuesto' })).toHaveAttribute('href', paths.propuesta(PROJECT_ID));
+
+    const flujo = await card('Flujo de caja');
+    expect(flujo).toHaveTextContent('$9.116.400');
+
+    const avance = await card('Avance del estudio');
+    expect(within(avance).getByText('Revisión 2 · 71 de 71 partidas con cantidad.')).toBeInTheDocument();
+    expect(within(avance).getByText('71 de 71 partidas del presupuesto valorizadas.')).toBeInTheDocument();
+
+    // Estudio card shows real study figures and live progress, never «Sin definir» / «Sin indicar» / «Sin iniciar».
+    const estudioCard = screen.getByRole('heading', { name: 'Estudio' }).closest('section') as HTMLElement;
+    expect(within(estudioCard).queryByText('Sin definir')).not.toBeInTheDocument();
+    expect(within(estudioCard).queryByText('Sin indicar')).not.toBeInTheDocument();
+    expect(within(estudioCard).queryByText('Sin iniciar')).not.toBeInTheDocument();
+    expect(estudioCard).toHaveTextContent('71');
+    expect(estudioCard).toHaveTextContent('Revisión 2');
+    expect(estudioCard).toHaveTextContent('$10.848.516');
+    expect(estudioCard).toHaveTextContent('30 %');
   });
 });

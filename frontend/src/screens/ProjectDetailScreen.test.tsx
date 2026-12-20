@@ -669,3 +669,132 @@ describe('back buttons', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/projects/${project.id}`));
   });
 });
+
+describe('project detail: DXF and ZIP plans without rasterized sheets (INI-108)', () => {
+  it('does not say «Este proyecto no tiene planos» when DXF plans are ready and opens them in the visor', async () => {
+    const user = userEvent.setup();
+    const client = createMockClient();
+    const project = await client.createProject('Torre DXF');
+    const dxfBody = ['0', 'SECTION', '2', 'ENTITIES', '0', 'LINE', '8', '0', '10', '0', '20', '0', '11', '10', '21', '5', '0', 'ENDSEC', '0', 'EOF'].join('\n');
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(dxfBody, { status: 200 }));
+
+    vi.spyOn(client.expediente, 'listArchives').mockResolvedValue([
+      {
+        id: 'arch-1',
+        filename: 'planos-cad.zip',
+        sha256: 'a'.repeat(64),
+        byte_size: 1024,
+        created_at: '2026-12-20T12:00:00Z',
+        documents: [],
+      },
+    ]);
+    vi.spyOn(client.cubicacion, 'getManifest').mockResolvedValue({
+      project_id: project.id,
+      sha256: 'b'.repeat(64),
+      state: 'ready',
+      generated_at: '2026-12-20T12:00:00Z',
+      documents: [
+        {
+          document_id: 'doc-dxf-1',
+          archive_id: 'arch-1',
+          path: 'cad/ARQ-01.dxf',
+          format: 'dxf',
+          category: 'referencia',
+          discipline: 'arquitectura',
+          decision: 'confirmado',
+          role: 'drawing',
+          tool: 'leer_cad',
+          size_bytes: 512,
+          sha256: 'c'.repeat(64),
+          version: 1,
+          state: 'ready',
+          supported: true,
+          reason: null,
+          source_file_id: null,
+          pages: null,
+        },
+      ],
+      counts: { queued: 0, preparing: 0, ready: 1, failed: 0, unsupported: 0, needs_review: 0, excluded: 0 },
+      blockers: [],
+      supported_formats: [],
+    });
+
+    renderApp(`/projects/${project.id}`, { client });
+
+    expect(await screen.findByText(/1 plano DXF listo en Antecedentes/)).toBeInTheDocument();
+    expect(screen.getByText(/se ven en el visor/)).toBeInTheDocument();
+    expect(screen.queryByText(/Este proyecto no tiene planos/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Ver ARQ-01.dxf en el visor' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ver DXF: ARQ-01.dxf' });
+    expect(await within(dialog).findByRole('img', { name: 'Dibujo DXF' })).toBeInTheDocument();
+    fetchMock.mockRestore();
+  });
+
+  it('does not say «Este proyecto no tiene planos» while ZIP plans are preparing and refreshes sheets once ready', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const client = createMockClient();
+    const project = await client.createProject('Obra ZIP');
+    let ready = false;
+
+    vi.spyOn(client, 'listPages').mockImplementation(async () =>
+      ready
+        ? [
+            {
+              id: 'pg-zip-1',
+              project_id: project.id,
+              page_number: 1,
+              name: 'ARQ-01 · 1',
+              status: 'ready',
+              width_px: 1000,
+              height_px: 800,
+              dpi: 100,
+              scale: null,
+              image_url: '/api/pages/pg-zip-1/image',
+            },
+          ]
+        : [],
+    );
+    vi.spyOn(client.cubicacion, 'getManifest').mockImplementation(async () => ({
+      project_id: project.id,
+      sha256: ready ? '2'.repeat(64) : '1'.repeat(64),
+      state: ready ? 'ready' : 'preparing',
+      generated_at: '2026-12-20T12:00:00Z',
+      documents: [
+        {
+          document_id: 'doc-pdf-1',
+          archive_id: 'arch-1',
+          path: 'planos/ARQ-01.pdf',
+          format: 'pdf',
+          category: 'arquitectura',
+          discipline: 'arquitectura',
+          decision: 'confirmado',
+          role: 'drawing',
+          tool: 'inspect_page',
+          size_bytes: 1024,
+          sha256: '3'.repeat(64),
+          version: 1,
+          state: ready ? 'ready' : 'preparing',
+          supported: true,
+          reason: null,
+          source_file_id: 'sf-1',
+          pages: ready ? { total: 1, ready: 1, failed: 0 } : { total: 1, ready: 0, failed: 0 },
+        },
+      ],
+      counts: { queued: 0, preparing: ready ? 0 : 1, ready: ready ? 1 : 0, failed: 0, unsupported: 0, needs_review: 0, excluded: 0 },
+      blockers: [],
+      supported_formats: [],
+    }));
+
+    renderApp(`/projects/${project.id}`, { client });
+
+    expect(await screen.findByText(/Los planos del paquete se están preparando/)).toBeInTheDocument();
+    expect(screen.queryByText(/Este proyecto no tiene planos/)).not.toBeInTheDocument();
+
+    ready = true;
+    await act(() => vi.advanceTimersByTimeAsync(3500));
+
+    const sheets = await screen.findByRole('list', { name: 'Hojas' });
+    expect(within(sheets).getByRole('link', { name: /ARQ-01 · 1/ })).toBeInTheDocument();
+  });
+});
