@@ -17,7 +17,7 @@ export function StatGrid({ label, children }: StatGridProps) {
 }
 
 type StatCardProps = {
-  /** What the figure counts, beside it on the same line: «por aprobar». */
+  /** What the figure counts, below it: «por aprobar». */
   label: string;
   value: ReactNode;
   /** «danger»: the figure asks for action now (urgent items); only when it is not zero. */
@@ -27,7 +27,7 @@ type StatCardProps = {
   pressed?: boolean;
 };
 
-/** One figure: the number and what it counts, on one line; a long label wraps beside the number, never under it. */
+/** One figure: a prominent value with a supporting label below it; long labels wrap. */
 export function StatCard({ label, value, tone, onClick, pressed }: StatCardProps) {
   const className = tone ? `gw-card gw-stat gw-stat--${tone}` : 'gw-card gw-stat';
   const body = (

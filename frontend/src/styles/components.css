@@ -12,12 +12,12 @@
   height: var(--control-height);
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   box-shadow: var(--ring-line), var(--shadow-xs);
   color: var(--color-text);
   font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
@@ -53,7 +53,7 @@
   height: var(--icon-size);
 }
 
-/* Main action: ink */
+/* Main action: black */
 .gw-btn--primary {
   background: var(--color-primary);
   box-shadow: var(--shadow-sm);
@@ -285,7 +285,7 @@
   height: var(--control-height);
   padding: 0 var(--space-3);
   border: var(--hairline) solid var(--color-field-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background-color: var(--color-field);
   color: var(--color-text);
   transition:
@@ -305,7 +305,6 @@
 .gw-select:focus-visible,
 .gw-textarea:focus-visible {
   border-color: var(--color-focus);
-  background-color: var(--color-surface);
   box-shadow: var(--ring-focus);
   outline: 0;
 }
@@ -415,7 +414,7 @@
 .gw-card {
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--ring-card), var(--shadow-xs);
 }
 
 .gw-card--pad {
@@ -710,11 +709,11 @@ button.gw-chip:hover {
   justify-self: start; /* as wide as its tabs, also as an item of a grid page */
   gap: var(--space-0-5);
   max-width: 100%;
-  padding: var(--space-1);
+  padding: var(--space-0);
   overflow-x: auto;
-  border-radius: var(--radius-pill);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  box-shadow: var(--ring-bottom);
   scrollbar-width: none;
 }
 
@@ -722,9 +721,9 @@ button.gw-chip:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-1-5) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
   background: transparent;
   color: var(--color-text-soft);
   font-weight: var(--weight-medium);
@@ -741,8 +740,10 @@ button.gw-chip:hover {
 }
 
 .gw-tabs > :is([aria-selected='true'], [aria-current='page'], .is-active) {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-surface);
+  box-shadow: var(--ring-tab);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
 }
 
 /* Segmented control: choose one option of a few. Selected = white. */
@@ -752,8 +753,9 @@ button.gw-chip:hover {
   gap: var(--space-0-5);
   height: var(--control-height);
   padding: calc((var(--control-height) - var(--control-height-sm)) / 2);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
+  box-shadow: var(--ring-card);
 }
 
 .gw-segmented > :is(button, a) {
@@ -763,7 +765,7 @@ button.gw-chip:hover {
   height: var(--control-height-sm);
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--color-text-soft);
   font-size: var(--text-sm);
@@ -786,8 +788,9 @@ button.gw-chip:hover {
 
 .gw-segmented > :is([aria-pressed='true'], [aria-checked='true'], [aria-selected='true'], [aria-current='page']) {
   background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--ring-line), var(--shadow-xs);
   color: var(--color-text);
+  font-weight: var(--weight-semibold);
 }
 
 /* --------------------------------------------------------------- Toolbar */
@@ -1434,11 +1437,13 @@ dialog.gw-dialog::backdrop {
   }
 
   /* The text of a row lines up with the page; its hover or selected background runs into the side margin. */
+  .gw-project-list > .gw-list,
   .gw-card.gw-list {
     margin-inline: calc(-1 * var(--space-4));
     padding-inline: 0;
   }
 
+  .gw-project-list > .gw-list .gw-list__row,
   .gw-card.gw-list .gw-list__row {
     border-radius: 0;
   }

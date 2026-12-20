@@ -19,7 +19,7 @@
 
 .gw-stat__value {
   font-size: var(--text-xl);
-  font-weight: var(--weight-light);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-tight);
 }
 
