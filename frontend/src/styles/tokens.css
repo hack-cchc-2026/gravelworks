@@ -38,6 +38,14 @@
   --gw-blue-100: #eef4fe;
   --gw-blue-700: #1c55c7;
   --gw-blue-600: #266df0; /* Carbon interactive blue: the one accent */
+
+  /* Project logos: six soft tiles with dark initials, only for the logo of a project (ui/ProjectLogo). */
+  --logo-1-bg: #e8f0fe; --logo-1-fg: #1c55c7; --logo-1-line: #d2e1fc;
+  --logo-2-bg: #e3f5f1; --logo-2-fg: #0b6b58; --logo-2-line: #c8ebe3;
+  --logo-3-bg: #f0ebfd; --logo-3-fg: #5b3cc4; --logo-3-line: #e0d6fa;
+  --logo-4-bg: #fdefe3; --logo-4-fg: #a1460b; --logo-4-line: #f9dcc4;
+  --logo-5-bg: #fce9f1; --logo-5-fg: #a3215c; --logo-5-line: #f8d3e3;
+  --logo-6-bg: #eef3e2; --logo-6-fg: #4d6a12; --logo-6-line: #dce7c4;
   --gw-blue-650: #1c55c7;
 
   /* Roles: surfaces */

@@ -27,6 +27,22 @@
   background: none;
 }
 
+.gw-avance__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--size-icon-btn);
+  height: var(--size-icon-btn);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-soft);
+}
+
+.gw-avance__icon > svg {
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
+
 .gw-avance__what {
   display: grid;
   flex: 1;
@@ -65,7 +81,8 @@
   }
 
   .gw-avance__what {
-    flex-basis: 100%;
+    flex: 1 1 0;
+    flex-basis: calc(100% - var(--size-icon-btn) - var(--space-3));
   }
 
   .gw-avance__share {

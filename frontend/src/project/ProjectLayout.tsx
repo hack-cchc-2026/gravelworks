@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ProjectLogo } from '../ui/ProjectLogo';
 import { createPortal } from 'react-dom';
 import { Outlet, useLocation, useParams } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -199,7 +200,18 @@ export function ProjectLayout() {
         ref={bar}
         className="gw-project__bar"
         back={{ to: paths.projects(), label: 'Volver a proyectos' }}
-        title={project.data?.name ?? (project.isError ? 'Proyecto' : <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />)}
+        title={
+          project.data ? (
+            <span className="gw-project__title">
+              <ProjectLogo id={project.data.id} name={project.data.name} />
+              {project.data.name}
+            </span>
+          ) : project.isError ? (
+            'Proyecto'
+          ) : (
+            <span className="gw-skeleton gw-skeleton--title" style={{ width: 260 }} />
+          )
+        }
         titleTip={project.data?.name}
         navRef={nav}
         nav={

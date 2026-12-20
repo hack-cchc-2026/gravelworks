@@ -38,7 +38,7 @@
   display: grid;
   flex: 1;
   /* Fixed columns for the bar and the date, so they line up from row to row, also in a row without a bar. */
-  grid-template-columns: minmax(0, 1fr) var(--width-mini-meter) var(--width-list-date) var(--icon-size);
+  grid-template-columns: auto minmax(0, 1fr) var(--width-mini-meter) var(--width-list-date) var(--icon-size);
   align-items: center;
   min-width: 0;
 }
@@ -98,11 +98,16 @@
 /* On narrow screens the mini bar goes down to the second line. */
 @media (max-width: 880px) {
   .gw-list__row.gw-project-row__link {
-    grid-template-columns: minmax(0, 1fr) auto var(--icon-size);
+    grid-template-columns: auto minmax(0, 1fr) auto var(--icon-size);
     grid-template-areas:
-      'main date chevron'
-      'progress progress progress';
+      'logo main date chevron'
+      'logo progress progress progress';
     row-gap: var(--space-2);
+  }
+
+  .gw-project-row__link > .gw-project-logo {
+    grid-area: logo;
+    align-self: start;
   }
 
   .gw-project-row__main {

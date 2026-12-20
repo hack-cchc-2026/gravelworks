@@ -1,11 +1,59 @@
-import { ChevronRight } from 'lucide-react';
+import {
+  BadgeCheck,
+  Calculator,
+  ChartGantt,
+  ChevronRight,
+  DraftingCompass,
+  Gavel,
+  HardHat,
+  Mail,
+  MapPin,
+  MessagesSquare,
+  NotebookPen,
+  Package,
+  Receipt,
+  Ruler,
+  Scale,
+  ShieldCheck,
+  ShoppingCart,
+  Tag,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { NO_APLICA, SIN_INICIAR, type AvanceArea, type AvanceDelEstudio, type AvanceFrente, type Tono } from './avance';
+import { NO_APLICA, SIN_INICIAR, type AreaId, type AvanceArea, type AvanceDelEstudio, type AvanceFrente, type FrenteId, type Tono } from './avance';
 import { Meter } from './Meter';
 import './avance.css';
 
 type Corte = 'frente' | 'area';
+
+/** One icon per front and per area, so the rows read at a glance and not as a flat list. */
+const FRENTE_ICON: Record<FrenteId, LucideIcon> = {
+  cubicaciones: Ruler,
+  materiales: Package,
+  precios: Tag,
+  'estudio-precios': Scale,
+  cotizaciones: Mail,
+  gantt: ChartGantt,
+  preguntas: MessagesSquare,
+  gastos: Wallet,
+  notas: NotebookPen,
+  boleta: ShieldCheck,
+};
+
+const AREA_ICON: Record<AreaId, LucideIcon> = {
+  estudios: Calculator,
+  oficina: DraftingCompass,
+  adquisiciones: ShoppingCart,
+  contabilidad: Receipt,
+  legal: Gavel,
+  prevencion: HardHat,
+  calidad: BadgeCheck,
+  terreno: MapPin,
+  especialidades: Wrench,
+};
 
 const CORTES: { id: Corte; label: string }[] = [
   { id: 'frente', label: 'Por frente' },
@@ -31,9 +79,12 @@ function Estado({ label, estado, percent, badge }: { label: string; estado: Avan
   );
 }
 
-function Contenido({ label, detail, children }: { label: string; detail: string; children: React.ReactNode }) {
+function Contenido({ label, detail, icon: Icon, children }: { label: string; detail: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
     <>
+      <span className="gw-avance__icon" aria-hidden="true">
+        <Icon />
+      </span>
       <span className="gw-avance__what">
         <span className="gw-avance__label">{label}</span>
         <span className="gw-muted gw-avance__detail">{detail}</span>
@@ -74,7 +125,7 @@ export function AvanceEstudioCard({ avance }: { avance: AvanceDelEstudio }) {
           {avance.porFrente.map((frente) => (
             <li key={frente.id}>
               <Link to={frente.to} className="gw-resumen__row gw-avance__row" aria-label={`${frente.label}: ${frente.badge?.text ?? (frente.percent === null ? SIN_INICIAR : `${frente.percent} %`)}. ${frente.detail}`}>
-                <Contenido label={frente.label} detail={frente.detail}>
+                <Contenido label={frente.label} detail={frente.detail} icon={FRENTE_ICON[frente.id]}>
                   <Estado label={frente.label} estado={frente.estado} percent={frente.percent} badge={frente.badge} />
                 </Contenido>
                 <ChevronRight aria-hidden="true" />
@@ -86,7 +137,7 @@ export function AvanceEstudioCard({ avance }: { avance: AvanceDelEstudio }) {
         <ul className="gw-resumen__rows gw-avance__rows" aria-label="Avance por área">
           {avance.porArea.map((area) => (
             <li key={area.id} className="gw-resumen__row gw-avance__row gw-avance__row--static">
-              <Contenido label={area.label} detail={area.detail}>
+              <Contenido label={area.label} detail={area.detail} icon={AREA_ICON[area.id]}>
                 <Estado label={area.label} estado={area.estado} percent={area.percent} />
               </Contenido>
             </li>

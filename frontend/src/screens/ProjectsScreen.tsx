@@ -1,4 +1,5 @@
 import { ChevronRight, FolderOpen, Plus } from 'lucide-react';
+import { ProjectLogo } from '../ui/ProjectLogo';
 import { type FormEvent, type ReactNode, useId, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { errorMessage } from '../api';
@@ -201,6 +202,7 @@ function ProjectRow({
   return (
     <li className="gw-project-row">
       <Link to={paths.resumen(project.id)} className="gw-list__row gw-list__row--link gw-project-row__link" aria-labelledby={`${id}-name`} aria-describedby={`${id}-meta`}>
+        <ProjectLogo id={project.id} name={project.name} />
         <span className="gw-project-row__main">
           <span id={`${id}-name`} className="gw-list__title">
             {project.name}

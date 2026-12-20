@@ -157,3 +157,10 @@
     flex: 0 1 auto;
   }
 }
+
+/* The project's logo before its name in the head. */
+.gw-project__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
