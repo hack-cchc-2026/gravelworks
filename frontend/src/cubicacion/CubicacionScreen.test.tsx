@@ -41,7 +41,7 @@ describe('Cubicación', () => {
 
   it('shows the empty state when there is no revision', async () => {
     open(paths.cubicacion(PROJECT), { cubicacion: { seed: false } });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay cubicaciones' }, LONG)).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay cubicaciones.', {}, LONG)).toBeInTheDocument();
   });
 
   it('HU-20: the panel of 1.2 shows formula, assumptions, missing information and a citation without a sheet; ARQ-01 opens its sheet', async () => {
