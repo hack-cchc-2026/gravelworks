@@ -8,7 +8,7 @@ import { paths } from '../app/paths';
 import { formatDay } from '../gestion/dates';
 import { plural } from '../lib/format';
 import { usePendientesState } from '../pendientes/store';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { diffDays, todayDay } from '../resumen/days';
 import { campoDe, useEscritor } from './escritor';
 import { SupuestoCard, InconsistenciaCard } from './HallazgoCards';
@@ -88,39 +88,41 @@ export function RevisionScreen() {
         </span>
       </ProjectNote>
 
-      <ProjectActions>
-        <select
-          className="gw-select gw-input--sm gw-rev__filter"
-          aria-label="Filtrar por módulo"
-          value={filtro.modulo}
-          onChange={(event) => setFiltro({ ...filtro, modulo: event.target.value as Modulo | '' })}
-        >
-          <option value="">Todos los módulos</option>
-          {modulos.map((modulo) => (
-            <option key={modulo} value={modulo}>
-              {MODULO_LABEL[modulo]}
-            </option>
-          ))}
-        </select>
-        <select
-          className="gw-select gw-input--sm gw-rev__filter"
-          aria-label="Filtrar por gravedad"
-          value={filtro.gravedad}
-          onChange={(event) => setFiltro({ ...filtro, gravedad: event.target.value as Gravedad | '' })}
-        >
-          <option value="">Todas las gravedades</option>
-          {GRAVEDADES.map((gravedad) => (
-            <option key={gravedad} value={gravedad}>
-              Gravedad {GRAVEDAD_LABEL[gravedad].toLowerCase()}
-            </option>
-          ))}
-        </select>
-        {(filtro.modulo !== '' || filtro.gravedad !== '') && (
-          <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setFiltro({ modulo: '', gravedad: '' })}>
-            Quitar filtros
-          </button>
-        )}
-      </ProjectActions>
+      <ProjectFilters>
+        <div className="gw-filters">
+          <select
+            className="gw-select gw-input--sm"
+            aria-label="Filtrar por módulo"
+            value={filtro.modulo}
+            onChange={(event) => setFiltro({ ...filtro, modulo: event.target.value as Modulo | '' })}
+          >
+            <option value="">Todos los módulos</option>
+            {modulos.map((modulo) => (
+              <option key={modulo} value={modulo}>
+                {MODULO_LABEL[modulo]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="gw-select gw-input--sm"
+            aria-label="Filtrar por gravedad"
+            value={filtro.gravedad}
+            onChange={(event) => setFiltro({ ...filtro, gravedad: event.target.value as Gravedad | '' })}
+          >
+            <option value="">Todas las gravedades</option>
+            {GRAVEDADES.map((gravedad) => (
+              <option key={gravedad} value={gravedad}>
+                Gravedad {GRAVEDAD_LABEL[gravedad].toLowerCase()}
+              </option>
+            ))}
+          </select>
+          {(filtro.modulo !== '' || filtro.gravedad !== '') && (
+            <button type="button" className="gw-btn gw-btn--text gw-btn--sm" onClick={() => setFiltro({ modulo: '', gravedad: '' })}>
+              Quitar filtros
+            </button>
+          )}
+        </div>
+      </ProjectFilters>
 
       <section className="gw-rev__section" aria-labelledby="gw-rev-inconsistencias">
         <div className="gw-rev__section-head">

@@ -5,16 +5,9 @@
   min-width: 0;
 }
 
-.gw-compare__bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.gw-compare__select {
-  flex: 1 1 240px;
-  max-width: 360px;
+/* The two sheets, in the head: their whole name, since two versions of a sheet differ only at its end («rev. B»). */
+.gw-filters .gw-select.gw-compare__sheet {
+  max-width: none;
 }
 
 .gw-compare__plans {

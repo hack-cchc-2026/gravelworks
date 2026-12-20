@@ -9,7 +9,7 @@ import { useFlujoParams } from '../flujo/store';
 import { useBudgetTotal } from '../flujo/useContract';
 import { formatDay, todayDay } from '../gestion/dates';
 import { ConfirmDelete } from '../gestion/Modal';
-import { ProjectActions, ProjectNote } from '../project/ProjectLayout';
+import { ProjectActions, ProjectFilters, ProjectNote } from '../project/ProjectLayout';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { CadenaView } from './CadenaView';
 import { editarSupuestos } from './acciones';
@@ -96,13 +96,15 @@ export function InmobiliariaScreen() {
         />
       </div>
 
-      <div className="gw-segmented gw-inm__views" role="group" aria-label="Vistas de la cadena de valor">
-        {VISTAS.map((item) => (
-          <button key={item.id} type="button" aria-pressed={item.id === vista} onClick={() => setParams(item.id === 'cadena' ? {} : { vista: item.id }, { replace: true })}>
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <ProjectFilters>
+        <div className="gw-segmented gw-inm__views" role="group" aria-label="Vistas de la cadena de valor">
+          {VISTAS.map((item) => (
+            <button key={item.id} type="button" aria-pressed={item.id === vista} onClick={() => setParams(item.id === 'cadena' ? {} : { vista: item.id }, { replace: true })}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </ProjectFilters>
 
       {vista === 'cadena' && <CadenaView cadena={cadena} today={today} change={update} />}
       {vista === 'pagos' && <PagosView cadena={cadena} today={today} change={update} />}

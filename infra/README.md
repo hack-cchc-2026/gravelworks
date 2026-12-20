@@ -188,3 +188,7 @@ Job disabled during bootstrap.
 These manual modes require `GCP_TF_AUTO_APPLY=false` and the exact DEV workflow
 ref. Push-triggered automatic apply behavior is unchanged. An interrupted apply
 must be followed by a fresh reviewed plan. This procedure does not change PROD.
+
+> Dev (2026-12-19): asistente de la API de takeoff con OpenAI (`enable_openai`, `takeoff_assistant_backend = openai`) para la demo; clave en `gravelworks-openai-api-key`.
+> Dev (2026-12-19): cubicación por lote con el Job `gravelworks-cubicacion` (OpenAI, tarifas verificadas por token) para la demo.
+> Dev (2026-12-20): se reintenta el apply del Job `gravelworks-cubicacion` (el anterior se omitió porque el CI del frontend estaba rojo).

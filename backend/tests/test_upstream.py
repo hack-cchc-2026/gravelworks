@@ -39,6 +39,7 @@ def test_api_and_cad_go_to_the_real_backend_with_an_id_token(seen):
     client = TestClient(app)
     health = client.get('/api/health', headers={
         'cookie': 'GCP_IAP_UID=secret', 'authorization': 'Bearer from-browser',
+        'x-serverless-authorization': 'Bearer from-iap', 'x-goog-iap-jwt-assertion': 'iap-jwt',
         'x-goog-authenticated-user-email': 'accounts.google.com:ana@example.com'})
     assert health.status_code == 200 and health.json() == {'ok': True, 'engine_ready': True}
     assert 'set-cookie' not in health.headers and health.headers['x-request-id'] == 'r1'
@@ -46,6 +47,9 @@ def test_api_and_cad_go_to_the_real_backend_with_an_id_token(seen):
     assert str(sent.url) == BASE + '/api/health'
     assert sent.headers['authorization'] == f'Bearer token-for-{BASE}'  # never the browser's
     assert 'cookie' not in sent.headers  # the IAP cookie stays here
+    # Cloud Run would check IAP's token instead of ours and answer 401.
+    assert 'x-serverless-authorization' not in sent.headers
+    assert 'x-goog-iap-jwt-assertion' not in sent.headers
     assert sent.headers['x-forwarded-user'] == 'ana@example.com'
 
     created = client.post('/api/projects?x=1', json={'name': 'Obra'})
