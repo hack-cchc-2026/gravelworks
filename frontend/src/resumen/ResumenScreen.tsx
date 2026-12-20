@@ -16,6 +16,7 @@ import { EstudioSection } from '../estudios/EstudioSection';
 import './resumen.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useResumenView } from '../assistant/views/resumen';
+import { EmptyState } from '../ui/EmptyState';
 
 /**
  * The first view of a project: progress by stage, the nearest dates and tasks, the alerts, the plans and the 3D model.
@@ -71,16 +72,16 @@ function ResumenAvance({ projectId }: { projectId: string }) {
 
   if (empty) {
     return (
-      <div className="gw-card gw-empty">
-        <LayoutDashboard aria-hidden="true" />
-        <div>
-          <h2>Todavía no hay avance que mostrar</h2>
-          <p className="gw-muted">Sube los planos del proyecto: aquí aparece lo que mides, lo que presupuestas y lo que falta para licitar.</p>
-        </div>
-        <Link to={paths.project(projectId)} className="gw-btn gw-btn--primary">
-          Ir a las hojas
-        </Link>
-      </div>
+      <EmptyState
+        icon={<LayoutDashboard aria-hidden="true" />}
+        action={
+          <Link to={paths.project(projectId)} className="gw-btn gw-btn--primary">
+            Ir a las hojas
+          </Link>
+        }
+      >
+        Todavía no hay avance que mostrar: sube los planos del proyecto.
+      </EmptyState>
     );
   }
 
