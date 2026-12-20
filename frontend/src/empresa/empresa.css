@@ -32,8 +32,22 @@
 }
 
 .gw-empresa__member-main {
+  display: grid;
+  gap: var(--space-1);
   flex: 1 1 14rem;
   min-width: 0;
+}
+
+.gw-empresa__member .gw-select {
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.gw-empresa__invite .gw-hint,
+.gw-empresa__invite .gw-alert,
+.gw-empresa__invite [role='status'],
+.gw-empresa__member .gw-alert {
+  flex-basis: 100%;
 }
 
 @media (max-width: 720px) {

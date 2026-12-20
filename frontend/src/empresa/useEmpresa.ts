@@ -55,8 +55,9 @@ export function useEmpresa(): Empresa {
   const select = useCallback(
     (next: string) => {
       setOrgId(next);
-      // Every key (['projects'], ['unit-prices'], …) is of the previous company: start over, refetching what is on screen.
-      void queryClient.resetQueries();
+      // Every key (['projects'], ['unit-prices'], …) is of the previous company: start over, refetching what is on
+      // screen. `/api/me` is the same in every company, so the bar keeps the selector and the role while it reloads.
+      void queryClient.resetQueries({ predicate: (query) => query.queryKey[0] !== empresaKeys.me[0] });
     },
     [queryClient, setOrgId],
   );
