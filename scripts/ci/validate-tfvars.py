@@ -111,6 +111,15 @@ def main():
             fail('Provide all three verified OpenAI rates as numbers in USD per million tokens')
         if rates[0] <= 0 or rates[1] <= 0 or rates[2] < 0:
             fail('Invalid OpenAI token rates')
+    job_model = app.get('takeoff_cubicacion_job_openai_model')
+    if job_model is not None and (not isinstance(job_model, str) or not re.fullmatch(r'[A-Za-z0-9._-]+', job_model)):
+        fail('Invalid cubicacion Job OpenAI model ID')
+    job_rates = [app.get('takeoff_cubicacion_job_openai_price_' + name) for name in ('input', 'output', 'cached_input')]
+    if any(x is not None for x in job_rates):
+        if not all(type(x) in (int, float) and math.isfinite(x) for x in job_rates):
+            fail('Provide all three verified Job OpenAI rates as numbers in USD per million tokens')
+        if job_rates[0] <= 0 or job_rates[1] <= 0 or job_rates[2] < 0:
+            fail('Invalid Job OpenAI token rates')
     if app['enable_service'] and (not isinstance(app.get('iap_members'), list) or not app['iap_members'] or not app.get('image')):
         fail('An image and explicit IAP members are required for Cloud Run')
 
