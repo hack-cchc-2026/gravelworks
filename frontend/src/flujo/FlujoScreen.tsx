@@ -91,14 +91,16 @@ export function FlujoScreen() {
     <div className="gw-flujo">
       <ProjectActions
         compactItems={[
-          { label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', disabled: !ready, onSelect: download },
+          ...(ready ? [{ label: 'Descargar CSV', icon: <Download aria-hidden="true" />, title: 'Descargar el flujo de caja en CSV', onSelect: download }] : []),
           ...secondary,
         ]}
       >
-        <button type="button" className="gw-btn gw-btn--primary" onClick={download} disabled={!ready} title="Descargar el flujo de caja en CSV">
-          <Download aria-hidden="true" />
-          Descargar CSV
-        </button>
+        {ready && (
+          <button type="button" className="gw-btn gw-btn--primary" onClick={download} title="Descargar el flujo de caja en CSV">
+            <Download aria-hidden="true" />
+            Descargar CSV
+          </button>
+        )}
         <OverflowMenu items={secondary} />
       </ProjectActions>
       {loaded && partial && <ProjectNote>Total parcial. {missingText(missing)}</ProjectNote>}
@@ -229,7 +231,7 @@ function ParamsCard({ params, update, hasBudget, manual, budgetNeto, currency }:
           onChange={(value) => update({ retentionCapPercent: value })}
         />
       </Field>
-      <Field label="Devolución de la retención" unit="meses" hint={`Después del término: mes ${returnMonthOf(params)}`}>
+      <Field label="Devolución" unit="meses" hint={`De la retención, tras el término: mes ${returnMonthOf(params)}`}>
         <NumberInput
           label="Meses después del término en que se devuelve la retención"
           value={returnAfter}
