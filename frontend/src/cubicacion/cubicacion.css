@@ -469,6 +469,71 @@
   margin-left: var(--space-1);
 }
 
+/* Corrections: the form's intents, the per-partida history and the grouped send list. */
+.gw-cub__intents {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+}
+.gw-cub__intents legend {
+  margin-bottom: 0.5rem;
+}
+.gw-cub__intent {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--gw-border, #d9d6cf);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.gw-cub__intent--on {
+  border-color: var(--gw-accent, #3b6fd6);
+}
+.gw-cub__intent > span {
+  display: grid;
+  gap: 0.2rem;
+}
+.gw-cub__history {
+  margin-top: 0.75rem;
+}
+.gw-cub__history > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.gw-cub__history-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.gw-cub__history-meta {
+  display: block;
+  font-size: 0.85em;
+}
+.gw-cub__groups {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.gw-cub__group > summary {
+  cursor: pointer;
+}
+.gw-cub__group .gw-cub__bullets {
+  margin: 0.4rem 0 0 1rem;
+}
+.gw-cub__sent {
+  margin-top: 1rem;
+}
+.gw-cub__sent > summary {
+  cursor: pointer;
+}
+
 /*
  * The partidas as a clean table: one box with its head inside, a gray head row that stays in sight, a fine line
  * between rows and none between columns, the chapters as gray group rows, and fixed narrow columns for the code,
@@ -597,4 +662,56 @@
 
 .gw-cub-edicion[aria-label='Cubicación en solo lectura'] > span:first-of-type {
   flex: 1 1 0;
+}
+
+/* Parent changes, dense: one summary line in the section, the detail of each partida in its panel. */
+.gw-cub__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.875rem;
+}
+
+.gw-cub__parent-change {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  background: var(--color-surface-sunken);
+}
+
+.gw-cub__parent-change h3 {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.gw-cub__parent-change > p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.gw-cub__kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.gw-cub__kv dt {
+  color: var(--color-text-muted);
+}
+
+.gw-cub__kv dd {
+  margin: 0;
+}
+
+.gw-cub__outcomes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
 }

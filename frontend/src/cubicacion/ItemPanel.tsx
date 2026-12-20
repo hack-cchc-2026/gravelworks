@@ -5,13 +5,14 @@ import { measuredRef, type CubicacionItem, type CubicacionItemStatus, type Cubic
 import type { ItemOut, PublicationOut } from '../api/estudio';
 import { DecisionPanel } from './DecisionPanel';
 import { FeedbackForm } from './FeedbackForm';
+import { CorrectionHistory } from './CorrectionHistory';
+import { ParentChangeBlock } from './ParentChangeBlock';
 import { VariableFeedback } from './VariableFeedback';
 import { paths } from '../app/paths';
 import {
   CONTRIBUTION_KIND_LABEL,
   EVIDENCE_KIND_LABEL,
   evidenceHref,
-  feedbackSummary,
   formatAmount,
   formatItemQuantity,
   ITEM_STATUS_LABEL,
@@ -268,6 +269,7 @@ export function ItemPanel({
           <span className={`gw-badge ${ITEM_STATUS_TONE[item.status]}`}>{ITEM_STATUS_LABEL[item.status]}</span>
         </div>
         {TENTATIVE_HINT[item.status] && <p className="gw-muted gw-wrap gw-cub__tentative-hint">{TENTATIVE_HINT[item.status]}</p>}
+        <ParentChangeBlock item={item} />
         {quality.length > 0 && (
           <section className="gw-cub__block" aria-label="Control de calidad">
             <h3>Control de calidad</h3>
@@ -348,18 +350,7 @@ export function ItemPanel({
             </ul>
           )}
         </section>
-        {mine.length > 0 && (
-          <section className="gw-cub__block">
-            <h3>Tus correcciones</h3>
-            <ul className="gw-cub__bullets" aria-label="Correcciones de la partida">
-              {mine.map((fb) => (
-                <li key={fb.id} className="gw-wrap">
-                  {feedbackSummary(fb)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {mine.length > 0 && <CorrectionHistory projectId={projectId} revisionId={revisionId} feedback={mine} />}
         {study !== undefined && <DecisionPanel key={`decision-${item.id}`} projectId={projectId} study={study} publication={publication} />}
         {mode.kind === 'review' && <FeedbackForm key={item.id} projectId={projectId} revisionId={revisionId} item={item} />}
         {mode.kind === 'draft' &&
