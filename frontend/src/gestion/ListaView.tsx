@@ -4,6 +4,7 @@ import type { Day } from './dates';
 import { TareaRow, type TareaActions } from './TareaRow';
 import type { GestionState } from './types';
 import { agruparPorSobre, filtrar, SIN_FILTRO, SIN_RESPONSABLE, type Filtro } from './vistas';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = {
   state: GestionState;
@@ -63,10 +64,7 @@ export function ListaView({ state, today, areas, filtro, onFiltro, actions }: Pr
       </div>
 
       {grupos.length === 0 && (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <ListChecks aria-hidden="true" />
-          <p className="gw-muted">Ninguna tarea cumple el filtro.</p>
-        </div>
+        <EmptyState icon={<ListChecks aria-hidden="true" />}>Ninguna tarea cumple el filtro.</EmptyState>
       )}
 
       {grupos.map((grupo) => (

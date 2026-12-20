@@ -543,7 +543,7 @@ describe('GestionScreen: vistas', () => {
 
   it('the empty project offers the typical tasks', async () => {
     const { user } = await open();
-    expect(screen.getByRole('heading', { level: 3, name: 'Todavía no hay tareas' })).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay tareas.')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Vista de las tareas' })).not.toBeInTheDocument();
     const inCard = screen.getAllByRole('button', { name: 'Crear tareas típicas' }).filter((button) => !screen.getByTestId('project-actions').contains(button));
     expect(inCard).toHaveLength(1);
