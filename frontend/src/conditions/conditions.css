@@ -54,15 +54,6 @@
   font-size: var(--text-sm);
 }
 
-.gw-cond-empty {
-  padding: var(--space-6) var(--space-4);
-}
-
-.gw-cond-empty h3 {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
 /* List */
 .gw-cond-list {
   margin: 0;

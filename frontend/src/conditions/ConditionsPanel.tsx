@@ -8,6 +8,7 @@ import { ConditionRow, type MeasurementsStatus } from './ConditionRow';
 import './conditions.css';
 import { useConditions, usePageMeasurements } from './queries';
 import { useActiveConditionId, useSetActiveCondition } from './store';
+import { EmptyState } from '../ui/EmptyState';
 
 type EditorTarget = { mode: 'create' } | { mode: 'edit'; condition: Condition };
 
@@ -145,14 +146,9 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
       )}
 
       {list && list.length === 0 && (
-        <div className="gw-empty gw-cond-empty">
-          <Layers aria-hidden="true" />
-          <div>
-            <h3>Todavía no hay partidas</h3>
-            <p className="gw-muted">Crea la primera para empezar a medir sobre el plano.</p>
-          </div>
-          {newButton}
-        </div>
+        <EmptyState plain icon={<Layers aria-hidden="true" />} action={newButton}>
+          Todavía no hay partidas.
+        </EmptyState>
       )}
 
       {list && list.length > 0 && measurements.isError && (
