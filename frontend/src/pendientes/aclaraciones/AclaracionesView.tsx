@@ -15,6 +15,7 @@ import { useAclaraciones } from './store';
 import { useAclaracionesData } from './useAclaracionesData';
 import './aclaraciones.css';
 import { EmptyState } from '../../ui/EmptyState';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type Props = {
   projectId: string;
@@ -66,12 +67,7 @@ export function AclaracionesView({ projectId, consultas }: Props) {
       </ProjectNote>
 
       {data.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(data.error)}</span>
-          <button type="button" className="gw-btn" onClick={data.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={data.refetch}>{errorMessage(data.error)}</ErrorAlert>
       )}
 
       {registering && (
