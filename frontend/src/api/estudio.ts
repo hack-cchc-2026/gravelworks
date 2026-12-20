@@ -1,6 +1,6 @@
 /**
  * The study by partida (reference contract 04, `docs/contratos/04_estudio_y_propuesta.md` and
- * `backend/app/study_schemas.py` of `feat/049-integracion-v7`): the current professional revision of each partida,
+ * `backend/app/study_schemas.py` of the Takeoff, `claude/project-thread-73e7ox`): the current professional revision of each partida,
  * its approval and its inclusion, always tied to a version of the partida. `estudioHttp.ts` talks to the backend;
  * `estudioMock.ts` implements the same interface in memory.
  *
@@ -98,10 +98,7 @@ export type ItemDecision = {
   inclusion?: StudyInclusion | null;
 };
 
-/**
- * One version of a partida. `propuesta` is the method the 03→04 publication will add (G06, being built); the
- * contract today answers `importacion`, `cubicacion` or `decision`.
- */
+/** One version of a partida. `propuesta` is what the 03→04 publication writes (no reviewer, decisions pending). */
 export type RevisionOut = {
   version: number;
   method: 'importacion' | 'cubicacion' | 'decision' | 'propuesta';
@@ -124,6 +121,8 @@ export type RevisionOut = {
   approval: StudyApproval;
   inclusion: StudyInclusion;
   inclusion_reason: string | null;
+  /** The run the content comes from (revision_id, number, adapter_version, result_sha256, item_ref…), on a `propuesta`. */
+  origin_run?: Record<string, unknown> | null;
 };
 
 /** A partida of the study with its latest revision (`ItemOut`). `review.version` is what a decision must send. */
@@ -160,40 +159,71 @@ export type FormulaProposalOut = FormulaProposalInput & {
   created_at: string;
 };
 
-// ── Publication 03 → 04 (G06): NOT in the contract yet ───────────────────────────────────────────────
-// TODO(CUB-02, G06): the shapes below follow the design being built in the Takeoff (publication of a cubicación
-// revision as `propuesta` revisions, `held_human_revision` when a person already reviewed the partida, and
-// `POST …/study/items/{id}/proposals/{publication_id}:adopt`). Only the simulation implements them; the HTTP client
-// reports `publicationAvailable = false` until the routes exist. Adjust here when the contract lands.
+// ── Publication 03 → 04 (contract 04 §«Publicación de corridas de cubicación», INI-059) ─────────────
+// A completed cubicación revision is published into the study as `propuesta` revisions, in one transaction and
+// idempotent per (revision, adapter version). A partida a person already reviewed is `held_human_revision`: the
+// proposal is kept to be adopted on purpose.
 
-export type PublicationOutcome =
-  | 'published'
-  | 'unchanged'
-  | 'held_human_revision'
-  | 'unmatched_code'
-  | 'rejected_unit'
-  | 'rejected_inconsistent'
-  | 'not_delivered';
+export type PublicationStatus = 'published' | 'blocked_quality' | 'failed';
+export type PublicationOutcome = 'proposed' | 'unchanged' | 'held_human_revision' | 'rejected' | 'not_delivered';
+/** The rejection reasons the contract lists; anything else reads as «otro motivo». */
+export type RejectionReason =
+  | 'unit_mismatch'
+  | 'missing_evidence'
+  | 'zero_without_evidence'
+  | 'unknown_code'
+  | 'duplicate_code'
+  | 'inconsistent_formula'
+  | 'invalid_quantity'
+  | 'proposed_item_list';
 
-export type PublicationItem = {
+/** `PublicationSummary`. `counts` keys: `proposed`, `unchanged`, `held_human_revision`, `not_delivered`, `rejected_<reason>`. */
+export type PublicationSummary = {
+  id: string;
+  project_id: string;
+  revision_id: string;
+  revision_number: number;
+  adapter_version: string;
+  status: PublicationStatus;
+  trigger: 'auto' | 'manual';
+  attempts: number;
+  result_sha256: string | null;
+  plan_sha256: string | null;
+  counts: Record<string, number>;
+  /** `{code, message|errors}`: the message is the server's, never shown. */
+  error: Record<string, unknown> | null;
+  created_at: string;
+  finished_at: string | null;
+};
+
+/** One partida of a publication. `reason` is a rejection code; `detail` is server text (console only). */
+export type PublicationEntryOut = {
   code: string;
   item_id: string | null;
   outcome: PublicationOutcome;
+  reason: string | null;
+  detail: string | null;
+  source_item_ref: string | null;
   base_version: number | null;
   new_version: number | null;
+  /** The proposed content, only on `held_human_revision`. */
+  proposal: Record<string, unknown> | null;
+  adopted_version: number | null;
+  adopted_by: string | null;
+  adopted_at: string | null;
 };
 
-export type PublicationOut = {
-  id: string;
-  revision_id: string;
-  status: 'publishing' | 'published' | 'blocked_quality' | 'failed';
-  adapter_version: string;
-  counts: Partial<Record<PublicationOutcome, number>>;
-  items: PublicationItem[];
-  created_at: string;
+export type PublicationRejection = { code: string; reason: string; detail?: string | null; source_item_ref?: string | null };
+
+export type PublicationOut = PublicationSummary & {
+  /** revision_id, number, adapter_version, schema_version, result_sha256, manifest_sha256. */
+  origin_run: Record<string, unknown> | null;
+  rejected: PublicationRejection[];
+  entries: PublicationEntryOut[];
 };
 
-export type AdoptProposalInput = { version: number; reviewer: string; reason: string };
+/** Body of `…/proposals/{code}:adopt`, on the current version of the partida. */
+export type ProposalAdoption = { version: number; reason: string; reviewer: string };
 
 export interface EstudioApi {
   /** Every partida in order, with its latest revision and decisions. */
@@ -208,14 +238,19 @@ export interface EstudioApi {
   /** A professional review of the quantity: opens a new version and leaves the decisions pending. */
   reviewQuantity(projectId: string, itemId: string, review: QuantityReview): Promise<ItemOut>;
 
-  /** TODO(CUB-02, G06): false until the publication routes exist in the backend. */
-  readonly publicationAvailable: boolean;
-  /** Publishes a completed cubicación revision into the study as proposals. Idempotent. */
+  /** Publications of the project, newest run first. */
+  listPublications(projectId: string): Promise<PublicationSummary[]>;
+  getPublication(projectId: string, publicationId: string): Promise<PublicationOut>;
+  /**
+   * Publishes (or retries a `failed`/`blocked_quality`) a completed revision: 201 now, 200 when it already was. 409
+   * `revision_not_completed`, `study_not_imported`, `publication_superseded` or `study_revision_changed`.
+   */
   publishRevision(projectId: string, revisionId: string): Promise<PublicationOut>;
-  /** The publication of a revision, or null when it was not published. */
-  getPublication(projectId: string, revisionId: string): Promise<PublicationOut | null>;
-  /** Adopts a held proposal over a human revision: a new `cubicacion` version with decisions pending. */
-  adoptProposal(projectId: string, itemId: string, publicationId: string, input: AdoptProposalInput): Promise<ItemOut>;
+  /**
+   * Adopts a `held_human_revision` proposal: a new `cubicacion` version with decisions pending. 409
+   * `study_revision_changed` or `proposal_already_adopted`; 404 if the entry is not held.
+   */
+  adoptProposal(projectId: string, publicationId: string, code: string, input: ProposalAdoption): Promise<ItemOut>;
 }
 
 /** Contract 03 status (agent result) → contract 04 status (study). */
@@ -270,13 +305,26 @@ export const STUDY_FIELDS: Record<string, readonly string[]> = {
   RevisionOut: fieldsOf<RevisionOut>()([
     'version', 'method', 'reason', 'reviewer', 'created_at', 'status', 'quantity', 'scope', 'criterion', 'formula',
     'formula_proposal', 'contributions', 'missing', 'assumptions', 'limitations', 'observations', 'approval',
-    'inclusion', 'inclusion_reason',
+    'inclusion', 'inclusion_reason', 'origin_run',
   ]),
   ItemOut: fieldsOf<ItemOut>()(['code', 'description', 'unit', 'chapter', 'origin', 'source', 'id', 'position', 'review']),
   FormulaVariable: fieldsOf<FormulaVariable>()(['name', 'unit', 'meaning', 'method', 'evidence_required']),
   FormulaProposalInput: fieldsOf<FormulaProposalInput>()(['title', 'expression', 'scope', 'criterion', 'variables', 'author', 'origin']),
   FormulaProposalOut: fieldsOf<FormulaProposalOut>()([
     'title', 'expression', 'scope', 'criterion', 'variables', 'author', 'origin', 'id', 'item_id', 'version', 'output_unit', 'created_at',
+  ]),
+  ProposalAdoption: fieldsOf<ProposalAdoption>()(['version', 'reason', 'reviewer']),
+  PublicationSummary: fieldsOf<PublicationSummary>()([
+    'id', 'project_id', 'revision_id', 'revision_number', 'adapter_version', 'status', 'trigger', 'attempts',
+    'result_sha256', 'plan_sha256', 'counts', 'error', 'created_at', 'finished_at',
+  ]),
+  PublicationEntryOut: fieldsOf<PublicationEntryOut>()([
+    'code', 'item_id', 'outcome', 'reason', 'detail', 'source_item_ref', 'base_version', 'new_version', 'proposal',
+    'adopted_version', 'adopted_by', 'adopted_at',
+  ]),
+  PublicationOut: fieldsOf<PublicationOut>()([
+    'id', 'project_id', 'revision_id', 'revision_number', 'adapter_version', 'status', 'trigger', 'attempts',
+    'result_sha256', 'plan_sha256', 'counts', 'error', 'created_at', 'finished_at', 'origin_run', 'rejected', 'entries',
   ]),
 };
 
@@ -285,4 +333,6 @@ export const STUDY_LITERALS: Record<string, readonly string[]> = {
   Status: ['cubicado', 'calculado', 'estimado', 'parcial', 'pendiente'] satisfies StudyStatus[],
   Approval: ['pendiente', 'aprobado', 'devuelto'] satisfies StudyApproval[],
   Inclusion: ['pendiente', 'incluido', 'excluido', 'no_considerado'] satisfies StudyInclusion[],
+  PublicationStatus: ['published', 'blocked_quality', 'failed'] satisfies PublicationStatus[],
+  PublicationOutcome: ['proposed', 'unchanged', 'held_human_revision', 'rejected', 'not_delivered'] satisfies PublicationOutcome[],
 };

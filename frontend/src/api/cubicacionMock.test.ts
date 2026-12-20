@@ -5,7 +5,7 @@ import { createMockClient, MOCK_SEED } from './mock';
 
 const PROJECT = MOCK_SEED.projectId;
 const ready = MOCK_SOURCES.filter((source) => source.status === 'ready');
-const allReady = ready.map((source) => ({ version_id: source.version_id, role: source.allowed_roles[0] })) as CreateRevisionInput['sources'];
+const allReady = ready.map((source) => ({ version_id: source.version_id, role: source.allowed_roles[0] })) as NonNullable<CreateRevisionInput['sources']>;
 
 /** Asks for the revision until it is no longer running. */
 async function settle(api: CubicacionApi, revisionId: string) {
@@ -55,7 +55,7 @@ describe('mock cubicación', () => {
       [{ version_id: processing.version_id, role: 'drawing' }],
       [allReady[0], { ...allReady[0], version_id: 'example-source-1-v1' }],
       [allReady[2], allReady[2]],
-    ] as CreateRevisionInput['sources'][]) {
+    ] as NonNullable<CreateRevisionInput['sources']>[]) {
       await expect(cubicacion.createRevision(PROJECT, { sources }, crypto.randomUUID())).rejects.toMatchObject({ code: 'validation_error' });
     }
   });
@@ -166,5 +166,57 @@ describe('mock cubicación', () => {
       await expect(client.cubicacion.editRevision(PROJECT, SEEDED_REVISION_ID, 'create-1')).rejects.toMatchObject({ status: 409, code: 'idempotency_conflict' });
       expect(created.status).toBe('pending');
     });
+  });
+});
+
+describe('mock manifest (contract 03 v1.2)', () => {
+  const doc = (id: string, path: string, extra: Record<string, unknown> = {}) => ({
+    id, path, byte_size: 1, suggested_category: 'otro' as const, category: 'otro' as const, decision: 'confirmado' as const, reason: null, source_file_id: null, ...extra,
+  });
+  const withDocs = (documents: ReturnType<typeof doc>[]) =>
+    createMockClient({ seed: true, expediente: { archives: { [PROJECT]: [{ id: 'z', filename: 'z.zip', sha256: 'z', byte_size: 1, created_at: '2026-12-19T00:00:00Z', documents }] } } }).cubicacion;
+
+  it('is empty without antecedents, and creating then needs sources as before', async () => {
+    const { cubicacion } = createMockClient({ seed: true });
+    expect(await cubicacion.getManifest(PROJECT)).toMatchObject({ state: 'empty', documents: [], blockers: [{ code: 'empty' }] });
+    await expect(cubicacion.createRevision(PROJECT, {}, 'k')).rejects.toMatchObject({ code: 'validation_error' });
+  });
+
+  it('prepares a plan over a few reads and refuses to create meanwhile', async () => {
+    const api = withDocs([doc('pdf', 'planos/ARQ-01.pdf', { category: 'arquitectura' })]);
+    expect((await api.getManifest(PROJECT)).documents[0].state).toBe('queued');
+    await expect(api.createRevision(PROJECT, {}, 'k1')).rejects.toMatchObject({ status: 409, code: 'manifest_preparing', details: { document_ids: ['pdf'] } });
+    expect((await api.getManifest(PROJECT)).state).toBe('preparing');
+    const ready = await api.getManifest(PROJECT);
+    expect(ready).toMatchObject({ state: 'ready', counts: { ready: 1 } });
+    expect(ready.documents[0]).toMatchObject({ role: 'drawing', tool: 'inspect_page', discipline: 'arquitectura' });
+    const created = await api.createRevision(PROJECT, {}, 'k2');
+    const revision = await api.getRevision(PROJECT, created.id);
+    expect(revision.input?.manifest).toMatchObject({ number: 1, partial_scope: [], decided_by: null, derived: ['sources', 'document_ids'] });
+    expect(revision.input?.manifest?.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('needs an explicit partial scope for failed, unsupported or doubtful documents', async () => {
+    const api = withDocs([doc('dxf', 'cad/a.dxf'), doc('bad', 'planos/dañado.pdf'), doc('rar', 'fotos.rar'), doc('duda', 'x.docx', { decision: 'dudoso' }), doc('fuera', 'y.pdf', { decision: 'descartado' })]);
+    const live = await api.getManifest(PROJECT);
+    expect(live.state).toBe('needs_scope_decision');
+    expect(live.blockers.map((blocker) => [blocker.code, blocker.document_id])).toEqual([['failed', 'bad'], ['unsupported', 'rar'], ['needs_review', 'duda']]);
+    expect(live.counts).toMatchObject({ ready: 1, failed: 1, unsupported: 1, needs_review: 1, excluded: 1 });
+    await expect(api.createRevision(PROJECT, {}, 'k1')).rejects.toMatchObject({ code: 'partial_scope_required', details: { document_ids: ['bad', 'rar', 'duda'] } });
+    const all = ['bad', 'rar', 'duda'].map((document_id) => ({ document_id, reason: 'r' }));
+    await expect(api.createRevision(PROJECT, { accept_partial: [...all, { document_id: 'dxf', reason: 'r' }], decided_by: 'Ana' }, 'k2')).rejects.toMatchObject({ status: 422, code: 'invalid_scope', details: { document_ids: ['dxf'] } });
+    await expect(api.createRevision(PROJECT, { accept_partial: all }, 'k3')).rejects.toMatchObject({ code: 'validation_error' });
+    const created = await api.createRevision(PROJECT, { accept_partial: all, decided_by: 'Ana' }, 'k4');
+    const { input } = await api.getRevision(PROJECT, created.id);
+    expect(input?.document_ids).toEqual(['dxf']);
+    expect(input?.manifest?.partial_scope.map((entry) => [entry.document_id, entry.state])).toEqual([['bad', 'failed'], ['rar', 'unsupported'], ['duda', 'needs_review']]);
+    expect(input?.manifest?.decided_by).toBe('Ana');
+  });
+
+  it('retries only a failed document', async () => {
+    const api = withDocs([doc('bad', 'planos/corrupto.pdf'), doc('dxf', 'cad/a.dxf')]);
+    await expect(api.retryDocument(PROJECT, 'dxf')).rejects.toMatchObject({ status: 409, code: 'document_not_failed', details: { state: 'ready' } });
+    expect(await api.retryDocument(PROJECT, 'bad')).toEqual({ document_id: 'bad', state: 'queued' });
+    expect((await api.getManifest(PROJECT)).state).toBe('preparing');
   });
 });

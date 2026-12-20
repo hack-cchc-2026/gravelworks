@@ -94,4 +94,26 @@ describe('http client: takeoff scoped to a draft revision', () => {
     await api.getTakeoff('g1');
     expect(fetchFn.mock.calls.slice(-2).map(([url]) => url)).toEqual(['/api/projects/p1/conditions', '/api/pages/g1/takeoff']);
   });
+
+  it('CUB-03: reads the live manifest, retries a document and creates a revision with a partial scope and no sources', async () => {
+    const { api, fetchFn } = client(() => json(200, {}));
+    await api.getManifest('p 1');
+    await api.retryDocument('p1', 'd/1');
+    const input: CreateRevisionInput = { accept_partial: [{ document_id: 'd1', reason: 'No cambia el itemizado' }], decided_by: 'Ana' };
+    await api.createRevision('p1', input, 'key-1');
+    expect(call(fetchFn, 0)).toMatchObject({ url: '/api/projects/p%201/cubicacion-manifest', method: 'GET' });
+    expect(call(fetchFn, 1)).toMatchObject({ url: '/api/projects/p1/study/documents/d%2F1:retry', method: 'POST' });
+    expect(call(fetchFn, 2)).toMatchObject({ url: '/api/projects/p1/cubicaciones', method: 'POST', body: input });
+    expect(call(fetchFn, 2).headers['Idempotency-Key']).toBe('key-1');
+  });
+
+  it.each([
+    [409, 'manifest_preparing'],
+    [409, 'partial_scope_required'],
+    [409, 'manifest_stale'],
+    [422, 'invalid_scope'],
+  ])('CUB-03: reports %s %s with its details', async (status, code) => {
+    const { api } = client(() => json(status, { code, message: 'x', details: { document_ids: ['d1'] } }));
+    await expect(api.createRevision('p1', {}, 'k')).rejects.toMatchObject({ status, code, details: { document_ids: ['d1'] } });
+  });
 });

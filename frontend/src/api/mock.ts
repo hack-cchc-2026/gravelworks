@@ -842,10 +842,11 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     exportPdfUrl: (pageId) =>
       textDataUrl('text/plain', `Simulated PDF export of sheet ${pageId} (not a real PDF).\n`),
   };
-  const cubicacion = createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, ...options.cubicacion }, bridge);
+  const expediente = createMockExpediente({ delayMs, uuid, now, ...options.expediente });
+  const cubicacion = createMockCubicacion(client, { seed: options.seed, delayMs, uuid, now, listArchives: expediente.listArchives, ...options.cubicacion }, bridge);
   const withCubicacion = {
     ...client,
-    expediente: createMockExpediente({ delayMs, uuid, now, ...options.expediente }),
+    expediente,
     cubicacion,
     estudio: createMockEstudio({ seed: options.seed, cubicacion, delayMs, uuid, now, ...options.estudio }),
   };

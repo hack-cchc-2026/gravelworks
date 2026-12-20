@@ -6,8 +6,9 @@ import {
   type EstudioApi,
   type ItemDefinition,
   type ItemOut,
-  type PublicationItem,
+  type PublicationEntryOut,
   type PublicationOut,
+  type PublicationSummary,
   type RevisionOut,
 } from './estudio';
 
@@ -69,7 +70,9 @@ const initialSnapshot = (): Snapshot => ({
 });
 
 type StoredItem = { definition: ItemDefinition; id: string; position: number; revisions: RevisionOut[] };
-type ProjectState = { items: StoredItem[]; publications: Map<string, PublicationOut & { held: Map<string, Snapshot> }> };
+type ProjectState = { items: StoredItem[]; publications: PublicationOut[] };
+
+const summaryOf = ({ origin_run: _o, rejected: _r, entries: _e, ...summary }: PublicationOut): PublicationSummary => summary;
 
 /** Units the backend treats as the same (`unit_key`). */
 const UNIT_ALIASES: Record<string, string> = { ml: 'm', mts: 'm', ea: 'un', und: 'un', u: 'un' };
@@ -112,7 +115,7 @@ const sameContent = (a: Snapshot, b: Snapshot) => {
 /**
  * The study in memory. Decisions follow the backend: they need the current version (409 `study_revision_changed`
  * with `details.current_version` otherwise) and approving needs a quantity (422 `invalid_study`). The publication
- * 03 → 04 is simulated here only (TODO G06 in `estudio.ts`).
+ * 03 → 04 follows contract 04 (simplified adapter): one per revision, `held_human_revision` over a person's review.
  */
 export function createMockEstudio(options: MockEstudioOptions = {}): EstudioApi & { bump(projectId: string, itemId: string): void } {
   const projects = new Map<string, ProjectState>();
@@ -135,7 +138,7 @@ export function createMockEstudio(options: MockEstudioOptions = {}): EstudioApi 
         position: index + 1,
         revisions: [{ version: 1, method: 'importacion', reason: 'Carga del itemizado', reviewer: null, created_at: created, ...initialSnapshot() }],
       })),
-      publications: new Map(),
+      publications: [],
     };
     projects.set(projectId, found);
     return found;
@@ -206,62 +209,107 @@ export function createMockEstudio(options: MockEstudioOptions = {}): EstudioApi 
         });
       }),
 
-    publicationAvailable: true,
+    listPublications: (projectId) =>
+      wait(() => [...state(projectId).publications].sort((a, b) => b.revision_number - a.revision_number).map((publication) => structuredClone(summaryOf(publication)))),
+    getPublication: (projectId, publicationId) =>
+      wait(() => {
+        const found = state(projectId).publications.find((publication) => publication.id === publicationId);
+        if (!found) throw new ApiError(404, 'not_found', 'publication not found');
+        return structuredClone(found);
+      }),
     publishRevision: (projectId, revisionId) =>
       wait(async () => {
         const study = state(projectId);
-        const existing = study.publications.get(revisionId);
-        if (existing) return structuredClone({ ...existing, held: undefined });
+        const existing = study.publications.find((publication) => publication.revision_id === revisionId);
+        if (existing) return structuredClone(existing);
         if (!options.cubicacion) throw new ApiError(404, 'not_found', 'no cubicacion');
         const revision = await options.cubicacion.getRevision(projectId, revisionId);
         if (revision.status !== 'completed') throw new ApiError(409, 'revision_not_completed', 'not completed');
+        if (study.items.length === 0) throw new ApiError(409, 'study_not_imported', 'no item list');
+        if (study.publications.some((publication) => publication.revision_number > revision.revision_number)) {
+          throw new ApiError(409, 'publication_superseded', 'a newer run was published');
+        }
         const results = new Map(revision.result.items.map((item) => [codeOf(item), item]));
-        const held = new Map<string, Snapshot>();
-        const items: PublicationItem[] = [];
+        const entries: PublicationEntryOut[] = [];
+        const entry = (fields: Partial<PublicationEntryOut> & Pick<PublicationEntryOut, 'code' | 'outcome'>): PublicationEntryOut => ({
+          item_id: null,
+          reason: null,
+          detail: null,
+          source_item_ref: null,
+          base_version: null,
+          new_version: null,
+          proposal: null,
+          adopted_version: null,
+          adopted_by: null,
+          adopted_at: null,
+          ...fields,
+        });
         for (const stored of study.items) {
           const head = latest(stored);
           const source = results.get(stored.definition.code);
-          const base = { code: stored.definition.code, item_id: stored.id, base_version: head.version, new_version: null };
+          const base = { code: stored.definition.code, item_id: stored.id, base_version: head.version, source_item_ref: source ? source.id : null };
           if (!source) {
-            items.push({ ...base, outcome: 'not_delivered' });
+            entries.push(entry({ ...base, outcome: 'not_delivered' }));
             continue;
           }
           if (source.unit && unitKey(source.unit) !== unitKey(stored.definition.unit)) {
-            items.push({ ...base, outcome: 'rejected_unit' });
+            entries.push(entry({ ...base, outcome: 'rejected', reason: 'unit_mismatch', detail: `${source.unit} ≠ ${stored.definition.unit}` }));
             continue;
           }
           const proposal = proposalFrom(source);
-          if (sameContent(proposal, snapshotOf(head))) items.push({ ...base, outcome: 'unchanged' });
-          else if (HUMAN.has(head.method)) {
-            held.set(stored.id, proposal);
-            items.push({ ...base, outcome: 'held_human_revision' });
-          } else {
-            save(stored, 'propuesta', `Cubicación revisión ${revision.revision_number}`, null, proposal);
-            items.push({ ...base, outcome: 'published', new_version: latest(stored).version });
+          if (sameContent(proposal, snapshotOf(head))) entries.push(entry({ ...base, outcome: 'unchanged' }));
+          else if (HUMAN.has(head.method)) entries.push(entry({ ...base, outcome: 'held_human_revision', proposal: proposal as unknown as Record<string, unknown> }));
+          else {
+            save(stored, 'propuesta', `Publicación de la corrida #${revision.revision_number}`, null, proposal);
+            latest(stored).origin_run = { revision_id: revision.id, number: revision.revision_number, adapter_version: '1', item_ref: source.id };
+            entries.push(entry({ ...base, outcome: 'proposed', new_version: latest(stored).version }));
           }
         }
         const known = new Set(study.items.map((stored) => stored.definition.code));
-        for (const code of results.keys()) if (!known.has(code)) items.push({ code, item_id: null, outcome: 'unmatched_code', base_version: null, new_version: null });
-        const counts: PublicationOut['counts'] = {};
-        for (const entry of items) counts[entry.outcome] = (counts[entry.outcome] ?? 0) + 1;
-        const publication = { id: uuid(), revision_id: revisionId, status: 'published' as const, adapter_version: '1', counts, items, created_at: now().toISOString(), held };
-        study.publications.set(revisionId, publication);
-        return structuredClone({ ...publication, held: undefined });
+        for (const [code, item] of results) {
+          if (!known.has(code)) entries.push(entry({ code, outcome: 'rejected', reason: 'unknown_code', source_item_ref: item.id }));
+        }
+        const counts: Record<string, number> = {};
+        for (const { outcome, reason } of entries) {
+          const key = outcome === 'rejected' ? `rejected_${reason}` : outcome;
+          counts[key] = (counts[key] ?? 0) + 1;
+        }
+        const created = now().toISOString();
+        const publication: PublicationOut = {
+          id: uuid(),
+          project_id: projectId,
+          revision_id: revisionId,
+          revision_number: revision.revision_number,
+          adapter_version: '1',
+          status: 'published',
+          trigger: 'manual',
+          attempts: 1,
+          result_sha256: null,
+          plan_sha256: null,
+          counts,
+          error: null,
+          created_at: created,
+          finished_at: created,
+          origin_run: { revision_id: revisionId, number: revision.revision_number, adapter_version: '1', schema_version: revision.result.schema_version },
+          rejected: entries
+            .filter((candidate) => candidate.outcome === 'rejected')
+            .map((candidate) => ({ code: candidate.code, reason: candidate.reason ?? '', detail: candidate.detail, source_item_ref: candidate.source_item_ref })),
+          entries,
+        };
+        study.publications.push(publication);
+        return structuredClone(publication);
       }),
-    getPublication: (projectId, revisionId) =>
+    adoptProposal: (projectId, publicationId, code, input) =>
       wait(() => {
-        const found = state(projectId).publications.get(revisionId);
-        return found ? structuredClone({ ...found, held: undefined }) : null;
-      }),
-    adoptProposal: (projectId, itemId, publicationId, input) =>
-      wait(() => {
-        const stored = findItem(projectId, itemId);
-        const publication = [...state(projectId).publications.values()].find((entry) => entry.id === publicationId);
-        const proposal = publication?.held.get(itemId);
-        if (!publication || !proposal) throw new ApiError(404, 'not_found', 'proposal not found');
+        const publication = state(projectId).publications.find((candidate) => candidate.id === publicationId);
+        const held = publication?.entries.find((candidate) => candidate.code === code && candidate.outcome === 'held_human_revision');
+        if (!held || !held.item_id || !held.proposal) throw new ApiError(404, 'not_found', 'proposal not found');
+        if (held.adopted_version !== null) throw new ApiError(409, 'proposal_already_adopted', 'already adopted');
+        const stored = findItem(projectId, held.item_id);
         current(stored, input.version);
-        publication.held.delete(itemId);
-        return save(stored, 'cubicacion', input.reason, input.reviewer, proposal);
+        const out = save(stored, 'cubicacion', input.reason, input.reviewer, { ...(held.proposal as unknown as Snapshot), approval: 'pendiente', inclusion: 'pendiente', inclusion_reason: null });
+        Object.assign(held, { adopted_version: out.review.version, adopted_by: input.reviewer, adopted_at: now().toISOString() });
+        return out;
       }),
 
     /** Test hook: another person saved a revision of the partida (to simulate a version conflict). */
