@@ -19,11 +19,12 @@ describe('EmptyState', () => {
 
   it('has no card of its own inside a panel, and is a status when asked', () => {
     const { container } = render(
-      <EmptyState plain role="status">
+      <EmptyState plain className="gw-inm__empty" role="status">
         Todo está enlazado.
       </EmptyState>,
     );
     expect(container.firstElementChild).not.toHaveClass('gw-card');
+    expect(container.firstElementChild).toHaveClass('gw-empty-state', 'gw-inm__empty');
     expect(screen.getByRole('status')).toHaveTextContent('Todo está enlazado.');
   });
 

@@ -146,7 +146,7 @@ export function ConditionsPanel({ projectId, pageId }: { projectId: string; page
       )}
 
       {list && list.length === 0 && (
-        <EmptyState plain icon={<Layers aria-hidden="true" />} action={newButton}>
+        <EmptyState plain className="gw-cond-empty" icon={<Layers aria-hidden="true" />} action={newButton}>
           Todavía no hay partidas.
         </EmptyState>
       )}

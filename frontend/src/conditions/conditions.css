@@ -54,6 +54,11 @@
   font-size: var(--text-sm);
 }
 
+/* Empty: in line with the rows of the list. */
+.gw-cond-empty {
+  padding: var(--space-3);
+}
+
 /* List */
 .gw-cond-list {
   margin: 0;
