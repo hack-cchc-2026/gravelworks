@@ -6,6 +6,7 @@ import type { EstudioApi } from './estudio';
 import type { ExpedienteApi } from './expediente';
 import type { PropuestaApi } from './propuesta';
 import type { SupuestosApi } from './supuestos';
+import type { OrgApi } from './org';
 import type {
   CompleteUploadResponse,
   Condition,
@@ -125,4 +126,7 @@ export interface ApiClient {
 
   /** The supuestos de cubicación of the project and their effect on the plazo (`supuestos.ts`). */
   supuestos: SupuestosApi;
+
+  /** The person, their companies and the members of the active one (spec 014, `org.ts`). */
+  org: OrgApi;
 }
