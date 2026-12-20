@@ -104,8 +104,11 @@ const inches = (metres: number): number => Math.round(metres * INCHES_PER_METRE 
 export type MockTakeoffBridge = {
   /** Set by the cubicación mock: the status of a revision of the project, or null when it is not of the project. */
   revisionStatus: (projectId: string, revisionId: string) => string | null;
-  /** Copies conditions (of any scope) and their shapes into the scope of a revision: old id → new id. */
-  copyConditions: (projectId: string, conditionIds: readonly string[], revisionId: string) => Map<string, string>;
+  /**
+   * Copies conditions (of any scope) and their shapes into the scope of a revision: old id → new id. With
+   * `fromRevisionId`, the new revision also inherits the scales that one set on its sheets (D9).
+   */
+  copyConditions: (projectId: string, conditionIds: readonly string[], revisionId: string, fromRevisionId?: string) => Map<string, string>;
   /** Total of one quantity of a condition over the ready sheets; null = some sheet cannot measure it; undefined = no such condition. */
   total: (conditionId: string, key: string) => number | null | undefined;
 };
@@ -189,9 +192,23 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
   const projectConditions = (projectId: string, revisionId: string | null = null) =>
     conditions.filter((c) => c.project_id === projectId && scopeOf(c) === revisionId).sort((a, b) => a.sort_index - b.sort_index);
 
+  /** The scale a draft revision set on a sheet (D9), by `${revisionId}:${pageId}`. The sheet's own scale is untouched. */
+  const revisionScales = new Map<string, NonNullable<Page['scale']>>();
+  /** The page as a scope sees it: inside a revision, its own scale if it set one, else the sheet's. */
+  const scopedPage = (page: Page, revisionId: string | null): Page => {
+    const own = revisionId === null ? undefined : revisionScales.get(`${revisionId}:${page.id}`);
+    return own ? { ...page, scale: own } : page;
+  };
+
   const bridge: MockTakeoffBridge = {
     revisionStatus: () => null,
-    copyConditions: (projectId, conditionIds, revisionId) => {
+    copyConditions: (projectId, conditionIds, revisionId, fromRevisionId) => {
+      if (fromRevisionId) {
+        for (const [key, scale] of [...revisionScales]) {
+          const [owner, pageId] = key.split(':');
+          if (owner === fromRevisionId) revisionScales.set(`${revisionId}:${pageId}`, { ...scale });
+        }
+      }
       const copies = new Map<string, string>();
       for (const sourceId of conditionIds) {
         const source = conditions.find((c) => c.id === sourceId && c.project_id === projectId);
@@ -209,7 +226,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
       for (const page of projectPages(condition.project_id).filter((p) => p.status === 'ready')) {
         const pageShapes = shapes.filter((s) => s.page_id === page.id && s.condition_id === condition.id);
         if (pageShapes.length === 0) continue;
-        const value = simulateMeasurements(page, condition, pageShapes).find((m) => m.qkey === key)?.value ?? null;
+        const value = simulateMeasurements(scopedPage(page, scopeOf(condition)), condition, pageShapes).find((m) => m.qkey === key)?.value ?? null;
         if (value === null) return null;
         total += value;
       }
@@ -239,7 +256,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
       .filter((c) => !conditionIds || conditionIds.has(c.id))
       .flatMap((c) =>
         simulateMeasurements(
-          page,
+          scopedPage(page, revisionId),
           c,
           shapes.filter((s) => s.page_id === page.id && s.condition_id === c.id),
         ),
@@ -683,12 +700,17 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
         };
       }),
 
-    listPages: (projectId) =>
+    listPages: (projectId, scope) =>
       wait(() => {
         findProject(projectId);
-        return projectPages(projectId);
+        const revisionId = resolveScope(projectId, scope);
+        return projectPages(projectId).map((page) => scopedPage(page, revisionId));
       }),
-    getPage: (pageId) => wait(() => findPage(pageId)),
+    getPage: (pageId, scope) =>
+      wait(() => {
+        const page = findPage(pageId);
+        return scopedPage(page, resolveScope(page.project_id, scope));
+      }),
     renamePage: (pageId, name) =>
       wait(() => {
         const page = findPage(pageId);
@@ -708,17 +730,27 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
       return building ? buildingPlanDataUrl(title, page.name, building) : syntheticPlanDataUrl(title, page.name);
     },
 
-    setPageScale: (pageId, request) =>
+    setPageScale: (pageId, request, scope) =>
       wait(() => {
         const page = findPage(pageId);
+        const revisionId = resolveScope(page.project_id, scope);
         if (!(request.value > 0) || !Number.isFinite(request.value)) throw invalid('validation_error', 'value must be > 0');
+        if (revisionId !== null) {
+          revisionScales.set(`${revisionId}:${pageId}`, { value: request.value, custom_value: request.custom_value ?? null, source: request.source });
+          return { page: scopedPage(page, revisionId), measurements: measure(page, undefined, revisionId) };
+        }
         dropPackTotals(page.project_id);
         page.scale = { value: request.value, custom_value: request.custom_value ?? null, source: request.source };
         return { page, measurements: measure(page) };
       }),
-    clearPageScale: (pageId) =>
+    clearPageScale: (pageId, scope) =>
       wait(() => {
         const page = findPage(pageId);
+        const revisionId = resolveScope(page.project_id, scope);
+        if (revisionId !== null) {
+          revisionScales.delete(`${revisionId}:${pageId}`);
+          return { page: scopedPage(page, revisionId), measurements: measure(page, undefined, revisionId) };
+        }
         dropPackTotals(page.project_id);
         page.scale = null;
         return { page, measurements: measure(page) };
@@ -776,7 +808,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
         const revisionId = resolveScope(page.project_id, scope);
         const inScope = new Set(projectConditions(page.project_id, revisionId).map((c) => c.id));
         const measurements = revisionId === null ? (packMeasurements.get(pageId) ?? measure(page)) : measure(page, undefined, revisionId);
-        return { page, shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };
+        return { page: scopedPage(page, revisionId), shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };
       }),
     shapesBatch: (pageId, request, scope) =>
       wait(() => {

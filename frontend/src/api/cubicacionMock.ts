@@ -488,7 +488,7 @@ export function createMockCubicacion(
         const work = structuredClone(parent.result);
         work.feedback_outcomes = [];
         const refs = work.evidence.flatMap((evidence) => (evidence.takeoff_ref ? [evidence.takeoff_ref] : []));
-        const copies = takeoff?.copyConditions(projectId, [...new Set(refs.map((ref) => ref.condition_id))], id) ?? new Map<string, string>();
+        const copies = takeoff?.copyConditions(projectId, [...new Set(refs.map((ref) => ref.condition_id))], id, parent.id) ?? new Map<string, string>();
         const baseline = new Map<string, number | null>();
         for (const evidence of work.evidence) {
           const ref = evidence.takeoff_ref;

@@ -184,7 +184,8 @@ describe('Cubicación', () => {
     const scope = { cubicacionRevisionId: revision };
     expect(bar).toHaveTextContent('Borrador');
     expect(screen.queryByRole('button', { name: 'Preguntar' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Escala:/ })).not.toBeInTheDocument();
+    // The draft calibrates its own scale (D9): the control is there, bound to the revision.
+    expect(await screen.findByRole('button', { name: /^Escala:/ }, LONG)).toBeInTheDocument();
     const selector = await within(bar).findByRole('combobox', { name: 'Hoja de la revisión' }, LONG);
     expect(selector).toHaveValue(pageId);
     await act(() => user.selectOptions(selector, MOCK_SEED.pageIds[1]));

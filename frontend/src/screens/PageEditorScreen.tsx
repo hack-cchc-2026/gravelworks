@@ -68,7 +68,7 @@ function PageEditor({ edicion }: { edicion: string | null }) {
           className="gw-editor__nav"
           back={edicion ? { to: paths.cubicacionRevision(projectId, edicion), label: 'Volver a la cubicación' } : { to: paths.project(projectId), label: 'Volver a las hojas' }}
         >
-          <SheetChip page={page.data} editScale={!edicion} />
+          <SheetChip page={page.data} />
         </BackNav>
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
@@ -81,7 +81,7 @@ function PageEditor({ edicion }: { edicion: string | null }) {
             {errorMessage(page.error)}
           </div>
         )}
-        {page.isSuccess && <PlanViewer page={page.data} editScale={!edicion} />}
+        {page.isSuccess && <PlanViewer page={page.data} />}
         {edicion ? (
           <div className="gw-float gw-float--top-right gw-editor__corner">
             <EdicionBar projectId={projectId} revisionId={edicion} pageId={pageId} />

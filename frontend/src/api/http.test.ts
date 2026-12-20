@@ -149,6 +149,8 @@ describe('http client', () => {
     await scoped.deleteCondition('c1');
     await scoped.getTakeoff('a/b');
     await scoped.shapesBatch('a/b', { upserts: [], deletes: [] });
+    await scoped.setPageScale('a/b', { value: 0.125, source: 'preset' });
+    await scoped.clearPageScale('a/b');
     await api.listConditions('p1');
     await api.cubicacion.closeRevision('p1', 'draft /1');
     const query = '?cubicacion_revision_id=draft%20%2F1';
@@ -161,13 +163,15 @@ describe('http client', () => {
       '/api/conditions/c1' + query,
       '/api/pages/a%2Fb/takeoff' + query,
       '/api/pages/a%2Fb/shapes:batch' + query,
+      '/api/pages/a%2Fb/scale' + query,
+      '/api/pages/a%2Fb/scale' + query,
       '/api/projects/p1/conditions',
       '/api/projects/p1/cubicaciones/draft%20%2F1/close',
     ]);
     expect(calls[0][1]).toMatchObject({ method: 'POST', headers: { 'Idempotency-Key': 'once' } });
     expect(JSON.parse(String(calls[2][1].body))).toEqual({ name: 'New', kind: 'count' });
-    expect(calls[8][1]).toMatchObject({ method: 'POST', headers: { Accept: 'application/json' } });
-    expect((calls[8][1].headers as Record<string, string>)['Idempotency-Key']).toBeUndefined();
+    expect(calls[10][1]).toMatchObject({ method: 'POST', headers: { Accept: 'application/json' } });
+    expect((calls[10][1].headers as Record<string, string>)['Idempotency-Key']).toBeUndefined();
   });
 
   it('builds same-origin URLs for the image and the exports', () => {

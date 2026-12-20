@@ -60,15 +60,19 @@ export interface ApiClient {
   convertDwg(file: File, signal?: AbortSignal): Promise<Blob>;
 
   /** Sorted by `page_number`. */
-  listPages(projectId: string): Promise<Page[]>;
-  getPage(pageId: string): Promise<Page>;
+  listPages(projectId: string, scope?: TakeoffScope): Promise<Page[]>;
+  /** With a scope, `page.scale` is the scale that revision measures with: its own, else the sheet's (D9). */
+  getPage(pageId: string, scope?: TakeoffScope): Promise<Page>;
   renamePage(pageId: string, name: string): Promise<Page>;
   /** Absolute or same-origin URL of the page image, ready for an `<img>` or a canvas. */
   pageImageUrl(page: Page): string;
 
-  /** The backend recalculates every condition of the page. */
-  setPageScale(pageId: string, request: ScaleRequest): Promise<ScaleResponse>;
-  clearPageScale(pageId: string): Promise<ScaleResponse>;
+  /**
+   * The backend recalculates every condition of the page. With a scope it sets or clears the scale of that revision
+   * on the sheet and recalculates only its conditions: the sheet's scale and the manual takeoff do not change (D9).
+   */
+  setPageScale(pageId: string, request: ScaleRequest, scope?: TakeoffScope): Promise<ScaleResponse>;
+  clearPageScale(pageId: string, scope?: TakeoffScope): Promise<ScaleResponse>;
 
   /** Sorted by `sort_index`. */
   listConditions(projectId: string, scope?: TakeoffScope): Promise<Condition[]>;

@@ -159,6 +159,35 @@ describe('mock cubicación', () => {
       await expect(client.listConditions(PROJECT, scope)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
     });
 
+    it('calibrates a sheet inside the draft without touching the sheet scale or the manual takeoff (D9)', async () => {
+      const { client, draft, scope } = await edited();
+      const manualPage = await client.getPage(PAGE);
+      const manualTakeoff = await client.getTakeoff(PAGE);
+      const value = (manualPage.scale?.value ?? 0.125) * 2;
+
+      const response = await client.setPageScale(PAGE, { value, custom_value: null, source: 'calibrated' }, scope);
+      expect(response.page.scale).toMatchObject({ value });
+      const copies = new Set((await client.listConditions(PROJECT, scope)).map((c) => c.id));
+      expect(response.measurements.every((m) => copies.has(m.condition_id))).toBe(true);
+      expect((await client.getPage(PAGE, scope)).scale).toMatchObject({ value });
+      expect((await client.getTakeoff(PAGE, scope)).page.scale).toMatchObject({ value });
+      expect((await client.listPages(PROJECT, scope)).find((p) => p.id === PAGE)?.scale).toMatchObject({ value });
+
+      // The sheet and the manual takeoff are as they were.
+      expect(await client.getPage(PAGE)).toEqual(manualPage);
+      expect(await client.getTakeoff(PAGE)).toEqual(manualTakeoff);
+
+      // A child of the closed draft inherits its scale; clearing it goes back to the sheet's.
+      await client.cubicacion.closeRevision(PROJECT, draft.id);
+      await expect(client.setPageScale(PAGE, { value, custom_value: null, source: 'calibrated' }, scope)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+      const child = await client.cubicacion.editRevision(PROJECT, draft.id, 'edit-child');
+      const childScope = { cubicacionRevisionId: child.id };
+      expect((await client.getPage(PAGE, childScope)).scale).toMatchObject({ value });
+      await client.clearPageScale(PAGE, childScope);
+      expect((await client.getPage(PAGE, childScope)).scale).toEqual(manualPage.scale);
+      expect(await client.getPage(PAGE)).toEqual(manualPage);
+    });
+
     it('refuses to edit what is not completed and a key used for another revision', async () => {
       const { client, draft } = await edited();
       await expect(client.cubicacion.editRevision(PROJECT, draft.id, 'edit-2')).rejects.toMatchObject({ status: 409, code: 'revision_not_completed' });
