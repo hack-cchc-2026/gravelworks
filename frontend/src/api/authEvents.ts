@@ -21,3 +21,6 @@ export function onAuthProblem(listener: Listener): () => void {
 export function emitAuthProblem(problem: AuthProblem): void {
   for (const listener of [...listeners]) listener(problem);
 }
+
+/** Reloading lets IAP ask for the Google account again. An object so a test can replace it. */
+export const reloadPage = { run: () => window.location.reload() };
