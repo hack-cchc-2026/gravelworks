@@ -185,11 +185,14 @@ export function CopilotoDock({ projectId, route }: { projectId: string; route: C
     stick.current = true;
     // A quick prompt or an option disappears once sent: the focus goes back to the message box, not to the page.
     if (via === 'afinar' || document.activeElement !== inputRef.current) inputRef.current?.focus({ preventScroll: true });
+    // The box empties as soon as the message goes (the reply can take a minute); if it fails, the text comes back
+    // unless the person has already started typing something else.
+    if (via === 'texto') setDraft('');
     send.mutate(
       { content: text, via, context },
       {
-        onSuccess: () => {
-          if (via === 'texto') setDraft('');
+        onError: () => {
+          if (via === 'texto') setDraft((current) => current || content);
         },
       },
     );

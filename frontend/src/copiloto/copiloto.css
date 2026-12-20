@@ -303,3 +303,86 @@ svg.gw-copiloto-card__arrow {
   width: var(--icon-size-sm);
   height: var(--icon-size-sm);
 }
+
+/*
+ * The floating way in to the copiloto, bottom right of the views that have it. It hides while the panel is open,
+ * and the page keeps room at its end so it never covers the last row, a total or the pagination.
+ */
+.gw-copiloto-fab {
+  position: fixed;
+  right: var(--header-gutter);
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--z-float);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.gw-copiloto-fab > * {
+  pointer-events: auto;
+}
+
+.gw-btn.gw-copiloto-fab__button {
+  position: relative;
+  height: var(--control-height);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-float);
+}
+
+.gw-copiloto-fab__count {
+  position: absolute;
+  top: calc(-1 * var(--space-1-5));
+  right: calc(-1 * var(--space-1));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-5);
+  height: var(--space-5);
+  padding: 0 var(--space-1-5);
+  border: var(--stroke) solid var(--color-surface);
+  border-radius: var(--radius-pill);
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+}
+
+.gw-copiloto-fab__hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(280px, calc(100vw - 2 * var(--header-gutter)));
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  /* Its own floating box, not gw-card: on a phone page cards lose their box, a floating hint must keep it. */
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--ring-card), var(--shadow-float);
+  font-size: var(--text-sm);
+  animation: gw-pop var(--dur-panel) var(--ease-out);
+}
+
+.gw-copiloto-fab__hint p {
+  margin: 0;
+}
+
+/* Room at the end of the page for the button, so the last controls stay reachable. */
+.gw-agent-frame:has(.gw-copiloto-fab) .gw-agent-frame__page {
+  padding-bottom: calc(var(--control-height) + var(--space-5));
+}
+
+/* While the first-time hint shows, room for it too (two lines of text over the button). */
+.gw-agent-frame:has(.gw-copiloto-fab__hint) .gw-agent-frame__page {
+  padding-bottom: calc(var(--control-height) + var(--space-7) + var(--space-7) + var(--space-5));
+}
+
+/* On a phone the copiloto takes the whole screen under the top bar. */
+@media (width < 720px) {
+  .gw-copiloto.gw-assistant--dock {
+    width: 100%;
+    border-radius: 0;
+  }
+}

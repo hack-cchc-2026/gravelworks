@@ -1,0 +1,165 @@
+/* Unit prices from a CSV (PreciosScreen). Only tokens of styles/tokens.css. */
+.gw-precios {
+  display: grid;
+  gap: var(--gap-section);
+}
+
+.gw-precios__body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-precios__itemizado {
+  overflow-wrap: anywhere;
+}
+
+/* Drop zone */
+.gw-precios__zone {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border: var(--stroke) dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  text-align: center;
+  transition: background-color var(--dur) var(--ease-out), border-color var(--dur) var(--ease-out);
+}
+
+.gw-precios__zone--over {
+  border-color: var(--color-focus);
+  background: var(--color-selected);
+}
+
+.gw-precios__zone--off {
+  opacity: 0.6;
+}
+
+.gw-precios__zone > svg {
+  width: var(--space-6);
+  height: var(--space-6);
+  color: var(--color-text-disabled);
+}
+
+.gw-precios__zone-title {
+  font-weight: var(--weight-semibold);
+}
+
+.gw-precios__zone code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.gw-precios__zone-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* The file read */
+.gw-precios__file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.gw-precios__file > svg {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.gw-precios__file > span {
+  overflow-wrap: anywhere;
+}
+
+.gw-precios__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.gw-precios__errors {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+/* Preview: its own box scrolls, the header stays */
+.gw-precios__preview {
+  max-height: var(--height-price-preview);
+  overflow: auto;
+  border: var(--hairline) solid var(--color-divider);
+  border-radius: var(--radius-md);
+}
+
+.gw-precios__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.gw-precios__table th,
+.gw-precios__table td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: top;
+}
+
+.gw-precios__table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  box-shadow: 0 var(--hairline) 0 var(--color-divider);
+}
+
+.gw-precios__table tbody tr + tr td {
+  border-top: var(--hairline) solid var(--color-divider);
+}
+
+.gw-precios__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.gw-precios__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Result */
+.gw-precios__result {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.gw-precios__result-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.gw-precios__result-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.gw-precios__result-title > svg {
+  width: var(--space-5);
+  height: var(--space-5);
+  color: var(--color-on-success-soft);
+}

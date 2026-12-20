@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { CopilotoBubble } from '../../copiloto/CopilotoBubble';
 import { CopilotoDock } from '../../copiloto/CopilotoDock';
 import { useCopilotoRoute } from '../../copiloto/context';
 import { ProjectLayout } from '../../project/ProjectLayout';
@@ -13,7 +14,15 @@ import { AssistantPanel } from '../AssistantPanel';
 export function ViewAgentPanel() {
   const { projectId = '' } = useParams();
   const route = useCopilotoRoute();
-  if (route) return <CopilotoDock key={projectId} projectId={projectId} route={route} />;
+  if (route) {
+    return (
+      <>
+        <CopilotoDock key={projectId} projectId={projectId} route={route} />
+        {/* Hard to miss: a floating button opens the same panel as «Preguntar». */}
+        <CopilotoBubble projectId={projectId} />
+      </>
+    );
+  }
   return <AssistantPanel projectId={projectId} pageId="" backend={false} placement="dock" />;
 }
 

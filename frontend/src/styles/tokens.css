@@ -207,6 +207,7 @@
   --size-project-bar: 41px; /* the first row of the project head (back, name, actions), so nothing jumps between tabs */
   --size-title-skeleton: 28px; /* a title that is still loading */
   --width-table-min: 920px; /* the itemizado scrolls sideways below this */
+  --height-price-preview: 360px; /* the CSV preview of unit prices scrolls past this */
   --width-col-name: 220px;
   --width-col-name-max: 360px; /* the Partida column of the itemizado; past it the name wraps */
   --width-col-num: 112px;

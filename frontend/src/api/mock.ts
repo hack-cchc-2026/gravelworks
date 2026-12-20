@@ -10,6 +10,7 @@ import { createMockProjectCopiloto } from './copilotoProyectoMock';
 import { createMockCubicacion, type MockCubicacionOptions } from './cubicacionMock';
 import { createMockEstudio, type MockEstudioOptions } from './estudioMock';
 import { createMockPropuesta } from './propuestaMock';
+import { createMockSupuestos } from './supuestosMock';
 import { createMockExpediente, type MockExpedienteOptions } from './expedienteMock';
 import type { ApiClient, TakeoffScope } from './client';
 import { ApiError } from './errors';
@@ -602,7 +603,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     return totals;
   }
 
-  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'copiloto' | 'copilotoProyecto' | 'expediente' | 'estudio' | 'propuesta'> = {
+  const client: Omit<ApiClient, 'assistant' | 'cubicacion' | 'copiloto' | 'copilotoProyecto' | 'expediente' | 'estudio' | 'propuesta' | 'supuestos'> = {
     listProjects: () => wait(() => [...projects].sort((a, b) => b.created_at.localeCompare(a.created_at))),
     createProject: (name) =>
       wait(() => {
@@ -611,6 +612,11 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
         const project: Project = { id: uuid(), name: trimmed, created_at: now().toISOString() };
         projects.push(project);
         return project;
+      }),
+    deleteProject: (projectId) =>
+      wait(() => {
+        const project = findProject(projectId);
+        projects.splice(projects.indexOf(project), 1);
       }),
     getProject: (projectId) => wait(() => findProject(projectId)),
 
@@ -869,6 +875,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     copilotoProyecto,
     estudio,
     propuesta: createMockPropuesta({ estudio, delayMs, uuid, now }),
+    supuestos: createMockSupuestos({ estudio, delayMs }),
   };
   return { client: { ...withCubicacion, assistant: createMockAssistant(withCubicacion, { stepMs: options.assistantStepMs, uuid, now }) }, bridge };
 }

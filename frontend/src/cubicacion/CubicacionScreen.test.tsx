@@ -197,34 +197,37 @@ describe('Cubicación', () => {
     // Quantity, unit and rationale are required.
     await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(within(form).getByText('Escribe una cantidad, por ejemplo 166 o 166,5.')).toBeInTheDocument();
-    expect(within(form).getByText('Escribe el motivo.')).toBeInTheDocument();
+    expect(within(form).getByText('Escribe por qué cambia la cantidad.')).toBeInTheDocument();
 
-    await act(() => user.type(within(form).getByLabelText('Cantidad corregida'), '166'));
+    await act(() => user.type(within(form).getByLabelText('Cantidad nueva'), '166'));
     expect(within(form).getByLabelText('Unidad')).toHaveValue('ml');
-    await act(() => user.type(within(form).getByLabelText('Motivo'), 'Predio de 35 × 48 m; falta levantamiento'));
+    await act(() => user.type(within(form).getByLabelText('Por qué'), 'Predio de 35 × 48 m; falta levantamiento'));
     await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(await within(panel).findByRole('status')).toHaveTextContent('Corrección guardada');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const refine = await screen.findByRole('region', { name: 'Correcciones de la revisión' });
     expect(within(refine).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
-    await act(() => user.click(within(refine).getByRole('button', { name: 'Pedir revisión nueva' })));
+    await act(() => user.click(within(refine).getByRole('button', { name: 'Revisar y enviar' })));
+    await act(() => user.click(screen.getByRole('button', { name: /Continuar/ })));
+    await act(() => user.click(screen.getByRole('checkbox', { name: /Entiendo/ })));
+    await act(() => user.click(screen.getByRole('button', { name: 'Enviar revisión' })));
 
     await waitFor(() => expect(router.state.location.pathname).not.toBe(paths.cubicacionRevision(PROJECT, SEEDED_REVISION_ID)), LONG);
     await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);
     const compare = await screen.findByRole('region', { name: 'Comparación con la revisión madre' }, LONG);
-    const outcomes = within(compare).getByRole('list', { name: 'Resultado de las correcciones' });
-    expect(within(outcomes).getByText('Aplicada')).toBeInTheDocument();
-    expect(within(outcomes).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
-    const changed = within(compare).getByRole('list', { name: 'Partidas cambiadas' });
-    expect(within(changed).getAllByRole('listitem')).toHaveLength(1);
-    expect(within(changed).getByText(/^1\.2 · Cierro provisorio/)).toBeInTheDocument();
-    expect(within(changed).getByText('164 ml → 166 ml')).toBeInTheDocument();
-    expect(within(changed).getByText(/Sigue estimada/)).toBeInTheDocument();
+    // The section only counts; the change of each partida is in its detail.
+    expect(within(compare).getByText('1 cambiadas')).toBeInTheDocument();
+    expect(within(compare).getByText('1 aplicada')).toBeInTheDocument();
     expect(within(compare).queryByRole('list', { name: 'Partidas agregadas' })).not.toBeInTheDocument();
     expect(within(compare).queryByRole('list', { name: 'Partidas quitadas' })).not.toBeInTheDocument();
 
     const child = await openItem('1.2');
+    const change = within(child).getByRole('region', { name: 'Cambio de la partida respecto de la revisión 1' });
+    expect(within(change).getByText('164 ml → 166 ml')).toBeInTheDocument();
+    expect(within(change).getByText(/Sigue estimada/)).toBeInTheDocument();
+    expect(within(change).getByText('Aplicada')).toBeInTheDocument();
+    expect(within(change).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
     expect(within(child).getByText('166 ml')).toBeInTheDocument();
     expect(within(child).getByText('Estimada')).toBeInTheDocument();
     expect(within(child).getByText(/Escenario de revisión: predio rectangular supuesto de 35 × 48 m/)).toBeInTheDocument();
@@ -286,10 +289,10 @@ describe('Cubicación', () => {
     await act(() => user.click(within(panel).getByRole('button', { name: 'Corregir' })));
     const dialog = screen.getByRole('dialog', { name: 'Corregir la partida' });
     const form = within(dialog).getByRole('form', { name: 'Corregir la partida' });
-    await act(() => user.type(within(form).getByLabelText('Cantidad corregida'), '166'));
+    await act(() => user.type(within(form).getByLabelText('Cantidad nueva'), '166'));
     await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
-    expect(within(form).getByText('Escribe el motivo.')).toBeInTheDocument();
-    await act(() => user.type(within(form).getByLabelText('Motivo'), 'Predio medido por el estimador'));
+    expect(within(form).getByText('Escribe por qué cambia la cantidad.')).toBeInTheDocument();
+    await act(() => user.type(within(form).getByLabelText('Por qué'), 'Predio medido por el estimador'));
     await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(await within(panel).findByRole('status')).toHaveTextContent('Se aplica al cerrar');
     const draftCard = screen.getByRole('region', { name: 'Edición en borrador' });
@@ -297,9 +300,13 @@ describe('Cubicación', () => {
     await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);
 
     const compare = await screen.findByRole('region', { name: 'Comparación con la revisión madre' }, LONG);
-    expect(within(compare).getByText('164 ml → 166 ml')).toBeInTheDocument();
-    expect(within(compare).getByText('2 un → 3 un')).toBeInTheDocument();
-    expect(within(compare).getByText('Aplicada')).toBeInTheDocument();
+    expect(within(compare).getByText('2 cambiadas')).toBeInTheDocument();
+    const corrected = await openItem('1.2');
+    const corrections = within(corrected).getByRole('region', { name: 'Cambio de la partida respecto de la revisión 1' });
+    expect(within(corrections).getByText('164 ml → 166 ml')).toBeInTheDocument();
+    expect(within(corrections).getByText('Aplicada')).toBeInTheDocument();
+    const bumped = await openItem('7.1');
+    expect(within(within(bumped).getByRole('region', { name: 'Cambio de la partida respecto de la revisión 1' })).getByText('2 un → 3 un')).toBeInTheDocument();
     const mother = await client.cubicacion.getRevision(PROJECT, SEEDED_REVISION_ID);
     if (mother.status !== 'completed') throw new Error('parent no longer complete');
     expect(mother.result.items.find((entry) => entry.id === '1.2')?.quantity).toBe(164);

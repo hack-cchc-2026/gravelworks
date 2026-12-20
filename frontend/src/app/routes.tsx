@@ -26,9 +26,11 @@ import { RevisionScreen } from '../revision/RevisionScreen';
 import { ResumenScreen } from '../resumen/ResumenScreen';
 import { NotFoundScreen } from '../screens/NotFoundScreen';
 import { PageEditorScreen } from '../screens/PageEditorScreen';
+import { RouteErrorScreen } from '../screens/RouteErrorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { PreciosScreen } from '../precios/PreciosScreen';
+import { SupuestosScreen } from '../supuestos/SupuestosScreen';
 import { PublicosScreen } from '../publicos/PublicosScreen';
 import { SubgerenteScreen } from '../subgerente/SubgerenteScreen';
 import { TableroScreen } from '../tablero/TableroScreen';
@@ -55,6 +57,7 @@ const projectChildren: RouteObject[] = [
   { path: 'precios', element: <PreciosScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'estructura', element: <EstructuraScreen /> },
+  { path: 'supuestos', element: <SupuestosScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },
   { path: 'gastos', element: <GastosScreen /> },
   { path: 'notas', element: <NotasScreen /> },
@@ -73,32 +76,40 @@ const projectChildren: RouteObject[] = [
 export const routes: RouteObject[] = [
   {
     element: <Shell />,
+    // If the Shell itself breaks there is no nav to keep: the error takes the whole page.
+    errorElement: <RouteErrorScreen />,
     children: [
-      { index: true, element: <Navigate to={paths.subgerente()} replace /> },
-      { path: 'agente', element: <SubgerenteScreen /> },
       {
-        // Mis proyectos, Estudios, Equipo and Proyectos públicos share one head and one row of tabs, mounted once.
-        // «estudios» and «equipo» are pages of the list, not projects: static paths win over projects/:projectId.
-        element: <ProyectosLayout />,
+        // A screen that breaks (or cannot load after a deploy) shows inside the Shell, keeping the top bar.
+        errorElement: <RouteErrorScreen />,
         children: [
-          { path: 'projects', element: <ProjectsScreen /> },
-          { path: 'projects/estudios', element: <EstudiosScreen /> },
-          { path: 'projects/equipo', element: <TeamScreen /> },
-          { path: 'publicos', element: <PublicosScreen /> },
+          { index: true, element: <Navigate to={paths.subgerente()} replace /> },
+          { path: 'agente', element: <SubgerenteScreen /> },
+          {
+            // Mis proyectos, Estudios, Equipo and Proyectos públicos share one head and one row of tabs, mounted once.
+            // «estudios» and «equipo» are pages of the list, not projects: static paths win over projects/:projectId.
+            element: <ProyectosLayout />,
+            children: [
+              { path: 'projects', element: <ProjectsScreen /> },
+              { path: 'projects/estudios', element: <EstudiosScreen /> },
+              { path: 'projects/equipo', element: <TeamScreen /> },
+              { path: 'publicos', element: <PublicosScreen /> },
+            ],
+          },
+          { path: 'equipo', element: <EquipoScreen /> },
+          { path: 'tablero', element: <TableroScreen /> },
+          {
+            // The head and the tabs of the project mount once; each tab is a child route below them.
+            path: 'projects/:projectId',
+            element: <ProjectWithAgent />,
+            // «assistant»: the top bar offers «Preguntar» on every tab; the agent of each tab registers itself.
+            handle: { ...projectRouteHandle(projectChildren), assistant: true },
+            children: projectChildren,
+          },
+          { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true, assistant: true } },
+          { path: '*', element: <NotFoundScreen /> },
         ],
       },
-      { path: 'equipo', element: <EquipoScreen /> },
-      { path: 'tablero', element: <TableroScreen /> },
-      {
-        // The head and the tabs of the project mount once; each tab is a child route below them.
-        path: 'projects/:projectId',
-        element: <ProjectWithAgent />,
-        // «assistant»: the top bar offers «Preguntar» on every tab; the agent of each tab registers itself.
-        handle: { ...projectRouteHandle(projectChildren), assistant: true },
-        children: projectChildren,
-      },
-      { path: 'projects/:projectId/pages/:pageId', element: <PageEditorScreen />, handle: { fullBleed: true, assistant: true } },
-      { path: '*', element: <NotFoundScreen /> },
     ],
   },
 ];

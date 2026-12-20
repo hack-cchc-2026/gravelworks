@@ -1,4 +1,4 @@
-import { EllipsisVertical } from 'lucide-react';
+import { EllipsisVertical, Trash2 } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ESTADO_LABEL, ESTADOS, isEstado, type Estado } from './store';
 
@@ -10,10 +10,12 @@ type Props = {
   suggestions: readonly string[];
   onEstado: (estado: Estado) => void;
   onResponsable: (responsable: string | null) => void;
+  /** Opens the confirmation to delete the project; the menu closes first. */
+  onDelete?: () => void;
 };
 
-/** The state and the person in charge of a project, edited from its row without opening it. */
-export function RowMenu({ projectName, estado, responsable, suggestions, onEstado, onResponsable }: Props) {
+/** The state and the person in charge of a project, edited from its row without opening it, and its deletion. */
+export function RowMenu({ projectName, estado, responsable, suggestions, onEstado, onResponsable, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(responsable ?? '');
   const root = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ export function RowMenu({ projectName, estado, responsable, suggestions, onEstad
         ref={button}
         type="button"
         className="gw-icon-btn gw-icon-btn--sm"
-        aria-label={`Estado y responsable de ${projectName}`}
+        aria-label={`Opciones de ${projectName}`}
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={open ? id : undefined}
@@ -112,6 +114,22 @@ export function RowMenu({ projectName, estado, responsable, suggestions, onEstad
               ))}
             </datalist>
           </div>
+          {onDelete && (
+            <>
+              <div role="separator" className="gw-menu__sep" />
+              <button
+                type="button"
+                className="gw-menu__item gw-menu__item--danger"
+                onClick={() => {
+                  setOpen(false);
+                  onDelete();
+                }}
+              >
+                <Trash2 aria-hidden="true" />
+                Eliminar proyecto
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -146,11 +146,11 @@ describe('ItemizadoScreen', () => {
     expect(uf).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('columnheader', { name: 'Precio unitario ($)' })).toBeInTheDocument();
 
-    await user.type(priceField('Precio unitario de Radier'), '0,5');
-    expect(within(rowOf(/Radier/)).getByText('$20')).toBeInTheDocument();
-
+    // Without prices yet there is nothing to convert: the switch is immediate.
     await user.click(uf);
     expect(uf).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.type(priceField('Precio unitario de Radier'), '0,5');
     expect(screen.getByRole('columnheader', { name: 'Subtotal (UF)' })).toBeInTheDocument();
     expect(within(rowOf(/Radier/)).getByText('UF 20,25')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(`gw:prices:${PROJECT_ID}`) ?? '{}').currency).toBe('UF');

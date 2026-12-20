@@ -112,6 +112,11 @@ en dev, el owner revisa el plan y añade al config de Terraform:
 
 - `enable_takeoff_cubicacion_job: true`, con `enable_takeoff: true` y `enable_database: true`.
 - `takeoff_image`: el digest **existente** de esa API, obtenido del CD de takeoff,
+- Modelo propio del Job (opcional): `takeoff_cubicacion_job_openai_model` y sus tres tarifas
+  `takeoff_cubicacion_job_openai_price_input|output|cached_input` (USD por millón de tokens, verificadas en la
+  página de precios del proveedor). Con eso solo el Job corre otro modelo; la API y el copiloto siguen con
+  `takeoff_openai_model` y sus tarifas. Sin el modelo del Job, el Job usa el de la API. Ejemplo de dev:
+  `"takeoff_cubicacion_job_openai_model": "gpt-6-luna"` con 0.1, 0.5 y 0.01. El Job se niega a correr un modelo sin tarifas.
   `us-central1-docker.pkg.dev/gravelworks-dev/gravelworks-takeoff/api@sha256:...` (no usar el ejemplo).
 - Para GPT Astra: `takeoff_assistant_backend: "openai"`, `enable_openai: true`
   (secreto con versión habilitada), `takeoff_openai_model: "gpt-6.3-astra"`.

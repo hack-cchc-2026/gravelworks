@@ -32,6 +32,8 @@ export const paths = {
   precios: (projectId: string) => `/projects/${projectId}/precios`,
   materiales: (projectId: string) => `/projects/${projectId}/materiales`,
   estructura: (projectId: string) => `/projects/${projectId}/estructura`,
+  /** The supuestos de cubicación of the project and their effect on the plazo. */
+  supuestos: (projectId: string) => `/projects/${projectId}/supuestos`,
   /** The detail of the gastos generales of the offer. */
   gastos: (projectId: string) => `/projects/${projectId}/gastos`,
   /** The general and technical notes of the budget. */

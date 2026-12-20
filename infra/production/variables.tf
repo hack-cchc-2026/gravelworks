@@ -193,3 +193,43 @@ variable "takeoff_openai_price_cached_input" {
     error_message = "The cached input token rate cannot be negative."
   }
 }
+
+variable "takeoff_cubicacion_job_openai_model" {
+  type        = string
+  description = "OpenAI model ID of the batch cubicacion Job only. Null uses takeoff_openai_model, as the API does."
+  default     = null
+  validation {
+    condition     = var.takeoff_cubicacion_job_openai_model == null ? true : can(regex("^[A-Za-z0-9._-]+$", var.takeoff_cubicacion_job_openai_model))
+    error_message = "takeoff_cubicacion_job_openai_model must be a model ID."
+  }
+}
+
+variable "takeoff_cubicacion_job_openai_price_input" {
+  type        = number
+  description = "Verified input rate of the Job model in USD per million tokens. Used only when the Job has its own model."
+  default     = null
+  validation {
+    condition     = var.takeoff_cubicacion_job_openai_price_input == null ? true : var.takeoff_cubicacion_job_openai_price_input > 0
+    error_message = "The input token rate must be positive."
+  }
+}
+
+variable "takeoff_cubicacion_job_openai_price_output" {
+  type        = number
+  description = "Verified output rate of the Job model in USD per million tokens. Used only when the Job has its own model."
+  default     = null
+  validation {
+    condition     = var.takeoff_cubicacion_job_openai_price_output == null ? true : var.takeoff_cubicacion_job_openai_price_output > 0
+    error_message = "The output token rate must be positive."
+  }
+}
+
+variable "takeoff_cubicacion_job_openai_price_cached_input" {
+  type        = number
+  description = "Verified cached input rate of the Job model in USD per million tokens. Used only when the Job has its own model."
+  default     = null
+  validation {
+    condition     = var.takeoff_cubicacion_job_openai_price_cached_input == null ? true : var.takeoff_cubicacion_job_openai_price_cached_input >= 0
+    error_message = "The cached input token rate cannot be negative."
+  }
+}

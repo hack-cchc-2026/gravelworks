@@ -23,8 +23,10 @@ export const NO_FIGURE = '—';
 const quantityFormat = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 2 });
 const moneyFormat: Record<Currency, Intl.NumberFormat> = {
   CLP: new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }),
-  UF: new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 4 }),
+  UF: new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 };
+/** A unit price in UF keeps up to 4 decimals: «0,0430 UF» rounded to 2 would hide the price the subtotal used. */
+const unitPriceUf = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 
 /** A quantity of the study: «1.680,5», or «pendiente» when it has none. */
 export function formatQuantity(value: Decimal | null): string {
@@ -32,11 +34,18 @@ export function formatQuantity(value: Decimal | null): string {
   return n === null ? 'pendiente' : quantityFormat.format(n);
 }
 
-/** An amount: «$ 1.234.567» or «12,3456 UF», or «—» when the server did not value it. */
+/** An amount (a subtotal or a total): «$ 1.234.567» or «179.708,53 UF», or «—» when the server did not value it. */
 export function formatMoney(value: Decimal | null, currency: Currency): string {
   const n = decimalToNumber(value);
   if (n === null) return NO_FIGURE;
   return currency === 'CLP' ? `$ ${moneyFormat.CLP.format(n)}` : `${moneyFormat.UF.format(n)} UF`;
+}
+
+/** A unit price: like an amount, but in UF with up to 4 decimals («0,043 UF»), so small prices are not rounded away. */
+export function formatUnitPrice(value: Decimal | null, currency: Currency): string {
+  const n = decimalToNumber(value);
+  if (n === null || currency === 'CLP') return formatMoney(value, currency);
+  return `${unitPriceUf.format(n)} UF`;
 }
 
 /** A percentage of the budget: «20 %». */
@@ -67,3 +76,18 @@ export function evidenceLines(item: ItemOut): string[] {
   }
   return lines;
 }
+
+/**
+ * A number typed in the form, as a plain decimal for the server: «7,5», «7.5», «38.500», «38.500,25» or «38500.25».
+ * With both marks the last one is the decimal; a lone «,» is decimal; a lone «.» is a thousands mark only when
+ * every group after it has 3 digits («38.500»), so «7.0» stays 7, never 70.
+ */
+export const decimalText = (text: string): string | null => {
+  let t = text.trim().replace(/\s/g, '');
+  const comma = t.lastIndexOf(',');
+  const dot = t.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) t = comma > dot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (comma >= 0) t = t.replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^\d+(\.\d+)?$/.test(t) ? t : null;
+};

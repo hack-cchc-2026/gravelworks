@@ -22,6 +22,8 @@ const VIEW_OF_SEGMENT: Record<string, { id: string; name: string }> = {
   // The unit prices feed the budget: the tab keeps the agent of the propuesta.
   precios: { id: 'propuesta', name: 'Propuesta' },
   materiales: { id: 'materiales', name: 'Materiales' },
+  // The supuestos feed the budget and its plazo: the tab keeps the agent of the propuesta.
+  supuestos: { id: 'propuesta', name: 'Propuesta' },
   flujo: { id: 'flujo', name: 'Flujo de caja' },
   gastos: { id: 'gastos', name: 'Gastos generales' },
   notas: { id: 'notas', name: 'Notas' },

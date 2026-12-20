@@ -31,12 +31,13 @@ async function write(user: ReturnType<typeof userEvent.setup>, name: string, tex
 const table = () => within(screen.getByRole('region', { name: 'Tabla de cantidades' }));
 
 describe('EstructuraScreen', () => {
-  it('shows the notice, the tab after Materiales and what is measured', async () => {
+  it('shows the notice, keeps its route with Supuestos in the place of its tab, and what is measured', async () => {
     await open();
     expect(screen.getByRole('note')).toHaveTextContent(DISCLAIMER);
     const tabs = within(screen.getByRole('navigation', { name: 'Secciones del proyecto' })).getAllByRole('link');
     const names = tabs.map((tab) => tab.textContent);
-    expect(names.indexOf('Estructura')).toBe(names.indexOf('Materiales') + 1);
+    expect(names).not.toContain('Estructura');
+    expect(names.indexOf('Supuestos')).toBe(names.indexOf('Materiales') + 1);
     // The fixture measures 100 m of wall and no slab.
     expect(await screen.findByRole('textbox', { name: 'Metros de muro' })).toHaveValue('100');
     expect(await screen.findByText('Medido en el itemizado.')).toBeInTheDocument();

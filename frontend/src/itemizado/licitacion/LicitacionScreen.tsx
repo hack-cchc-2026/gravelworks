@@ -79,7 +79,7 @@ export function LicitacionScreen() {
         </Link>
         {loaded && (
           <>
-            <CurrencyToggle currency={currency} onChange={setCurrency} />
+            <CurrencyToggle projectId={projectId} currency={currency} onChange={setCurrency} />
             <button type="button" className="gw-btn" onClick={download}>
               <Download aria-hidden="true" />
               Descargar CSV
@@ -89,7 +89,7 @@ export function LicitacionScreen() {
         )}
       </ProjectActions>
 
-      {compact && loaded && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
+      {compact && loaded && <CurrencyToggle projectId={projectId} currency={currency} onChange={setCurrency} inBody />}
 
       {state !== null && !replacing && !itemizado.isLoading && (
         <ProjectNote>
