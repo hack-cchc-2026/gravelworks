@@ -505,3 +505,9 @@
 .gw-cub-copiloto__payload dd {
   margin: 0;
 }
+
+.gw-cub-copiloto__rationale {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}

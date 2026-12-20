@@ -60,6 +60,27 @@ function ProposalPayload({ proposal }: { proposal: CopilotoProposal }) {
 const isComplete = (proposal: CopilotoProposal) =>
   proposal.kind === 'edit' || (proposal.kind === 'feedback' && proposal.feedback !== null) || (proposal.kind === 'refine' && proposal.refine !== null);
 
+/** Longest rationale shown before «Ver todo». */
+export const RATIONALE_PREVIEW = 500;
+
+/** The rationale is saved under the person's name: all of it can be read, the long ones after «Ver todo». */
+function Rationale({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > RATIONALE_PREVIEW;
+  return (
+    <div className="gw-cub-copiloto__rationale">
+      <p className="gw-wrap gw-cub-copiloto__text gw-muted">
+        <strong>Motivo que se guarda a tu nombre:</strong> {long && !open ? text.slice(0, RATIONALE_PREVIEW) : text}
+      </p>
+      {long && (
+        <button type="button" className="gw-btn gw-btn--text gw-btn--sm" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
+          {open ? 'Ver menos' : 'Ver todo'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function ProposalCard({
   proposal,
   busy,
@@ -87,11 +108,7 @@ function ProposalCard({
       </div>
       <p className="gw-wrap gw-cub-copiloto__text gw-cub-copiloto__summary">{proposal.summary}</p>
       <ProposalPayload proposal={proposal} />
-      {rationale && (
-        <p className="gw-wrap gw-cub-copiloto__text gw-muted">
-          <strong>Motivo que se guarda a tu nombre:</strong> {rationale}
-        </p>
-      )}
+      {rationale && <Rationale text={rationale} />}
       {pending && (
         <div className="gw-cub-copiloto__actions">
           <button type="button" className="gw-btn gw-btn--primary gw-btn--sm" disabled={busy || !isComplete(proposal)} aria-busy={busy} onClick={onConfirm}>
@@ -140,7 +157,7 @@ function Turn({
       </p>
       <div className="gw-cub-copiloto__answer">
         <span className="gw-sr-only">Copiloto: </span>
-        {turn.status === 'capped' && <span className="gw-badge gw-badge--warning">Sin IA: tope de gasto</span>}
+        {turn.status === 'capped' && <span className="gw-badge gw-badge--warning">Sin IA: se alcanzó el límite de uso del copiloto</span>}
         {turn.status === 'failed' && <span className="gw-badge gw-badge--danger">No pudo responder</span>}
         {/* The text of the model is plain text: no markdown, links or images. */}
         <p className="gw-wrap gw-cub-copiloto__text">{turn.text}</p>

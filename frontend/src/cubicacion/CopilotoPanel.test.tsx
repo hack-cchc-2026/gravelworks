@@ -374,4 +374,35 @@ describe('Copiloto de cubicación', () => {
       expect(within(panel).getByText('Hoja larga')).toBeInTheDocument();
     });
   });
+
+  it('a capped turn says the usage limit was reached, whatever the limit was', async () => {
+    const client = withHistory(spied(), [turn({ status: 'capped', usage: { cost_usd: null, spent_usd: 1, cap_usd: 1 } })]);
+    const { panel } = await openPanel(client);
+    expect(await within(panel).findByText('Sin IA: se alcanzó el límite de uso del copiloto', {}, LONG)).toBeInTheDocument();
+    expect(panel).not.toHaveTextContent('tope de gasto');
+  });
+
+  it('cuts a long rationale at 500 characters, with «Ver todo» to read all of it', async () => {
+    const rationale = `${'a'.repeat(500)}FINAL`;
+    const feedback = { target: { type: 'item' as const, id: '1.2' }, action: 'add_note' as const, rationale };
+    const client = withHistory(spied(), [turn({ proposals: [proposal({ feedback })] })]);
+    const { panel } = await openPanel(client);
+    const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+    expect(card).toHaveTextContent('a'.repeat(500));
+    expect(card).not.toHaveTextContent('FINAL');
+    const more = within(card).getByRole('button', { name: 'Ver todo' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await click(more);
+    expect(card).toHaveTextContent(`${'a'.repeat(500)}FINAL`);
+    expect(within(card).getByRole('button', { name: 'Ver menos' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('a short rationale has no «Ver todo»', async () => {
+    const feedback = { target: { type: 'item' as const, id: '1.2' }, action: 'add_note' as const, rationale: 'Corto' };
+    const client = withHistory(spied(), [turn({ proposals: [proposal({ feedback })] })]);
+    const { panel } = await openPanel(client);
+    const card = await within(panel).findByRole('article', { name: 'Propuesta: Corrección' }, LONG);
+    expect(card).toHaveTextContent('Motivo que se guarda a tu nombre: Corto');
+    expect(within(card).queryByRole('button', { name: 'Ver todo' })).not.toBeInTheDocument();
+  });
 });
