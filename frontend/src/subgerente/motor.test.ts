@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_SEED } from '../api/mock';
 import { buildAlerts } from '../resumen/alerts';
+import { parseGestion } from '../resumen/sources/gestion';
+import { summarizeCotizaciones } from '../resumen/sources/cotizaciones';
 import { ejemploGestion } from '../gestion/ejemplo';
 import { ejemploEntregables } from '../entregables/ejemplo';
 import { exampleState } from '../cotizaciones/example';
@@ -158,8 +160,8 @@ describe('fuentes de la app, con los datos de ejemplo de Las Araucarias', () => 
         projectId: ARAUCARIAS.id,
         // Los mismos datos de ejemplo, fechados en HOY, a ambos lados: los almacenes siembran con
         // la fecha real y la prueba fallaba al cambiar el día.
-        gestion: datos.gestion,
-        cotizaciones: datos.cotizaciones,
+        gestion: parseGestion(datos.gestion)!,
+        cotizaciones: datos.cotizaciones ? summarizeCotizaciones(datos.cotizaciones) : null,
         entregables: datos.entregables,
         sinPrecio: null,
         revisionNueva: null,
