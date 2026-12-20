@@ -112,8 +112,8 @@ function ConvertingToggle({ projectId, currency, onChange, inBody }: Omit<Props,
           }
         >
           <p>
-            Este proyecto tiene {count === 1 ? '1 precio' : `${count} precios`} escritos en {currency === 'CLP' ? 'pesos' : 'UF'}. Para que el
-            total no cambie, se convierten con el valor de la UF.
+            Los precios unitarios y los APU de este proyecto están en {currency === 'CLP' ? 'pesos' : 'UF'}. Para que el total no cambie, se
+            convierten todos con el valor de la UF.
           </p>
           <label className="gw-label" htmlFor={fieldId}>
             Valor de la UF en pesos
