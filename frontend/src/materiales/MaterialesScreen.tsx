@@ -25,6 +25,7 @@ import { isMaterialKind, isMaterialUnit, MATERIAL_KIND_LABEL, MATERIAL_KINDS, MA
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useMaterialesView } from '../assistant/views/materiales';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 const uomLabel = (uom: string) => UOM_LABEL[uom] ?? uom;
 
@@ -99,12 +100,7 @@ export function MaterialesScreen() {
       {loaded && lines.length > 0 && !costs && <ProjectNote>{plural(lines.length, 'material en la obra', 'materiales en la obra')}.</ProjectNote>}
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       {itemizado.isLoading && (
