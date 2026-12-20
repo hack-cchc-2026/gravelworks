@@ -234,7 +234,18 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
     return { condition, revisionId };
   }
 
+  /** Scale a revision set on a sheet (D9), by `${revisionId}:${pageId}`. The sheet keeps its own. */
+  const revisionScales = new Map<string, NonNullable<Page['scale']>>();
+
+  /** The page as a scope sees it: in a revision, with the scale it measures with (its own, or the sheet's). */
+  function pageIn(page: Page, revisionId: string | null): Page {
+    if (revisionId === null) return page;
+    const own = revisionScales.get(`${revisionId}:${page.id}`);
+    return own ? { ...page, scale: own } : page;
+  }
+
   function measure(page: Page, conditionIds?: Set<string>, revisionId: string | null = null): Measurement[] {
+    page = pageIn(page, revisionId);
     return projectConditions(page.project_id, revisionId)
       .filter((c) => !conditionIds || conditionIds.has(c.id))
       .flatMap((c) =>
@@ -683,12 +694,17 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
         };
       }),
 
-    listPages: (projectId) =>
+    listPages: (projectId, scope) =>
       wait(() => {
         findProject(projectId);
-        return projectPages(projectId);
+        const revisionId = resolveScope(projectId, scope);
+        return projectPages(projectId).map((page) => pageIn(page, revisionId));
       }),
-    getPage: (pageId) => wait(() => findPage(pageId)),
+    getPage: (pageId, scope) =>
+      wait(() => {
+        const page = findPage(pageId);
+        return pageIn(page, resolveScope(page.project_id, scope));
+      }),
     renamePage: (pageId, name) =>
       wait(() => {
         const page = findPage(pageId);
@@ -708,17 +724,27 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
       return building ? buildingPlanDataUrl(title, page.name, building) : syntheticPlanDataUrl(title, page.name);
     },
 
-    setPageScale: (pageId, request) =>
+    setPageScale: (pageId, request, scope) =>
       wait(() => {
         const page = findPage(pageId);
+        const revisionId = resolveScope(page.project_id, scope);
         if (!(request.value > 0) || !Number.isFinite(request.value)) throw invalid('validation_error', 'value must be > 0');
+        if (revisionId !== null) {
+          revisionScales.set(`${revisionId}:${pageId}`, { value: request.value, custom_value: request.custom_value ?? null, source: request.source });
+          return { page: pageIn(page, revisionId), measurements: measure(page, undefined, revisionId) };
+        }
         dropPackTotals(page.project_id);
         page.scale = { value: request.value, custom_value: request.custom_value ?? null, source: request.source };
         return { page, measurements: measure(page) };
       }),
-    clearPageScale: (pageId) =>
+    clearPageScale: (pageId, scope) =>
       wait(() => {
         const page = findPage(pageId);
+        const revisionId = resolveScope(page.project_id, scope);
+        if (revisionId !== null) {
+          revisionScales.delete(`${revisionId}:${pageId}`);
+          return { page: pageIn(page, revisionId), measurements: measure(page, undefined, revisionId) };
+        }
         dropPackTotals(page.project_id);
         page.scale = null;
         return { page, measurements: measure(page) };
@@ -776,7 +802,7 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
         const revisionId = resolveScope(page.project_id, scope);
         const inScope = new Set(projectConditions(page.project_id, revisionId).map((c) => c.id));
         const measurements = revisionId === null ? (packMeasurements.get(pageId) ?? measure(page)) : measure(page, undefined, revisionId);
-        return { page, shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };
+        return { page: pageIn(page, revisionId), shapes: shapes.filter((s) => s.page_id === pageId && inScope.has(s.condition_id)), measurements };
       }),
     shapesBatch: (pageId, request, scope) =>
       wait(() => {

@@ -32,7 +32,8 @@ import { useEdicionRevisionId } from '../cubicacion/useEdicionRevisionId';
  *
  * With `?cubicacion=<revision>` the same editor works on the partidas of that draft cubicación revision (INI-047):
  * a strip says so, the way back goes to the cubicación, and what would act on the manual takeoff of the project
- * (assistant, exports, 3D) is not offered.
+ * (assistant, exports, 3D) is not offered. The scale can be set or calibrated: it is the revision's (D9), through the
+ * scoped client, and the scale of the sheet does not change.
  */
 export function PageEditorScreen() {
   const edicion = useEdicionRevisionId();
@@ -68,7 +69,7 @@ function PageEditor({ edicion }: { edicion: string | null }) {
           className="gw-editor__nav"
           back={edicion ? { to: paths.cubicacionRevision(projectId, edicion), label: 'Volver a la cubicación' } : { to: paths.project(projectId), label: 'Volver a las hojas' }}
         >
-          <SheetChip page={page.data} editScale={!edicion} />
+          <SheetChip page={page.data} />
         </BackNav>
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
@@ -81,7 +82,7 @@ function PageEditor({ edicion }: { edicion: string | null }) {
             {errorMessage(page.error)}
           </div>
         )}
-        {page.isSuccess && <PlanViewer page={page.data} editScale={!edicion} />}
+        {page.isSuccess && <PlanViewer page={page.data} />}
         {edicion ? (
           <div className="gw-float gw-float--top-right gw-editor__corner">
             <EdicionBar projectId={projectId} revisionId={edicion} pageId={pageId} />

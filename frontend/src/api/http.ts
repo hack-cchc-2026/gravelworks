@@ -128,13 +128,13 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     completeUpload: (sourceFileId) => request('POST', `/uploads/${id(sourceFileId)}/complete`),
     getUpload: (sourceFileId) => request('GET', `/uploads/${id(sourceFileId)}`),
 
-    listPages: (projectId) => request('GET', `/projects/${id(projectId)}/pages`),
-    getPage: (pageId) => request('GET', `/pages/${id(pageId)}`),
+    listPages: (projectId, scope) => request('GET', scoped(`/projects/${id(projectId)}/pages`, scope)),
+    getPage: (pageId, scope) => request('GET', scoped(`/pages/${id(pageId)}`, scope)),
     renamePage: (pageId, name) => request('PATCH', `/pages/${id(pageId)}`, { name }),
     pageImageUrl: (page) => page.image_url,
 
-    setPageScale: (pageId, req) => request('PUT', `/pages/${id(pageId)}/scale`, req),
-    clearPageScale: (pageId) => request('DELETE', `/pages/${id(pageId)}/scale`),
+    setPageScale: (pageId, req, scope) => request('PUT', scoped(`/pages/${id(pageId)}/scale`, scope), req),
+    clearPageScale: (pageId, scope) => request('DELETE', scoped(`/pages/${id(pageId)}/scale`, scope)),
 
     listConditions: (projectId, scope) => request('GET', scoped(`/projects/${id(projectId)}/conditions`, scope)),
     createCondition: (projectId, input, scope) => request('POST', scoped(`/projects/${id(projectId)}/conditions`, scope), input),

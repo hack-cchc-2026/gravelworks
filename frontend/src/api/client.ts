@@ -59,16 +59,20 @@ export interface ApiClient {
    */
   convertDwg(file: File, signal?: AbortSignal): Promise<Blob>;
 
-  /** Sorted by `page_number`. */
-  listPages(projectId: string): Promise<Page[]>;
-  getPage(pageId: string): Promise<Page>;
+  /** Sorted by `page_number`. With a scope, `scale` is the one the revision measures with (contract 03, D9). */
+  listPages(projectId: string, scope?: TakeoffScope): Promise<Page[]>;
+  getPage(pageId: string, scope?: TakeoffScope): Promise<Page>;
   renamePage(pageId: string, name: string): Promise<Page>;
   /** Absolute or same-origin URL of the page image, ready for an `<img>` or a canvas. */
   pageImageUrl(page: Page): string;
 
-  /** The backend recalculates every condition of the page. */
-  setPageScale(pageId: string, request: ScaleRequest): Promise<ScaleResponse>;
-  clearPageScale(pageId: string): Promise<ScaleResponse>;
+  /**
+   * The backend recalculates every condition of the page. With a scope (a draft revision, contract 03 and D9) it sets
+   * or clears the scale of that revision only: the scale of the sheet and the manual takeoff do not change, and
+   * clearing goes back to the scale of the sheet. A revision that is not a draft answers 409 `revision_not_draft`.
+   */
+  setPageScale(pageId: string, request: ScaleRequest, scope?: TakeoffScope): Promise<ScaleResponse>;
+  clearPageScale(pageId: string, scope?: TakeoffScope): Promise<ScaleResponse>;
 
   /** Sorted by `sort_index`. */
   listConditions(projectId: string, scope?: TakeoffScope): Promise<Condition[]>;

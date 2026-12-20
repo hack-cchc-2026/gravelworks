@@ -132,6 +132,24 @@ describe('mock cubicación', () => {
       await expect(client.listConditions(PROJECT, { cubicacionRevisionId: SEEDED_REVISION_ID })).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
     });
 
+    it('sets and clears the scale of the draft without touching the sheet or the manual takeoff (D9)', async () => {
+      const { client, scope } = await edited();
+      const sheet = await client.getPage(PAGE);
+      const manual = await client.getTakeoff(PAGE);
+      const set = await client.setPageScale(PAGE, { value: 0.5, custom_value: 0.5, source: 'calibrated' }, scope);
+      expect(set.page.scale).toMatchObject({ value: 0.5 });
+      expect((await client.getPage(PAGE, scope)).scale).toMatchObject({ value: 0.5 });
+      expect((await client.listPages(PROJECT, scope)).find((page) => page.id === PAGE)?.scale).toMatchObject({ value: 0.5 });
+      expect((await client.getTakeoff(PAGE, scope)).page.scale).toMatchObject({ value: 0.5 });
+      // The sheet and the manual takeoff stay as they were.
+      expect(await client.getPage(PAGE)).toEqual(sheet);
+      expect(await client.getTakeoff(PAGE)).toEqual(manual);
+      // Clearing goes back to the scale of the sheet.
+      expect((await client.clearPageScale(PAGE, scope)).page.scale).toEqual(sheet.scale);
+      // Only a draft can change it.
+      await expect(client.setPageScale(PAGE, { value: 0.5, source: 'preset' }, { cubicacionRevisionId: SEEDED_REVISION_ID })).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+    });
+
     it('closes with the new count of a measured partida and the 166 ml of 1.2 by hand; the parent stays as it was', async () => {
       const { client, draft, scope } = await edited();
       const copy = (await client.listConditions(PROJECT, scope)).find((c) => c.name === 'Luminarias')!;
