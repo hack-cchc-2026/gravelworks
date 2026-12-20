@@ -29,6 +29,7 @@ import { EXAMPLE_LABEL, TEMPLATE_MONTHS, templateRows } from './template';
 import './gastos.css';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useGastosView } from '../assistant/views/gastos';
+import { EmptyState } from '../ui/EmptyState';
 
 const makeId = () => crypto.randomUUID();
 
@@ -144,18 +145,16 @@ export function GastosScreen() {
       />
 
       {state.rows.length === 0 && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay gastos generales</h2>
-            <p className="gw-muted">
-              Carga la plantilla para partir de las filas típicas de una obra, o agrega las tuyas en cada grupo. Mientras no uses el detalle, el presupuesto sigue con su porcentaje plano.
-            </p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={askForTemplate}>
-            Cargar plantilla
-          </button>
-        </div>
+        <EmptyState
+          icon={<ClipboardList aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={askForTemplate}>
+              Cargar plantilla
+            </button>
+          }
+        >
+          Todavía no hay gastos generales.
+        </EmptyState>
       )}
 
       {GASTO_GROUPS.map((group) => {
