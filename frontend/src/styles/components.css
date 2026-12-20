@@ -480,8 +480,13 @@
   font-weight: var(--weight-medium);
 }
 
-.gw-alert > span {
+/* The text takes the room; a spinner or icon beside it keeps its own size. */
+.gw-alert > span:not(.gw-spinner) {
   flex: 1;
+}
+
+.gw-alert > .gw-spinner {
+  flex: none;
 }
 
 .gw-alert--info {

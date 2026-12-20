@@ -55,7 +55,13 @@ export function ProjectDetailScreen() {
   const pages = useSheets(projectId);
   // Pages of a supporting PDF (memoria, ficha) are not plans: Hojas shows the sheets to measure only.
   const manifest = useManifest(projectId).data;
-  const sheets = pages.data?.filter((page) => !isSupportingPage(page, supportingPdfStems(manifest)));
+  const stems = supportingPdfStems(manifest);
+  const plans = pages.data?.filter((page) => !isSupportingPage(page, stems));
+  const supporting = pages.data?.filter((page) => isSupportingPage(page, stems)) ?? [];
+  // When every page reads as supporting, the classification is wrong for this project: show them all as sheets
+  // rather than saying it has no plans.
+  const sheets = plans && plans.length === 0 ? pages.data : plans;
+  const hiddenSupporting = sheets === plans ? supporting : [];
   const uploads = useUploads(projectId);
   const [choosingFiles, setChoosingFiles] = useState(false);
   const [viewingDxf, setViewingDxf] = useState(false);
@@ -156,6 +162,17 @@ export function ProjectDetailScreen() {
             <SheetRow key={page.id} projectId={projectId} page={page} />
           ))}
         </ul>
+      )}
+
+      {pages.isSuccess && hiddenSupporting.length > 0 && (
+        <details className="gw-card gw-list gw-sheets__supporting">
+          <summary className="gw-list__row">Páginas de documentos de apoyo ({hiddenSupporting.length})</summary>
+          <ul aria-label="Páginas de documentos de apoyo">
+            {hiddenSupporting.map((page) => (
+              <SheetRow key={page.id} projectId={projectId} page={page} />
+            ))}
+          </ul>
+        </details>
       )}
 
       {choosingFiles && <UploadDialog onClose={() => setChoosingFiles(false)} onUpload={startUpload} />}
