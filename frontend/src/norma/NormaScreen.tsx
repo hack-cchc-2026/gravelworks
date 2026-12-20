@@ -12,6 +12,7 @@ import { ARTICULOS, DESTINOS, DESTINO_LABEL, OGUC_PDF, REGLAS, TEMAS, TEMA_LABEL
 import { useNorma } from './useNorma';
 import './norma.css';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 export const AVISO_NORMA = 'Revisión orientativa: no reemplaza la revisión de un profesional ni de la DOM';
 export const FUENTE_NORMA = 'Texto consolidado de la OGUC publicado por el MINVU, actualizado al D.S. N.º 68, D.O. 02.10.2026.';
@@ -49,12 +50,7 @@ export function NormaScreen() {
       <ProjectNote>{`${REGLAS.length} reglas sobre ${ARTICULOS} artículos de la OGUC`}</ProjectNote>
 
       {view.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(view.error)}</span>
-          <button type="button" className="gw-btn" onClick={view.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={view.refetch}>{errorMessage(view.error)}</ErrorAlert>
       )}
 
       {listo && page === null && (
