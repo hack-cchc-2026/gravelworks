@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Shape } from '../../api/types';
 import { chainSegments, chainShapes, countShape, dropLastPoint, extendChain, nextZIndex } from './lineChain';

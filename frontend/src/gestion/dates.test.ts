@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { addDays, diffDays, formatDay, isDay, relativeDay, todayDay } from './dates';
 

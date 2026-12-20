@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CSV_BOM } from '../itemizado/csv';
 import { buildChangesCsv, changesFileName } from './csv';

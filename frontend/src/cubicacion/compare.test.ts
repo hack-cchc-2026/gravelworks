@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { CubicacionItem } from '../api/cubicacion';
 import { applyFeedback, LOS_AROMOS } from '../api/cubicacionMock';

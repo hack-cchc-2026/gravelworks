@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { viewOf } from './currentView';
 import { paths } from './paths';

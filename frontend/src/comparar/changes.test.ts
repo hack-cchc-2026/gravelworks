@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Point, Shape } from '../api/types';
 import { changedShapes } from './changes';

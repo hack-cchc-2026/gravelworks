@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { EMPTY_VALUES, countByStage, fichaUrl, filterByStage, projectFromForm, stageOf, validate, valuesOf, type PublicProject } from './model';
 

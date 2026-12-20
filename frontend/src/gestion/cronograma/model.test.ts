@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { invitee, item as quoteItem, sampleRequest } from '../../cotizaciones/testData';
 import { entregable } from '../../entregables/testData';

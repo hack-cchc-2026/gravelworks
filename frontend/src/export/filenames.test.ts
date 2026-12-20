@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { maquetaFileName, quantitiesFileName, sheetFileName, slug } from './filenames';
 

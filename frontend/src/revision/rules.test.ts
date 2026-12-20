@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Aclaracion } from '../pendientes/aclaraciones/store';
 import type { Apu } from '../presupuesto/apu';

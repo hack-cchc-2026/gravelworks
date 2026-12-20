@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Condition, Page, Shape } from '../api/types';
 import { ACI_RGB, aciColor, buildDxf, COUNT_RADIUS_M, dxfProblem, layerName } from './dxf';

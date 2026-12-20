@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { tarea } from '../gestion/testData';
 import { ESTADOS } from '../gestion/types';

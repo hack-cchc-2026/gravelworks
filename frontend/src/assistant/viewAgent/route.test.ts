@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { fold, matchQuestion, routeText } from './route';
 import type { AgentQuestion } from './types';

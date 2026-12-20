@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildRows } from '../../itemizado/rows';
 import { CONDITIONS, CIELO, MURO_LM, PAGES, PROJECT_ID, RADIER, TAKEOFFS, TOTALS } from '../../itemizado/testData';

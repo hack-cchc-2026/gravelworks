@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { ItemRow } from '../rows';
 import { CIELO, MURO_LM, RADIER } from '../testData';

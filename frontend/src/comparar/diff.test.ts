@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Measurement, Shape, TakeoffResponse } from '../api/types';
 import { MOCK_SEED, createMockClient } from '../api/mock';

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildFlujo, cumulativeProgress, DEFAULT_PARAMS, monthLabel, parseWhole, returnMonthOf, type FlujoParams } from './model';
 

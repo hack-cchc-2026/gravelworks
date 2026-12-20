@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CONDITIONS, PILAR, PILAR_SHAPE, RADIER, MURO, MURO_SHAPE, RADIER_SHAPE, makeCondition, makePage } from '../fixtures';
 import { liftSheet, type BoxSolid, type Lift, type WallSolid } from '../geometry';

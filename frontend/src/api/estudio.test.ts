@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { createMockClient } from './mock';
 import { ApiError } from './errors';

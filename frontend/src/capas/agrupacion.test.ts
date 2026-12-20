@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Page, Shape } from '../api/types';
 import { IDENTITY } from '../vista3d/building/similarity';

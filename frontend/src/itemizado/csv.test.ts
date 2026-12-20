@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildCsv, csvField, itemizadoFileName } from './csv';
 import { buildRows, type ItemRow } from './rows';

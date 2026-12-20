@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { Condition, QuantityTotal } from '../../api/types';
 import { CONDITIONS } from '../../itemizado/testData';

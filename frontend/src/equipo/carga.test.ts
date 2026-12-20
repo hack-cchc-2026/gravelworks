@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { alertasContrato, cargaEquipo, estadoContrato, filtrarPorTipo, plazoDe, tareasPorPersona } from './carga';
 import { HOY, contratista, dir, persona, proyecto, tarea } from './datosPrueba';

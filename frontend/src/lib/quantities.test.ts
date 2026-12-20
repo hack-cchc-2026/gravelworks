@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { formatQuantity, formatQuantityValue, measurementReasonText, NOT_MEASURED, roundQuantity } from './quantities';
 

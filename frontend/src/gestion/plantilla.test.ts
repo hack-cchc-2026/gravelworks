@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { crearDesdePlantilla, PLANTILLA, proponer } from './plantilla';
 import { HOY, persona, tarea } from './testData';

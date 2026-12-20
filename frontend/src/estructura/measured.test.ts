@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import type { ItemRow } from '../itemizado/rows';
 import type { Level } from '../vista3d/building/types';

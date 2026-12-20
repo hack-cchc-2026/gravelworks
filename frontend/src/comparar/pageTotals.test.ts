@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { CONDITIONS, PAGES, TAKEOFFS } from '../itemizado/testData';
 import { totalsOfSheets } from './pageTotals';

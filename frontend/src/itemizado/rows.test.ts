@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildRows, pendingNotice, pendingText, subtotalOf, summarize } from './rows';
 import { CIELO, CONDITIONS, MURO_LM, MURO_SM, PAGES, RADIER, TAKEOFFS, TOTALS } from './testData';

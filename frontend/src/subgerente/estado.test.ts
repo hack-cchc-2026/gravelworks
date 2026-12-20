@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, type Day } from '../gestion/dates';
 import { autoEjecutar, deshacerHecha, ejecutarAccion, mailtoUrl, type Dependencias } from './ejecutar';

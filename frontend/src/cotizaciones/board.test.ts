@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { buildComparison, daysLeftText, pricedBy, priceOf, progressText, summarizeRequest, urgentText } from './board';
 import { invitee, item, sampleRequest, TODAY } from './testData';

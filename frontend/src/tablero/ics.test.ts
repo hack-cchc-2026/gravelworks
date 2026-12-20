@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { construirIcs, escaparTexto, marcaDeTiempo, plegarLinea } from './ics';
 import type { TableroEvent } from './types';

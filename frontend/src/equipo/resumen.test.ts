@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { contadorCampana } from './campana';
 import { HOY, tarea } from './datosPrueba';

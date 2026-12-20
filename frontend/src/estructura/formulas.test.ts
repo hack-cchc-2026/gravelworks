@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { beamSection, columnSide, columnsPerLevel, padFooting, roundUp, slabLoads, slabThickness, stripFooting, wallVolume } from './formulas';
 

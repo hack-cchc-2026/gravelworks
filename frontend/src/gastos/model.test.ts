@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { summarizeOffer, DEFAULT_PERCENTAGES } from '../presupuesto/summary';
 import { addRow, loadTemplate, patchRow, removeRow, setUseDetail } from './actions';

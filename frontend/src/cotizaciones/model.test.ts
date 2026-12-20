@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { addInvitee, addItems, addRequest, removeInvitee, removeItem, removeRequest, setPrice, updateInvitee, updateItem, updateRequest } from './model';
 import { invitee, item, sampleRequest, TODAY } from './testData';

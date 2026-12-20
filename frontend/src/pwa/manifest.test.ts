@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import indexHtml from '../../index.html?raw';
 import manifestText from '../../public/manifest.webmanifest?raw';

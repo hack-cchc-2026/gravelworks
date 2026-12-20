@@ -74,7 +74,7 @@ Los contratos de la API, las specs de comportamiento y las maquetas están en el
 
 - `scripts/qa.sh rapido`: tipos y pruebas del frontend.
 - `scripts/qa.sh completo`: además lint y build.
-- Por etapas (así lo usa el CI): `scripts/qa.sh estatica` (typecheck y lint), `scripts/qa.sh build`, y `scripts/qa.sh pruebas --shard=N/5` (pruebas en 5 shards paralelos, repartidos por duración).
+- Por etapas (así lo usa el CI): `scripts/qa.sh estatica` (typecheck y lint), `scripts/qa.sh build`, y `scripts/qa.sh pruebas --shard=N/3` (pruebas en 3 shards paralelos).
 - Contrato contra un backend en marcha (escribe un proyecto de prueba ahí; úsalo en local o en un ambiente de pruebas): `VITE_LIVE_API=http://127.0.0.1:8000 npx vitest run src/api/live.test.ts`, desde `frontend/`.
 
 ## Skills y agentes del repo
