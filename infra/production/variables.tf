@@ -148,6 +148,12 @@ variable "enable_takeoff_cubicacion_job" {
   default     = false
 }
 
+variable "takeoff_presupuesto_sin_aprobacion" {
+  type        = bool
+  description = "Demo only: the takeoff budget values the proposed quantity of a partida without professional approval or inclusion (GW_PRESUPUESTO_SIN_APROBACION=1). The offer still cannot be frozen while inclusions are pending."
+  default     = false
+}
+
 variable "takeoff_openai_model" {
   type        = string
   description = "OpenAI model ID used by the takeoff API and batch Job."

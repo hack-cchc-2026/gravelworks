@@ -79,22 +79,23 @@ describe('the agent of each view of the project', () => {
 
   it('puts «Preguntar» in the bar on every tab, and the panel opens with the name of the view', async () => {
     const user = userEvent.setup();
-    renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    // Cubicación, Itemizado and Propuesta open the copiloto of the project instead (spec 013, copiloto/).
+    renderApp(paths.gastos(PROJECT_ID), { client: fixtureClient() });
     await act(async () => {
       await user.click(await screen.findByTestId('assistant_toggle', {}, { timeout: 8000 }));
     });
     expect(await screen.findByRole('heading', { name: 'Agente' })).toBeInTheDocument();
-    expect(screen.getByText('Te ayudo con Itemizado')).toBeInTheDocument();
+    expect(screen.getByText('Te ayudo con Gastos generales')).toBeInTheDocument();
   });
 
   it('answers a question of the view from the data of the project', async () => {
     const user = userEvent.setup();
-    renderApp(paths.itemizado(PROJECT_ID), { client: fixtureClient() });
+    renderApp(paths.gastos(PROJECT_ID), { client: fixtureClient() });
     await user.click(await screen.findByTestId('assistant_toggle', {}, { timeout: 8000 }));
-    await screen.findByRole('table', {}, { timeout: 8000 });
-    await user.type(screen.getByRole('textbox', { name: 'Mensaje' }), '¿Qué partidas no tienen precio?{Enter}');
+    await waitFor(() => expect(useViewAgentStore.getState().view?.id).toBe('gastos'), { timeout: 8000 });
+    await user.type(screen.getByRole('textbox', { name: 'Mensaje' }), '¿Cuánto suman los gastos generales?{Enter}');
     const answer = await screen.findByTestId('agent_answer', {}, { timeout: 8000 });
-    expect(answer).toHaveTextContent('Muro perimetral');
+    expect(answer).toHaveTextContent(/gastos generales/i);
   });
 
   it('changes its questions when the tab changes', async () => {
