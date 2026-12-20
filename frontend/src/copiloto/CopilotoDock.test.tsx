@@ -184,6 +184,37 @@ describe('Copiloto in the side panel', () => {
     await waitFor(() => expect(box(panel)).toHaveValue(''));
   });
 
+  it('the box empties as soon as the message goes, not when the answer arrives', async () => {
+    const client = spied();
+    let release: () => void = () => {};
+    const send = client.copilotoProyecto.send.getMockImplementation()!;
+    client.copilotoProyecto.send.mockImplementation(
+      (...args) => new Promise((resolve) => { release = () => resolve(send(...args)); }),
+    );
+    const { panel } = await openDock(client, paths.propuesta(PROJECT));
+    await within(panel).findByRole('heading', { name: '¿En qué te ayudo?' }, LONG);
+    const user = userEvent.setup();
+    await act(async () => {
+      await user.type(box(panel), 'Hola{Enter}');
+    });
+    await waitFor(() => expect(client.copilotoProyecto.send).toHaveBeenCalledTimes(1));
+    expect(box(panel)).toHaveValue('');
+    await act(async () => release());
+  });
+
+  it('puts the text back in the box when the message could not be sent', async () => {
+    const client = spied();
+    client.copilotoProyecto.send.mockRejectedValue(new ApiError(503, 'copiloto_unavailable', 'raw'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { panel } = await openDock(client, paths.propuesta(PROJECT));
+    await within(panel).findByRole('heading', { name: '¿En qué te ayudo?' }, LONG);
+    const user = userEvent.setup();
+    await act(async () => {
+      await user.type(box(panel), 'Hola{Enter}');
+    });
+    await waitFor(() => expect(box(panel)).toHaveValue('Hola'));
+  });
+
   it('renders the text of the model as plain text', async () => {
     const client = withHistory(spied(), [turn({ text: '**negrita** [enlace](https://example.com) ![x](https://example.com/x.png)' })]);
     const { panel } = await openDock(client, paths.propuesta(PROJECT));
