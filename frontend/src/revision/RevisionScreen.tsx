@@ -18,6 +18,7 @@ import { MODULO_LABEL, GRAVEDADES, GRAVEDAD_LABEL, type Gravedad, type Hallazgo,
 import { useRevision } from './useRevision';
 import './revision.css';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 type Filtro = { modulo: Modulo | ''; gravedad: Gravedad | '' };
 
@@ -39,12 +40,7 @@ export function RevisionScreen() {
 
   if (error !== null) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(error)}</span>
-        <button type="button" className="gw-btn" onClick={refetch}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={refetch}>{errorMessage(error)}</ErrorAlert>
     );
   }
   if (isLoading || !revision || !supuestos) {
