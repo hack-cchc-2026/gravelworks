@@ -70,6 +70,20 @@ describe('toUnavailable', () => {
     expect(info).toHaveBeenCalledWith('[expediente] unavailable', 'x.bin', 'texto del servidor');
     info.mockRestore();
   });
+
+  it('classifies by the stable code, not by the wording of the reason', () => {
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    // The reason mentions «itemizado», but the code says it is a sheet without a role.
+    expect(toUnavailable({ path: 'cuadro.xlsx', code: 'unclassified_sheet', reason: 'Planilla que no parece itemizado' })).toEqual({
+      path: 'cuadro.xlsx',
+      kind: 'unclassified_sheet',
+    });
+    expect(toUnavailable({ path: 'a.xlsx', code: 'several_item_lists', reason: 'otro texto' })).toEqual({ path: 'a.xlsx', kind: 'several_item_lists' });
+    expect(toUnavailable({ path: 'p.xlsx', code: 'item_list_failed', reason: 'otro texto' })).toEqual({ path: 'p.xlsx', kind: 'item_list_failed' });
+    expect(toUnavailable({ path: 'x.dwg', code: 'unsupported_format' })).toEqual({ path: 'x.dwg', kind: 'unsupported_format' });
+    expect(toUnavailable({ path: 'y.pdf', code: 'algo_nuevo', reason: 'itemizado' })).toEqual({ path: 'y.pdf', kind: 'preparation_failed' });
+    info.mockRestore();
+  });
 });
 
 describe('expediente simulation', () => {
