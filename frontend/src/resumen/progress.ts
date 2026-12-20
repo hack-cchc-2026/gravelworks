@@ -1,9 +1,14 @@
+import type { LiveManifest, RevisionStatus, RevisionSummary } from '../api/cubicacion';
+import { decimalToNumber, type ItemOut } from '../api/estudio';
+import type { BudgetOut } from '../api/propuesta';
 import type { Condition, ConditionKind, Page, TakeoffResponse } from '../api/types';
 import { computeLines } from './licitacionLines';
 import type { Currency } from '../itemizado/money';
 import type { Prices } from '../itemizado/prices';
 import { summarize, type ItemRow } from '../itemizado/rows';
 import type { TenderState } from '../itemizado/licitacion/compute';
+import { isDxfDocument } from '../screens/supportingSheets';
+import { isArchiveNoise } from '../upload/PackagePanel';
 import type { AclaracionesData } from './sources/aclaraciones';
 import { itemsPriced, type CotizacionesData } from './sources/cotizaciones';
 import { isEntregada, type GestionData } from './sources/gestion';
@@ -15,12 +20,59 @@ import { makeBar, percentOf, type Bar, type StageId } from './types';
 // All of this is pure: it takes what the modules already computed or saved and counts. Nothing here measures or prices.
 // The summary and the list of projects call the same functions, so their numbers always agree.
 
+export type StudyCubicacionProgress = {
+  /** Study partidas with a quantity (`review.quantity !== null`), out of all study partidas. */
+  quantified: Bar;
+  /** Study partidas with professional approval (`review.approval === 'aprobado'`). */
+  approved: number;
+  /** Latest cubicación revision of the project, when there is one. */
+  latestRevision: { number: number; status: RevisionStatus } | null;
+  /** Ready drawing documents in the live manifest (including DXF). */
+  readyDrawings: number;
+};
+
 export type MedirProgress = {
-  /** Ready sheets with at least one measurement, out of the ready sheets. */
+  /** Ready sheets with at least one measurement (or study partidas with a quantity when there are no sheets). */
   sheets: Bar;
+  /** Whether `sheets` counts manual pages (`'sheets'`) or study partidas (`'study'`). */
+  source?: 'sheets' | 'study';
   /** Measurements (shapes) by the kind of their partida, only the kinds that have some. */
   byKind: { kind: ConditionKind; count: number }[];
+  /** Cubicación progress from the study (`GET /study/items`, revisions, manifest), when present. */
+  study?: StudyCubicacionProgress | null;
 };
+
+/** Highest-numbered revision of the project, or `null` when there are none. */
+export function latestRevisionOf(revisions: readonly RevisionSummary[]): { number: number; status: RevisionStatus } | null {
+  if (revisions.length === 0) return null;
+  const latest = revisions.reduce((best, item) => (item.revision_number > best.revision_number ? item : best));
+  return { number: latest.revision_number, status: latest.status };
+}
+
+/** Ready drawing documents in the live manifest (PDF or CAD/DXF), ignoring macOS archive noise. */
+export function readyDrawingCount(manifest: LiveManifest | null | undefined): number {
+  if (!manifest || manifest.state === 'empty') return 0;
+  return manifest.documents.filter(
+    (doc) => !isArchiveNoise(doc.path) && doc.state === 'ready' && (doc.role === 'drawing' || isDxfDocument(doc)),
+  ).length;
+}
+
+/** `null` when the study has no partidas imported yet. */
+export function studyCubicacionProgress(
+  studyItems: readonly ItemOut[],
+  revisions: readonly RevisionSummary[],
+  manifest: LiveManifest | null | undefined,
+): StudyCubicacionProgress | null {
+  const quantified = makeBar(studyItems.filter((item) => item.review.quantity !== null).length, studyItems.length);
+  if (!quantified) return null;
+  const approved = studyItems.filter((item) => item.review.approval === 'aprobado').length;
+  return {
+    quantified,
+    approved,
+    latestRevision: latestRevisionOf(revisions),
+    readyDrawings: readyDrawingCount(manifest),
+  };
+}
 
 /** `null` when there are no ready sheets: nothing to measure yet. A sheet whose takeoff is not here counts as not measured. */
 export function medirProgress(
@@ -42,12 +94,14 @@ export function medirProgress(
   const sheets = makeBar(measured, pages.length);
   if (!sheets) return null;
   const order: ConditionKind[] = ['linear', 'area', 'count'];
-  return { sheets, byKind: order.flatMap((kind) => (counts.has(kind) ? [{ kind, count: counts.get(kind) ?? 0 }] : [])) };
+  return { sheets, source: 'sheets', byKind: order.flatMap((kind) => (counts.has(kind) ? [{ kind, count: counts.get(kind) ?? 0 }] : [])) };
 }
 
 export type PresupuestarProgress = {
   /** Partidas (rows of the itemizado) with a unit price, out of all of them. */
   priced: Bar;
+  /** Whether `priced` and totals come from the manual itemizado or the server working budget (`'study'`). */
+  source?: 'itemizado' | 'study';
   /** Direct cost of what has quantity and price. `null` while no row has both: a total of zero would be false. */
   total: { amount: number; currency: Currency; partial: boolean } | null;
   /** Partidas with an APU written, when the Presupuesto module has any. */
@@ -55,6 +109,40 @@ export type PresupuestarProgress = {
   /** The offer with gastos generales, utilidades, imprevistos and IVA, when the Presupuesto module has been used. */
   offer: { total: number; currency: Currency; partial: boolean } | null;
 };
+
+/** Study partidas that belong to the offer (excludes `excluido` and `no_considerado`). */
+export function activeBudgetRows(studyItems: readonly ItemOut[], budget: BudgetOut | null) {
+  const rows = budget
+    ? budget.items
+    : studyItems.map((item) => ({ item, pricing: null, price: null, unit_price: null, subtotal: null, issue: null }));
+  const active = rows.filter((row) => row.item.review.inclusion !== 'excluido' && row.item.review.inclusion !== 'no_considerado');
+  return active.length > 0 ? active : rows;
+}
+
+/**
+ * Progress of the server-side working budget (`GET /study/budget`). Never computes totals on the client: parses the
+ * server's decimal strings only for display.
+ */
+export function studyPresupuestarProgress(
+  studyItems: readonly ItemOut[],
+  budget: BudgetOut | null,
+): PresupuestarProgress | null {
+  const active = activeBudgetRows(studyItems, budget);
+  const valued = active.filter((row) => row.subtotal !== null).length;
+  const priced = makeBar(valued, active.length);
+  if (!priced) return null;
+  const partial = valued < active.length;
+  const currency: Currency = budget?.currency ?? 'CLP';
+  const directCost = budget ? decimalToNumber(budget.direct_cost) : null;
+  const offerTotal = budget ? decimalToNumber(budget.total) : null;
+  return {
+    priced,
+    source: 'study',
+    total: budget && directCost !== null && valued > 0 ? { amount: directCost, currency, partial } : null,
+    apuRows: null,
+    offer: budget && offerTotal !== null && valued > 0 ? { total: offerTotal, currency, partial } : null,
+  };
+}
 
 export function presupuestarProgress(
   rows: readonly ItemRow[],
@@ -68,6 +156,7 @@ export function presupuestarProgress(
   const contributing = rows.length - summary.pendingRows - summary.unpricedRows;
   return {
     priced,
+    source: 'itemizado',
     total: contributing > 0 ? { amount: summary.directCost, currency, partial: summary.pendingRows + summary.unpricedRows > 0 } : null,
     apuRows: presupuesto && presupuesto.apuRows > 0 ? presupuesto.apuRows : null,
     offer:

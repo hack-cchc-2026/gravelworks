@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { paths } from '../app/paths';
 import { ESTADO_LABEL, useCartera } from '../cartera/store';
 import { todayDay } from '../gestion/dates';
+import { formatMoney } from '../itemizado/money';
 import { formatDate } from '../lib/format';
 import { ProjectActions } from '../project/ProjectLayout';
 import { Meter } from '../resumen/Meter';
+import type { StudyOverviewSummary } from '../resumen/overview';
 import { gestionSource } from '../resumen/sources/gestion';
 import { OverflowMenu, type OverflowMenuItem } from '../ui/OverflowMenu';
 import { avanceDelEstudio } from './avance';
@@ -19,10 +21,22 @@ import './estudios.css';
 
 /**
  * The study of the project at the top of its summary: what kind it is, who asked for it, where it stands and when it
- * closes; for a permit, its file with the municipality and the documents to tick. Its «Tipo y estado» dialog opens
- * from the ⋮ of the head (and from the button of the card, for whoever does not see the head).
+ * closes; for a permit, its file with the municipality and the documents to tick. Unset optional metadata (tipo,
+ * mandante, cierre) is omitted rather than shown as «Sin definir» / «Sin indicar»; real study figures (partidas,
+ * revision, valued total) show as soon as the backend has them. Its «Tipo y estado» dialog opens from the ⋮ of the
+ * head and from the button of the card.
  */
-export function EstudioSection({ projectId }: { projectId: string }) {
+export function EstudioSection({
+  projectId,
+  avanceTotal,
+  studySummary,
+}: {
+  projectId: string;
+  /** Live total percent from `useOverview`, so Resumen never shows a stale «Sin iniciar» on first open. */
+  avanceTotal?: number | null;
+  /** Backend study figures already known for this project (partidas, revision, valued total). */
+  studySummary?: StudyOverviewSummary | null;
+}) {
   const { estudio, update } = useEstudio(projectId);
   const cartera = useCartera();
   const [editing, setEditing] = useState(false);
@@ -32,7 +46,8 @@ export function EstudioSection({ projectId }: { projectId: string }) {
   const cierre = cierreDe(estudio, cierreGestion);
   const permiso = isPermiso(estudio.tipo);
   const documentos = documentosDe(estudio.tipo, estudio.documentos);
-  const total = totalDe(estudio, avanceDelEstudio(projectId));
+  const fallbackAvance = avanceDelEstudio(projectId);
+  const total = permiso ? totalDe(estudio, fallbackAvance) : avanceTotal !== undefined ? avanceTotal : totalDe(estudio, fallbackAvance);
   const open = () => setEditing(true);
 
   const items: OverflowMenuItem[] = [
@@ -81,24 +96,48 @@ export function EstudioSection({ projectId }: { projectId: string }) {
         </div>
 
         <dl className="gw-estudio__facts">
-          <div>
-            <dt>Tipo</dt>
-            <dd>{TIPO_LABEL[estudio.tipo]}</dd>
-          </div>
-          <div>
-            <dt>Mandante</dt>
-            <dd>{estudio.mandante || 'Sin indicar'}</dd>
-          </div>
+          {estudio.tipo !== 'sin-definir' && (
+            <div>
+              <dt>Tipo</dt>
+              <dd>{TIPO_LABEL[estudio.tipo]}</dd>
+            </div>
+          )}
+          {estudio.mandante !== '' && (
+            <div>
+              <dt>Mandante</dt>
+              <dd>{estudio.mandante}</dd>
+            </div>
+          )}
           <div>
             <dt>Estado</dt>
             <dd>
               <span className={estado === 'adjudicada' ? 'gw-badge gw-badge--success' : 'gw-badge'}>{ESTADO_LABEL[estado]}</span>
             </dd>
           </div>
-          <div>
-            <dt>{permiso ? 'Vencimiento' : 'Cierre'}</dt>
-            <dd className="gw-num">{cierreTexto({ cierre, dias: null, estado }, today)}</dd>
-          </div>
+          {cierre !== null && (
+            <div>
+              <dt>{permiso ? 'Vencimiento' : 'Cierre'}</dt>
+              <dd className="gw-num">{cierreTexto({ cierre, dias: null, estado }, today)}</dd>
+            </div>
+          )}
+          {studySummary && studySummary.totalItems > 0 && (
+            <div>
+              <dt>Partidas</dt>
+              <dd className="gw-num">{studySummary.totalItems}</dd>
+            </div>
+          )}
+          {studySummary?.latestRevision && (
+            <div>
+              <dt>Cubicación</dt>
+              <dd className="gw-num">Revisión {studySummary.latestRevision.number}</dd>
+            </div>
+          )}
+          {studySummary?.totalAmount && (
+            <div>
+              <dt>Presupuesto</dt>
+              <dd className="gw-num">{formatMoney(studySummary.totalAmount.amount, studySummary.totalAmount.currency)}</dd>
+            </div>
+          )}
           <div>
             <dt>Avance total</dt>
             <dd className={formatAvance(total) === SIN_INICIAR ? 'gw-muted' : 'gw-num'}>{formatAvance(total)}</dd>

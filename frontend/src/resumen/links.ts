@@ -6,7 +6,9 @@ import { paths } from '../app/paths';
  */
 export const resumenLinks = {
   hojas: paths.project,
+  cubicacion: paths.cubicacion,
   itemizado: paths.itemizado,
+  propuesta: paths.propuesta,
   licitacion: paths.licitacion,
   versiones: paths.versiones,
   revision: paths.revision,

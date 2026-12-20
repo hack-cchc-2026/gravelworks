@@ -1,10 +1,18 @@
 import { Link } from 'react-router-dom';
+import type { RevisionStatus } from '../api/cubicacion';
 import { KIND_LABEL } from '../conditions/catalog';
 import { formatMoney } from '../itemizado/money';
 import { plural } from '../lib/format';
 import { resumenLinks } from './links';
 import { MeterLine } from './Meter';
 import type { LicitarProgress, MedirProgress, PresupuestarProgress } from './progress';
+
+const REVISION_BADGE: Partial<Record<RevisionStatus, { label: string; className: string }>> = {
+  pending: { label: 'en curso', className: 'gw-badge' },
+  running: { label: 'en curso', className: 'gw-badge' },
+  draft: { label: 'borrador', className: 'gw-badge gw-badge--warning' },
+  failed: { label: 'con error', className: 'gw-badge gw-badge--danger' },
+};
 
 export function CardHead({ title, to, action }: { title: string; to: string; action: string }) {
   return (
@@ -18,6 +26,30 @@ export function CardHead({ title, to, action }: { title: string; to: string; act
 }
 
 export function MedirCard({ projectId, medir }: { projectId: string; medir: MedirProgress }) {
+  if (medir.source === 'study' && medir.study) {
+    const { quantified, approved, latestRevision, readyDrawings } = medir.study;
+    const revBadge = latestRevision ? REVISION_BADGE[latestRevision.status] : undefined;
+    return (
+      <section className="gw-card gw-card--pad gw-resumen__card" aria-label="Avance de Medir">
+        <CardHead title="Medir" to={resumenLinks.cubicacion(projectId)} action="Ver cubicación" />
+        <MeterLine
+          bar={quantified}
+          label="Partidas cubicadas"
+          unit={quantified.total === 1 ? 'partida con cantidad' : 'partidas con cantidad'}
+        />
+        {latestRevision && (
+          <p className="gw-resumen__line">
+            <span className="gw-muted">Última revisión</span>
+            <span className="gw-num gw-resumen__amount">Revisión {latestRevision.number}</span>
+            {revBadge && <span className={revBadge.className}>{revBadge.label}</span>}
+          </p>
+        )}
+        {approved > 0 && <p className="gw-resumen__line gw-muted">{plural(approved, 'partida aprobada', 'partidas aprobadas')}</p>}
+        {readyDrawings > 0 && <p className="gw-resumen__line gw-muted">{plural(readyDrawings, 'plano listo en antecedentes', 'planos listos en antecedentes')}</p>}
+      </section>
+    );
+  }
+
   return (
     <section className="gw-card gw-card--pad gw-resumen__card" aria-label="Avance de Medir">
       <CardHead title="Medir" to={resumenLinks.hojas(projectId)} action="Ver hojas" />
@@ -37,11 +69,28 @@ export function MedirCard({ projectId, medir }: { projectId: string; medir: Medi
 }
 
 export function PresupuestarCard({ projectId, presupuestar }: { projectId: string; presupuestar: PresupuestarProgress }) {
-  const { total, apuRows, offer } = presupuestar;
+  const { total, apuRows, offer, source } = presupuestar;
+  const fromStudy = source === 'study';
   return (
     <section className="gw-card gw-card--pad gw-resumen__card" aria-label="Avance de Presupuestar">
-      <CardHead title="Presupuestar" to={resumenLinks.itemizado(projectId)} action="Ver itemizado" />
-      <MeterLine bar={presupuestar.priced} label="Filas del itemizado con precio" unit={presupuestar.priced.total === 1 ? 'fila con precio' : 'filas con precio'} />
+      <CardHead
+        title="Presupuestar"
+        to={fromStudy ? resumenLinks.propuesta(projectId) : resumenLinks.itemizado(projectId)}
+        action={fromStudy ? 'Ver presupuesto' : 'Ver itemizado'}
+      />
+      <MeterLine
+        bar={presupuestar.priced}
+        label={fromStudy ? 'Partidas valorizadas' : 'Filas del itemizado con precio'}
+        unit={
+          fromStudy
+            ? presupuestar.priced.total === 1
+              ? 'partida valorizada'
+              : 'partidas valorizadas'
+            : presupuestar.priced.total === 1
+              ? 'fila con precio'
+              : 'filas con precio'
+        }
+      />
       {total && (
         <p className="gw-resumen__line">
           <span className="gw-muted">Costo directo</span>

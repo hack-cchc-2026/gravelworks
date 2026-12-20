@@ -9,7 +9,7 @@ import { Model3dCard } from './Model3dCard';
 import { EntregablesCard, FlujoCard } from './ManagementCards';
 import { LicitarCard, MedirCard, PresupuestarCard } from './StageCards';
 import { UpcomingCard } from './UpcomingCard';
-import { useOverview } from './useOverview';
+import { useOverview, type UseOverview } from './useOverview';
 import { paths } from '../app/paths';
 import { EstudioSection } from '../estudios/EstudioSection';
 import './resumen.css';
@@ -26,18 +26,23 @@ import { ErrorAlert } from '../ui/ErrorAlert';
  */
 export function ResumenScreen() {
   const { projectId = '' } = useParams();
+  const state = useOverview(projectId);
   useViewAgent(useResumenView(projectId));
-  // The study (type, state, cierre, permit documents) goes first; the progress of the work follows.
+  // The study (type, state, cierre, permit documents, live study figures) goes first; the progress of the work follows.
   return (
     <>
-      <EstudioSection projectId={projectId} />
-      <ResumenAvance projectId={projectId} />
+      <EstudioSection
+        projectId={projectId}
+        avanceTotal={state.overview ? state.overview.avance.total : undefined}
+        studySummary={state.overview?.studySummary ?? null}
+      />
+      <ResumenAvance projectId={projectId} state={state} />
     </>
   );
 }
 
-function ResumenAvance({ projectId }: { projectId: string }) {
-  const { overview, isLoading, error, refetch } = useOverview(projectId);
+function ResumenAvance({ projectId, state }: { projectId: string; state: UseOverview }) {
+  const { overview, isLoading, error, refetch } = state;
   const today = todayDay();
 
   if (error !== null) {
@@ -59,9 +64,17 @@ function ResumenAvance({ projectId }: { projectId: string }) {
     );
   }
 
-  const { medir, presupuestar, licitar, upcoming, alerts, readySheets, has3d, entregables, flujo } = overview;
+  const { medir, presupuestar, licitar, upcoming, alerts, readySheets, has3d, entregables, flujo, studySummary } = overview;
   const empty =
-    !medir && !presupuestar && !licitar && !entregables && !flujo && upcoming.length === 0 && alerts.length === 0 && readySheets.length === 0;
+    !medir &&
+    !presupuestar &&
+    !licitar &&
+    !entregables &&
+    !flujo &&
+    !studySummary &&
+    upcoming.length === 0 &&
+    alerts.length === 0 &&
+    readySheets.length === 0;
   // With no source of alerts there is nothing to say; with one and none open, the card says so.
   const alertsKnown = alerts.length > 0 || presupuestar !== null || licitar !== null;
 

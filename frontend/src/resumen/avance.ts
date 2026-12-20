@@ -1,3 +1,4 @@
+import type { RevisionStatus } from '../api/cubicacion';
 import { alertasBoletas } from '../boleta/alertas';
 import { avanceBoleta, estaCerrada, extensionesPendientes, nombreBoleta, vigencia } from '../boleta/model';
 import { formatDay } from '../gestion/dates';
@@ -191,6 +192,15 @@ export function proximaFechaClave(gestion: GestionData, today: Day): { label: st
   return found.sort((a, b) => a.day.localeCompare(b.day))[0] ?? null;
 }
 
+/** Study-backed progress (partidas, revisions, server budget) used when manual sheets or browser prices are not in charge. */
+export type AvanceStudyInput = {
+  quantified: Bar | null;
+  latestRevision: { number: number; status: RevisionStatus } | null;
+  readyDrawings: number;
+  valued: Bar | null;
+  backed: Bar | null;
+};
+
 /** Everything the study reads. A module that is not there is `null`. */
 export type AvanceInput = {
   projectId: string;
@@ -209,23 +219,68 @@ export type AvanceInput = {
   aclaraciones: AclaracionesData | null;
   gastos: FrenteData | null;
   notas: FrenteData | null;
+  study?: AvanceStudyInput | null;
 };
 
 // ── The fronts ──────────────────────────────────────────────────────────────────────────────────────────────
 
-function frenteCubicaciones({ cubicaciones }: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
+const prefersStudyCubicaciones = ({ cubicaciones, study }: AvanceInput): boolean =>
+  Boolean(study && (!cubicaciones || (cubicaciones.done === 0 && (study.quantified?.done ?? 0) > 0)));
+
+const prefersStudyPrecios = ({ precios, study }: AvanceInput): boolean =>
+  Boolean(study?.valued && (!precios || (precios.done === 0 && study.valued.done > 0)));
+
+const prefersStudyRespaldos = ({ respaldadas, study }: AvanceInput): boolean =>
+  Boolean(study?.backed && (!respaldadas || (respaldadas.done === 0 && study.backed.done > 0)));
+
+function frenteCubicaciones(input: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
+  const { cubicaciones, study } = input;
+  if (prefersStudyCubicaciones(input) && study) {
+    if (study.quantified) {
+      const rev = study.latestRevision ? `Revisión ${study.latestRevision.number} · ` : '';
+      const detail =
+        study.quantified.done === 0
+          ? `${rev}Ninguna de las ${plural(study.quantified.total, 'partida', 'partidas')} tiene cantidad todavía.`
+          : `${rev}${study.quantified.done} de ${plural(study.quantified.total, 'partida', 'partidas')} con cantidad.`;
+      return conteo(study.quantified, detail);
+    }
+    if (study.latestRevision) {
+      return conteo(null, `Revisión ${study.latestRevision.number} registrada; falta publicar las partidas.`);
+    }
+    if (study.readyDrawings > 0) {
+      return conteo(null, `${plural(study.readyDrawings, 'plano listo', 'planos listos')} en antecedentes; falta cubicar.`);
+    }
+  }
   if (!cubicaciones) return conteo(null, 'Sube los planos y mide las hojas.');
   const detail = cubicaciones.done === 0 ? `Ninguna de las ${plural(cubicaciones.total, 'hoja', 'hojas')} tiene medición.` : `${cubicaciones.done} de ${plural(cubicaciones.total, 'hoja', 'hojas')} con medición.`;
   return conteo(cubicaciones, detail);
 }
 
-function frentePrecios({ precios }: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
+function frentePrecios(input: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
+  const { precios, study } = input;
+  if (prefersStudyPrecios(input) && study?.valued) {
+    const bar = study.valued;
+    const detail =
+      bar.done === 0
+        ? `Ninguna de las ${plural(bar.total, 'partida', 'partidas')} del estudio tiene precio unitario.`
+        : `${bar.done} de ${plural(bar.total, 'partida', 'partidas')} del presupuesto valorizadas.`;
+    return conteo(bar, detail);
+  }
   if (!precios) return conteo(null, 'Todavía no hay partidas en el itemizado.');
   const detail = precios.done === 0 ? `Ninguna de las ${plural(precios.total, 'fila', 'filas')} del itemizado tiene precio ni APU.` : `${precios.done} de ${plural(precios.total, 'fila', 'filas')} del itemizado con precio o con APU.`;
   return conteo(precios, detail);
 }
 
-function frenteEstudioDePrecios({ respaldadas, precios }: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
+function frenteEstudioDePrecios(input: AvanceInput): Omit<AvanceFrente, 'id' | 'label' | 'to'> {
+  const { respaldadas, precios, study } = input;
+  if (prefersStudyRespaldos(input) && study?.backed) {
+    const bar = study.backed;
+    const detail =
+      bar.done === 0
+        ? `Ninguna de las ${plural(bar.total, 'partida', 'partidas')} tiene precio unitario respaldado.`
+        : `${bar.done} de ${plural(bar.total, 'partida respaldada', 'partidas respaldadas')} con precio del catálogo.`;
+    return conteo(bar, detail);
+  }
   if (!respaldadas) return conteo(null, precios ? `Ninguna de las ${plural(precios.total, 'fila', 'filas')} del itemizado tiene precio respaldado.` : 'Todavía no hay partidas en el itemizado.');
   const detail =
     respaldadas.done === 0
@@ -318,17 +373,17 @@ function lineaBoleta(boleta: Boleta, cierre: Day | null, nombrar: boolean): stri
   return `${prefijo}${[vence, ...extensiones].join(' · ')}`;
 }
 
-const FRENTES: readonly { id: FrenteId; label: string; to: (projectId: string) => string; read: (input: AvanceInput) => Omit<AvanceFrente, 'id' | 'label' | 'to'> }[] = [
-  { id: 'cubicaciones', label: 'Cubicaciones', to: resumenLinks.hojas, read: frenteCubicaciones },
-  { id: 'materiales', label: 'Listado de materiales', to: resumenLinks.materiales, read: frenteMateriales },
-  { id: 'precios', label: 'Precios unitarios', to: resumenLinks.presupuesto, read: frentePrecios },
-  { id: 'estudio-precios', label: 'Estudio de precios', to: resumenLinks.presupuesto, read: frenteEstudioDePrecios },
-  { id: 'cotizaciones', label: 'Cotizaciones', to: resumenLinks.cotizaciones, read: frenteCotizaciones },
-  { id: 'gantt', label: 'Carta Gantt', to: resumenLinks.gestion, read: frenteGantt },
-  { id: 'preguntas', label: 'Preguntas y respuestas', to: resumenLinks.aclaraciones, read: frentePreguntas },
-  { id: 'gastos', label: 'Gastos generales', to: resumenLinks.gastos, read: (input) => frenteModulo(input.gastos, 'Todavía no se registran gastos generales.') },
-  { id: 'notas', label: 'Notas al presupuesto', to: resumenLinks.notas, read: (input) => frenteModulo(input.notas, 'Todavía no hay notas técnicas ni generales.') },
-  { id: 'boleta', label: 'Boleta de garantía', to: resumenLinks.gestion, read: frenteBoleta },
+const FRENTES: readonly { id: FrenteId; label: string; to: (input: AvanceInput) => string; read: (input: AvanceInput) => Omit<AvanceFrente, 'id' | 'label' | 'to'> }[] = [
+  { id: 'cubicaciones', label: 'Cubicaciones', to: (input) => (prefersStudyCubicaciones(input) ? resumenLinks.cubicacion(input.projectId) : resumenLinks.hojas(input.projectId)), read: frenteCubicaciones },
+  { id: 'materiales', label: 'Listado de materiales', to: (input) => resumenLinks.materiales(input.projectId), read: frenteMateriales },
+  { id: 'precios', label: 'Precios unitarios', to: (input) => (prefersStudyPrecios(input) ? resumenLinks.propuesta(input.projectId) : resumenLinks.presupuesto(input.projectId)), read: frentePrecios },
+  { id: 'estudio-precios', label: 'Estudio de precios', to: (input) => (prefersStudyRespaldos(input) ? resumenLinks.propuesta(input.projectId) : resumenLinks.presupuesto(input.projectId)), read: frenteEstudioDePrecios },
+  { id: 'cotizaciones', label: 'Cotizaciones', to: (input) => resumenLinks.cotizaciones(input.projectId), read: frenteCotizaciones },
+  { id: 'gantt', label: 'Carta Gantt', to: (input) => resumenLinks.gestion(input.projectId), read: frenteGantt },
+  { id: 'preguntas', label: 'Preguntas y respuestas', to: (input) => resumenLinks.aclaraciones(input.projectId), read: frentePreguntas },
+  { id: 'gastos', label: 'Gastos generales', to: (input) => resumenLinks.gastos(input.projectId), read: (input) => frenteModulo(input.gastos, 'Todavía no se registran gastos generales.') },
+  { id: 'notas', label: 'Notas al presupuesto', to: (input) => resumenLinks.notas(input.projectId), read: (input) => frenteModulo(input.notas, 'Todavía no hay notas técnicas ni generales.') },
+  { id: 'boleta', label: 'Boleta de garantía', to: (input) => resumenLinks.gestion(input.projectId), read: frenteBoleta },
 ];
 
 // ── The areas ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -388,7 +443,7 @@ function calcularAreas(input: AvanceInput, frentes: readonly AvanceFrente[]): Av
 
 /** The progress of the study by front and by area, and the total. Pure: everything it reads is in `input`. */
 export function calcularAvance(input: AvanceInput): AvanceDelEstudio {
-  const porFrente = FRENTES.map((frente): AvanceFrente => ({ id: frente.id, label: frente.label, to: frente.to(input.projectId), ...frente.read(input) }));
+  const porFrente = FRENTES.map((frente): AvanceFrente => ({ id: frente.id, label: frente.label, to: frente.to(input), ...frente.read(input) }));
   const comenzados = porFrente.some((frente) => frente.estado === 'avance');
   const mean = porFrente.reduce((sum, frente) => sum + frente.fraction, 0) / porFrente.length;
   return {

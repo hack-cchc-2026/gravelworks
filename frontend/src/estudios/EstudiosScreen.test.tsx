@@ -144,7 +144,7 @@ describe('Estudio in the summary', () => {
     const user = userEvent.setup();
     render(paths.resumen(MOCK_SEED.projectId));
     await screen.findByRole('heading', { name: 'Estudio' });
-    expect(screen.getByText('Sin definir')).toBeInTheDocument();
+    expect(screen.queryByText('Sin definir')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Tipo y estado' }));
     const dialog = await screen.findByRole('dialog', { name: 'Tipo y estado del estudio' });
     await user.selectOptions(within(dialog).getByLabelText('Tipo de estudio'), 'trato-directo');
