@@ -29,6 +29,13 @@ export function networkError(cause?: unknown): ApiError {
 }
 
 const MESSAGES: Record<string, string> = {
+  // Companies and roles (spec 014). The 401 and `not_a_member` also stop the whole app (`empresa/AccessGate.tsx`).
+  unauthenticated: 'Tu sesión venció. Vuelve a cargar la página para entrar de nuevo.',
+  not_a_member: 'No perteneces a esta empresa. Pide acceso a un administrador.',
+  role_required: 'Tu rol en esta empresa no permite hacer esto. Pídeselo a un administrador.',
+  forbidden: 'No tienes permiso para hacer esto en esta empresa.',
+  member_exists: 'Esa persona ya es miembro de la empresa.',
+  last_owner: 'La empresa no puede quedar sin dueño. Nombra a otro dueño antes.',
   network_error: 'No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.',
   not_found: 'No encontramos lo que buscas.',
   file_too_large: 'El archivo supera los 200 MB.',
@@ -87,6 +94,8 @@ export function errorMessage(error: unknown): string {
     // Own keys only: a code called "constructor" or "toString" is an unknown code.
     if (Object.hasOwn(MESSAGES, error.code)) return MESSAGES[error.code];
     if (error.status === 404) return MESSAGES.not_found;
+    if (error.status === 401) return MESSAGES.unauthenticated;
+    if (error.status === 403) return MESSAGES.forbidden;
     if (error.status >= 500) return 'El servidor tuvo un problema. Inténtalo de nuevo en un momento.';
   }
   return 'Algo salió mal. Inténtalo de nuevo.';

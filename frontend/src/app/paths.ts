@@ -16,6 +16,8 @@ export const paths = {
   equipo: () => '/projects/equipo',
   /** The directory of the company: staff and contractors, whatever the project. */
   directorio: () => '/equipo',
+  /** The active company: its members and roles, the audit and the AI cost by month (spec 014). */
+  empresa: () => '/empresa',
   page: (projectId: string, pageId: string) => `/projects/${projectId}/pages/${pageId}`,
   gestion: (projectId: string) => `/projects/${projectId}/gestion`,
   /** Gestión with one task brought into view. */

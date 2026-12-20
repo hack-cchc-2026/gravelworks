@@ -7,7 +7,10 @@ import { createHttpEstudio } from './estudioHttp';
 import { createHttpPropuesta } from './propuestaHttp';
 import { createHttpSupuestos } from './supuestos';
 import { createHttpExpediente } from './expedienteHttp';
+import { activeOrgId, ORG_HEADER } from './activeOrg';
+import { emitAuthProblem } from './authEvents';
 import { ApiError, isApiErrorBody, networkError } from './errors';
+import { createHttpOrg } from './org';
 import type { CreateUploadResponse } from './types';
 
 /** Sends the file with progress. Injected so the client can be tested without a network. */
@@ -27,7 +30,42 @@ export type HttpClientOptions = {
   cadBaseUrl?: string;
   fetchFn?: typeof fetch;
   putTransport?: PutTransport;
+  /** The active company, sent as `x-gw-org` (spec 014). Defaults to the one chosen in the app (`activeOrg.ts`). */
+  orgId?: () => string | null;
 };
+
+/**
+ * Wraps the common `fetch` of every client: it adds the active company and announces the access problems that the
+ * Shell handles once (`authEvents.ts`). The response goes back untouched, so each client still turns it into its error.
+ */
+export function withTenancy(fetchFn: typeof fetch, orgId: () => string | null): typeof fetch {
+  return async (input, init) => {
+    const org = orgId();
+    const next = org ? { ...init, headers: withHeader(init?.headers, ORG_HEADER, org) } : init;
+    const response = await fetchFn(input, next);
+    if (response.status === 401) emitAuthProblem('unauthenticated');
+    else if (response.status === 403) {
+      const code = await response
+        .clone()
+        .json()
+        .then((body: unknown) => (isApiErrorBody(body) ? body.code : null))
+        .catch(() => null);
+      if (code === 'not_a_member') emitAuthProblem('not_a_member');
+    }
+    return response;
+  };
+}
+
+/** Same kind of headers back (a plain object stays a plain object), with one more. */
+function withHeader(headers: HeadersInit | undefined, name: string, value: string): HeadersInit {
+  if (headers instanceof Headers) {
+    const copy = new Headers(headers);
+    copy.set(name, value);
+    return copy;
+  }
+  if (Array.isArray(headers)) return [...headers.filter(([key]) => key.toLowerCase() !== name), [name, value]];
+  return { ...headers, [name]: value };
+}
 
 /** `fetch` has no upload progress, so the file goes through XMLHttpRequest. */
 export const xhrPutTransport: PutTransport = ({ url, method, headers, body, onProgress, signal }) =>
@@ -64,7 +102,7 @@ export function toApiError(status: number, text: string): ApiError {
 
 export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
   const baseUrl = (options.baseUrl ?? '/api').replace(/\/$/, '');
-  const fetchFn = options.fetchFn ?? ((input, init) => fetch(input, init));
+  const fetchFn = withTenancy(options.fetchFn ?? ((input, init) => fetch(input, init)), options.orgId ?? activeOrgId);
   const putTransport = options.putTransport ?? xhrPutTransport;
   const cadBaseUrl = (options.cadBaseUrl ?? '/cad').replace(/\/$/, '');
 
@@ -94,6 +132,12 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     return target.upload_url;
   }
 
+  /** A relative URL is the backend itself, which needs the company; a signed Cloud Storage URL must stay as signed. */
+  function uploadHeaders(target: CreateUploadResponse): Record<string, string> {
+    const org = (options.orgId ?? activeOrgId)();
+    return org && target.upload_url.startsWith('/') ? { ...target.headers, [ORG_HEADER]: org } : target.headers;
+  }
+
   return {
     listProjects: () => request('GET', '/projects'),
     createProject: (name) => request('POST', '/projects', { name }),
@@ -105,7 +149,7 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
       const result = await putTransport({
         url: resolveUploadUrl(target),
         method: target.method,
-        headers: target.headers,
+        headers: uploadHeaders(target),
         body: file,
         onProgress,
         signal,
@@ -164,5 +208,6 @@ export function createHttpClient(options: HttpClientOptions = {}): ApiClient {
     estudio: createHttpEstudio({ baseUrl, fetchFn }),
     propuesta: createHttpPropuesta({ baseUrl, fetchFn }),
     supuestos: createHttpSupuestos({ baseUrl, fetchFn }),
+    org: createHttpOrg({ baseUrl, fetchFn }),
   };
 }

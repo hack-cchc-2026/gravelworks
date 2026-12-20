@@ -8,6 +8,7 @@ import { GastosScreen } from '../gastos/GastosScreen';
 import { EntregablesScreen } from '../entregables/EntregablesScreen';
 import { NormaScreen } from '../norma/NormaScreen';
 import { EquipoScreen } from '../equipo/EquipoScreen';
+import { EmpresaScreen } from '../empresa/EmpresaScreen';
 import { GestionScreen } from '../gestion/GestionScreen';
 import { InmobiliariaScreen } from '../inmobiliaria/InmobiliariaScreen';
 import { ItemizadoScreen } from '../itemizado/ItemizadoScreen';
@@ -97,6 +98,7 @@ export const routes: RouteObject[] = [
             ],
           },
           { path: 'equipo', element: <EquipoScreen /> },
+          { path: 'empresa', element: <EmpresaScreen /> },
           { path: 'tablero', element: <TableroScreen /> },
           {
             // The head and the tabs of the project mount once; each tab is a child route below them.
