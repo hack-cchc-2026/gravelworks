@@ -32,6 +32,15 @@ describe('measuredTotals', () => {
     expect(measuredTotals([row('e', 'Cielo', 'SM', 10)], { e: 'losas' })).toEqual({ slabArea: 10, wallLength: null });
   });
 
+  it('counts «Losa o radier» as a slab although its name files it under fundaciones; a bare «Radier» is not one', () => {
+    const rows = [row('a', 'Losa o radier', 'SM', 81.02), { ...row('a', 'Losa o radier', 'SM', 9.72), qkey: 'v.CM', uom: 'CM' }, row('d', 'Radier', 'SM', 80)];
+    expect(measuredTotals(rows, {})).toEqual({ slabArea: 81.02, wallLength: null });
+  });
+
+  it('leaves out a partida named losa that a person moved to another element', () => {
+    expect(measuredTotals([row('a', 'Losa o radier', 'SM', 81.02)], { a: 'otros' }).slabArea).toBeNull();
+  });
+
   it('counts a condition once even if it has two area quantities', () => {
     expect(measuredTotals([row('a', 'Losa', 'SM', 70), { ...row('a', 'Losa', 'SM', 65), qkey: 'y.SM' }], {}).slabArea).toBe(70);
   });
