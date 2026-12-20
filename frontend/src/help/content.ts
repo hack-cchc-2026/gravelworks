@@ -77,7 +77,7 @@ const PROJECT: HelpSection[] = [
 ];
 
 const GESTION: HelpSection[] = [
-  { title: 'Gestión', text: 'El estudio de la propuesta como un proyecto: cada tarea tiene responsable, sobre y fecha límite, contadas hacia atrás desde el cierre.' },
+  { title: 'Gestión', text: 'El estudio de la propuesta como un proyecto: cada tarea tiene responsable, sobre y fecha límite, contadas hacia atrás desde el cierre. El cronograma junta lo que vence antes del cierre: fechas clave, tareas, entregables y cotizaciones.' },
   { title: 'Estados', text: 'Acusó recibo no es entregada: la tarea sigue abierta hasta que llega el documento. Al entregarla se anota el documento o el enlace.' },
   { title: 'Tareas típicas', text: 'Propone las tareas de siempre con fechas calculadas desde el cierre. Quedan como propuesta hasta que las aceptes.' },
   { title: 'Copiar solicitud', text: 'Arma el correo para pedirle el documento a quien corresponde y lo copia. No envía nada y la tarea pasa a Solicitada.' },

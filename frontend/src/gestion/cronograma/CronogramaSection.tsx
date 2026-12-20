@@ -13,6 +13,7 @@ import { EstadoTexto } from './estadoUi';
 import { ESTADOS_CRONO, armarCronograma, type ItemCrono } from './model';
 import { rutaDelItem } from './rutas';
 import { SIN_RESPONSABLE } from '../vistas';
+import { EmptyState } from '../../ui/EmptyState';
 import './cronograma.css';
 
 type Props = {
@@ -95,33 +96,17 @@ export function CronogramaSection({ projectId, state, today, onVerTarea }: Props
       </div>
 
       {sinDatos ? (
-        <div className="gw-gest__empty gw-crono__empty">
-          <CalendarRange aria-hidden="true" />
-          <div>
-            <h3>Todavía no hay nada que dibujar</h3>
-            <p className="gw-muted">El cronograma junta en una línea de tiempo lo que vence antes del cierre. Para verlo, carga:</p>
-            <ul className="gw-crono__needs">
-              <li>
-                Las fechas clave y las tareas, en esta pestaña.{' '}
-                <button type="button" className="gw-btn gw-btn--sm gw-btn--text" onClick={irAFechas}>
-                  Ver fechas clave
-                </button>
-              </li>
-              <li>
-                Los entregables de cada sobre.{' '}
-                <Link className="gw-btn gw-btn--sm gw-btn--text" to={paths.entregables(projectId)}>
-                  Ir a Entregables
-                </Link>
-              </li>
-              <li>
-                Las solicitudes de cotización con su plazo de respuesta.{' '}
-                <Link className="gw-btn gw-btn--sm gw-btn--text" to={paths.cotizaciones(projectId)}>
-                  Ir a Cotizaciones
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
+        <EmptyState
+          plain
+          icon={<CalendarRange aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--sm gw-btn--text" onClick={irAFechas}>
+              Ver fechas clave
+            </button>
+          }
+        >
+          Todavía no hay nada que dibujar.
+        </EmptyState>
       ) : (
         <>
           {!comoLista && (
