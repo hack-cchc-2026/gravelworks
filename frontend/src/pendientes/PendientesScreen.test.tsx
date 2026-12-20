@@ -261,7 +261,7 @@ describe('PendientesScreen', () => {
       listQuantities: async () => [],
     });
     renderApp(paths.pendientes(PROJECT_ID), { client });
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay nada que revisar' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay nada que revisar.')).toBeInTheDocument();
     expect(screen.getByText('No hay pendientes.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar' })).not.toBeInTheDocument();
     const menu = await openMenu(userEvent.setup(), 'Más acciones', screen.getByTestId('project-actions'));
@@ -276,7 +276,7 @@ describe('PendientesScreen', () => {
       listConditions: async () => [],
     });
     renderApp(paths.pendientes(PROJECT_ID), { client });
-    expect(await screen.findByRole('heading', { name: 'No hay pendientes' })).toBeInTheDocument();
+    expect(await screen.findByText(/^No hay pendientes:/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Agregar una consulta propia' })).toBeInTheDocument();
   });
 
@@ -285,7 +285,7 @@ describe('PendientesScreen', () => {
     renderApp(paths.pendientes(PROJECT_ID), { client });
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText('No hay pendientes.')).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'No hay pendientes' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/^No hay pendientes:/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Copiar' })).not.toBeInTheDocument();
   });

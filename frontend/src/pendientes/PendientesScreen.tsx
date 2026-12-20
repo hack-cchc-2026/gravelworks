@@ -19,6 +19,7 @@ import { usePendientesState, type UsePendientesState } from './store';
 import { usePendientes } from './usePendientes';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { usePendientesView } from '../assistant/views/pendientes';
+import { EmptyState } from '../ui/EmptyState';
 
 const KIND_BADGE: Record<Consulta['kind'], string> = {
   'sin-escala': 'Hoja sin escala',
@@ -144,22 +145,18 @@ export function PendientesScreen() {
           {loaded && (
             <>
               {active.length === 0 && (
-                <div className="gw-card gw-empty">
-                  <ListChecks aria-hidden="true" />
-                  <div>
-                    <h2>{data.hasSheets ? 'No hay pendientes' : 'Todavía no hay nada que revisar'}</h2>
-                    <p className="gw-muted">
-                      {data.hasSheets
-                        ? 'Todas las hojas tienen escala y todas las partidas se midieron. Si tienes una duda propia, agrégala abajo.'
-                        : 'Sube las hojas y crea partidas: lo que no se pueda medir aparece aquí como pregunta.'}
-                    </p>
-                  </div>
-                  {!data.hasSheets && (
-                    <Link to={paths.project(projectId)} className="gw-btn">
-                      Ver hojas
-                    </Link>
-                  )}
-                </div>
+                <EmptyState
+                  icon={<ListChecks aria-hidden="true" />}
+                  action={
+                    !data.hasSheets && (
+                      <Link to={paths.project(projectId)} className="gw-btn">
+                        Ver hojas
+                      </Link>
+                    )
+                  }
+                >
+                  {data.hasSheets ? 'No hay pendientes: las hojas tienen escala y las partidas se midieron.' : 'Todavía no hay nada que revisar.'}
+                </EmptyState>
               )}
 
               {active.length > 0 && (

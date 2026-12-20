@@ -70,7 +70,7 @@ describe('Aclaraciones inside Pendientes', () => {
     await user.click(within(selector).getByRole('button', { name: 'Aclaraciones' }));
     expect(await screen.findByRole('button', { name: 'Registrar aclaración' })).toBeInTheDocument();
     expect(screen.getByText('No hay aclaraciones.')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Todavía no hay aclaraciones' })).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay aclaraciones.')).toBeInTheDocument();
     // The tabs are the ones of before.
     const tabs = screen.getByRole('navigation', { name: 'Secciones del proyecto' });
     expect(within(tabs).queryByRole('link', { name: /aclaraci/i })).not.toBeInTheDocument();
