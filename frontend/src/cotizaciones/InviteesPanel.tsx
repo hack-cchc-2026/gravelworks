@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { RowActions } from './ConfirmAction';
 import { formatDay, isDay, todayOf, type Day } from './dates';
 import { INVITEE_NOUN, STATUS_LABEL, STATUS_OPTIONS, newId, type Invitee, type InviteePatch, type InviteeStatus, type QuoteRequest } from './model';
+import { EmptyState } from '../ui/EmptyState';
 
 type InviteesPanelProps = {
   request: QuoteRequest;
@@ -48,12 +49,7 @@ export function InviteesPanel({ request, onAdd, onChange, onRemove }: InviteesPa
       )}
 
       {request.invitees.length === 0 && !adding ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <div>
-            <h2>Todavía no hay invitados</h2>
-            <p className="gw-muted">Agrega los {noun.plural} a los que les pides cotización, con su contacto.</p>
-          </div>
-        </div>
+        <EmptyState>Agrega los {noun.plural} a los que les pides cotización, con su contacto.</EmptyState>
       ) : (
         request.invitees.length > 0 && (
           <ul className="gw-card gw-list gw-cot__invitees" aria-label="Invitados">

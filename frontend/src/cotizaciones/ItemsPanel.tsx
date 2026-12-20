@@ -8,6 +8,7 @@ import { itemsFromOptions, useQuantityOptions } from './fromProject';
 import { newId, rentalText, type ItemPatch, type QuoteItem, type QuoteRequest } from './model';
 import { RentalItemForm } from './RentalItemForm';
 import { RowActions } from './ConfirmAction';
+import { EmptyState } from '../ui/EmptyState';
 
 type ItemsPanelProps = {
   projectId: string;
@@ -92,12 +93,7 @@ export function ItemsPanel({ projectId, request, onAdd, onChange, onRemove }: It
       )}
 
       {request.items.length === 0 && panel === null ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <div>
-            <h2>La solicitud no tiene ítems</h2>
-            <p className="gw-muted">{request.kind === 'maquinaria' ? 'Agrega los equipos que necesitas arrendar, con su modalidad y plazo de uso.' : 'Agrégalos a mano o desde las cantidades que mediste en el proyecto.'}</p>
-          </div>
-        </div>
+        <EmptyState>La solicitud no tiene ítems.</EmptyState>
       ) : (
         request.items.length > 0 && (
           <div className="gw-card gw-cot__table-card">

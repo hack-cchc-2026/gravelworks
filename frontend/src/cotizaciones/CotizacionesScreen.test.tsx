@@ -72,7 +72,7 @@ describe('CotizacionesScreen', () => {
 
   it('starts with an empty state that asks for the first request', async () => {
     await open();
-    expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+    expect(screen.getByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Solicitudes' })).not.toBeInTheDocument();
     expect(screen.getByTestId('project-note')).toBeEmptyDOMElement();
   });
@@ -501,7 +501,7 @@ describe('CotizacionesScreen', () => {
       await chooseFromMenu(user, 'Más acciones de Cerámica de prueba', 'Borrar solicitud');
       await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Borrar solicitud' }));
       expect(saved()).toHaveLength(0);
-      expect(await screen.findByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+      expect(await screen.findByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
     });
   });
 
@@ -563,14 +563,14 @@ describe('CotizacionesScreen', () => {
         await goTo(user, 'Comparativo');
         expect(screen.getAllByText('Sin precio').length).toBeGreaterThan(0);
       } else {
-        expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+        expect(screen.getByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
       }
       sample.unmount();
 
       // A project created by hand never gets the example, with the simulation on or off.
       renderApp(paths.cotizaciones('creado-a-mano'), { client: fixtureClient({ getProject: async () => ({ id: 'creado-a-mano', name: 'Proyecto nuevo', created_at: '2026-12-18T15:00:00Z' }) }) });
       await screen.findByRole('heading', { level: 1, name: 'Proyecto nuevo' });
-      expect(screen.getByRole('heading', { name: 'Todavía no pides cotizaciones' })).toBeInTheDocument();
+      expect(screen.getByText('Todavía no pides cotizaciones.')).toBeInTheDocument();
     });
 
     it('a project without the example starts empty', async () => {
