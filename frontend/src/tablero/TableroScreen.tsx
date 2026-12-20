@@ -22,6 +22,7 @@ import { SIN_RESPONSABLE, type Filtro, type TableroTask } from './types';
 import { useSnapshots } from './useSnapshots';
 import './tablero.css';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 type Vista = 'por-hacer' | 'calendario';
 
@@ -101,12 +102,7 @@ export function TableroScreen() {
       <PageHeader title="Tablero" />
 
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => void projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => void projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
       {projects.isPending && <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el tablero" />}
 
