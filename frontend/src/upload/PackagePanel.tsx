@@ -22,6 +22,10 @@ const UNAVAILABLE_TEXT: Record<UnavailableKind, string> = {
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
+/** Metadata a zip made on a Mac carries: not an antecedent, so it is not listed. */
+export const isArchiveNoise = (path: string): boolean =>
+  path.split('/').some((part) => part === '__MACOSX' || part.startsWith('._') || part === '.DS_Store');
+
 export type PreparingState = {
   /** Names of the ZIPs on their way. */
   pending: string[];
@@ -39,7 +43,11 @@ export type PreparingState = {
 export function PackagePanel({ projectId, preparing }: { projectId: string; preparing: PreparingState }) {
   const { plan, archives, itemCount, error, refetch } = usePackagePlan(projectId);
   const manifest = useManifest(projectId).data;
-  const live = manifest && manifest.state !== 'empty' ? manifest : null;
+  // macOS adds `__MACOSX/` folders and `._*` shadow files to a zip: they are discarded and never block, so they stay out.
+  const live =
+    manifest && manifest.state !== 'empty'
+      ? { ...manifest, documents: manifest.documents.filter((doc) => !isArchiveNoise(doc.path)) }
+      : null;
   const packaged = plan?.entries.filter((entry) => entry.archive !== null) ?? [];
   const last = preparing.last;
   const sortedArchives = [...(archives ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
