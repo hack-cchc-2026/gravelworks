@@ -504,7 +504,7 @@ describe('Vista3DScreen', () => {
     const { user } = await open();
     expect(await (await optionsOf(user)).findByRole('checkbox', { name: 'Plano de piso' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getAllByRole('link', { name: '3D' })).toHaveLength(1);
+    expect(screen.queryAllByRole('link', { name: '3D' })).toHaveLength(0); // the 3D tab is hidden (6ca1491); its route stays
   });
 
   it('offers the ready sheets only', async () => {

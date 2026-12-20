@@ -30,6 +30,8 @@ function start(projects: PublicProject[] = PROJECTS, lookup?: (code: string) => 
 
 const list = () => screen.getByRole('list', { name: 'Proyectos públicos' });
 const rowOf = (name: string) => within(list()).getByRole('heading', { name }).closest('li') as HTMLElement;
+/** «Guardar» sits in the foot of the dialog, outside the form it submits. */
+const saveButton = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Guardar' });
 const saved = (): PublicProject[] => JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
 
 beforeEach(() => localStorage.clear());
@@ -132,7 +134,7 @@ describe('agregar por código', () => {
 
     await user.selectOptions(within(form).getByLabelText('Etapa'), 'construccion');
     await user.type(within(form).getByLabelText('Avance de obra (%)'), '35');
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+    await user.click(saveButton());
 
     const row = within(rowOf('Sede social Huantajaya'));
     expect(row.getByText('En construcción')).toBeInTheDocument();
@@ -154,10 +156,10 @@ describe('agregar por código', () => {
     expect(within(form).getByRole('link', { name: /Ver la ficha en Mercado Público/ })).toHaveAttribute('href', fichaUrl('2405-109-LP26'));
     expect(within(form).getByLabelText('Código de licitación')).toHaveValue('2405-109-LP26');
 
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+    await user.click(saveButton());
     expect(await within(form).findByText('Escribe el nombre del proyecto.')).toBeInTheDocument();
     await user.type(within(form).getByLabelText('Nombre del proyecto'), 'Sede a mano');
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+    await user.click(saveButton());
     expect(within(rowOf('Sede a mano')).getByRole('link', { name: /Licitación 2405-109-LP26/ })).toBeInTheDocument();
   });
 
@@ -194,7 +196,7 @@ describe('agregar por código', () => {
     await user.selectOptions(within(form).getByLabelText('Etapa'), 'terminado');
     // Finished work offers 100 and it can be changed.
     expect(within(form).getByLabelText('Avance de obra (%)')).toHaveValue('100');
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+    await user.click(saveButton());
     const row = within(rowOf('Escuela de Alto Hospicio'));
     expect(row.getByText('Terminado')).toBeInTheDocument();
     expect(row.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
@@ -210,7 +212,7 @@ describe('row actions', () => {
     expect(within(form).getByLabelText('Avance de obra (%)')).toHaveValue('40');
     await user.clear(within(form).getByLabelText('Avance de obra (%)'));
     await user.type(within(form).getByLabelText('Avance de obra (%)'), '65');
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+    await user.click(saveButton());
     expect(within(rowOf('Sede social Ovalle')).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '65');
     expect(saved().find((p) => p.id === 'c')).toMatchObject({ progress: 65, manualStage: 'construccion', updatedAt: todayIso() });
   });
@@ -221,9 +223,25 @@ describe('row actions', () => {
     const form = screen.getByRole('form', { name: 'Editar proyecto público' });
     await user.clear(within(form).getByLabelText('Avance de obra (%)'));
     await user.type(within(form).getByLabelText('Avance de obra (%)'), '140');
-    await user.click(within(form).getByRole('button', { name: 'Guardar' }));
+    await user.click(saveButton());
     expect(await within(form).findByText(/entero entre 0 y 100/)).toBeInTheDocument();
     expect(saved().find((p) => p.id === 'c')?.progress).toBe(40);
+  });
+
+  it('edits in a dialog that closes on save, on «Cancelar» and on Esc', async () => {
+    const user = start();
+    await chooseFromMenu(user, 'Acciones de Sede social Ovalle', 'Editar');
+    expect(screen.getByRole('dialog', { name: 'Editar proyecto público' })).toBeInTheDocument();
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await chooseFromMenu(user, 'Acciones de Sede social Ovalle', 'Editar');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await chooseFromMenu(user, 'Acciones de Sede social Ovalle', 'Editar');
+    await user.click(saveButton());
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('asks before removing, and cancelling keeps the project', async () => {

@@ -56,22 +56,34 @@ async function open(section?: string) {
   return { ...view, user };
 }
 
+/** Opens the dialog with the notes of the invitee shown in Precios. */
+async function openNotes(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Condiciones' }));
+  return within(screen.getByRole('dialog'));
+}
+
 const notesField = () => screen.getByLabelText('Notas y condiciones de la cotización');
 
 describe('notes of a quote', () => {
   it('saves the notes of the invitee and reads them under the text', async () => {
     seed('');
-    await open('Precios');
+    const { user } = await open('Precios');
+    expect(screen.getByText('Sin condiciones')).toBeInTheDocument();
+    await openNotes(user);
     fireEvent.change(notesField(), { target: { value: 'Oferta válida por 10 días. No incluye flete.' } });
     expect(saved()[0].invitees[0].notes).toBe('Oferta válida por 10 días. No incluye flete.');
     const tags = within(screen.getByRole('list', { name: 'Condiciones leídas' }));
     expect(tags.getByRole('button', { name: /Validez: 10 días corridos/ })).toBeInTheDocument();
     expect(tags.getByRole('button', { name: /No incluye: flete/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Listo' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('2 condiciones leídas')).toBeInTheDocument();
   });
 
   it('shows the piece of the text of a tag when the cursor passes over it', async () => {
     seed('Precios netos. Oferta válida por 10 días.');
     const { user } = await open('Precios');
+    await openNotes(user);
     await user.hover(screen.getByRole('button', { name: /Validez: 10 días corridos/ }));
     const text = screen.getByLabelText('Texto con las condiciones marcadas');
     expect(text.querySelector('mark.is-active')?.textContent).toBe('válida por 10 días');
@@ -81,6 +93,7 @@ describe('notes of a quote', () => {
   it('corrects the value that was read, and goes back to it only after asking', async () => {
     seed('Oferta válida por 10 días.');
     const { user } = await open('Precios');
+    await openNotes(user);
     await user.click(screen.getByRole('button', { name: /Validez: 10 días corridos/ }));
     const editor = screen.getByRole('group', { name: 'Corregir Validez: 10 días corridos' });
     expect(editor).toHaveTextContent('Dice: «válida por 10 días»');
@@ -101,6 +114,7 @@ describe('notes of a quote', () => {
   it('does not accept a value that is not a number above zero', async () => {
     seed('Dólar a 950');
     const { user } = await open('Precios');
+    await openNotes(user);
     await user.click(screen.getByRole('button', { name: /Dólar a \$950/ }));
     const editor = screen.getByRole('group', { name: /Corregir/ });
     await user.clear(within(editor).getByLabelText('Valor en pesos'));
@@ -112,6 +126,7 @@ describe('notes of a quote', () => {
   it('marks «No es una condición» only after asking, and reads it again on request', async () => {
     seed('No incluye flete.');
     const { user } = await open('Precios');
+    await openNotes(user);
     await user.click(screen.getByRole('button', { name: /No incluye: flete/ }));
     await user.click(screen.getByRole('button', { name: 'No es una condición' }));
     const dialog = screen.getByRole('alertdialog');
@@ -130,6 +145,7 @@ describe('notes of a quote', () => {
   it('never touches a price', async () => {
     seed('Oferta válida por 10 días. Dólar a 950. Precios referenciales.');
     const { user } = await open('Precios');
+    await openNotes(user);
     await user.click(screen.getByRole('button', { name: /Dólar a \$950/ }));
     expect(saved()[0].invitees[0].prices).toEqual({ a: 13_045_000 });
   });

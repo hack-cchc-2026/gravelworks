@@ -32,7 +32,8 @@ import { useEdicionRevisionId } from '../cubicacion/useEdicionRevisionId';
  *
  * With `?cubicacion=<revision>` the same editor works on the partidas of that draft cubicación revision (INI-047):
  * a strip says so, the way back goes to the cubicación, and what would act on the manual takeoff of the project
- * (assistant, exports, 3D) is not offered.
+ * (assistant, exports, 3D) is not offered. A revision that is not a draft (or whose status is still loading) is only
+ * shown: its shapes on the plan and its partidas, without measuring, editing or closing.
  */
 export function PageEditorScreen() {
   const edicion = useEdicionRevisionId();
@@ -50,6 +51,13 @@ function PageEditor({ edicion }: { edicion: string | null }) {
   useViewAgent(useEditorView(projectId, pageId));
   const api = useApi();
   const page = useQuery({ queryKey: queryKeys.page(pageId), queryFn: () => api.getPage(pageId) });
+  // The same query as the strip (EdicionBar): only a draft is edited; until its status is known, nothing is.
+  const revision = useQuery({
+    queryKey: queryKeys.cubicacion(projectId, edicion ?? ''),
+    queryFn: () => api.cubicacion.getRevision(projectId, edicion ?? ''),
+    enabled: !!edicion,
+  });
+  const readOnly = !!edicion && revision.data?.status !== 'draft';
   useEvidenceCondition(projectId);
   const sideHidden = useEditorLayoutStore((state) => state.sideHidden);
   const assistantOpen = useAssistantStore((state) => state.isOpen);
@@ -72,7 +80,7 @@ function PageEditor({ edicion }: { edicion: string | null }) {
         </BackNav>
       </div>
       <aside id={SIDE_PANEL_ID} className="gw-editor__side" aria-label="Partidas" hidden={sideHidden}>
-        <ConditionsPanel projectId={projectId} pageId={pageId} />
+        <ConditionsPanel projectId={projectId} pageId={pageId} readOnly={readOnly} />
       </aside>
       <section className="gw-editor__canvas" aria-label="Plano">
         <SidePanelToggle />
@@ -81,10 +89,10 @@ function PageEditor({ edicion }: { edicion: string | null }) {
             {errorMessage(page.error)}
           </div>
         )}
-        {page.isSuccess && <PlanViewer page={page.data} editScale={!edicion} />}
+        {page.isSuccess && <PlanViewer page={page.data} editScale={!edicion} readOnly={readOnly} />}
         {edicion ? (
           <div className="gw-float gw-float--top-right gw-editor__corner">
-            <EdicionBar projectId={projectId} revisionId={edicion} pageId={pageId} />
+            <EdicionBar projectId={projectId} revisionId={edicion} pageId={pageId} readOnly={readOnly} />
           </div>
         ) : (
           <div className="gw-float gw-float--top-right gw-editor__corner">

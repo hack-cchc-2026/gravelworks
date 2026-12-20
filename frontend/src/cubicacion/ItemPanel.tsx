@@ -27,8 +27,21 @@ import {
 /** By hand, on a draft, only the quantity or the scope change (contract 03 §3). */
 const DRAFT_ACTIONS = ['edit_quantity', 'edit_scope'] as const;
 
-function EvidenceRow({ projectId, evidence, sourceName, draftId }: { projectId: string; evidence: Evidence; sourceName: string | null; draftId?: string }) {
-  const href = draftId && evidence.page_id ? paths.pageEdicion(projectId, evidence.page_id, draftId) : evidenceHref(projectId, evidence);
+function EvidenceRow({
+  projectId,
+  revisionId,
+  evidence,
+  sourceName,
+  draft,
+}: {
+  projectId: string;
+  revisionId: string;
+  evidence: Evidence;
+  sourceName: string | null;
+  /** On a draft the sheet opens in the editor of the revision; otherwise it shows what the revision measured. */
+  draft: boolean;
+}) {
+  const href = draft && evidence.page_id ? paths.pageEdicion(projectId, evidence.page_id, revisionId) : evidenceHref(projectId, evidence, revisionId);
   return (
     <li className="gw-cub__evidence">
       <div className="gw-cub__evidence-head">
@@ -159,7 +172,7 @@ function FormulaInputs({
               <p className="gw-muted">Sin fuente.</p>
             ) : (
               sources.map((evidence) => {
-                const href = evidenceHref(projectId, evidence);
+                const href = evidenceHref(projectId, evidence, revisionId);
                 const where = [sourceName(evidence.source_id), evidence.locator].filter(Boolean).join(' · ');
                 return href ? (
                   <Link key={evidence.id} className="gw-btn gw-btn--text gw-btn--sm" to={href}>
@@ -330,7 +343,7 @@ export function ItemPanel({
           ) : (
             <ul className="gw-cub__evidence-list" aria-label="Evidencia">
               {evidence.map((entry) => (
-                <EvidenceRow key={entry.id} projectId={projectId} evidence={entry} sourceName={sourceName(entry.source_id)} draftId={mode.kind === 'draft' ? revisionId : undefined} />
+                <EvidenceRow key={entry.id} projectId={projectId} revisionId={revisionId} evidence={entry} sourceName={sourceName(entry.source_id)} draft={mode.kind === 'draft'} />
               ))}
             </ul>
           )}

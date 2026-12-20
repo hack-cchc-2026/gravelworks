@@ -17,6 +17,8 @@ type RentalItemFormProps = {
   submitLabel: string;
   initial?: QuoteItem;
   bare?: boolean;
+  /** In a dialog: the id of the form, and its buttons go to the foot of the dialog. */
+  formId?: string;
   onSubmit: (values: RentalItemValues) => void;
   onCancel: () => void;
 };
@@ -26,7 +28,7 @@ type RentalItemFormProps = {
  * machines and for how long. The unit and the quantity of the item come from those: a price is per hour, day or month,
  * and what is paid for is machines times period. An amount left empty stays «not known»; it is never zero.
  */
-export function RentalItemForm({ title, submitLabel, initial, bare, onSubmit, onCancel }: RentalItemFormProps) {
+export function RentalItemForm({ title, submitLabel, initial, bare, formId, onSubmit, onCancel }: RentalItemFormProps) {
   const ids = { description: useId(), spec: useId(), basis: useId(), operator: useId(), equipment: useId(), period: useId() };
   const [description, setDescription] = useState(initial?.description ?? '');
   const [spec, setSpec] = useState(initial?.spec ?? '');
@@ -53,7 +55,7 @@ export function RentalItemForm({ title, submitLabel, initial, bare, onSubmit, on
   }
 
   return (
-    <form className={bare ? 'gw-cot__item-form' : 'gw-card gw-card--pad gw-cot__item-form'} onSubmit={submit} aria-label={title} noValidate>
+    <form id={formId} className={bare ? 'gw-cot__item-form' : 'gw-card gw-card--pad gw-cot__item-form'} onSubmit={submit} aria-label={title} noValidate>
       <div className="gw-field gw-cot__grow">
         <label className="gw-label" htmlFor={ids.description}>
           Equipo
@@ -139,14 +141,16 @@ export function RentalItemForm({ title, submitLabel, initial, bare, onSubmit, on
           </p>
         )}
       </div>
-      <div className="gw-cot__form-actions">
-        <button type="button" className="gw-btn" onClick={onCancel}>
-          Cancelar
-        </button>
-        <button type="submit" className="gw-btn gw-btn--primary">
-          {submitLabel}
-        </button>
-      </div>
+      {formId === undefined && (
+        <div className="gw-cot__form-actions">
+          <button type="button" className="gw-btn" onClick={onCancel}>
+            Cancelar
+          </button>
+          <button type="submit" className="gw-btn gw-btn--primary">
+            {submitLabel}
+          </button>
+        </div>
+      )}
     </form>
   );
 }

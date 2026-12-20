@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { decimalToNumber, type ItemDecision, type ItemOut, type PublicationOut, type StudyApproval, type StudyInclusion } from '../api/estudio';
+import { Modal } from '../gestion/Modal';
 import { formatAmount, unitLabel } from './format';
 import { useAdoptProposal, useStudyDecision } from './queries';
 import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE, METHOD_LABEL, REQUEST_INFO_PREFIX, savedReviewer, saveReviewer, studyErrorMessage, publicationErrorMessage } from './studyFormat';
@@ -30,6 +31,7 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   if (!study) {
     return (
@@ -71,6 +73,7 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
     try {
       const out = await decide.mutateAsync({ itemId: study.id, decision });
       setReason('');
+      setOpen(false);
       setNotice(`Guardado en la versión ${out.review.version} de la partida.`);
     } catch (error) {
       setNotice(null);
@@ -86,12 +89,26 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
     try {
       const out = await adopt.mutateAsync({ publicationId: publication.id, code: held.code, input: { version: study.review.version, ...valid } });
       setReason('');
+      setOpen(false);
       setNotice(`Propuesta adoptada en la versión ${out.review.version}; las decisiones quedan pendientes.`);
     } catch (error) {
       setNotice(null);
       setProblem(publicationErrorMessage(error));
     }
   }
+
+  function openDialog() {
+    setProblem(null);
+    setNotice(null);
+    setOpen(true);
+  }
+
+  function close() {
+    setProblem(null);
+    setOpen(false);
+  }
+
+  const decided = review.approval !== 'pendiente' || review.inclusion !== 'pendiente';
 
   return (
     <section className="gw-cub__block gw-cub__decision" aria-label="Decisiones del estudio">
@@ -110,49 +127,66 @@ export function DecisionPanel({ projectId, study, publication }: { projectId: st
           Hay una propuesta nueva del agente retenida porque la partida ya tenía una revisión profesional.
         </p>
       )}
-      <div className="gw-field">
-        <label className="gw-label" htmlFor={ids.reviewer}>
-          Revisor
-        </label>
-        <input id={ids.reviewer} className="gw-input" value={reviewer} autoComplete="name" onChange={(event) => setReviewer(event.target.value)} />
-      </div>
-      <div className="gw-field">
-        <label className="gw-label" htmlFor={ids.reason}>
-          Motivo
-        </label>
-        <textarea id={ids.reason} className="gw-textarea" value={reason} onChange={(event) => setReason(event.target.value)} />
-      </div>
-      <div className="gw-cub__actions" role="group" aria-label="Aprobación profesional">
-        {APPROVAL_CHOICES.map((choice) => (
-          <button
-            key={choice.label}
-            type="button"
-            className="gw-btn gw-btn--sm"
-            disabled={busy || (choice.approval === 'aprobado' && quantity === null)}
-            title={choice.approval === 'aprobado' && quantity === null ? 'Sin cantidad en el estudio no se puede aprobar' : undefined}
-            onClick={() => void submit(choice)}
-          >
-            {choice.label}
-          </button>
-        ))}
-      </div>
-      <div className="gw-cub__actions" role="group" aria-label="Inclusión en la oferta">
-        {INCLUSION_CHOICES.map((choice) => (
-          <button key={choice.label} type="button" className="gw-btn gw-btn--sm" disabled={busy} onClick={() => void submit(choice)}>
-            {choice.label}
-          </button>
-        ))}
-        {held && (
-          <button type="button" className="gw-btn gw-btn--sm" disabled={busy} onClick={() => void adoptProposal()}>
-            Adoptar la propuesta
-          </button>
-        )}
-      </div>
+      <button type="button" className="gw-btn gw-btn--sm gw-cub__dialog-open" aria-haspopup="dialog" onClick={openDialog}>
+        {decided ? 'Cambiar decisión' : 'Decidir'}
+      </button>
       {quantity === null && <p className="gw-muted gw-wrap">Sin cantidad en el estudio todavía: se puede decidir la inclusión, no aprobar.</p>}
-      {problem && (
-        <p className="gw-field-error" role="alert">
-          {problem}
-        </p>
+      {open && (
+        <Modal
+          title="Decisiones del estudio"
+          onClose={close}
+          foot={
+            <button type="button" className="gw-btn gw-btn--text" onClick={close}>
+              Cancelar
+            </button>
+          }
+        >
+          <div className="gw-cub__dialog-form gw-cub__decision">
+            <div className="gw-field">
+              <label className="gw-label" htmlFor={ids.reviewer}>
+                Revisor
+              </label>
+              <input id={ids.reviewer} className="gw-input" value={reviewer} autoComplete="name" onChange={(event) => setReviewer(event.target.value)} />
+            </div>
+            <div className="gw-field">
+              <label className="gw-label" htmlFor={ids.reason}>
+                Motivo
+              </label>
+              <textarea id={ids.reason} className="gw-textarea" value={reason} onChange={(event) => setReason(event.target.value)} />
+            </div>
+            <div className="gw-cub__actions" role="group" aria-label="Aprobación profesional">
+              {APPROVAL_CHOICES.map((choice) => (
+                <button
+                  key={choice.label}
+                  type="button"
+                  className="gw-btn gw-btn--sm"
+                  disabled={busy || (choice.approval === 'aprobado' && quantity === null)}
+                  title={choice.approval === 'aprobado' && quantity === null ? 'Sin cantidad en el estudio no se puede aprobar' : undefined}
+                  onClick={() => void submit(choice)}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+            <div className="gw-cub__actions" role="group" aria-label="Inclusión en la oferta">
+              {INCLUSION_CHOICES.map((choice) => (
+                <button key={choice.label} type="button" className="gw-btn gw-btn--sm" disabled={busy} onClick={() => void submit(choice)}>
+                  {choice.label}
+                </button>
+              ))}
+              {held && (
+                <button type="button" className="gw-btn gw-btn--sm" disabled={busy} onClick={() => void adoptProposal()}>
+                  Adoptar la propuesta
+                </button>
+              )}
+            </div>
+            {problem && (
+              <p className="gw-field-error" role="alert">
+                {problem}
+              </p>
+            )}
+          </div>
+        </Modal>
       )}
       {notice && (
         <p className="gw-muted" role="status">

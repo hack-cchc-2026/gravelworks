@@ -61,7 +61,13 @@ describe('Cubicación', () => {
 
     const other = await openItem('3.4');
     const link = within(other).getByRole('link', { name: /^Abrir hoja: ARQ-01 p\. 1/ });
-    expect(link.getAttribute('href')).toMatch(new RegExp(`^/projects/${PROJECT}/pages/[^/?]+\\?partida=`));
+    // A closed revision opens the sheet with its own shapes (read-only), not the manual takeoff.
+    const href = link.getAttribute('href') ?? '';
+    const url = new URL(href, 'http://x');
+    const pageId = url.pathname.split('/').pop() ?? '';
+    const partida = url.searchParams.get('partida') ?? '';
+    expect(partida).not.toBe('');
+    expect(href).toBe(paths.pageMedicion(PROJECT, pageId, SEEDED_REVISION_ID, partida));
   });
 
   it('shows a pending quantity as «pendiente», never 0', async () => {
@@ -184,18 +190,21 @@ describe('Cubicación', () => {
     const user = userEvent.setup();
     await table();
     const panel = await openItem('1.2');
-    const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
+    await act(() => user.click(within(panel).getByRole('button', { name: 'Corregir' })));
+    const dialog = screen.getByRole('dialog', { name: 'Corregir la partida' });
+    const form = within(dialog).getByRole('form', { name: 'Corregir la partida' });
 
     // Quantity, unit and rationale are required.
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(within(form).getByText('Escribe una cantidad, por ejemplo 166 o 166,5.')).toBeInTheDocument();
     expect(within(form).getByText('Escribe el motivo.')).toBeInTheDocument();
 
     await act(() => user.type(within(form).getByLabelText('Cantidad corregida'), '166'));
     expect(within(form).getByLabelText('Unidad')).toHaveValue('ml');
     await act(() => user.type(within(form).getByLabelText('Motivo'), 'Predio de 35 × 48 m; falta levantamiento'));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
-    expect(await within(form).findByRole('status')).toHaveTextContent('Corrección guardada');
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
+    expect(await within(panel).findByRole('status')).toHaveTextContent('Corrección guardada');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
     const refine = await screen.findByRole('region', { name: 'Correcciones de la revisión' });
     expect(within(refine).getByText(/Corregir cantidad: 166 ml/)).toBeInTheDocument();
@@ -267,15 +276,22 @@ describe('Cubicación', () => {
     const measured = await openItem('7.1');
     expect(within(measured).queryByRole('form')).not.toBeInTheDocument();
     expect(within(measured).getByRole('link', { name: 'Abrir el editor de planos' })).toHaveAttribute('href', paths.pageEdicion(PROJECT, pageId, revision));
+    // On a draft, the evidence measured on the plan still opens the editor of the revision.
+    expect(within(within(measured).getByRole('list', { name: 'Evidencia' })).getByRole('link', { name: /^Abrir hoja: ARQ-01/ })).toHaveAttribute(
+      'href',
+      paths.pageEdicion(PROJECT, pageId, revision),
+    );
 
     const panel = await openItem('1.2');
-    const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
+    await act(() => user.click(within(panel).getByRole('button', { name: 'Corregir' })));
+    const dialog = screen.getByRole('dialog', { name: 'Corregir la partida' });
+    const form = within(dialog).getByRole('form', { name: 'Corregir la partida' });
     await act(() => user.type(within(form).getByLabelText('Cantidad corregida'), '166'));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
     expect(within(form).getByText('Escribe el motivo.')).toBeInTheDocument();
     await act(() => user.type(within(form).getByLabelText('Motivo'), 'Predio medido por el estimador'));
-    await act(() => user.click(within(form).getByRole('button', { name: 'Guardar' })));
-    expect(await within(form).findByRole('status')).toHaveTextContent('Se aplica al cerrar');
+    await act(() => user.click(within(dialog).getByRole('button', { name: 'Guardar' })));
+    expect(await within(panel).findByRole('status')).toHaveTextContent('Se aplica al cerrar');
     const draftCard = screen.getByRole('region', { name: 'Edición en borrador' });
     await act(() => user.click(within(draftCard).getByRole('button', { name: 'Cerrar revisión' })));
     await waitFor(() => expect(status()).toHaveTextContent('Completa'), LONG);

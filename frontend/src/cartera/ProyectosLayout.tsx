@@ -13,7 +13,7 @@ export function ProyectosLayout() {
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [filters, setFilters] = useState<HTMLDivElement | null>(null);
   return (
-    <div className="gw-page">
+    <div className="gw-page gw-portfolio">
       <PageHeader
         title="Proyectos"
         actionsSlot={setSlot}

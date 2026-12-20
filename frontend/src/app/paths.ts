@@ -55,6 +55,10 @@ export const paths = {
   /** The editor of a sheet working on a draft cubicación revision (its own partidas, not the manual takeoff). */
   pageEdicion: (projectId: string, pageId: string, revisionId: string) =>
     `/projects/${projectId}/pages/${pageId}?cubicacion=${encodeURIComponent(revisionId)}`,
+  /** A sheet showing what a cubicación revision measured, read-only unless the revision is a draft. */
+  pageMedicion: (projectId: string, pageId: string, revisionId: string, conditionId?: string) =>
+    `/projects/${projectId}/pages/${pageId}?cubicacion=${encodeURIComponent(revisionId)}` +
+    (conditionId ? `&partida=${encodeURIComponent(conditionId)}` : ''),
   versiones: (projectId: string) => `/projects/${projectId}/versiones`,
   /** The 3D view; with a sheet, it opens on that sheet (the button «Ver en 3D» of the editor). */
   vista3d: (projectId: string, pageId?: string) =>
