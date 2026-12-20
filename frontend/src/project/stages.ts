@@ -53,11 +53,13 @@ export const STAGES: readonly Stage[] = [
       { segment: 'presupuesto', label: 'Presupuesto' },
       { segment: 'propuesta', label: 'Propuesta' },
       { segment: 'materiales', label: 'Materiales' },
-      { segment: 'estructura', label: 'Estructura' },
+      // Supuestos replaces Estructura (structural pre-design): its route stays, its tab is hidden.
+      { segment: 'supuestos', label: 'Supuestos' },
       { segment: 'flujo', label: 'Flujo de caja' },
       { segment: 'gastos', label: 'Gastos generales' },
       { segment: 'notas', label: 'Notas' },
     ],
+    alsoSegments: ['estructura'],
   },
   {
     id: 'licitar',

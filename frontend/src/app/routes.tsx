@@ -30,6 +30,7 @@ import { RouteErrorScreen } from '../screens/RouteErrorScreen';
 import { ProjectDetailScreen } from '../screens/ProjectDetailScreen';
 import { ProjectsScreen } from '../screens/ProjectsScreen';
 import { PreciosScreen } from '../precios/PreciosScreen';
+import { SupuestosScreen } from '../supuestos/SupuestosScreen';
 import { PublicosScreen } from '../publicos/PublicosScreen';
 import { SubgerenteScreen } from '../subgerente/SubgerenteScreen';
 import { TableroScreen } from '../tablero/TableroScreen';
@@ -56,6 +57,7 @@ const projectChildren: RouteObject[] = [
   { path: 'precios', element: <PreciosScreen /> },
   { path: 'materiales', element: <MaterialesScreen /> },
   { path: 'estructura', element: <EstructuraScreen /> },
+  { path: 'supuestos', element: <SupuestosScreen /> },
   { path: 'flujo', element: <FlujoScreen /> },
   { path: 'gastos', element: <GastosScreen /> },
   { path: 'notas', element: <NotasScreen /> },
