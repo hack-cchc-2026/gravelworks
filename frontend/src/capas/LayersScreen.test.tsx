@@ -63,6 +63,8 @@ describe('Itemizado by specialty', () => {
   it('groups the partidas by the sheet where they were measured and filters by specialty', async () => {
     renderApp(paths.itemizado(project), { client: createMockClient({ seed: true }) });
     const user = userEvent.setup();
+    // The seed also has the itemizado of a tender, which the screen shows first: the manual takeoff is one click away.
+    await user.click(await screen.findByRole('button', { name: 'Mediciones manuales' }));
     const filter = await screen.findByRole('group', { name: 'Especialidad' });
     const table = await screen.findByRole('table');
     await waitFor(() => expect(within(table).getByText(/Eléctrica · 3 partidas/)).toBeInTheDocument());
