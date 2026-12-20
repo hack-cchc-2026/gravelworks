@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { Page } from '../../api/types';
 import { keepFocus } from '../keepFocus';
+import { knownScaleIsRisky } from './paper';
 import { scaleLabel } from './presets';
 import { ScalePopover } from './ScalePopover';
 import { holdScaleSession, useScaleStore } from './store';
@@ -24,6 +25,8 @@ export function ScaleControl({ page }: { page: Page }) {
   const chipRef = useRef<HTMLButtonElement>(null);
   const popoverId = useId();
   const label = scaleLabel(page.scale);
+  // A scale picked from the list on a paper that is not standard: the lengths may be off until a dimension confirms it.
+  const unverified = page.scale?.source === 'preset' && knownScaleIsRisky(page);
 
   // The popover closes when the sheet changes or the editor is left, not when the toolbar remounts.
   useEffect(() => holdScaleSession(page.id), [page.id]);
@@ -49,11 +52,18 @@ export function ScaleControl({ page }: { page: Page }) {
         ref={chipRef}
         type="button"
         className="gw-viewer__tool gw-scale__chip"
-        aria-label={label ? `Escala: ${label}` : 'Fija la escala'}
+        aria-label={label ? `Escala: ${label}${unverified ? ', sin verificar' : ''}` : 'Fija la escala'}
+        data-unverified={unverified || undefined}
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? popoverId : undefined}
-        title={label ? 'Cambiar la escala de la hoja' : 'La hoja no tiene escala: las longitudes y áreas no se miden'}
+        title={
+          unverified
+            ? 'Escala sin verificar: el plano no está en un papel estándar. Calibra con una cota para medir bien.'
+            : label
+              ? 'Cambiar la escala de la hoja'
+              : 'La hoja no tiene escala: las longitudes y áreas no se miden'
+        }
         onMouseDown={keepFocus}
         onClick={toggle}
       >

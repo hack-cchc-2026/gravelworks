@@ -179,7 +179,7 @@ export function PresupuestoScreen() {
         ]}
       >
         {/* In sight: the currency, comparing and the download; the rest goes in the ⋮, so the name keeps its room. */}
-        <CurrencyToggle currency={currency} onChange={setCurrency} />
+        <CurrencyToggle projectId={projectId} currency={currency} onChange={setCurrency} />
         <button type="button" className="gw-btn" onClick={() => setComparing(true)} disabled={rows.length === 0} aria-expanded={comparing}>
           <GitCompareArrows aria-hidden="true" />
           Comparar con similares
@@ -221,7 +221,7 @@ export function PresupuestoScreen() {
         />
       )}
 
-      {compact && rows.length > 0 && <CurrencyToggle currency={currency} onChange={setCurrency} inBody />}
+      {compact && rows.length > 0 && <CurrencyToggle projectId={projectId} currency={currency} onChange={setCurrency} inBody />}
 
       {rows.length > 0 && (summary.pendingRows > 0 || summary.unpricedRows > 0) && (
         <ProjectNote>

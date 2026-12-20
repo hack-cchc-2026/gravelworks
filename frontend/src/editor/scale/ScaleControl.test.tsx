@@ -404,3 +404,34 @@ describe('the scale session', () => {
     expect(useToolStore.getState().tool).toBe('select');
   });
 });
+
+describe('a known scale on a cropped plan', () => {
+  /** Los Boldos ARQ-01: 2214 × 960 px at 200 dpi, 281 × 122 mm, no standard paper. */
+  async function renderCropped(scale: Page['scale']) {
+    const client = createMockClient({ seed: true });
+    const page: Page = { ...(await client.getPage(SHEET_WITHOUT_SCALE)), width_px: 2214, height_px: 960, dpi: 200, scale };
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ApiProvider client={client}>
+          <ScaleControl page={page} />
+        </ApiProvider>
+      </QueryClientProvider>,
+    );
+    return userEvent.setup();
+  }
+
+  it('warns that 1:100 only holds at real size and offers to calibrate with a dimension', async () => {
+    const user = await renderCropped(null);
+    await user.click(screen.getByRole('button', { name: 'Fija la escala' }));
+    const note = within(dialog()).getByRole('note');
+    expect(note).toHaveTextContent('281 × 122 mm');
+    await user.click(within(note).getByRole('button', { name: 'Calibrar con una cota' }));
+    expect(within(dialog()).getByRole('tab', { name: 'Calibrar' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('marks a scale picked from the list as not verified', async () => {
+    await renderCropped({ value: 0.12, custom_value: null, source: 'preset' });
+    expect(screen.getByRole('button', { name: 'Escala: 1:100, sin verificar' })).toHaveAttribute('data-unverified', 'true');
+  });
+});

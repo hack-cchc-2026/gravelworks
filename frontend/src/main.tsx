@@ -3,6 +3,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createApiClient } from './api';
 import { App } from './app/App';
+import { listenForStaleChunks } from './app/chunkReload';
 import { listenForInstallPrompt } from './pwa/install';
 import { registerServiceWorker } from './pwa/register';
 import './styles/base.css';
@@ -23,5 +24,7 @@ async function start() {
 // The install offer arrives early and once, so it is caught before the first screen. The worker only registers in a
 // production build (never in vite dev).
 listenForInstallPrompt();
+// After a deploy, a lazy screen of the old build reloads the page once instead of breaking it.
+listenForStaleChunks();
 void registerServiceWorker();
 void start();

@@ -109,11 +109,18 @@ function questionFor(reason: string, name: string, sheets: string, dimensions: r
   }
 }
 
-/** Sheets that are ready and have no scale, or that failed to process (a failed sheet cannot be opened: its fix is in the list of sheets). Sheets still processing are not pending. */
-function sheetPendientes(pages: readonly Page[]): Pendiente[] {
+/**
+ * Sheets that are ready, have no scale and something drawn on them, or that failed to process (a failed sheet cannot
+ * be opened: its fix is in the list of sheets). Sheets still processing are not pending.
+ *
+ * A sheet with nothing drawn does not need a scale yet: asking the mandante about every one of them sent questions
+ * about the pages of the memoria and about plans nobody was measuring.
+ */
+function sheetPendientes(pages: readonly Page[], takeoffs: DetectInput['takeoffs']): Pendiente[] {
   const found: Pendiente[] = [];
   for (const page of pages) {
-    if (page.status === 'ready' && page.scale === null) {
+    const drawn = (takeoffs.get(page.id)?.shapes.length ?? 0) > 0;
+    if (page.status === 'ready' && page.scale === null && drawn) {
       found.push({
         id: `escala:${page.id}`,
         kind: 'sin-escala',
@@ -214,5 +221,5 @@ export function detectPendientes(input: DetectInput): Pendiente[] {
   const conditions = [...input.conditions].sort((a, b) => a.sort_index - b.sort_index);
   const pages = [...input.pages].sort((a, b) => a.page_number - b.page_number);
   const sorted = { ...input, pages, conditions };
-  return [...sheetPendientes(pages), ...unmeasuredPendientes(sorted), ...withoutMeasurements(sorted)];
+  return [...sheetPendientes(pages, input.takeoffs), ...unmeasuredPendientes(sorted), ...withoutMeasurements(sorted)];
 }

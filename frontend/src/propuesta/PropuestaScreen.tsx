@@ -21,6 +21,7 @@ import { paths } from '../app/paths';
 import { unitLabel } from '../cubicacion/format';
 import { APPROVAL_LABEL, APPROVAL_TONE, INCLUSION_LABEL, INCLUSION_TONE, savedReviewer, saveReviewer } from '../cubicacion/studyFormat';
 import { formatDate } from '../lib/format';
+import { usePresupuestoSettings } from '../presupuesto/stores';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorAlert } from '../ui/ErrorAlert';
 import { evidenceLines, formatMoney, formatPct, formatQuantity, formatUnitPrice, STUDY_STATUS_LABEL, STUDY_STATUS_TONE } from './format';
@@ -76,13 +77,22 @@ const decimalText = (text: string): string | null => {
   return normalized !== '' && Number.isFinite(Number(normalized)) && Number(normalized) >= 0 ? normalized : null;
 };
 
-function SettingsForm({ budget, pending, onSave }: { budget: BudgetOut | null; pending: boolean; onSave: (values: SettingsValues) => void }) {
+/**
+ * A new budget starts from the percentages of the Presupuesto tab of the same project, so both screens of the study
+ * agree on gastos generales and utilidad instead of each having its own default.
+ */
+function SettingsForm({ budget, defaults, pending, onSave }: {
+  budget: BudgetOut | null;
+  defaults: { gg: number; profit: number };
+  pending: boolean;
+  onSave: (values: SettingsValues) => void;
+}) {
   const ids = { currency: useId(), uf: useId(), gg: useId(), profit: useId(), vat: useId() };
   const [values, setValues] = useState<SettingsValues>(() => ({
     currency: budget?.currency ?? 'CLP',
     clpPerUf: budget?.clp_per_uf ?? '',
-    gg: budget?.general_expenses_pct ?? '20',
-    profit: budget?.profit_pct ?? '7',
+    gg: budget?.general_expenses_pct ?? String(defaults.gg),
+    profit: budget?.profit_pct ?? String(defaults.profit),
     taxable: budget ? Number(budget.vat_pct) > 0 : true,
   }));
   const [invalid, setInvalid] = useState(false);
@@ -92,7 +102,8 @@ function SettingsForm({ budget, pending, onSave }: { budget: BudgetOut | null; p
     const gg = decimalText(values.gg);
     const profit = decimalText(values.profit);
     const uf = values.clpPerUf.trim() === '' ? '' : decimalText(values.clpPerUf);
-    if (gg === null || profit === null || uf === null || (uf !== '' && Number(uf) === 0)) {
+    // A budget in UF needs the value of the UF: without it the pesos of the catalog cannot be valued.
+    if (gg === null || profit === null || uf === null || (uf !== '' && Number(uf) === 0) || (values.currency === 'UF' && uf === '')) {
       setInvalid(true);
       return;
     }
@@ -111,7 +122,7 @@ function SettingsForm({ budget, pending, onSave }: { budget: BudgetOut | null; p
       </div>
       <div className="gw-field">
         <label className="gw-label" htmlFor={ids.uf}>Valor UF en pesos</label>
-        <input id={ids.uf} className="gw-input" inputMode="decimal" placeholder="Opcional" value={values.clpPerUf} onChange={(e) => setValues({ ...values, clpPerUf: e.target.value })} />
+        <input id={ids.uf} className="gw-input" inputMode="decimal" placeholder={values.currency === 'UF' ? 'Obligatorio en UF' : 'Opcional'} value={values.clpPerUf} onChange={(e) => setValues({ ...values, clpPerUf: e.target.value })} />
       </div>
       <div className="gw-field">
         <label className="gw-label" htmlFor={ids.gg}>Gastos generales (%)</label>
@@ -128,7 +139,7 @@ function SettingsForm({ budget, pending, onSave }: { budget: BudgetOut | null; p
       <button type="submit" className="gw-btn gw-btn--primary" disabled={pending}>
         {budget ? 'Guardar parámetros' : 'Crear presupuesto'}
       </button>
-      {invalid && <p className="gw-prop__error" role="alert">Revisa los porcentajes y el valor de la UF: deben ser números positivos.</p>}
+      {invalid && <p className="gw-prop__error" role="alert">{values.currency === 'UF' && values.clpPerUf.trim() === '' ? 'Un presupuesto en UF necesita el valor de la UF en pesos.' : 'Revisa los porcentajes y el valor de la UF: deben ser números positivos.'}</p>}
     </form>
   );
 }
@@ -396,6 +407,7 @@ export function PropuestaScreen() {
   const items = useItems(projectId);
   const prices = usePrices();
   const save = useSaveBudget(projectId);
+  const presupuesto = usePresupuestoSettings(projectId);
   const importPrice = useImportPrice();
   const [error, setError] = useState<string | null>(null);
   const reviewer = savedReviewer() || 'Propuesta';
@@ -495,7 +507,7 @@ export function PropuestaScreen() {
 
   return (
     <div className="gw-prop">
-      <SettingsForm key={current?.version ?? 0} budget={current} pending={save.isPending} onSave={saveSettings} />
+      <SettingsForm key={current?.version ?? 0} budget={current} defaults={{ gg: presupuesto.settings.gg, profit: presupuesto.settings.utilidades }} pending={save.isPending} onSave={saveSettings} />
       {error && <ErrorAlert small>{error}</ErrorAlert>}
       <p className="gw-muted gw-prop__summary">
         {rows.length} partidas · {quantified} con cantidad · {priced} valorizadas.
