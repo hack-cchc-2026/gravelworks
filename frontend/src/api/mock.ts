@@ -612,6 +612,11 @@ function createMockClientWithBridge(options: MockOptions): { client: ApiClient; 
         projects.push(project);
         return project;
       }),
+    deleteProject: (projectId) =>
+      wait(() => {
+        const project = findProject(projectId);
+        projects.splice(projects.indexOf(project), 1);
+      }),
     getProject: (projectId) => wait(() => findProject(projectId)),
 
     createUpload: (projectId, request) =>

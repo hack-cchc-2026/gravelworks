@@ -50,3 +50,12 @@ export function useCreateProject() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.projects }),
   });
 }
+
+export function useDeleteProject() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string) => api.deleteProject(projectId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.projects }),
+  });
+}
