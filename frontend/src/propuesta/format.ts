@@ -76,3 +76,18 @@ export function evidenceLines(item: ItemOut): string[] {
   }
   return lines;
 }
+
+/**
+ * A number typed in the form, as a plain decimal for the server: «7,5», «7.5», «38.500», «38.500,25» or «38500.25».
+ * With both marks the last one is the decimal; a lone «,» is decimal; a lone «.» is a thousands mark only when
+ * every group after it has 3 digits («38.500»), so «7.0» stays 7, never 70.
+ */
+export const decimalText = (text: string): string | null => {
+  let t = text.trim().replace(/\s/g, '');
+  const comma = t.lastIndexOf(',');
+  const dot = t.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) t = comma > dot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (comma >= 0) t = t.replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^\d+(\.\d+)?$/.test(t) ? t : null;
+};

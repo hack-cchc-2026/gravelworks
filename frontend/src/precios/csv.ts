@@ -1,5 +1,5 @@
 import { categoryOf, type PackageArchive } from '../api/expediente';
-import type { Currency, PriceDefinition } from '../api/propuesta';
+import type { Currency, PriceDefinition, PriceOut } from '../api/propuesta';
 
 /** One unit price read from the CSV, before it gets its reference and source. */
 export type PriceRow = { line: number; code: string; description: string; unit: string; amount: string; currency: Currency };
@@ -145,4 +145,26 @@ export function itemizadoOf(archives: PackageArchive[]): string | null {
       .map((doc) => (doc.path.split('/').pop() ?? doc.path).replace(/\.xlsx$/i, '')),
   );
   return names.size === 1 ? [...names][0] : null;
+}
+
+/** A price as the screen lists it: from the CSV being read, or already in the catalog. */
+export type ListedPrice = { key: string; code: string; description: string; unit: string; amount: string; currency: Currency; source?: string };
+
+const byCode = (a: ListedPrice, b: ListedPrice) => a.code.localeCompare(b.code, 'es', { numeric: true });
+
+/**
+ * The prices of this tender already in the catalog: the latest version of each `<itemizado>|<código>`, by code
+ * («1.2» before «1.10»). The backend lists every version, the latest first within a reference.
+ */
+export function savedPrices(prices: PriceOut[], itemizado: string): ListedPrice[] {
+  const prefix = `${itemizado}${REFERENCE_SEP}`;
+  const latest = new Map<string, PriceOut>();
+  for (const price of prices) {
+    if (!price.reference.startsWith(prefix)) continue;
+    const seen = latest.get(price.reference);
+    if (!seen || price.version > seen.version) latest.set(price.reference, price);
+  }
+  return [...latest.values()]
+    .map((p) => ({ key: p.id, code: p.reference.slice(prefix.length), description: p.description, unit: p.unit, amount: p.amount, currency: p.currency, source: p.source.document }))
+    .sort(byCode);
 }

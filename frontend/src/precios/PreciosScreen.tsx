@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, FileSpreadsheet, FileText, Upload } from 'lucide-react';
+import { CircleCheck, Database, FileSpreadsheet, FileText, Upload } from 'lucide-react';
 import { useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useApi } from '../api/context';
@@ -11,9 +11,9 @@ import { usePropuestaView } from '../assistant/views/propuesta';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { plural } from '../lib/format';
 import { formatUnitPrice } from '../propuesta/format';
-import { budgetKey, pricesKey } from '../propuesta/queries';
+import { budgetKey, pricesKey, usePrices } from '../propuesta/queries';
 import { ErrorAlert } from '../ui/ErrorAlert';
-import { itemizadoOf, parsePriceCsv, toDefinitions, type ParsedCsv } from './csv';
+import { itemizadoOf, parsePriceCsv, savedPrices, toDefinitions, type ListedPrice, type ParsedCsv } from './csv';
 import './precios.css';
 
 /** Records per `unit-prices:import` call, so a long CSV does not become one huge request. */
@@ -22,6 +22,38 @@ const SHOWN_ERRORS = 8;
 const TEMPLATE = '\uFEFFcodigo;descripcion;unidad;pu;moneda\n1.1;Instalación de faenas;gl;650;UF\n1.2;Cierro provisorio;ml;1,6;UF\n';
 
 type Loaded = { count: number; assign: AssignSummary | null };
+
+/** The prices as a table whose own box scrolls, with a fixed header. `source` adds the file each price came from. */
+function PriceTable({ label, rows, source = false }: { label: string; rows: ListedPrice[]; source?: boolean }) {
+  return (
+    <div className="gw-precios__preview">
+      <table className="gw-precios__table" aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Partida</th>
+            <th scope="col">Unidad</th>
+            <th scope="col" className="gw-precios__num">
+              Precio unitario
+            </th>
+            {source && <th scope="col">Origen</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key}>
+              <td className="gw-num">{row.code}</td>
+              <td>{row.description}</td>
+              <td>{row.unit}</td>
+              <td className="gw-num gw-precios__num">{formatUnitPrice(row.amount, row.currency)}</td>
+              {source && <td className="gw-muted">{row.source}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function downloadTemplate() {
   const url = URL.createObjectURL(new Blob([TEMPLATE], { type: 'text/csv;charset=utf-8' }));
@@ -48,6 +80,8 @@ export function PreciosScreen() {
   const [done, setDone] = useState<Loaded | null>(null);
   const [dragging, setDragging] = useState(false);
   const itemizado = archives.data ? itemizadoOf(archives.data) : null;
+  const catalog = usePrices();
+  const saved = itemizado && catalog.data ? savedPrices(catalog.data, itemizado) : [];
   // The agent of this tab is the one of the budget: these prices are what it values.
   useViewAgent(usePropuestaView(projectId));
 
@@ -190,30 +224,10 @@ export function PreciosScreen() {
               </div>
             )}
             {ready && ready.rows.length > 0 && (
-              <div className="gw-precios__preview">
-                <table className="gw-precios__table" aria-label="Precios del CSV">
-                  <thead>
-                    <tr>
-                      <th scope="col">Código</th>
-                      <th scope="col">Partida</th>
-                      <th scope="col">Unidad</th>
-                      <th scope="col" className="gw-precios__num">
-                        Precio unitario
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ready.rows.map((row) => (
-                      <tr key={row.line}>
-                        <td className="gw-num">{row.code}</td>
-                        <td>{row.description}</td>
-                        <td>{row.unit}</td>
-                        <td className="gw-num gw-precios__num">{formatUnitPrice(row.amount, row.currency)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <PriceTable
+                label="Precios del CSV"
+                rows={ready.rows.map((row) => ({ key: String(row.line), code: row.code, description: row.description, unit: row.unit, amount: row.amount, currency: row.currency }))}
+              />
             )}
             {load.isError && <ErrorAlert small>{errorMessage(load.error)}</ErrorAlert>}
           </div>
@@ -238,6 +252,22 @@ export function PreciosScreen() {
       )}
 
       {done && <Result projectId={projectId} done={done} />}
+
+      {!file && saved.length > 0 && (
+        <section className="gw-card" aria-label="Precios cargados">
+          <div className="gw-card__head">
+            <h2 className="gw-precios__file">
+              <Database aria-hidden="true" />
+              Precios cargados
+            </h2>
+            <span className="gw-badge gw-badge--success gw-badge--dot">{plural(saved.length, 'precio', 'precios')}</span>
+          </div>
+          <div className="gw-card__body gw-precios__body">
+            <PriceTable label="Precios cargados de la licitación" rows={saved} source />
+          </div>
+        </section>
+      )}
+      {catalog.isError && <ErrorAlert small>{errorMessage(catalog.error)}</ErrorAlert>}
     </div>
   );
 }
