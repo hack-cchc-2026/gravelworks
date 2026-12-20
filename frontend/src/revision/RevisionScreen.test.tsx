@@ -58,7 +58,7 @@ describe('RevisionScreen', () => {
     expect(within(list).getAllByRole('listitem').length).toBeLessThan(total);
     expect(within(list).queryByText(/sin precio/)).toBeNull();
     await user.selectOptions(screen.getByLabelText('Filtrar por gravedad'), 'baja');
-    expect(screen.getByRole('heading', { name: 'Ninguna con estos filtros' })).toBeInTheDocument();
+    expect(screen.getByText('Ninguna inconsistencia con estos filtros.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(within(screen.getByRole('list', { name: 'Inconsistencias' })).getAllByRole('listitem')).toHaveLength(total);
   });

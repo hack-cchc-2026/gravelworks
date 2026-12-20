@@ -24,6 +24,7 @@ import {
   type Target,
   type UnitPriceEstimate,
 } from './similar';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = {
   rows: readonly ItemRow[];
@@ -47,7 +48,7 @@ export function PartidasComparadas({ rows, target, base, options, ufToday, curre
   const [applied, setApplied] = useState<string | null>(null);
   const money = (pesos: number) => formatMoney(fromPesos(pesos, currency, ufToday), currency);
 
-  if (rows.length === 0) return <p className="gw-muted">Todavía no hay partidas para comparar.</p>;
+  if (rows.length === 0) return <EmptyState plain>Todavía no hay partidas para comparar.</EmptyState>;
 
   const results = rows.map((row) => ({ row, estimate: estimateUnitPrice(row, target, base, options) }));
   const withEstimate = results.flatMap(({ row, estimate }) => (estimate.status === 'ok' ? [{ row, estimate }] : []));

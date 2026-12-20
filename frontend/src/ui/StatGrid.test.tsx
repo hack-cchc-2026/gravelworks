@@ -19,6 +19,24 @@ describe('StatGrid', () => {
     expect(within(items[1]).getByText('12')).toHaveClass('gw-num');
   });
 
+  it('a figure that filters is a toggle button inside its item, pressed while its filter is on', () => {
+    const clicks: string[] = [];
+    render(
+      <StatGrid label="Cifras de la cartera">
+        <StatCard label="En estudio" value={4} pressed onClick={() => clicks.push('estudio')} />
+        <StatCard label="Alertas abiertas" value={2} onClick={() => clicks.push('alertas')} />
+      </StatGrid>,
+    );
+    const pressed = screen.getByRole('button', { name: '4En estudio' });
+    expect(pressed).toHaveAttribute('aria-pressed', 'true');
+    expect(pressed).toHaveClass('gw-card', 'gw-stat');
+    expect(pressed.closest('li')).not.toHaveClass('gw-card');
+    const off = screen.getByRole('button', { name: '2Alertas abiertas' });
+    expect(off).toHaveAttribute('aria-pressed', 'false');
+    off.click();
+    expect(clicks).toEqual(['alertas']);
+  });
+
   it('never cuts a label: it wraps beside the number', () => {
     const rule = (selector: string) => css.split('}').find((block) => block.replace(/\/\*[\s\S]*?\*\//g, '').trim().startsWith(`${selector} {`)) ?? '';
     expect(rule('.gw-stat__label')).not.toMatch(/ellipsis|nowrap|line-clamp/);

@@ -143,6 +143,6 @@ describe('CompararScreen', () => {
 
   it('asks for another sheet when the project has only one', async () => {
     renderApp(paths.versiones(PROJECT_ID), { client: fixtureClient({ listPages: async () => structuredClone(PAGES.slice(0, 1)) }) });
-    expect(await screen.findByRole('heading', { name: 'Necesitas dos hojas' }, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText('Sube la revisión nueva del plano para comparar versiones.', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 });

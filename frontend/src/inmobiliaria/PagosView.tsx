@@ -7,6 +7,7 @@ import { Field, Figure } from './common';
 import { millones, newId, parseAmount, pesos, percentText } from './format';
 import { avanceFinanciero, avanceFisico, contratoVigente, monthLabel, ordenesPendientes, resumirPagos } from './model';
 import { ORDEN_TIPOS, ORDEN_TIPO_LABEL, type Cadena, type OrdenTipo } from './types';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = { cadena: Cadena; today: Day; change: (change: (cadena: Cadena) => Cadena) => void };
 
@@ -48,7 +49,7 @@ export function PagosView({ cadena, today, change }: Props) {
           </button>
         </header>
         {todosLosPagos.length === 0 ? (
-          <p className="gw-muted gw-inm__empty">Aún no hay estados de pago. Registra el primero cuando la constructora lo presente.</p>
+          <EmptyState plain className="gw-inm__empty">Aún no hay estados de pago.</EmptyState>
         ) : (
           <div className="gw-inm__scroll">
             <table className="gw-inm__table">
@@ -143,7 +144,7 @@ export function PagosView({ cadena, today, change }: Props) {
           </button>
         </header>
         {cadena.ordenes.length === 0 ? (
-          <p className="gw-muted gw-inm__empty">No hay órdenes de cambio ni aumentos de obra.</p>
+          <EmptyState plain className="gw-inm__empty">No hay órdenes de cambio ni aumentos de obra.</EmptyState>
         ) : (
           <div className="gw-inm__scroll">
             <table className="gw-inm__table">
@@ -216,7 +217,7 @@ export function PagosView({ cadena, today, change }: Props) {
           </button>
         </header>
         {cadena.multas.length === 0 ? (
-          <p className="gw-muted gw-inm__empty">No hay multas cursadas.</p>
+          <EmptyState plain className="gw-inm__empty">No hay multas cursadas.</EmptyState>
         ) : (
           <ul className="gw-list gw-list--dense">
             {cadena.multas.map((multa) => (

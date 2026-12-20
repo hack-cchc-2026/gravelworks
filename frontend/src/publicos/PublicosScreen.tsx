@@ -9,6 +9,7 @@ import { ProjectRow } from './ProjectRow';
 import { usePublicos } from './store';
 import './publicos.css';
 import '../screens/screens.css';
+import { EmptyState } from '../ui/EmptyState';
 
 type Props = {
   /** Replaceable in tests so they never reach the network. */
@@ -77,17 +78,17 @@ export function PublicosScreen({ lookup = lookupTender }: Props) {
       )}
 
       {projects.length === 0 && !adding && (
-        <div className="gw-card gw-empty">
-          <Landmark aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay proyectos públicos</h2>
-            <p className="gw-muted">Agrega una licitación con su código de Mercado Público para seguir en qué etapa va y cuánto avanzó la obra.</p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setAdding(true)}>
-            <Plus aria-hidden="true" />
-            Agregar por código
-          </button>
-        </div>
+        <EmptyState
+          icon={<Landmark aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden="true" />
+              Agregar por código
+            </button>
+          }
+        >
+          Todavía no hay proyectos públicos.
+        </EmptyState>
       )}
 
       {projects.length > 0 && (

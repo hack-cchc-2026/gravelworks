@@ -29,6 +29,7 @@ import { changedShapes, NO_CHANGES, type SheetChanges } from './changes';
 import { useTakeoffOf } from './useTakeoffOf';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useVersionesView } from '../assistant/views/versiones';
+import { EmptyState } from '../ui/EmptyState';
 
 const STATUS_BADGE: Record<DiffRow['status'], string> = {
   changed: 'gw-badge gw-badge--info',
@@ -98,16 +99,16 @@ export function CompararScreen() {
 
   if (pages.isSuccess && ready.length < 2) {
     return (
-      <div className="gw-card gw-empty">
-        <GitCompareArrows aria-hidden="true" />
-        <div>
-          <h2>Necesitas dos hojas</h2>
-          <p className="gw-muted">Sube la revisión nueva del plano para ver qué cambió en cantidades y en costo.</p>
-        </div>
-        <Link to={paths.project(projectId)} className="gw-btn">
-          Ver las hojas
-        </Link>
-      </div>
+      <EmptyState
+        icon={<GitCompareArrows aria-hidden="true" />}
+        action={
+          <Link to={paths.project(projectId)} className="gw-btn">
+            Ver las hojas
+          </Link>
+        }
+      >
+        Sube la revisión nueva del plano para comparar versiones.
+      </EmptyState>
     );
   }
 

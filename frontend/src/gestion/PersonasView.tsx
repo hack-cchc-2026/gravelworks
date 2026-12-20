@@ -3,6 +3,7 @@ import type { Day } from './dates';
 import { estadoBadgeClass, plazo } from './presentacion';
 import { ESTADO_LABEL, type GestionState } from './types';
 import { cargaPorPersona } from './vistas';
+import { EmptyState } from '../ui/EmptyState';
 
 /** How many tasks each person has and which ones are due. */
 export function PersonasView({ state, today }: { state: GestionState; today: Day }) {
@@ -10,9 +11,7 @@ export function PersonasView({ state, today }: { state: GestionState; today: Day
 
   if (cargas.length === 0) {
     return (
-      <div className="gw-card gw-empty gw-empty--compact">
-        <p className="gw-muted">Agrega personas al equipo para ver cuántas tareas tiene cada una.</p>
-      </div>
+      <EmptyState>Agrega personas al equipo para ver cuántas tareas tiene cada una.</EmptyState>
     );
   }
 

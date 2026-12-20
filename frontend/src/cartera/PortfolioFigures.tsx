@@ -1,3 +1,4 @@
+import { StatCard, StatGrid } from '../ui/StatGrid';
 import type { PortfolioFigures as Figures } from './portfolio';
 
 type Props = {
@@ -17,15 +18,10 @@ export function PortfolioFigures({ figures, active, onEstudio, onCierres, onAler
     { label: 'Alertas abiertas', value: figures.alertas, on: active.alertas, click: onAlertas },
   ];
   return (
-    <ul className="gw-cartera__figures" aria-label="Cifras de la cartera">
+    <StatGrid label="Cifras de la cartera">
       {items.map((item) => (
-        <li key={item.label}>
-          <button type="button" className="gw-card gw-cartera__figure" aria-pressed={item.on} onClick={item.click}>
-            <span className="gw-num gw-cartera__value">{item.value}</span>
-            <span className="gw-muted">{item.label}</span>
-          </button>
-        </li>
+        <StatCard key={item.label} label={item.label} value={item.value} pressed={item.on} onClick={item.click} />
       ))}
-    </ul>
+    </StatGrid>
   );
 }

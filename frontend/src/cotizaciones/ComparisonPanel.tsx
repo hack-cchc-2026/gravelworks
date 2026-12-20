@@ -8,6 +8,7 @@ import { formatItemQuantity, specText } from './format';
 import { formatMoney, type Currency } from '../itemizado/money';
 import { priceKey, type Prices } from '../itemizado/prices';
 import { rentalText, type QuoteItem, type QuoteRequest } from './model';
+import { EmptyState } from '../ui/EmptyState';
 
 type ComparisonPanelProps = {
   request: QuoteRequest;
@@ -32,12 +33,7 @@ export function ComparisonPanel({ request, currency, prices, onUsePrice, notice,
 
   if (request.items.length === 0 || comparison.columns.length === 0) {
     return (
-      <div className="gw-card gw-empty gw-empty--compact">
-        <div>
-          <h2>No hay nada que comparar</h2>
-          <p className="gw-muted">{request.items.length === 0 ? 'Agrega ítems a la solicitud.' : 'Todos los invitados declinaron o todavía no hay invitados.'}</p>
-        </div>
-      </div>
+      <EmptyState>{request.items.length === 0 ? 'No hay nada que comparar: agrega ítems a la solicitud.' : 'No hay nada que comparar: nadie ha cotizado todavía.'}</EmptyState>
     );
   }
 

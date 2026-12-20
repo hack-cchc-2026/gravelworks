@@ -7,6 +7,7 @@ import type { BuildingLift, LevelLift } from './liftBuilding';
 import { isPlanSheet, levelName, newLevelId, suggestLevels, SUGGESTED_STOREY_M, type UseLevels } from './store';
 import type { Level } from './types';
 import './building.css';
+import { EmptyState } from '../../ui/EmptyState';
 
 const formatM = (value: number) => value.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -120,7 +121,7 @@ export function LevelsPanel({ levelsApi, pages, conditions, building, warnings }
       )}
 
       {levels.length === 0 ? (
-        <p className="gw-hint gw-niveles__empty">Todavía no hay niveles. Sugiere uno por hoja de planta o agrega uno.</p>
+        <EmptyState plain className="gw-niveles__empty">Todavía no hay niveles: sugiere uno por hoja de planta o agrega uno.</EmptyState>
       ) : (
         <ol className="gw-list gw-list--dense gw-niveles__list">
           {levels.map((level, index) => (

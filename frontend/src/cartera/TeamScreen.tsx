@@ -10,6 +10,8 @@ import { ESTADO_LABEL, getGestionBridge, type GestionWriter } from '../resumen/s
 import { buildTeam, personKey, type PersonLoad, type TeamSource, type TeamTask } from './team';
 import { useCarteraRows } from './useCarteraRows';
 import './cartera.css';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 /** Tasks shown for each person before «Ver todas». */
 export const TASKS_SHOWN = 5;
@@ -35,27 +37,22 @@ export function TeamScreen() {
   return (
     <div className="gw-page">
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => void projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => void projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
 
       {projects.isPending && <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el equipo" />}
 
       {projects.isSuccess && !hasTeam && (
-        <div className="gw-card gw-empty">
-          <Users aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay equipo</h2>
-            <p className="gw-muted">Cuando un proyecto tenga personas y tareas en Gestión, aquí ves lo que tiene cada una.</p>
-          </div>
-          <Link to={paths.projects()} className="gw-btn">
-            Ver proyectos
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Users aria-hidden="true" />}
+          action={
+            <Link to={paths.projects()} className="gw-btn">
+              Ver proyectos
+            </Link>
+          }
+        >
+          Todavía no hay equipo en los proyectos.
+        </EmptyState>
       )}
 
       {projects.isSuccess && hasTeam && (

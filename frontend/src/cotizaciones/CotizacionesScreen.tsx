@@ -35,6 +35,7 @@ import {
 import { useCotizaciones } from './store';
 import { useViewAgent } from '../assistant/viewAgent/registry';
 import { useCotizacionesView } from '../assistant/views/cotizaciones';
+import { EmptyState } from '../ui/EmptyState';
 
 type Section = 'tablero' | 'items' | 'invitados' | 'precios' | 'comparativo';
 type Mode = { name: 'view' } | { name: 'new' } | { name: 'edit'; requestId: string };
@@ -114,16 +115,16 @@ export function CotizacionesScreen() {
       )}
 
       {requests.length === 0 && mode.name === 'view' && (
-        <div className="gw-card gw-empty">
-          <ClipboardList aria-hidden="true" />
-          <div>
-            <h2>Todavía no pides cotizaciones</h2>
-            <p className="gw-muted">Después de cubicar, pide materiales a adquisiciones y especialidades completas a contratistas, y sigue quién respondió.</p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setMode({ name: 'new' })}>
-            Nueva solicitud
-          </button>
-        </div>
+        <EmptyState
+          icon={<ClipboardList aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setMode({ name: 'new' })}>
+              Nueva solicitud
+            </button>
+          }
+        >
+          Todavía no pides cotizaciones.
+        </EmptyState>
       )}
 
       {selected && board && mode.name === 'view' && (

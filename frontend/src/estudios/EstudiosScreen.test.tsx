@@ -120,7 +120,7 @@ describe('Estudios view', () => {
     await user.selectOptions(screen.getByLabelText('Tipo'), 'licitacion-publica');
     expect(await rowsIn()).toHaveLength(1);
     await user.selectOptions(screen.getByLabelText('Estado'), 'estudio');
-    expect(await screen.findByText('Ningún estudio coincide')).toBeInTheDocument();
+    expect(await screen.findByText('Ningún estudio coincide con los filtros.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Quitar filtros' }));
     expect(await rowsIn()).toHaveLength(4);
   });

@@ -14,6 +14,8 @@ import { formatSignedMoney } from './format';
 import { useAclaraciones } from './store';
 import { useAclaracionesData } from './useAclaracionesData';
 import './aclaraciones.css';
+import { EmptyState } from '../../ui/EmptyState';
+import { ErrorAlert } from '../../ui/ErrorAlert';
 
 type Props = {
   projectId: string;
@@ -65,12 +67,7 @@ export function AclaracionesView({ projectId, consultas }: Props) {
       </ProjectNote>
 
       {data.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(data.error)}</span>
-          <button type="button" className="gw-btn" onClick={data.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={data.refetch}>{errorMessage(data.error)}</ErrorAlert>
       )}
 
       {registering && (
@@ -90,15 +87,7 @@ export function AclaracionesView({ projectId, consultas }: Props) {
       )}
 
       {items.length === 0 && !registering && (
-        <div className="gw-card gw-empty">
-          <FileText aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay aclaraciones</h2>
-            <p className="gw-muted">
-              Cuando el mandante publique una respuesta oficial, regístrala aquí para ver qué cambia en las cantidades y en el costo.
-            </p>
-          </div>
-        </div>
+        <EmptyState icon={<FileText aria-hidden="true" />}>Todavía no hay aclaraciones.</EmptyState>
       )}
 
       {items.length > 0 && (

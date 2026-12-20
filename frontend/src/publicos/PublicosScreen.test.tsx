@@ -100,7 +100,7 @@ describe('rows', () => {
 
   it('has an empty state with a way to add', () => {
     start([]);
-    expect(screen.getByText('Todavía no hay proyectos públicos')).toBeInTheDocument();
+    expect(screen.getByText('Todavía no hay proyectos públicos.')).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Proyectos por etapa' })).not.toBeInTheDocument();
   });
 
@@ -284,7 +284,7 @@ describe('example projects', () => {
       expect(screen.getByRole('heading', { name: 'Quinta Monroy, Iquique' })).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /Licitación 2405-109-LP26/ })).toHaveAttribute('href', fichaUrl('2405-109-LP26'));
     } else {
-      expect(screen.getByText('Todavía no hay proyectos públicos')).toBeInTheDocument();
+      expect(screen.getByText('Todavía no hay proyectos públicos.')).toBeInTheDocument();
     }
   });
 });

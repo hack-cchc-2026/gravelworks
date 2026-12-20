@@ -6,6 +6,7 @@ import { resumenLinks } from './links';
 import { MeterLine } from './Meter';
 import { CardHead } from './StageCards';
 import { makeBar } from './types';
+import { EmptyState } from '../ui/EmptyState';
 
 /** Ready out of the total and the overdue ones, as the head of the Entregables tab counts them. */
 export function EntregablesCard({ projectId, cifras }: { projectId: string; cifras: Cifras | null }) {
@@ -26,7 +27,7 @@ export function EntregablesCard({ projectId, cifras }: { projectId: string; cifr
           )}
         </>
       ) : (
-        <p className="gw-muted">Sin entregables todavía. Carga lo que piden las bases en cada sobre.</p>
+        <EmptyState plain>Sin entregables todavía.</EmptyState>
       )}
     </section>
   );

@@ -21,6 +21,8 @@ import { agruparTareas, cifrasDe, filtrarPorEstado, filtrarTareas, personasDe, S
 import { SIN_RESPONSABLE, type Filtro, type TableroTask } from './types';
 import { useSnapshots } from './useSnapshots';
 import './tablero.css';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 type Vista = 'por-hacer' | 'calendario';
 
@@ -100,23 +102,12 @@ export function TableroScreen() {
       <PageHeader title="Tablero" />
 
       {projects.isError && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(projects.error)}</span>
-          <button type="button" className="gw-btn" onClick={() => void projects.refetch()}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={() => void projects.refetch()}>{errorMessage(projects.error)}</ErrorAlert>
       )}
       {projects.isPending && <div className="gw-card gw-list" aria-busy="true" aria-label="Cargando el tablero" />}
 
       {sinProyectos && (
-        <div className="gw-card gw-empty">
-          <ListChecks aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay proyectos</h2>
-            <p className="gw-muted">Cuando crees un proyecto, aquí ves sus tareas y sus fechas.</p>
-          </div>
-        </div>
+        <EmptyState icon={<ListChecks aria-hidden="true" />}>Todavía no hay proyectos.</EmptyState>
       )}
 
       {projects.isSuccess && snapshots.length > 0 && (
@@ -224,12 +215,9 @@ export function TableroScreen() {
             <>
               <AgregarTarea snapshots={snapshots} proyectoInicial={filtro.projectId} me={me} onAdded={(text) => setNotice({ text })} />
               {grupos.length === 0 && !faltaYo && (
-                <div className="gw-card gw-empty gw-empty--compact">
-                  <ListChecks aria-hidden="true" />
-                  <p className="gw-muted">
-                    {sinTareas ? 'Todavía no hay tareas en ningún proyecto. Agrega la primera arriba.' : `Ninguna tarea cumple el filtro (${plural(delFiltro.length, 'tarea', 'tareas')} con estos filtros, sin contar el estado).`}
-                  </p>
-                </div>
+                <EmptyState icon={<ListChecks aria-hidden="true" />}>
+                  {sinTareas ? 'Todavía no hay tareas en ningún proyecto. Agrega la primera arriba.' : `Ninguna tarea cumple el filtro (${plural(delFiltro.length, 'tarea', 'tareas')} con estos filtros, sin contar el estado).`}
+                </EmptyState>
               )}
               {!faltaYo && grupos.length > 0 && <PorHacer grupos={grupos} today={today} onToggle={alternar} />}
             </>

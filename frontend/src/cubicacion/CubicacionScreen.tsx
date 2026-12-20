@@ -12,6 +12,8 @@ import { useCubicaciones } from './queries';
 import { RevisionView } from './RevisionView';
 import { SourcePicker } from './SourcePicker';
 import './cubicacion.css';
+import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 function History({ projectId, revisions, current }: { projectId: string; revisions: readonly RevisionSummary[]; current: string | undefined }) {
   const numberOf = (id: string | null) => revisions.find((revision) => revision.id === id)?.revision_number;
@@ -58,12 +60,7 @@ export function CubicacionScreen() {
 
   if (history.error) {
     return (
-      <div className="gw-alert" role="alert">
-        <span>{errorMessage(history.error)}</span>
-        <button type="button" className="gw-btn gw-btn--sm" onClick={() => void history.refetch()}>
-          Reintentar
-        </button>
-      </div>
+      <ErrorAlert onRetry={() => void history.refetch()} small>{errorMessage(history.error)}</ErrorAlert>
     );
   }
   if (!history.data) {
@@ -88,16 +85,16 @@ export function CubicacionScreen() {
       ) : revisionId ? (
         <RevisionView key={revisionId} projectId={projectId} revisionId={revisionId} />
       ) : (
-        <div className="gw-card gw-empty">
-          <Calculator />
-          <div>
-            <h2>Todavía no hay cubicaciones</h2>
-            <p className="gw-muted">Elige las hojas del proyecto y el agente propone las partidas con su cantidad.</p>
-          </div>
-          <Link className="gw-btn gw-btn--primary" to={paths.cubicacionNueva(projectId)}>
-            Nueva cubicación
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Calculator aria-hidden="true" />}
+          action={
+            <Link className="gw-btn gw-btn--primary" to={paths.cubicacionNueva(projectId)}>
+              Nueva cubicación
+            </Link>
+          }
+        >
+          Todavía no hay cubicaciones.
+        </EmptyState>
       )}
     </div>
   );

@@ -38,6 +38,7 @@ import {
   vigenciaMinima,
 } from './model';
 import './boleta.css';
+import { EmptyState } from '../ui/EmptyState';
 
 type Dialog =
   | { kind: 'boleta'; boleta: Boleta | null }
@@ -94,10 +95,9 @@ export function BoletasSection({ state, today, update }: Props) {
       </div>
 
       {state.boletas.length === 0 ? (
-        <div className="gw-gest__empty">
-          <Landmark aria-hidden="true" />
-          <p className="gw-muted">Todavía no hay boletas. Registra la de seriedad de la oferta con su banco, número y vencimiento, y sigue sus extensiones y documentos.</p>
-        </div>
+        <EmptyState plain icon={<Landmark aria-hidden="true" />}>
+          Todavía no hay boletas: registra la de seriedad de la oferta.
+        </EmptyState>
       ) : (
         <ul className="gw-boletas__list">
           {state.boletas.map((boleta) => (

@@ -228,7 +228,7 @@ describe('MaterialesScreen', () => {
 
   it('shows the empty state when the project has no conditions', async () => {
     open(fixtureClient({ listConditions: async () => [], listQuantities: async () => [] }));
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver las hojas' })).toHaveAttribute('href', `/projects/${PROJECT_ID}`);
   });
 
@@ -247,7 +247,7 @@ describe('MaterialesScreen', () => {
     expect(alert).not.toHaveTextContent('raw server text');
     fail = false;
     await user.click(within(alert).getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('heading', { name: 'Todavía no hay partidas' })).toBeInTheDocument();
+    expect(await screen.findByText('Todavía no hay partidas.')).toBeInTheDocument();
   });
 
   it('with the sample building, lists its sixteen conditions with their measured quantities', async () => {

@@ -21,7 +21,7 @@ async function openEmptyProject() {
   const client = createMockClient({ pdfPages: 2 });
   const project = await client.createProject('Liceo Maipú');
   const view = renderApp(`/projects/${project.id}`, { client });
-  await screen.findByRole('heading', { name: 'Este proyecto no tiene planos' });
+  await screen.findByText(/^Este proyecto no tiene planos/);
   return { ...view, client, project };
 }
 

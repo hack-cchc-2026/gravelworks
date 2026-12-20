@@ -22,6 +22,7 @@ import { estaGuardado, sincronizarEquipos } from './sincronizar';
 import { getEquipoStore, newId, useEquipo } from './store';
 import { CONTRATO_LABEL, TIPO_LABEL, type PersonaDirectorio } from './types';
 import './equipo.css';
+import { EmptyState } from '../ui/EmptyState';
 
 type Dialog =
   | { kind: 'persona'; persona: PersonaDirectorio | null }
@@ -175,20 +176,18 @@ export function EquipoScreen() {
       </div>
 
       {state.personas.length === 0 ? (
-        <div className="gw-card gw-empty">
-          <Users aria-hidden="true" />
-          <div>
-            <h2>Todavía no hay personas</h2>
-            <p className="gw-muted">Agrega a tu equipo, o abre un proyecto con equipo en Gestión: sus personas se suman aquí solas.</p>
-          </div>
-          <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
-            Nueva persona
-          </button>
-        </div>
+        <EmptyState
+          icon={<Users aria-hidden="true" />}
+          action={
+            <button type="button" className="gw-btn gw-btn--primary" onClick={() => setDialog({ kind: 'persona', persona: null })}>
+              Nueva persona
+            </button>
+          }
+        >
+          Todavía no hay personas.
+        </EmptyState>
       ) : visibles.length === 0 ? (
-        <div className="gw-card gw-empty gw-empty--compact">
-          <p className="gw-muted">No hay {filtro === 'planta' ? 'personal de planta' : 'contratistas'} en el directorio.</p>
-        </div>
+        <EmptyState>No hay {filtro === 'planta' ? 'personal de planta' : 'contratistas'} en el directorio.</EmptyState>
       ) : (
         <ul className="gw-dir__list" aria-label="Personas del equipo">
           {visibles.map((carga) => (
