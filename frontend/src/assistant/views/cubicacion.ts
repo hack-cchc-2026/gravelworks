@@ -56,7 +56,7 @@ export function buildCubicacionView({ projectId, revisions, revision, sources }:
         answer: () => {
           if (!sources) return LOADING;
           const ready = sources.filter((source) => source.status === 'ready');
-          if (ready.length === 0) return say('No hay fuentes listas. Sube los planos en Hojas.', link('Ir a las hojas', paths.project(projectId)));
+          if (ready.length === 0) return say('La cubicación se hace con planos en PDF y este proyecto todavía no tiene ninguno. Súbelos en Hojas.', link('Ir a las hojas', paths.project(projectId)));
           return say(`**${plural(ready.length, 'fuente lista', 'fuentes listas')}** de ${sources.length}:\n\n${bullets(ready.map((source) => source.name))}`, nueva);
         },
       },
