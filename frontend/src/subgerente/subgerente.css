@@ -126,7 +126,7 @@
   font-size: var(--text-sm);
 }
 
-.gw-sub__filters .gw-input {
+.gw-sub__filters .gw-select {
   width: auto;
   min-width: 9rem;
 }
@@ -139,7 +139,7 @@
     min-width: 0;
   }
 
-  .gw-sub__filters .gw-input {
+  .gw-sub__filters .gw-select {
     min-width: 0;
     width: 100%;
   }

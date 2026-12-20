@@ -109,7 +109,7 @@ export function SubgerenteScreen() {
           <label htmlFor={proyectoId}>Proyecto</label>
           <select
             id={proyectoId}
-            className="gw-input"
+            className="gw-select"
             value={projectId}
             onChange={(event) => setParams(event.target.value ? { proyecto: event.target.value } : {}, { replace: true })}
           >
@@ -121,7 +121,7 @@ export function SubgerenteScreen() {
             ))}
           </select>
           <label htmlFor={areaId}>Área</label>
-          <select id={areaId} className="gw-input" value={area} onChange={(event) => setArea(event.target.value as Area | '')}>
+          <select id={areaId} className="gw-select" value={area} onChange={(event) => setArea(event.target.value as Area | '')}>
             <option value="">Todas</option>
             {portada.areas.map((item) => (
               <option key={item} value={item}>
