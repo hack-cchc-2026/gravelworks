@@ -34,6 +34,7 @@ import { NumberField } from './NumberField';
 import { predesign, SEISMIC_ZONES, SOIL_TYPES, type SeismicZone, type SoilType } from './predesign';
 import { useStructure } from './store';
 import { EmptyState } from '../ui/EmptyState';
+import { ErrorAlert } from '../ui/ErrorAlert';
 
 
 const ORIGIN_BADGE: Record<Origin, string> = { Norma: 'gw-badge gw-badge--success', 'Regla práctica': 'gw-badge gw-badge--info', Supuesto: 'gw-badge gw-badge--warning' };
@@ -91,12 +92,7 @@ export function EstructuraScreen() {
       </div>
 
       {itemizado.error !== null && (
-        <div className="gw-alert" role="alert">
-          <span>{errorMessage(itemizado.error)}</span>
-          <button type="button" className="gw-btn" onClick={itemizado.refetch}>
-            Reintentar
-          </button>
-        </div>
+        <ErrorAlert onRetry={itemizado.refetch}>{errorMessage(itemizado.error)}</ErrorAlert>
       )}
 
       <section className="gw-card gw-est__card" aria-labelledby="gw-est-inputs-title">
