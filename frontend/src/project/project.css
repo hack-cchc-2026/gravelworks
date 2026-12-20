@@ -90,7 +90,14 @@
     scrollbar-width: none;
   }
 
-  /* Filters that are bare selects (Revisión) share one row, closer together; a select gives up room before it wraps. */
+  /*
+   * Filters that are bare selects (Revisión) share one row, closer together, from the start of the line, since they
+   * take nearly all of it; a select gives up room before it wraps.
+   */
+  .gw-project__filters:has(> .gw-filters:not(:has(> .gw-field))) {
+    margin-left: 0;
+  }
+
   .gw-project__filters > .gw-filters:not(:has(> .gw-field)) {
     flex-wrap: nowrap;
     column-gap: var(--space-2);
