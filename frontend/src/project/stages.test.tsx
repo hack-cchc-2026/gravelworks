@@ -45,7 +45,7 @@ function openRoutes(children: RouteObject[], path: string) {
 describe('stages data', () => {
   it('lists the three stages with the tabs of each, in order', () => {
     expect(STAGES.map((stage) => [stage.label, stage.tabs.map((tab) => tab.label)])).toEqual([
-      ['Medir', ['Hojas', '3D', 'Cubicación']],
+      ['Medir', ['Hojas', 'Cubicación']],
       ['Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
       ['Licitar', ['Gestión', 'Entregables', 'Norma', 'Pendientes', 'Revisión', 'Versiones', 'Cotizaciones']],
     ]);
@@ -58,7 +58,6 @@ describe('stages data', () => {
     expect(tabPath('p1', byLabel('Entregables'))).toBe(paths.entregables('p1'));
     expect(tabPath('p1', byLabel('Pendientes'))).toBe(paths.pendientes('p1'));
     expect(tabPath('p1', byLabel('Versiones'))).toBe(paths.versiones('p1'));
-    expect(tabPath('p1', byLabel('3D'))).toBe(paths.vista3d('p1'));
   });
 
   it('keeps only the tabs with a route, and drops a stage left without tabs', () => {
@@ -111,8 +110,8 @@ describe('the stage of the developer', () => {
 
 describe('the stages in the head of the project', () => {
   it.each([
-    [paths.project(PROJECT_ID), 'Medir', ['Hojas', '3D', 'Cubicación']],
-    [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', '3D', 'Cubicación']],
+    [paths.project(PROJECT_ID), 'Medir', ['Hojas', 'Cubicación']],
+    [paths.vista3d(PROJECT_ID), 'Medir', ['Hojas', 'Cubicación']],
     [paths.itemizado(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
     [paths.licitacion(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],
     [paths.presupuesto(PROJECT_ID), 'Presupuestar', ['Itemizado', 'Presupuesto', 'Propuesta', 'Materiales', 'Estructura', 'Flujo de caja', 'Gastos generales', 'Notas']],

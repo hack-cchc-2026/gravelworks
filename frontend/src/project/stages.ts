@@ -36,10 +36,12 @@ export const STAGES: readonly Stage[] = [
     label: 'Medir',
     tabs: [
       { segment: '', label: 'Hojas' },
-      { segment: '3d', label: '3D' },
+      // 3D is disabled for now: its route and screen stay in place, only the tab is hidden.
+      // { segment: '3d', label: '3D' },
       { segment: 'cubicacion', label: 'Cubicación' },
     ],
-    alsoSegments: ['pages'],
+    // The 3D route keeps its stage while its tab is hidden.
+    alsoSegments: ['pages', '3d'],
   },
   {
     id: 'presupuestar',
