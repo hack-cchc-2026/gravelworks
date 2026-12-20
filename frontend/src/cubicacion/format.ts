@@ -152,12 +152,16 @@ export const EVIDENCE_KIND_LABEL: Record<Evidence['kind'], string> = {
   unclassified: 'Cita',
 };
 
-/** Where an evidence opens: its sheet (with the partida active when it points to the takeoff), or nowhere. */
-export function evidenceHref(projectId: string, evidence: Evidence): string | null {
+/**
+ * Where an evidence opens: its sheet (with the partida active when it points to the takeoff), or nowhere.
+ * With the revision, a measured evidence opens that revision's shapes on the sheet (`pageMedicion`).
+ */
+export function evidenceHref(projectId: string, evidence: Evidence, revisionId?: string): string | null {
   if (!evidence.page_id) return null;
-  return evidence.takeoff_ref
-    ? paths.pageEvidence(projectId, evidence.page_id, evidence.takeoff_ref.condition_id)
-    : paths.page(projectId, evidence.page_id);
+  if (!evidence.takeoff_ref) return paths.page(projectId, evidence.page_id);
+  return revisionId
+    ? paths.pageMedicion(projectId, evidence.page_id, revisionId, evidence.takeoff_ref.condition_id)
+    : paths.pageEvidence(projectId, evidence.page_id, evidence.takeoff_ref.condition_id);
 }
 
 /** One line for a correction: «Corregir cantidad: 166 ml. Motivo». */

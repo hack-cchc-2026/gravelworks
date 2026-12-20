@@ -1,4 +1,4 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useApi } from '../api/context';
 import type { Page } from '../api/types';
 import { contentBox, imageInkBox } from './contentBox';
@@ -18,6 +18,7 @@ import { MeasureButton } from './tools/MeasureButton';
 import { ShapesLayer } from './tools/ShapesLayer';
 import { TakeoffNotice } from './tools/TakeoffNotice';
 import { TakeoffTools } from './tools/TakeoffTools';
+import { DEFAULT_TOOL, useToolStore } from './toolStore';
 import { Toolbar } from './Toolbar';
 import { useImage } from './useImage';
 import { ToolbarZoom } from './ZoomControl';
@@ -27,6 +28,11 @@ type Props = {
   page: Page;
   /** A cubicación draft edits shapes only; the scale belongs to the whole sheet. */
   editScale?: boolean;
+  /**
+   * Only to look (a closed cubicación revision): the shapes, the layers, the rooms and the zoom, without measuring,
+   * undo, scale, selection or the right-click menu.
+   */
+  readOnly?: boolean;
   /** Konva nodes drawn over the sheet: the extension point described in viewContext.ts. */
   children?: ReactNode;
 };
@@ -36,16 +42,16 @@ type Props = {
  * rail on the right edge that ends with the zoom once the image is loaded. FE-05 adds the
  * scale to the toolbar; FE-07 and FE-08 draw their measuring tools over the image.
  */
-export function PlanViewer({ page, editScale = true, children }: Props) {
+export function PlanViewer({ page, editScale = true, readOnly = false, children }: Props) {
   // Another sheet is another viewer: zoom and scroll start over.
   return (
-    <PlanViewerFrame key={page.id} page={page} editScale={editScale}>
+    <PlanViewerFrame key={page.id} page={page} editScale={editScale && !readOnly} readOnly={readOnly}>
       {children}
     </PlanViewerFrame>
   );
 }
 
-function PlanViewerFrame({ page, editScale = true, children }: Props) {
+function PlanViewerFrame({ page, editScale = true, readOnly = false, children }: Props) {
   const api = useApi();
   const { state, retry } = useImage(api.pageImageUrl(page));
   const frameRef = useRef<HTMLDivElement>(null);
@@ -60,11 +66,19 @@ function PlanViewerFrame({ page, editScale = true, children }: Props) {
     if (!image || shapes.isPending) return undefined;
     return contentBox(shapes.data ?? [], () => imageInkBox(image));
   }, [image, shapes.isPending, shapes.data]);
+  // Nothing is armed while only looking: a tool left from another sheet would not do anything here.
+  useEffect(() => {
+    if (readOnly) useToolStore.getState().setTool(DEFAULT_TOOL);
+  }, [readOnly]);
   // Inside the canvas when there is one, so the toolbar and what it opens can use usePlanView.
   const toolbar = (
-    <Toolbar tools={<MeasureButton page={page} />} after={<ToolbarZoom />}>
-      <HistoryButtons page={page} />
-      <span className="gw-viewer__sep" aria-hidden="true" />
+    <Toolbar tools={readOnly ? undefined : <MeasureButton page={page} />} after={<ToolbarZoom />}>
+      {!readOnly && (
+        <>
+          <HistoryButtons page={page} />
+          <span className="gw-viewer__sep" aria-hidden="true" />
+        </>
+      )}
       <RoomsButtons />
       <span className="gw-viewer__sep" aria-hidden="true" />
       {editScale && <ScaleControl page={page} />}
@@ -85,7 +99,7 @@ function PlanViewerFrame({ page, editScale = true, children }: Props) {
             <>
               {toolbar}
               {/* The right-click menu: in the overlay, where it reaches the plan view and its zoom. */}
-              <CanvasContextMenu page={page} frame={frameRef} />
+              {!readOnly && <CanvasContextMenu page={page} frame={frameRef} />}
             </>
           }
           contentBox={content}
@@ -93,7 +107,7 @@ function PlanViewerFrame({ page, editScale = true, children }: Props) {
           <LayersLayer page={page} />
           <ShapesLayer page={page} />
           <RoomLabelsLayer page={page} />
-          <TakeoffTools page={page} />
+          {!readOnly && <TakeoffTools page={page} />}
           {children}
           <MarksLayer page={page} />
           {editScale && <CalibrationLayer />}

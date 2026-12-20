@@ -127,9 +127,13 @@ describe('mock cubicación', () => {
       await expect(
         client.shapesBatch(PAGE, { upserts: [{ id: crypto.randomUUID(), page_id: PAGE, condition_id: LUMINARIAS, type: 'countItem', points: [{ x: 0.5, y: 0.5 }], meta: {}, z_index: 0 }], deletes: [] }, scope),
       ).rejects.toMatchObject({ code: 'invalid_shape' });
-      // A revision of another project is 404; the seeded completed revision is not a draft.
+      // A revision of another project is 404; the seeded completed revision is read, but not written (not a draft).
       await expect(client.listConditions(PROJECT, { cubicacionRevisionId: 'nope' })).rejects.toMatchObject({ status: 404 });
-      await expect(client.listConditions(PROJECT, { cubicacionRevisionId: SEEDED_REVISION_ID })).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+      const completed = { cubicacionRevisionId: SEEDED_REVISION_ID };
+      await expect(client.listConditions(PROJECT, completed)).resolves.toEqual([]);
+      await expect(client.getTakeoff(PAGE, completed)).resolves.toMatchObject({ shapes: [] });
+      await expect(client.createCondition(PROJECT, { name: 'X', kind: 'count' }, completed)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+      await expect(client.shapesBatch(PAGE, { upserts: [], deletes: [] }, completed)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
     });
 
     it('closes with the new count of a measured partida and the 166 ml of 1.2 by hand; the parent stays as it was', async () => {
@@ -156,7 +160,11 @@ describe('mock cubicación', () => {
       expect(parent.result.items.find((item) => item.id === '7.1')?.quantity).toBe(2);
 
       await expect(client.cubicacion.closeRevision(PROJECT, draft.id)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
-      await expect(client.listConditions(PROJECT, scope)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+      // Closed, its partidas and shapes are still read (to see them on the plan), but nothing is written.
+      expect((await client.listConditions(PROJECT, scope)).map((c) => c.id)).toContain(copy.id);
+      expect((await client.getTakeoff(PAGE, scope)).shapes.some((shape) => shape.condition_id === copy.id)).toBe(true);
+      await expect(client.updateCondition(copy.id, { name: 'X' }, scope)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
+      await expect(client.shapesBatch(PAGE, { upserts: [], deletes: [] }, scope)).rejects.toMatchObject({ status: 409, code: 'revision_not_draft' });
     });
 
     it('refuses to edit what is not completed and a key used for another revision', async () => {

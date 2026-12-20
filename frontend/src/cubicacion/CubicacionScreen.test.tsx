@@ -61,7 +61,13 @@ describe('Cubicación', () => {
 
     const other = await openItem('3.4');
     const link = within(other).getByRole('link', { name: /^Abrir hoja: ARQ-01 p\. 1/ });
-    expect(link.getAttribute('href')).toMatch(new RegExp(`^/projects/${PROJECT}/pages/[^/?]+\\?partida=`));
+    // A closed revision opens the sheet with its own shapes (read-only), not the manual takeoff.
+    const href = link.getAttribute('href') ?? '';
+    const url = new URL(href, 'http://x');
+    const pageId = url.pathname.split('/').pop() ?? '';
+    const partida = url.searchParams.get('partida') ?? '';
+    expect(partida).not.toBe('');
+    expect(href).toBe(paths.pageMedicion(PROJECT, pageId, SEEDED_REVISION_ID, partida));
   });
 
   it('shows a pending quantity as «pendiente», never 0', async () => {
@@ -267,6 +273,11 @@ describe('Cubicación', () => {
     const measured = await openItem('7.1');
     expect(within(measured).queryByRole('form')).not.toBeInTheDocument();
     expect(within(measured).getByRole('link', { name: 'Abrir el editor de planos' })).toHaveAttribute('href', paths.pageEdicion(PROJECT, pageId, revision));
+    // On a draft, the evidence measured on the plan still opens the editor of the revision.
+    expect(within(within(measured).getByRole('list', { name: 'Evidencia' })).getByRole('link', { name: /^Abrir hoja: ARQ-01/ })).toHaveAttribute(
+      'href',
+      paths.pageEdicion(PROJECT, pageId, revision),
+    );
 
     const panel = await openItem('1.2');
     const form = within(panel).getByRole('form', { name: 'Corregir la partida' });
