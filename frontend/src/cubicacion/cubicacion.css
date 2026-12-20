@@ -126,17 +126,69 @@
   gap: var(--space-2) var(--space-3);
 }
 
-/* One antecedent: name first, then kind, version and state; the reason wraps under them. */
+/* One antecedent: name first, then kind, version, state and an extra (pages, retry). The columns are the same in
+   every row, so a missing version leaves its cell empty instead of pulling the rest to the left. The reason spans
+   the row under them. On a narrow screen they wrap instead. */
 .gw-cub__entry {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem 6rem 5.5rem 9rem;
+  align-items: center;
 }
 
 .gw-cub__entry > .gw-list__title {
-  flex: 1 1 12rem;
+  grid-column: 1;
   min-width: 0;
 }
 
+.gw-cub__kind {
+  grid-column: 2;
+}
+
+.gw-cub__version {
+  grid-column: 3;
+}
+
+.gw-cub__state {
+  grid-column: 4;
+  justify-self: start;
+}
+
+.gw-cub__extra {
+  grid-column: 5;
+  justify-self: start;
+}
+
+/* A previewable name is a button: it reads like the other names (left, same type), and only underlines on hover. */
+.gw-cub__entry > button.gw-list__title.gw-btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  text-align: start;
+  white-space: normal;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.gw-cub__entry > button.gw-list__title.gw-btn:hover:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+}
+
+@media (max-width: 40rem) {
+  .gw-cub__entry {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .gw-cub__entry > .gw-list__title {
+    flex: 1 1 12rem;
+  }
+}
+
 .gw-cub__reason {
+  grid-column: 1 / -1;
   flex-basis: 100%;
   font-size: var(--text-sm);
 }
