@@ -184,6 +184,8 @@ export function createMockPropuesta(options: MockPropuestaOptions): PropuestaApi
       }),
     budgetXlsx: (projectId) => wait(async () => fakeWorkbook('presupuesto.xlsx', sheetText(await value(projectId, saved(projectId))))),
     fillTemplate: (projectId, file) => wait(async () => fakeWorkbook('plantilla-completada.xlsx', `${file.name}\n${sheetText(await value(projectId, saved(projectId)))}`)),
+    // The simulation does not price on its own: like a backend without the endpoint.
+    assignPrices: () => wait(() => null),
     freezeOffer: (projectId, input) =>
       wait(async () => {
         const prior = [...offers.values()].find((o) => o.projectId === projectId && o.requestId === input.request_id);

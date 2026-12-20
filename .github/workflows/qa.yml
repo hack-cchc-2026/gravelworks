@@ -7,6 +7,8 @@ concurrency:
   group: qa-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Las pruebas unitarias van en shards paralelos; el resto (typecheck, lint, build) corre en un solo job.
+# Todos los shards juntos cubren todos los archivos de prueba, igual que antes.
 jobs:
   frontend:
     runs-on: ubuntu-latest
@@ -27,7 +29,39 @@ jobs:
         if: steps.fe.outputs.exists == 'true'
         working-directory: frontend
         run: npm ci
-      - name: QA
+      - name: Estática (typecheck y lint)
         env:
           VITE_API_MOCK: "1"
-        run: bash scripts/qa.sh completo
+        run: bash scripts/qa.sh estatica
+      - name: Build
+        env:
+          VITE_API_MOCK: "1"
+        run: bash scripts/qa.sh build
+
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for frontend
+        id: fe
+        run: |
+          if [ -f frontend/package.json ]; then echo "exists=true" >> "$GITHUB_OUTPUT"; else echo "exists=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        if: steps.fe.outputs.exists == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        if: steps.fe.outputs.exists == 'true'
+        working-directory: frontend
+        run: npm ci
+      - name: Pruebas (shard ${{ matrix.shard }} de 3)
+        env:
+          VITE_API_MOCK: "1"
+        run: bash scripts/qa.sh pruebas --shard=${{ matrix.shard }}/3
